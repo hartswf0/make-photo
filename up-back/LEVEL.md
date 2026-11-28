@@ -139,3 +139,22 @@ on its side) lists everyone with their points, and on the first player's phone t
 Cast that phone to a television and the room can scan from the sofa.
 
 **Points:** three for tagging someone with paint, one for each can knocked down (`points()`). Each player reports their own.
+
+## The secret weapons
+
+A crate behind the garage (`CRATE`). Opening it is kept on the phone. The chip above Fire (B) changes weapon. All of them throw the
+gun's paint through `INK.fire`, so painting, tagging and scoring work the same.
+
+- **Flamethrower:** hold Fire for a short, wide stream in flame colours.
+- **Paint grenade:** Fire lobs one; it bounces, bursts in every direction (`burst`) and leaves a small crater.
+- **Drone:** Fire sends it up for forty seconds; after that Fire shoots from the drone at what you look at, and the action button dives
+  it into that spot, where it goes off like a bigger grenade.
+
+Other players see all of it: each ball goes out as `f` (with its speed), each grenade as `gr`, the drone's place in `s`.
+
+## Not getting lost
+
+- A name over every other player; "▼ you" over your own head when you start, when someone joins and after you are tagged.
+- When someone tags you on foot, the camera looks back from where they stand for a moment (`tagCam`).
+- The room survives trouble: a guest keeps trying to reach it, the first player can reload and keep the same room, points are kept
+  for the room across a reload, the phone is asked not to sleep, and anyone silent for ten seconds is taken off the board.
