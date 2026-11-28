@@ -127,3 +127,15 @@ is on. Lines live in `VOICES`. Both are sent to the other player (`say`, `emo`).
 One column of round buttons at the top right (a row when the phone is on its side): music, map, say, move, you. The music button comes
 from `soundtrack/soundtrack.js` and is adopted into the rail. Music is on by default and starts on the first tap; the button opens a
 panel with what is playing, back / pause / next, volume and every album with a search box.
+
+## A room of players, and the television
+
+Up to six can be in the yard (`DUO.max` in `duo.js`). Everyone connects to the first player, whose browser passes each message on
+(`mesa/net.js`); every message carries the sender's id. `PALS` in `up-back.js` holds one entry per other player, made the first time
+they are heard from and removed when they leave or go quiet for ten seconds. Each player simulates what they drive and tells the rest.
+
+**Joining:** *Play together* on the start card shows a QR code and the link. In play, the board (top left; top centre when the phone is
+on its side) lists everyone with their points, and on the first player's phone tapping it opens the big code again (`partyOpen`).
+Cast that phone to a television and the room can scan from the sofa.
+
+**Points:** three for tagging someone with paint, one for each can knocked down (`points()`). Each player reports their own.
