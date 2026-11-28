@@ -99,13 +99,31 @@ The gun is MESA CHIP's (`mesa/ink.js`): a ball on an arc that lands wet, runs on
 - Shrubs cannot be broken. Vehicles cannot be broken or picked up. Broken pieces are capped at 280; the oldest disappear.
 - The excavator's cab cannot be entered on foot, and its arm does not collide with things: it breaks them or grabs them.
 
-## People, and choosing who you are
+## People, and making who you are
 
-`person(cfg, id)` builds anyone who walks here from one description: body, build, skin, hat, hair, hair colour, beard, glasses, shirt,
-trousers. Four are ready made in `WHO` (Uncle Chip, Anta, Tex, June). The start card has **Choose who you are**: pick one of the four, or
-open *design your own* and set each part. The choice is kept on the phone (`upback.who`) and sent to the other player, who sees you as you
-made yourself.
+`person(cfg, id)` builds anyone who walks here from one description: body, build, face shape, skin, hat, hair, hair colour, beard, glasses,
+shirt, trousers, coat, boots, how they stand (`pose`), what they do when asked (`move`) and a `voice`. Six are ready made in `WHO`
+(Uncle Chip, Anta, Tex, June, Rook, Sol).
 
-Hair and beards are a mass first and hairs second. `mass()` lays a combed, clumped surface from the root line to a ragged end (the beard
-from the jaw, the hair from under the hat), painted with streaks of the hair's four tones, which also give it relief. `locks()` then lays
-a few hundred loose curled hairs along that surface so the edge is soft. The moustache is hairs alone.
+**Everything on the head is placed from the head as measured**, in the head bone's own frame: eyes, nose tip, lips, chin, jaw corner, ear
+and skull are written out as numbers at the top of the kit in `person()`. Hair, beards, hats and glasses are built from those, so they
+sit on the face. Do not move one by eye; re-measure with the probe in the kit comment's terms if the cast head changes. A face shape
+(`FACES`) scales the head bone and the kit together.
+
+Hair and beards are a mass first and hairs second. `mass()` lays a combed, clumped surface (the beard from under the lip and along the
+jaw to the ear; hair as a cap from crown to hairline, then the fall), painted with streaks of the hair's four tones. `locks()` lays loose
+curled hairs along it. Styles: ten of hair, six of beard, five hats, four glasses, eight hair colours, ten skin tones, five face shapes.
+
+**The creator** (`#who`): the round person button on the rail, or *Playing as … · change* on the start card. The character stands up and
+faces you; drag to turn them, tap them for their move. Tabs: People, Face, Hair, Beard, Hat, Clothes, Moves. Head tabs move the camera
+in close. Shuffle makes a stranger. The name is yours to type. The choice is kept on the phone (`upback.who`) and sent to the other player.
+
+**Standing, moving, speaking.** `locoFor()` plays the person's own pose when still and walks them otherwise. The star button (X) plays
+their move (`doMove`); the speech button (Q) says their next line (`sayLine`) in a bubble over their head, and aloud if *Speaks aloud*
+is on. Lines live in `VOICES`. Both are sent to the other player (`say`, `emo`).
+
+## The rail, and music
+
+One column of round buttons at the top right (a row when the phone is on its side): music, map, say, move, you. The music button comes
+from `soundtrack/soundtrack.js` and is adopted into the rail. Music is on by default and starts on the first tap; the button opens a
+panel with what is playing, back / pause / next, volume and every album with a search box.
