@@ -187,3 +187,16 @@ phone separately, so two players do not see the same doodle in the same spot.
 
 **Levels:** a level is a file that pushes a function onto `window.UB_LEVELS` before `up-back.js` runs. It is handed the yard's tools and
 three hook lists: `LEVEL.offer` (things to do), `LEVEL.step` (each frame), `LEVEL.hit` (paint landed). People it makes go in `NPCK`.
+
+## Hackberry is its own page
+
+`hackberry/index.html` is a real page, not a redirect: its own title, share image, start card and rooms (`hackberry/duo.js`, room id
+`hackberry`), and `window.UB_START = "hackberry"`. It loads the same engine, level file and stylesheet from `up-back/` (`style.css` is
+shared by both pages; keep the two `index.html` files' markup and script lists in step). Opened this way you start on your feet in
+Hackberry, there is no chair to get out of, and you play as Uncle Frank for the visit unless you came in on someone's invite. The yard
+is still reachable through the standing frame.
+
+**Uncle Frank's look:** cowboy hat, sideburns, a western shirt with a gingham yoke, cuffs and pocket flap (`cfg.yoke`, drawn in the
+shirt's shader from each point's place on the body at rest), cowboy boots (`boots: "cowboy"`) and a grin. **Expressions** (`cfg.expr`:
+neutral, smile, grin, stern, surprised) drive the cast's own face controls every frame, and the jaw moves while someone speaks.
+All of these are choices in the creator.

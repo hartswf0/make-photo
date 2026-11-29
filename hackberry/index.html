@@ -2,15 +2,33 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
   <title>Hackberry</title>
   <meta name="description" content="The place in the photograph: a corral, a windmill with half its blades, a silver tank, and Uncle Frank calling a square dance for a desert full of doodles.">
-  <meta property="og:type" content="website"><meta property="og:title" content="Hackberry · Uncle Frank calls the dance"><meta property="og:description" content="Step into the photograph. Square dances in the modern manner, for up to six phones.">
-  <meta property="og:url" content="https://hartswf0.github.io/make-photo/hackberry/"><meta property="og:image" content="https://hartswf0.github.io/make-photo/up-back/share.jpg">
-  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
-  <!-- Hackberry is a level of Up Back (up-back/hackberry.js). This page is its own address: it opens Up Back standing in Hackberry,
-       and keeps a room code if the link carries one. -->
-  <script>location.replace("../up-back/?at=hackberry" + (location.search ? "&" + location.search.slice(1) : ""));</script>
+  <meta property="og:type" content="website"><meta property="og:title" content="Hackberry · Uncle Frank calls the dance"><meta property="og:description" content="Square dances in the modern manner, for up to six phones. Paint the doodles. Drive the feed truck.">
+  <meta property="og:url" content="https://hartswf0.github.io/make-photo/hackberry/"><meta property="og:image" content="https://hartswf0.github.io/make-photo/hackberry/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://hartswf0.github.io/make-photo/hackberry/share.jpg">
+  <script type="importmap">{"imports":{"three":"../highland-exposure/motion-lab/vendor/three/three.module.js","three/addons/":"../highland-exposure/motion-lab/vendor/three/addons/"}}</script>
+  <link rel="stylesheet" href="../up-back/style.css?v=1">
 </head>
-<body style="margin:0;background:#14110f;color:#f3ede2;font:16px Georgia,serif;display:grid;place-items:center;height:100vh"><a href="../up-back/?at=hackberry" style="color:#f2d04a">Hackberry</a></body>
+<body>
+  <canvas id="c" tabindex="0" aria-label="Hackberry, a corral in the desert. W A S D move, arrows turn, Shift run, E do what is here."></canvas>
+  <header class="top"><b>Hackberry</b><span id="where">Hackberry</span><span id="next"></span></header>
+  <div id="line" aria-live="polite"></div>
+  <div id="stick" hidden><i></i></div><div id="stick2" hidden><i></i></div><button id="armb" type="button" hidden>Arm</button><canvas id="map" hidden aria-label="Map of the yard, with what has been painted"></canvas><button id="mapb" type="button">Map</button><div id="way" hidden><i></i><span></span></div><div id="tools"><button id="stakeb" type="button" hidden>Stake</button><button id="scoopb" type="button" hidden>Scoop</button><button id="dumpb" type="button" hidden>Dump</button><button id="gradeb" type="button" hidden>Grade</button><button id="tipb" type="button" hidden>Tip</button></div><button id="fireb" type="button" aria-label="Fire">Fire</button><div id="ret"></div><div id="hurt"></div>
+  <div class="bar"><span class="keys">W A S D · arrows turn · Shift run · E do · Space paint · R arm · C scoop · V dump · G stake · T grade or tip · M map · B weapon · Q say · X move</span><button id="do" type="button" hidden></button></div>
+  <div id="boot" role="status"><div><b>Hackberry</b><span id="boot-s">Tuning the fiddle…</span></div></div>
+  <!-- Hackberry is its own page on Up Back's engine: same scripts and stylesheet, its own start card, room and starting place (duo.js). -->
+  <script>window.UB_START = "hackberry";</script>
+  <script>
+  /* Scripts are loaded in order, each tried up to four times: GitHub Pages sometimes answers one file with a 503, and one missing
+     script used to stop the whole page. They are fetched in parallel first (preload), so order costs nothing. */
+  (async () => { const L = [{"src": "../field-plates/three.js"}, {"src": "../donkey/donkey.js?v=v6sculpt1"}, {"src": "../donkey/scion-eye-globe.js?v=v6sculpt1"}, {"src": "../donkey/scion-eyelids.js?v=v6sculpt1"}, {"src": "../donkey/human-physical-v6.js?v=v6sculpt1"}, {"src": "../donkey/human-sculpt-v3.js?v=v6sculpt1"}, {"src": "../donkey/scion-groom-garments.js?v=v6sculpt2"}, {"src": "../donkey/characters.js?v=cast2"}, {"src": "../motion-pipeline/mesh2motion/m2m-world-bridge.js?v=2"}, {"src": "../soundtrack/soundtrack.js?v=3", "data": {"album": "firstwintera"}}, {"src": "../atlas/trough-gate.js?v=1"}, {"src": "../mesa/ink.js?v=2"}, {"src": "../mesa/vendor/peerjs.min.js"}, {"src": "../mesa/vendor/qrcode.js"}, {"src": "./duo.js?v=1"}, {"src": "../mesa/net.js?v=6"}, {"src": "../up-back/hackberry.js?v=3"}, {"src": "../up-back/up-back.js?v=17"}], say = t => { const b = document.getElementById("boot-s"); if (b) b.textContent = t; };
+    for (const s of L) { const l = document.createElement("link"); l.rel = "preload"; l.as = "script"; l.href = s.src; document.head.appendChild(l); }
+    const one = (s, n) => new Promise((ok, no) => { const e = document.createElement("script"); e.src = s.src + (n ? (s.src.includes("?") ? "&" : "?") + "retry=" + n : ""); e.async = false; for (const k in s.data || {}) e.dataset[k] = s.data[k]; e.onload = ok; e.onerror = () => { e.remove(); no(); }; document.body.appendChild(e); });
+    for (const s of L) { let done = false; for (let n = 0; n < 4 && !done; n++) { try { await one(s, n); done = true; } catch (e) { say("The line dropped. Trying again…"); await new Promise(r => setTimeout(r, 600 * (n + 1))); } }
+      if (!done) { say("Could not load the game. Tap to try again."); document.getElementById("boot").addEventListener("click", () => location.reload()); return; } } })();
+  </script>
+</body>
 </html>
