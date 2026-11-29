@@ -167,3 +167,23 @@ Other players see all of it: each ball goes out as `f` (with its speed), each gr
   things. Blue-black roof, four round lamps, four pipes.
 - **"Chip, summer"** is a seventh ready-made person: tan cap, long white hair, full white beard, glasses, cream shirt, denim. His
   move is the thumbs-up. Shorts are not possible yet: the cast has no bare legs.
+
+## Hackberry (a level inside Up Back)
+
+`hackberry.js` builds the place in the colour photograph, far east of the yard (x about 300) where `heightAt` is flat. Get there by
+**stepping into the photograph** in the den (after looking at it), or open `…/make-photo/hackberry/` (which is `up-back/?at=hackberry`).
+A standing frame takes you back. The sky turns blue and the rain stops while you are there. Everything Up Back has works there: your
+character, paint, the secret weapons, the room of six. The **feed truck** (ninth vehicle) is parked by the mesquite.
+
+**Uncle Frank** stands on the plywood stage with a microphone. *Ask Uncle Frank for a dance* starts a fiddle reel and eight calls, twice
+through; the doodles form two squares and dance each figure; stand in a ring and your character dances the call too. He is also a
+ready-made person in the creator, with a caller's voice. Starting a dance is sent to the room (`hb`).
+
+**The doodles** come from Secondhand Motion (`secondhand.json`, packed from that site's per-frame drawings: Quick, Draw! drawings,
+CC BY 4.0, moved by archive footage). 42 subjects, each drawn once into a sheet of frames and shown on upright cards facing the camera,
+one draw call per subject. Swarms: herds that graze and bolt from you, a caravan circling the horizon, flyers round the windmill, a band
+by the stage, and sixteen dancers. Paint landing near a doodle colours it; the count is announced. The swarms are simulated on each
+phone separately, so two players do not see the same doodle in the same spot.
+
+**Levels:** a level is a file that pushes a function onto `window.UB_LEVELS` before `up-back.js` runs. It is handed the yard's tools and
+three hook lists: `LEVEL.offer` (things to do), `LEVEL.step` (each frame), `LEVEL.hit` (paint landed). People it makes go in `NPCK`.
