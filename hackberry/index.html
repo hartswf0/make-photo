@@ -10,7 +10,16 @@
   <meta property="og:url" content="https://hartswf0.github.io/make-photo/hackberry/"><meta property="og:image" content="https://hartswf0.github.io/make-photo/hackberry/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://hartswf0.github.io/make-photo/hackberry/share.jpg">
   <script type="importmap">{"imports":{"three":"../highland-exposure/motion-lab/vendor/three/three.module.js","three/addons/":"../highland-exposure/motion-lab/vendor/three/addons/"}}</script>
-  <link rel="stylesheet" href="../up-back/style.css?v=1">
+  <link rel="stylesheet" href="../up-back/style.css?v=2">
+  <style>
+    /* Hackberry is drawn in one ink on off-white paper, and so is its way in. */
+    #start { background: linear-gradient(rgba(241, 237, 227, .8), rgba(241, 237, 227, .95)), url(./share.jpg) center/cover #f1ede3 !important; color: #46424a !important; }
+    #start h1 { color: #55505a !important; text-shadow: none !important; font-style: italic; letter-spacing: .08em !important; }
+    #start small { color: #6a666e !important; } #start .link { color: #55505a !important; border-color: #55505a !important; }
+    #start button { background: #55505a !important; color: #f1ede3 !important; box-shadow: 3px 4px 0 rgba(85, 80, 90, .25) !important; }
+    #start button.two { background: rgba(241, 237, 227, .7) !important; color: #46424a !important; border: 1.5px solid #55505a !important; }
+    #boot { background: #f1ede3 !important; color: #55505a; } #boot span { color: #6a666e !important; }
+  </style>
 </head>
 <body>
   <canvas id="c" tabindex="0" aria-label="Hackberry, a corral in the desert. W A S D move, arrows turn, Shift run, E do what is here."></canvas>
@@ -24,7 +33,7 @@
   <script>
   /* Scripts are loaded in order, each tried up to four times: GitHub Pages sometimes answers one file with a 503, and one missing
      script used to stop the whole page. They are fetched in parallel first (preload), so order costs nothing. */
-  (async () => { const L = [{"src": "../field-plates/three.js"}, {"src": "../donkey/donkey.js?v=v6sculpt1"}, {"src": "../donkey/scion-eye-globe.js?v=v6sculpt1"}, {"src": "../donkey/scion-eyelids.js?v=v6sculpt1"}, {"src": "../donkey/human-physical-v6.js?v=v6sculpt1"}, {"src": "../donkey/human-sculpt-v3.js?v=v6sculpt1"}, {"src": "../donkey/scion-groom-garments.js?v=v6sculpt2"}, {"src": "../donkey/characters.js?v=cast2"}, {"src": "../motion-pipeline/mesh2motion/m2m-world-bridge.js?v=2"}, {"src": "../soundtrack/soundtrack.js?v=3", "data": {"album": "firstwintera"}}, {"src": "../atlas/trough-gate.js?v=1"}, {"src": "../mesa/ink.js?v=2"}, {"src": "../mesa/vendor/peerjs.min.js"}, {"src": "../mesa/vendor/qrcode.js"}, {"src": "./duo.js?v=1"}, {"src": "../mesa/net.js?v=6"}, {"src": "../up-back/hackberry.js?v=3"}, {"src": "../up-back/up-back.js?v=17"}], say = t => { const b = document.getElementById("boot-s"); if (b) b.textContent = t; };
+  (async () => { const L = [{"src": "../field-plates/three.js"}, {"src": "../donkey/donkey.js?v=v6sculpt1"}, {"src": "../donkey/scion-eye-globe.js?v=v6sculpt1"}, {"src": "../donkey/scion-eyelids.js?v=v6sculpt1"}, {"src": "../donkey/human-physical-v6.js?v=v6sculpt1"}, {"src": "../donkey/human-sculpt-v3.js?v=v6sculpt1"}, {"src": "../donkey/scion-groom-garments.js?v=v6sculpt2"}, {"src": "../donkey/characters.js?v=cast2"}, {"src": "../motion-pipeline/mesh2motion/m2m-world-bridge.js?v=2"}, {"src": "../soundtrack/soundtrack.js?v=3", "data": {"album": "firstwintera"}}, {"src": "../atlas/trough-gate.js?v=1"}, {"src": "../mesa/ink.js?v=2"}, {"src": "../mesa/vendor/peerjs.min.js"}, {"src": "../mesa/vendor/qrcode.js"}, {"src": "./duo.js?v=1"}, {"src": "../mesa/net.js?v=6"}, {"src": "../up-back/hackberry.js?v=4"}, {"src": "../up-back/up-back.js?v=18"}], say = t => { const b = document.getElementById("boot-s"); if (b) b.textContent = t; };
     for (const s of L) { const l = document.createElement("link"); l.rel = "preload"; l.as = "script"; l.href = s.src; document.head.appendChild(l); }
     const one = (s, n) => new Promise((ok, no) => { const e = document.createElement("script"); e.src = s.src + (n ? (s.src.includes("?") ? "&" : "?") + "retry=" + n : ""); e.async = false; for (const k in s.data || {}) e.dataset[k] = s.data[k]; e.onload = ok; e.onerror = () => { e.remove(); no(); }; document.body.appendChild(e); });
     for (const s of L) { let done = false; for (let n = 0; n < 4 && !done; n++) { try { await one(s, n); done = true; } catch (e) { say("The line dropped. Trying again…"); await new Promise(r => setTimeout(r, 600 * (n + 1))); } }

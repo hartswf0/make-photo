@@ -200,3 +200,11 @@ is still reachable through the standing frame.
 shirt's shader from each point's place on the body at rest), cowboy boots (`boots: "cowboy"`) and a grin. **Expressions** (`cfg.expr`:
 neutral, smile, grin, stern, surprised) drive the cast's own face controls every frame, and the jaw moves while someone speaks.
 All of these are choices in the creator.
+
+## Hackberry's look: drawn on paper
+
+At Hackberry the frame is redrawn as a drawing in one ink on off-white paper (`LEVEL.render` in `hackberry.js`): the scene is rendered
+into a buffer with its depth, then a single pass lays a pencil line wherever depth or tone breaks, crayon hatching in the half tones
+and solid crayon in the darks, all broken up by a paper grain; the line shifts slightly six times a second. Strongly coloured, bright
+things (the paint) keep their colour. Under this look the sky is bare paper, the doodles are drawn as single ink lines, the far mesas
+are left out, and the lettering on screen turns to ink (`body.paper` in `style.css`). `?look=plain` shows the scene undrawn.
