@@ -58,6 +58,7 @@
   let FR = null; try { FR = X.person(Object.assign({}, WHO.frank), "npcfrank"); X.NPCK.npcfrank = FR; FR.ch.group.position.set(HX + STAGE.x, .3, HZ + STAGE.z - .4); FR.ch.group.rotation.y = -.25;
     const mic = new T.Group(); cyl(mic, .016, .02, .2, dark, 0, 0, 0, 8); const head = new T.Mesh(new T.SphereGeometry(.035, 10, 8), M(0x9a9aa0, { metalness: .8, roughness: .4 })); head.position.y = .12; mic.add(head); FR.ch.group.updateMatrixWorld(true); const hb = FR.ch.bones[20]; if (hb) { hb.getWorldPosition(mic.position); scene.add(mic); hb.attach(mic); } } catch (e) { console.warn("frank", e); }
 
+  const isFrank = () => X.cfg.name === "Uncle Frank", call = t => { if (isFrank()) X.sayLine(t); else if (FR) speak("npcfrank", t); };
   /* ---------- the dance: a fiddle, eight calls, two squares ---------- */
   const CALLS = [["Bow to your partner. Bow to your corner.", "bow", "greeting"], ["Circle left, all the way round.", "circle", "walk-happy"], ["Allemande left with your left hand.", "pair", "dance-simple"], ["Do-si-do, back to back.", "pair", "dance-charleston"], ["Swing your partner, round and round.", "swing", "dance-arm-pump"], ["Circle right, the other way back.", "circleR", "walk-happy"], ["Swing your corner like a garden gate.", "swing", "dance-charleston"], ["Promenade home, two by two.", "prom", "dance-simple"]], BAR = 4.2;
   const DANCE = { on: false, t: 0, i: -1, ac: null, next: 0, step: 0, vol0: null };
@@ -67,8 +68,8 @@
       if (k % 2 === 0) { const b = ac.createOscillator(), bg = ac.createGain(); b.type = "triangle"; b.frequency.value = k % 8 < 4 ? 73.4 : 110; bg.gain.setValueAtTime(k % 4 ? .07 : .16, t); bg.gain.exponentialRampToValueAtTime(.001, t + .22); b.connect(bg); bg.connect(ac.destination); b.start(t); b.stop(t + .25); }
       DANCE.next = t + spb; } }
   function danceStart(remote) { if (DANCE.on) return; DANCE.on = true; DANCE.t = 0; DANCE.i = -1; DANCE.step = 0; try { DANCE.ac = DANCE.ac || new (window.AudioContext || window.webkitAudioContext)(); DANCE.ac.resume(); DANCE.next = DANCE.ac.currentTime + .1; } catch (e) { DANCE.ac = null; }
-    try { const au = window.Soundtrack && window.Soundtrack.audio; if (au) { DANCE.vol0 = au.volume; au.volume = Math.min(au.volume, .08); } } catch (e) { } say("Square dances in the modern manner. Stand in a ring and you are in the square.", 5); if (!remote && NET.live) NET.send({ e: "hb", a: "dance" }); }
-  function danceEnd() { DANCE.on = false; try { const au = window.Soundtrack && window.Soundtrack.audio; if (au && DANCE.vol0 !== null) au.volume = DANCE.vol0; } catch (e) { } DANCE.vol0 = null; if (FR) speak("npcfrank", "Thank you kindly. Same time tomorrow."); if (!done.dance) found("dance", "Uncle Frank called it and Hackberry danced it."); }
+    try { const au = window.Soundtrack && window.Soundtrack.audio; if (au) { DANCE.vol0 = au.volume; au.volume = Math.min(au.volume, .08); } } catch (e) { } say(isFrank() ? "Square dances in the modern manner. You call it; they dance it." : "Square dances in the modern manner. Stand in a ring and you are in the square.", 5); if (!remote && NET.live) NET.send({ e: "hb", a: "dance" }); }
+  function danceEnd() { DANCE.on = false; try { const au = window.Soundtrack && window.Soundtrack.audio; if (au && DANCE.vol0 !== null) au.volume = DANCE.vol0; } catch (e) { } DANCE.vol0 = null; call("Thank you kindly. Same time tomorrow."); if (!done.dance) found("dance", "Uncle Frank called it and Hackberry danced it."); }
   NET.on("hb", d => { if (d.a === "dance") danceStart(true); });
 
   /* ---------- the doodles ---------- */
@@ -115,14 +116,17 @@
   X.LEVEL.offer.push(() => { if (st.mode !== "foot") return null;
     if (st.x < 150) return done.photo && dist(DEN.x - 3.6, DEN.z + 1.6) < 2.4 ? { label: "Step into the photograph", run: toHack } : null;
     if (dist(HX - 9, HZ + 27) < 2.6) return { label: "Step back through the frame", run: toDen };
-    if (!DANCE.on && dist(HX + STAGE.x, HZ + STAGE.z + 1.2) < 4) return { label: "Ask Uncle Frank for a dance", run: () => danceStart(false) }; return null; });
-  if (/[?&]at=hackberry/.test(location.search)) { const t0 = setInterval(() => { if (!window.__upback) return; clearInterval(t0); st.mode = "foot"; st.x = HX - 2; st.z = HZ + 27; st.h = CAM.yaw = Math.PI; done.chair = true; if (X.me) X.me.group.visible = true; }, 200); }
+    if (!DANCE.on && dist(HX + STAGE.x, HZ + STAGE.z + 1.2) < 4.5) return { label: isFrank() ? "Call the dance" : "Ask Uncle Frank for a dance", run: () => danceStart(false) }; return null; });
+  if (/[?&]at=hackberry/.test(location.search)) { const t0 = setInterval(() => { if (!window.__upback) return; clearInterval(t0); st.mode = "foot"; st.x = HX - 2; st.z = HZ + 27; st.h = CAM.yaw = Math.PI; found("chair"); if (X.me) X.me.group.visible = true;
+      /* this address is Uncle Frank's: you arrive as him, for this visit only (the person you made is kept), unless you were invited into a room */
+      if (!/[?&]with=/.test(location.search) && X.cfg.name !== "Uncle Frank") { let keep = null; try { keep = localStorage.getItem("upback.who"); } catch (e) { } X.setWho(Object.assign({}, WHO.frank)); try { keep === null ? localStorage.removeItem("upback.who") : localStorage.setItem("upback.who", keep); } catch (e) { } const b = document.querySelector('#start [data-a="who"]'); if (b) b.textContent = "Playing as Uncle Frank · change"; }
+      say("Hackberry. You are Uncle Frank. The stage is by the tank, and the square is waiting.", 7); }, 200); NET.on("begin", () => { if (st.x > 150) say("Hackberry. Walk to the stage by the tank and call the dance.", 6); }); }
 
   /* ---------- every frame ---------- */
   let there = false, hemi = null; scene.traverse(o => { if (o.isHemisphereLight) hemi = o; }); const fog0 = scene.fog.density, bg0 = scene.background.clone(), fc0 = scene.fog.color.clone(), sun0 = X.sun.intensity, hemi0 = hemi ? hemi.intensity : 1;
-  X.LEVEL.step.push((dt, t) => { const now = st.x > 150; if (now !== there) { there = now; sky.visible = now; X.rain.visible = !now; if (!now) { scene.background.copy(bg0); scene.fog.color.copy(fc0); scene.fog.density = fog0; X.sun.intensity = sun0; if (hemi) hemi.intensity = hemi0; } }
+  X.LEVEL.step.push((dt, t) => { const now = st.x > 150; if (now !== there) { there = now; sky.visible = now; X.rain.visible = !now; if (now) { const nx = document.getElementById("next"); if (nx) nx.textContent = isFrank() ? "Call the dance from the stage by the tank" : "Ask Uncle Frank for a dance, by the tank"; } if (!now) { scene.background.copy(bg0); scene.fog.color.copy(fc0); scene.fog.density = fog0; X.sun.intensity = sun0; if (hemi) hemi.intensity = hemi0; } }
     if (now) { scene.background.set(0x8fb2dc); scene.fog.color.set(0xc9a888); scene.fog.density = .0045; X.sun.intensity = 1.9; if (hemi) hemi.intensity = 1.5; }
     if (!now && !DANCE.on) return; wheelG.rotation.z += dt * (.5 + Math.sin(t * .3) * .3); swarm(dt, t);
-    if (FR) { X.locoFor("npcfrank", { pose: DANCE.on ? "idle-talking" : "idle-listening" }, 0, dt); FR.step(); }
-    if (DANCE.on) { DANCE.t += dt; fiddle(dt); const i = Math.floor(DANCE.t / BAR); if (i !== DANCE.i) { DANCE.i = i; if (i >= CALLS.length * 2) return danceEnd(); const c = CALLS[i % CALLS.length]; if (FR) speak("npcfrank", c[0]); for (const [x, z] of SQ) if (st.mode === "foot" && dist(HX + x, HZ + z) < 3.6) X.doMove(c[2]); } } });
+    if (FR) { FR.ch.group.visible = !isFrank(); X.locoFor("npcfrank", { pose: DANCE.on ? "idle-talking" : "idle-listening" }, 0, dt); FR.step(); }
+    if (DANCE.on) { DANCE.t += dt; fiddle(dt); const i = Math.floor(DANCE.t / BAR); if (i !== DANCE.i) { DANCE.i = i; if (i >= CALLS.length * 2) return danceEnd(); const c = CALLS[i % CALLS.length]; call(c[0]); for (const [x, z] of SQ) if (st.mode === "foot" && dist(HX + x, HZ + z) < 3.6) X.doMove(c[2]); } } });
 });
