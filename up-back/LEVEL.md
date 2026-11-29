@@ -219,3 +219,17 @@ are left out, and the lettering on screen turns to ink (`body.paper` in `style.c
   counts outlaws down and how often they have tagged you. Each phone runs its own gang.
 - **Caricatures:** at Hackberry every person is drawn with a head 1.75 times its size on the same body (`HEADK` in `up-back.js`,
   eased in and out as you arrive and leave), after the flyer.
+
+## Hackberry, later changes
+
+- **The look is now an engraving:** black ink on cream paper, one even outline, tone carried by ruled lines that thicken as it darkens
+  (level across the sky and what faces you, upright on what turns aside, slanted along the ground), solid black in the darkest places.
+- **Outlaws** fire faster, lead a moving target and speed up as more go down. **Lives:** three hearts in the objective line; a tag
+  takes one; losing the last costs three points and sends you back to the frame.
+- **Aiming:** the doodle nearest the middle of the view is ringed (red for an outlaw) and shots bend to it, led and lifted
+  (`LEVEL.aim`, a hook `up-back.js` calls before each shot).
+- **Paint:** balls are drawn larger with a trail; comic words pop where paint lands.
+- **Sound:** a two-step theme (boom-chuck, banjo roll, harmonica) while you are there, quickening with the count, and effects for
+  shots, splats, downs, tags and being run out of town. All synthesised in `hackberry.js`; the album is turned down meanwhile.
+- **Title:** the start card draws itself: the sky ruled in, horizon, tank and windmill drawn, doodles walking the horizon, the
+  letters stamped in one by one.

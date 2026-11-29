@@ -550,7 +550,7 @@
   let lineT = 0; const say = (t, sec = 4) => { $("line").textContent = t; $("line").classList.add("on"); lineT = sec; };
   const found = (k, line) => { if (line) say(line, 5); if (done[k]) return; done[k] = true; S.chime(); nextUp(); if (FINDS.every(([f]) => done[f])) setTimeout(() => say("That is everything up back. Past the Airstream, the blue light is the way on.", 6), 5500); };
   const dist = (x, z) => Math.hypot(st.x - x, st.z - z), wp = (g, x, z) => _p.set(x, 0, z).applyMatrix4(g.matrixWorld);
-  const LEVEL = { offer: [], step: [], hit: [], render: null }, NPCK = {};   /* what another level adds: things to do, things to run each frame, things to know when paint lands; and its people */
+  const LEVEL = { offer: [], step: [], hit: [], render: null, aim: null }, NPCK = {};   /* what another level adds: things to do, things to run each frame, things to know when paint lands; and its people */
   function offer() { for (const h of LEVEL.offer) { const o = h(); if (o) return o; }
     if (st.mode === "ride") return { label: "Get down", run: () => { const M2 = DK.d.state; st.mode = "foot"; me.group.rotation.set(0, M2.heading, 0); st.x = M2.x + Math.cos(M2.heading) * 1.5; st.z = M2.z - Math.sin(M2.heading) * 1.5; st.h = CAM.yaw = M2.heading; } };
     if (st.mode === "inside") return { label: "Step out", run: () => { st.mode = "foot"; me.group.visible = true; } };
@@ -834,7 +834,7 @@
     { const ab = $("armb"), show = st.mode === "drive" && !!st.v.arm; if (ab.hidden === show) ab.hidden = !show; if (show) ab.textContent = st.arm ? "Tracks" : st.v.arm.kind === "exc" ? "Arm" : "Bucket"; }
     /* shooting: Space, F, or the Fire button, on foot or from the seat */
     cool -= dt; hurtT -= dt; SHAKE = Math.max(0, SHAKE - dt * 2); if ((keys.Space || keys.KeyF || PAD.fire) && cool <= 0 && INK && st.mode !== "sit" && !WHOON && !weaponFire()) { cool = .17; const d = camera.getWorldDirection(new T.Vector3()); d.y += .06; d.normalize(); const o = new T.Vector3(st.x, st.y + (st.mode === "drive" ? 1.9 : 1.4), st.z).addScaledVector(d, .7), col = PAINT[paintN++ % PAINT.length];
-      INK.fire(o, d, col, 32, { owner: "me", exclude: st.v ? st.v.c : meCol }); puff(o.clone(), col, d.clone().multiplyScalar(1.5), .3, .06, 1.4); S.launch(); if (NET.live) NET.send({ e: "f", o: [o.x, o.y, o.z], d: [d.x, d.y, d.z], c: col }); }
+      if (LEVEL.aim) LEVEL.aim(o, d); INK.fire(o, d, col, 32, { owner: "me", exclude: st.v ? st.v.c : meCol }); puff(o.clone(), col, d.clone().multiplyScalar(1.5), .3, .06, 1.4); S.launch(); if (NET.live) NET.send({ e: "f", o: [o.x, o.y, o.z], d: [d.x, d.y, d.z], c: col }); }
     meBody.setNextKinematicTranslation(st.mode === "drive" ? v3(0, -40, 0) : v3(st.x, st.y + .9, st.z));
     netStep(dt);
     world.step(); for (const o of SH) { const p = o.b.translation(), r = o.b.rotation(); o.m.quaternion.set(r.x, r.y, r.z, r.w); o.m.position.set(p.x, p.y, p.z).sub(_s.copy(o.off).applyQuaternion(o.m.quaternion)); }
