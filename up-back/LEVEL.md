@@ -158,3 +158,12 @@ Other players see all of it: each ball goes out as `f` (with its speed), each gr
 - When someone tags you on foot, the camera looks back from where they stand for a moment (`tagCam`).
 - The room survives trouble: a guest keeps trying to reach it, the first player can reload and keep the same room, points are kept
   for the room across a reload, the phone is asked not to sleep, and anyone silent for ten seconds is taken off the board.
+
+## Added from two more pictures
+
+- **The Hackberry photograph** hangs above "Idlehour" on the den's stub wall, in a burl frame: a dark donkey with a white nose in a
+  broken corral, a windmill with half its blades, and a silver tank that says WELCOME TO HACKBERRY. It is painted in code (`hack`).
+- **The yellow Corvette** (`vette`, the eighth vehicle) sits in the yard by the den: the fastest thing up here, low enough to get under
+  things. Blue-black roof, four round lamps, four pipes.
+- **"Chip, summer"** is a seventh ready-made person: tan cap, long white hair, full white beard, glasses, cream shirt, denim. His
+  move is the thumbs-up. Shorts are not possible yet: the cast has no bare legs.
