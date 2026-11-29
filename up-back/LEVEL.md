@@ -208,3 +208,14 @@ into a buffer with its depth, then a single pass lays a pencil line wherever dep
 and solid crayon in the darks, all broken up by a paper grain; the line shifts slightly six times a second. Strongly coloured, bright
 things (the paint) keep their colour. Under this look the sky is bare paper, the doodles are drawn as single ink lines, the far mesas
 are left out, and the lettering on screen turns to ink (`body.paper` in `style.css`). `?look=plain` shows the scene undrawn.
+
+## Hackberry: the shootout, and caricatures
+
+- **Shooting doodles:** a paintball of yours that passes through a doodle paints it (checked each frame against `INK.balls`), as does
+  paint landing beside it. The first paint on each doodle is a point.
+- **The outlaws:** fourteen doodles (raccoons, snakes, spiders, crabs; `mode: "outlaw"`) circle whoever is there and shoot paint at them
+  every couple of seconds from within 28 m, with some spread so they can be dodged. They hold fire for nine seconds after you arrive and
+  while a dance is on. Paint one and it is down for nine seconds, then comes back unpainted from further off. The objective line
+  counts outlaws down and how often they have tagged you. Each phone runs its own gang.
+- **Caricatures:** at Hackberry every person is drawn with a head 1.75 times its size on the same body (`HEADK` in `up-back.js`,
+  eased in and out as you arrive and leave), after the flyer.
