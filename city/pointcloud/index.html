@@ -31,12 +31,16 @@
       margin: 0;
       width: 100%;
       height: 100%;
+      height: 100dvh;
       overflow: hidden;
       background: var(--bg);
       color: var(--ink);
       font: 400 12.5px/1.45 var(--sans);
       -webkit-user-select: none;
       user-select: none;
+      -webkit-touch-callout: none;
+      overscroll-behavior: none;
+      touch-action: none;
     }
     button, select, input, a { font: inherit; }
     button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible {
@@ -50,13 +54,16 @@
       inset: 0;
       width: 100vw;
       height: 100vh;
+      height: 100dvh;
       z-index: 1;
       background: #070d17;
+      touch-action: none;
     }
     #viewport-wrap canvas {
       display: block;
       width: 100%;
       height: 100%;
+      touch-action: none;
     }
 
     /* Pure Diegetic World-Projected 1-Line Whisper (Unboxed, hidden unless hovering 3D element) */
@@ -68,6 +75,9 @@
       pointer-events: none;
       opacity: 0;
       transform: translate(-50%, -140%);
+      max-width: calc(100vw - 24px);
+      overflow: hidden;
+      text-overflow: ellipsis;
       font: 500 12px/1.3 var(--mono);
       letter-spacing: 0.04em;
       color: #fff8ea;
@@ -82,11 +92,14 @@
     /* Unboxed ephemeral feedback whisper */
     #toast {
       position: fixed;
-      bottom: 26px;
+      bottom: max(22px, env(safe-area-inset-bottom));
       left: 50%;
       transform: translateX(-50%);
       z-index: 42;
       pointer-events: none;
+      max-width: calc(100vw - 24px);
+      overflow: hidden;
+      text-overflow: ellipsis;
       font: 500 12px/1.35 var(--mono);
       letter-spacing: 0.04em;
       color: #fff6e3;
@@ -260,6 +273,23 @@
       pointer-events: none;
     }
     #telemetry-bar b { color: var(--ink); }
+
+    @media (max-width: 920px), (max-height: 500px) {
+      #top-modes {
+        top: max(10px, env(safe-area-inset-top));
+        left: max(10px, env(safe-area-inset-left));
+        right: max(10px, env(safe-area-inset-right));
+        max-width: calc(100vw - 20px);
+      }
+      #left-catalog,
+      #btn-open-catalog,
+      #right-inspector,
+      #btn-open-inspector,
+      #telemetry-bar,
+      #compare-3up {
+        display: none !important;
+      }
+    }
   </style>
 </head>
 <body>

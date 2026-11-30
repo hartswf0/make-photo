@@ -19,6 +19,13 @@ import {
   deriveClockMapping,
   TIDE_PHASES,
 } from './design-room/pilot-state.js';
+import {
+  isCoarseMobile,
+  getMobilePixelRatio,
+  fitCameraForViewport,
+  raycastWithTouchSlop,
+  mountMobileTouchRig,
+} from './mobile-touch.js';
 
 export {
   CITY_LOOKS,
@@ -31,6 +38,11 @@ export {
   subscribePilotState,
   applyPilotUrlHash,
   formatPilotHash,
+  isCoarseMobile,
+  getMobilePixelRatio,
+  fitCameraForViewport,
+  raycastWithTouchSlop,
+  mountMobileTouchRig,
 };
 
 export const NOLLI_LEDGER_KEY = 'make_photo_city_nolli_v1';
@@ -528,6 +540,48 @@ export class SuiteAudioController extends CityAudioEngine {
     this._applyBusGains();
     return this.enabled && !this.muted;
   }
+
+  unlockFromUserGesture() {
+    try {
+      if (this.ctx) {
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        return;
+      }
+      if (typeof window === 'undefined') return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0.0001; // Strictly silent until user explicitly starts sound
+      this.master.connect(this.ctx.destination);
+
+      this.exteriorFilter = this.ctx.createBiquadFilter();
+      this.exteriorFilter.type = 'lowpass';
+      this.exteriorFilter.frequency.value = 14000;
+      this.exteriorFilter.Q.value = 0.7;
+
+      this.exteriorGain = this.ctx.createGain();
+      this.exteriorGain.gain.value = 0.55;
+      this.exteriorFilter.connect(this.exteriorGain);
+      this.exteriorGain.connect(this.master);
+
+      this.convolver = this.ctx.createConvolver();
+      this.convolver.buffer = this._makeStoneImpulse(1.55, 2.8);
+      this.interiorGain = this.ctx.createGain();
+      this.interiorGain.gain.value = 0.0;
+      this.convolver.connect(this.interiorGain);
+      this.interiorGain.connect(this.master);
+      this._ensureBusGraph();
+
+      if (this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+    } catch {
+      // Ignore WebAudio restrictions in headless / restricted contexts
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -724,6 +778,11 @@ function getOrCreateSharedSuite(initOpts = {}) {
     root.className = 'mp-suite-root';
     root.id = 'mp-suite-root';
 
+    const backdrop = document.createElement('div');
+    backdrop.className = 'mp-tab-backdrop';
+    backdrop.setAttribute('aria-hidden', 'true');
+    root.appendChild(backdrop);
+
     // 1. Top Suite Navigation Bar
     if (initOpts.nav !== false) {
       const nav = document.createElement('nav');
@@ -833,11 +892,62 @@ function getOrCreateSharedSuite(initOpts = {}) {
       controller.ui.routeAnchors = [...pillAnchors, ...cardAnchors];
     }
 
-    // 2. Bottom 23-Shader, Lens, Time, 5-Bus Sound & Plate Capture Capsule (Tab-only)
+    // 2. Bottom 23-Shader, Lens, Time, 5-Bus Sound & Plate Capture Capsule (Tab-only / 2-Finger Sheet)
     const dock = document.createElement('div');
     dock.className = 'mp-shader-dock';
     dock.setAttribute('role', 'region');
     dock.setAttribute('aria-label', 'GPU Shader, Camera, Sound and Shared Pilot Controls');
+
+    // Mobile Bottom-Sheet Header + Scrollable Route Pills (hidden on desktop, shown in mobile sheet)
+    const mobileHead = document.createElement('div');
+    mobileHead.className = 'mp-mobile-sheet-head';
+    const mobileBrand = document.createElement('span');
+    mobileBrand.className = 'mp-suite-brand';
+    mobileBrand.innerHTML = '<span class="mp-suite-dot"></span><span>City Studio &amp; Routes</span>';
+    const mobileHeadActions = document.createElement('div');
+    mobileHeadActions.className = 'mp-suite-right';
+
+    const mobilePilotBtn = document.createElement('button');
+    mobilePilotBtn.type = 'button';
+    mobilePilotBtn.className = 'mp-pilot-chip';
+    mobilePilotBtn.textContent = 'Pilot';
+    mobilePilotBtn.title = 'Open Shared Severn Pilot State';
+
+    const mobileRoutesBtn = document.createElement('button');
+    mobileRoutesBtn.type = 'button';
+    mobileRoutesBtn.className = 'mp-btn';
+    mobileRoutesBtn.textContent = `All (${SUITE_DESTINATIONS.length})`;
+
+    const mobileCloseBtn = document.createElement('button');
+    mobileCloseBtn.type = 'button';
+    mobileCloseBtn.className = 'mp-btn';
+    mobileCloseBtn.textContent = 'Close';
+
+    mobileHeadActions.append(mobilePilotBtn, mobileRoutesBtn, mobileCloseBtn);
+    mobileHead.append(mobileBrand, mobileHeadActions);
+    dock.appendChild(mobileHead);
+
+    const mobileRoutesStrip = document.createElement('div');
+    mobileRoutesStrip.className = 'mp-mobile-routes-strip';
+    const mobileRoutePills = [];
+    SUITE_DESTINATIONS.forEach((dest) => {
+      const a = document.createElement('a');
+      a.className = 'mp-suite-pill' + (dest.id === activeDestId ? ' active' : '');
+      if (dest.id === activeDestId) a.setAttribute('aria-current', 'page');
+      a.dataset.destId = dest.id;
+      a.dataset.baseHref = new URL(dest.rel, import.meta.url).pathname;
+      if (dest.fixedHash) a.dataset.fixedHash = dest.fixedHash;
+      a.href = a.dataset.baseHref + (dest.fixedHash || formatPilotHash(hydratedPilot));
+      a.textContent = dest.label;
+      mobileRoutesStrip.appendChild(a);
+      mobileRoutePills.push(a);
+    });
+    dock.appendChild(mobileRoutesStrip);
+    if (controller.ui.routeAnchors) {
+      controller.ui.routeAnchors.push(...mobileRoutePills);
+    } else {
+      controller.ui.routeAnchors = [...mobileRoutePills];
+    }
 
     const dockBody = document.createElement('div');
     dockBody.className = 'mp-dock-body';
@@ -1197,6 +1307,51 @@ function getOrCreateSharedSuite(initOpts = {}) {
       audio.playDoorTransition(!cur.doorOpen);
     });
 
+    function setTabOpen(nextOpen) {
+      const open = Boolean(nextOpen);
+      root.classList.toggle('mp-tab-open', open);
+      document.body.classList.toggle('mp-tab-open', open);
+      if (!open) {
+        soundPopover.classList.remove('open');
+        pilotPopover.classList.remove('open');
+        const rd = root.querySelector('.mp-route-drawer');
+        if (rd) rd.classList.remove('open');
+      }
+      return open;
+    }
+
+    controller.setTabOpen = setTabOpen;
+    controller.toggleTabDrawer = (forceOpen) => {
+      const cur = root.classList.contains('mp-tab-open') || document.body.classList.contains('mp-tab-open');
+      return setTabOpen(typeof forceOpen === 'boolean' ? forceOpen : !cur);
+    };
+
+    backdrop.addEventListener('pointerdown', (e) => {
+      if (e.target === backdrop) {
+        e.preventDefault();
+        setTabOpen(false);
+      }
+    });
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) {
+        setTabOpen(false);
+      }
+    });
+
+    mobileCloseBtn.addEventListener('click', () => setTabOpen(false));
+    mobilePilotBtn.addEventListener('click', () => {
+      soundPopover.classList.remove('open');
+      const rd = root.querySelector('.mp-route-drawer');
+      if (rd) rd.classList.remove('open');
+      pilotPopover.classList.toggle('open');
+    });
+    mobileRoutesBtn.addEventListener('click', () => {
+      soundPopover.classList.remove('open');
+      pilotPopover.classList.remove('open');
+      const rd = root.querySelector('.mp-route-drawer');
+      if (rd) rd.classList.toggle('open');
+    });
+
     if (controller.ui.pilotChip) {
       controller.ui.pilotChip.addEventListener('click', () => {
         soundPopover.classList.remove('open');
@@ -1272,6 +1427,7 @@ function getOrCreateSharedSuite(initOpts = {}) {
         controller.ui.pilotChip.textContent =
           `Poem ${pilotState.poem} | ${doorTxt} | Parcel: ${pilotState.parcelHolder} | ${clock.formattedLocalTime}`;
       }
+      mobilePilotBtn.textContent = `P${pilotState.poem} · ${clock.formattedLocalTime}`;
 
       if (controller.ui.routeAnchors) {
         const hashStr = formatPilotHash(pilotState);
@@ -1317,6 +1473,71 @@ function getOrCreateSharedSuite(initOpts = {}) {
       syncPilotToUI(nextPilot);
     });
 
+    // Unlock WebAudio context on first user gesture (0 sound until enabled)
+    const unlockGestureHandler = () => audio.unlockFromUserGesture();
+    window.addEventListener('pointerdown', unlockGestureHandler, { passive: true });
+    window.addEventListener('touchend', unlockGestureHandler, { passive: true });
+    window.addEventListener('mp-user-gesture', unlockGestureHandler);
+
+    // Custom events dispatched by mountMobileTouchRig (2-finger tap & 2-finger shader swipe)
+    window.addEventListener('mp-toggle-tab-drawer', () => {
+      controller.toggleTabDrawer();
+    });
+    window.addEventListener('mp-cycle-shader', (e) => {
+      const dir = e?.detail?.dir ?? 1;
+      if (dir >= 0) controller.nextLook(true);
+      else controller.prevLook(true);
+    });
+
+    // Fallback 2-finger tap listener when mp-tab-open sheet/backdrop is open OR no touch rig is mounted
+    const sheetPtrs = new Map();
+    let sheetTwoFinger = null;
+    window.addEventListener(
+      'pointerdown',
+      (e) => {
+        if (e.pointerType !== 'touch' && !(isCoarseMobile() && e.pointerType !== 'mouse')) return;
+        const sheetOpen = root.classList.contains('mp-tab-open') || document.body.classList.contains('mp-tab-open');
+        const noRig = !(window.__mpTouchRigCount > 0);
+        if (!sheetOpen && !noRig) return;
+        const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+        sheetPtrs.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: now, maxM: 0 });
+        if (sheetPtrs.size === 2) {
+          const vals = Array.from(sheetPtrs.values());
+          if (Math.abs(vals[1].t - vals[0].t) < 200) {
+            sheetTwoFinger = { startTime: Math.min(vals[0].t, vals[1].t), maxMove: Math.max(vals[0].maxM, vals[1].maxM) };
+          }
+        }
+      },
+      { passive: true, capture: true }
+    );
+    window.addEventListener(
+      'pointermove',
+      (e) => {
+        const p = sheetPtrs.get(e.pointerId);
+        if (!p) return;
+        p.x = e.clientX;
+        p.y = e.clientY;
+        p.maxM = Math.max(p.maxM, Math.hypot(p.x - p.sx, p.y - p.sy));
+        if (sheetTwoFinger) sheetTwoFinger.maxMove = Math.max(sheetTwoFinger.maxMove, p.maxM);
+      },
+      { passive: true, capture: true }
+    );
+    const finishSheetPtr = (e, cancelled) => {
+      const p = sheetPtrs.get(e.pointerId);
+      if (!p) return;
+      sheetPtrs.delete(e.pointerId);
+      if (sheetTwoFinger && sheetPtrs.size === 0) {
+        const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+        const valid = !cancelled && sheetTwoFinger.maxMove < 18 && now - sheetTwoFinger.startTime < 360;
+        sheetTwoFinger = null;
+        if (valid) {
+          controller.toggleTabDrawer();
+        }
+      }
+    };
+    window.addEventListener('pointerup', (e) => finishSheetPtr(e, false), { passive: true, capture: true });
+    window.addEventListener('pointercancel', (e) => finishSheetPtr(e, true), { passive: true, capture: true });
+
     // Global Silent Diegetic Hotkeys:
     // Tab -> toggle translucent diagnostic drawer
     // [ / ] -> cycle all 23 GPU shaders
@@ -1324,6 +1545,7 @@ function getOrCreateSharedSuite(initOpts = {}) {
     // Space -> expose 8x10 plate
     // M -> start sound or toggle mute
     window.addEventListener('keydown', (e) => {
+      audio.unlockFromUserGesture();
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const activeEl = document.activeElement;
       const tag = activeEl ? activeEl.tagName : '';
@@ -1332,25 +1554,12 @@ function getOrCreateSharedSuite(initOpts = {}) {
 
       if (e.key === 'Tab' && !inFormField) {
         e.preventDefault();
-        const nextOpen = !root.classList.contains('mp-tab-open');
-        root.classList.toggle('mp-tab-open', nextOpen);
-        document.body.classList.toggle('mp-tab-open', nextOpen);
-        if (!nextOpen) {
-          soundPopover.classList.remove('open');
-          pilotPopover.classList.remove('open');
-          const rd = root.querySelector('.mp-route-drawer');
-          if (rd) rd.classList.remove('open');
-        }
+        controller.toggleTabDrawer();
         return;
       }
 
       if (e.key === 'Escape') {
-        root.classList.remove('mp-tab-open');
-        document.body.classList.remove('mp-tab-open');
-        soundPopover.classList.remove('open');
-        pilotPopover.classList.remove('open');
-        const rd = root.querySelector('.mp-route-drawer');
-        if (rd) rd.classList.remove('open');
+        setTabOpen(false);
         return;
       }
 
@@ -1541,12 +1750,18 @@ export function mountWebGLShaderSuite({
     speakLine: (speaker, text, pitch = 1.0) => ctrl.audio.speakDuet(speaker, text, pitch),
     updateAudio: (dt, params) => ctrl.audio.update(dt, params),
     showToast: ctrl.showToast,
+    toggleDrawer: (forceOpen) => ctrl.toggleTabDrawer?.(forceOpen),
     destroy: () => {
       renderer.render = rawRender;
       const idx = ctrl.targets.indexOf(targetEntry);
       if (idx >= 0) ctrl.targets.splice(idx, 1);
     },
   };
+}
+
+export function toggleSuiteDrawer(forceOpen) {
+  const ctrl = getOrCreateSharedSuite();
+  return ctrl.toggleTabDrawer ? ctrl.toggleTabDrawer(forceOpen) : false;
 }
 
 // ---------------------------------------------------------------------------
@@ -1586,7 +1801,7 @@ export function mountCanvas2DShaderSuite({
     antialias: false,
     preserveDrawingBuffer: true,
   });
-  const pr = Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1, 2);
+  const pr = getMobilePixelRatio(2, 1.5);
   overlayRenderer.setPixelRatio(pr);
 
   const initW = Math.max(2, sourceCanvas.clientWidth || sourceCanvas.width || 800);
@@ -1783,8 +1998,12 @@ export function projectWorldLabel(camera, worldVec3, viewportOrEl = null) {
     height = viewportOrEl.height;
   }
 
-  const x = left + (_projNdcVec.x * 0.5 + 0.5) * width;
-  const y = top + (-_projNdcVec.y * 0.5 + 0.5) * height;
+  const rawX = left + (_projNdcVec.x * 0.5 + 0.5) * width;
+  const rawY = top + (-_projNdcVec.y * 0.5 + 0.5) * height;
+  const vw = typeof window !== 'undefined' ? window.innerWidth || width : width;
+  const vh = typeof window !== 'undefined' ? window.innerHeight || height : height;
+  const x = Math.max(12, Math.min(Math.max(12, vw - 12), rawX));
+  const y = Math.max(12, Math.min(Math.max(12, vh - 16), rawY));
   const visible =
     inFront &&
     _projNdcVec.x >= -1.04 &&
@@ -1801,11 +2020,33 @@ export function projectWorldLabel(camera, worldVec3, viewportOrEl = null) {
     y,
     left: x,
     top: y,
+    rawX,
+    rawY,
     ndcX: _projNdcVec.x,
     ndcY: _projNdcVec.y,
     ndcZ: _projNdcVec.z,
     dist,
   };
+}
+
+export function positionWorldWhisper(el, proj, offsetY = -6) {
+  if (!el || !proj || !proj.visible) {
+    if (el) el.classList.remove('visible');
+    return false;
+  }
+  const vw = typeof window !== 'undefined' ? window.innerWidth || 390 : 390;
+  const vh = typeof window !== 'undefined' ? window.innerHeight || 844 : 844;
+  const measuredW = Math.min(vw - 24, Math.max(40, el.offsetWidth || 160));
+  const measuredH = Math.max(16, el.offsetHeight || 20);
+  const halfW = measuredW * 0.5;
+  const rawTargetX = Number.isFinite(proj.rawX) ? proj.rawX : proj.x;
+  const rawTargetY = (Number.isFinite(proj.rawY) ? proj.rawY : proj.y) + offsetY;
+  const clampedCenterX = Math.max(12 + halfW, Math.min(Math.max(12 + halfW, vw - 12 - halfW), rawTargetX));
+  const clampedBottomY = Math.max(12 + measuredH, Math.min(Math.max(12 + measuredH, vh - 16), rawTargetY));
+  el.style.left = `${Math.round(clampedCenterX)}px`;
+  el.style.top = `${Math.round(clampedBottomY)}px`;
+  el.classList.add('visible');
+  return true;
 }
 
 // ---------------------------------------------------------------------------
@@ -2038,7 +2279,8 @@ export function createWorldPortalAndTripod({
         const st = activeSuite?.getState ? activeSuite.getState() : sharedSuite?.state;
         const lookId = st?.lookId || loadPilotState().shader || 'weave';
         const lookObj = ALL_CITY_LOOKS.find((l) => l.id === lookId) || ALL_CITY_LOOKS[0];
-        return tripodEntry.customLabel || `8x10 Brass Tripod · ${lookObj.name} — click look · shift+click expose`;
+        const hint = isCoarseMobile() ? 'tap look · hold expose' : 'click look · shift+click expose';
+        return tripodEntry.customLabel || `8x10 Brass Tripod · ${lookObj.name} — ${hint}`;
       },
     };
     tripodHit.userData = { mpKind: 'tripod', mpEntry: tripodEntry };
@@ -2217,24 +2459,95 @@ export function createWorldPortalAndTripod({
     return false;
   }
 
-  function raycastInteractive(e) {
-    if (!activeCam || hitMeshes.length === 0 || !computeNdcFromEvent(e)) return null;
-    raycaster.setFromCamera(ndc, activeCam);
-    const hits = raycaster.intersectObjects(hitMeshes, false);
-    if (hits.length > 0 && hits[0].distance < 58) {
-      return hits[0];
+  function raycastInteractive(e, slopPx = 18) {
+    if (!activeCam || hitMeshes.length === 0 || !e) return null;
+    const hit = raycastWithTouchSlop(
+      raycaster,
+      activeCam,
+      targetEl,
+      e.clientX,
+      e.clientY,
+      hitMeshes,
+      false,
+      slopPx
+    );
+    if (hit && hit.distance < 58) {
+      return hit;
     }
     return null;
   }
 
+  let longPressTimer = null;
+  let longPressConsumedPtr = null;
+
+  function clearRigLongPress() {
+    if (longPressTimer) {
+      clearTimeout(longPressTimer);
+      longPressTimer = null;
+    }
+  }
+
+  function triggerTripodAction(e, hit, entry, forceShutter = false) {
+    const activeSuite = suite || sharedSuite;
+    const isShutter = forceShutter || Boolean(e?.shiftKey) || hit?.object?.userData?.mpPart === 'shutter';
+    if (typeof onTripodClick === 'function') {
+      const consumed = onTripodClick({ event: e, isShutter, hit, entry, suite: activeSuite });
+      if (consumed === true) return;
+    }
+    if (isShutter) {
+      const plate = activeSuite?.exposePlate ? activeSuite.exposePlate() : null;
+      transientWhisper = {
+        entry,
+        text: plate ? `Exposed ${plate.id} (${plate.stock}) -> Nolli Archive` : '8x10 Plate Exposed',
+        until: (typeof performance !== 'undefined' ? performance.now() : Date.now()) + 2200,
+      };
+    } else {
+      if (activeSuite?.nextLook) {
+        activeSuite.nextLook(false);
+      }
+      const st = activeSuite?.getState ? activeSuite.getState() : sharedSuite?.state;
+      const lookObj = ALL_CITY_LOOKS.find((l) => l.id === st?.lookId) || ALL_CITY_LOOKS[0];
+      const hint = isCoarseMobile() ? 'hold to expose' : 'shift+click expose';
+      transientWhisper = {
+        entry,
+        text: `8x10 Brass Tripod · ${lookObj.name} — ${hint}`,
+        until: (typeof performance !== 'undefined' ? performance.now() : Date.now()) + 2000,
+      };
+    }
+  }
+
   function onPointerDown(e) {
+    if (destroyed) return;
     downPos.x = e.clientX;
     downPos.y = e.clientY;
+    longPressConsumedPtr = null;
+    clearRigLongPress();
+
+    const downHit = raycastInteractive(e, 18);
+    if (!downHit) return;
+    const downEntry = downHit.object.userData.mpEntry;
+    if (!downEntry) return;
+
+    const ptrId = e.pointerId;
+    longPressTimer = setTimeout(() => {
+      longPressTimer = null;
+      if (destroyed) return;
+      longPressConsumedPtr = ptrId;
+      if (downEntry.kind === 'tripod') {
+        triggerTripodAction(e, downHit, downEntry, true);
+      } else if (downEntry.kind === 'portal') {
+        navigateToPortal(downEntry);
+      }
+    }, 480);
   }
 
   function onPointerMove(e) {
     if (destroyed) return;
-    const hit = raycastInteractive(e);
+    if (longPressTimer && Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) >= 12) {
+      clearRigLongPress();
+    }
+    if (e.pointerType === 'touch') return;
+    const hit = raycastInteractive(e, 0);
     hoveredEntry = hit ? hit.object.userData.mpEntry : null;
     if (targetEl && targetEl.style) {
       if (hoveredEntry) {
@@ -2248,44 +2561,32 @@ export function createWorldPortalAndTripod({
   }
 
   function onPointerUp(e) {
-    if (destroyed || e.button !== 0) return;
+    if (destroyed) return;
+    clearRigLongPress();
+    if (longPressConsumedPtr !== null && e.pointerId === longPressConsumedPtr) {
+      longPressConsumedPtr = null;
+      return;
+    }
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const maxTapMove = e.pointerType === 'touch' || isCoarseMobile() ? 12 : 7;
     const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
-    if (moved > 7) return;
-    const hit = raycastInteractive(e);
+    if (moved > maxTapMove) return;
+    const hit = raycastInteractive(e, 18);
     if (!hit) return;
 
     const entry = hit.object.userData.mpEntry;
     if (!entry) return;
 
     if (entry.kind === 'tripod') {
-      const activeSuite = suite || sharedSuite;
-      const isShutter = e.shiftKey || hit.object.userData.mpPart === 'shutter';
-      if (typeof onTripodClick === 'function') {
-        const consumed = onTripodClick({ event: e, isShutter, hit, entry, suite: activeSuite });
-        if (consumed === true) return;
-      }
-      if (isShutter) {
-        const plate = activeSuite?.exposePlate ? activeSuite.exposePlate() : null;
-        transientWhisper = {
-          entry,
-          text: plate ? `Exposed ${plate.id} (${plate.stock}) -> Nolli Archive` : '8x10 Plate Exposed',
-          until: performance.now() + 2000,
-        };
-      } else {
-        if (activeSuite?.nextLook) {
-          activeSuite.nextLook(false);
-        }
-        const st = activeSuite?.getState ? activeSuite.getState() : sharedSuite?.state;
-        const lookObj = ALL_CITY_LOOKS.find((l) => l.id === st?.lookId) || ALL_CITY_LOOKS[0];
-        transientWhisper = {
-          entry,
-          text: `8x10 Brass Tripod · ${lookObj.name} — shift+click expose`,
-          until: performance.now() + 2000,
-        };
-      }
+      triggerTripodAction(e, hit, entry, false);
     } else if (entry.kind === 'portal') {
       navigateToPortal(entry);
     }
+  }
+
+  function onPointerCancel() {
+    clearRigLongPress();
+    longPressConsumedPtr = null;
   }
 
   const eventTarget = targetEl || (typeof window !== 'undefined' ? window : null);
@@ -2293,6 +2594,7 @@ export function createWorldPortalAndTripod({
     eventTarget.addEventListener('pointerdown', onPointerDown);
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerCancel);
   }
 
   let explicitObserverUpdatedAt = 0;
@@ -2383,9 +2685,7 @@ export function createWorldPortalAndTripod({
       const proj = projectWorldLabel(activeCam, anchorWorld, targetEl);
       if (proj.visible) {
         whisperEl.textContent = chosenText;
-        whisperEl.style.left = `${Math.round(proj.x)}px`;
-        whisperEl.style.top = `${Math.round(proj.y - 6)}px`;
-        whisperEl.classList.add('visible');
+        positionWorldWhisper(whisperEl, proj, -6);
         return;
       }
     }
@@ -2430,10 +2730,12 @@ export function createWorldPortalAndTripod({
     update: (observerPos) => stepRig(observerPos),
     destroy: () => {
       destroyed = true;
+      clearRigLongPress();
       if (eventTarget && typeof eventTarget.removeEventListener === 'function') {
         eventTarget.removeEventListener('pointerdown', onPointerDown);
         window.removeEventListener('pointermove', onPointerMove);
         window.removeEventListener('pointerup', onPointerUp);
+        window.removeEventListener('pointercancel', onPointerCancel);
       }
       if (whisperEl) whisperEl.remove();
       if (rootGroup.parent) rootGroup.parent.remove(rootGroup);

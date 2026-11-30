@@ -1673,6 +1673,417 @@
   </style>
   <link rel="stylesheet" href="./mobile.css?v=mach2026a">
   <link rel="stylesheet" href="./production.css?v=mach2026a">
+  <style id="np-mobile-responsive">
+    html, body, body.field-ui, #viewfinder, #view {
+      width: 100%;
+      max-width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none !important;
+      touch-action: none !important;
+      -webkit-user-select: none !important;
+      user-select: none !important;
+      -webkit-touch-callout: none !important;
+    }
+
+    #np-touch-ring {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 64px;
+      height: 64px;
+      margin: -32px 0 0 -32px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(40, 216, 240, 0.56);
+      background: radial-gradient(circle, rgba(40, 216, 240, 0.14) 0%, rgba(10, 18, 24, 0.04) 72%);
+      pointer-events: none;
+      z-index: 16;
+      opacity: 0;
+      transition: opacity .14s ease, border-color .14s ease, box-shadow .14s ease;
+    }
+    #np-touch-ring.active { opacity: 1; }
+    #np-touch-ring.sprint {
+      border-color: #eab965;
+      box-shadow: 0 0 14px rgba(234, 185, 101, 0.52);
+    }
+    #np-touch-ring-dot {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 16px;
+      height: 16px;
+      margin: -8px 0 0 -8px;
+      border-radius: 50%;
+      background: rgba(130, 238, 255, 0.85);
+      border: 1px solid #e6ffff;
+      transform: translate(var(--ring-dx, 0px), var(--ring-dy, 0px));
+    }
+    #np-touch-ring.sprint #np-touch-ring-dot {
+      background: rgba(245, 210, 145, 0.92);
+      border-color: #fff5dc;
+    }
+
+    #np-menu-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 24;
+      background: rgba(4, 9, 12, 0.46);
+      backdrop-filter: blur(2px);
+    }
+    #np-menu-backdrop[hidden], body.hud-clean #np-menu-backdrop {
+      display: none !important;
+    }
+
+    #np-radio-host {
+      position: fixed;
+      right: max(16px, env(safe-area-inset-right));
+      bottom: max(16px, env(safe-area-inset-bottom));
+      z-index: 18;
+      pointer-events: auto;
+      max-width: 260px;
+    }
+    body.intro-active #np-radio-host {
+      top: max(12px, env(safe-area-inset-top));
+      right: max(12px, env(safe-area-inset-right));
+      bottom: auto;
+    }
+    body.intro-active #np-radio-host .hs-popover {
+      top: calc(100% + 6px);
+      bottom: auto;
+      right: 0;
+    }
+
+    /* Mobile / Touch Responsive Layout: 390x844 Portrait & 844x390 Landscape */
+    body.field-ui:not(.intro-active) #field-status {
+      display: none !important;
+    }
+    body.field-ui.intro-active #field-move,
+    body.field-ui.intro-active #field-tools,
+    body.field-ui.intro-active #field-actions,
+    body.field-ui.intro-active #play-bar,
+    body.field-ui.intro-active #immersive-corner {
+      display: none !important;
+    }
+
+    body.field-ui #immersive-corner {
+      top: max(8px, env(safe-area-inset-top));
+      left: max(10px, env(safe-area-inset-left));
+      right: max(10px, env(safe-area-inset-right));
+      width: auto;
+      max-width: calc(100vw - 20px - env(safe-area-inset-left) - env(safe-area-inset-right));
+      gap: 6px;
+      padding: 5px 8px;
+      justify-content: space-between;
+      z-index: 27;
+    }
+    body.field-ui #btn-menu-toggle {
+      padding: 6px 9px;
+      min-height: 30px;
+      font-size: 9px;
+      letter-spacing: .10em;
+      flex-shrink: 0;
+      touch-action: manipulation !important;
+    }
+    body.field-ui #immersive-title {
+      font-size: 9.5px;
+      letter-spacing: .08em;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+    body.field-ui #immersive-water {
+      font-size: 9.5px;
+      letter-spacing: .04em;
+      flex-shrink: 0;
+    }
+
+    body.field-ui:not(.intro-active) #np-radio-host {
+      top: calc(max(8px, env(safe-area-inset-top)) + 46px);
+      left: max(10px, env(safe-area-inset-left));
+      right: auto;
+      bottom: auto;
+      z-index: 20;
+    }
+    body.field-ui #np-radio-host .hs-popover {
+      top: calc(100% + 6px);
+      bottom: auto;
+      left: 0;
+      right: auto;
+      max-width: calc(100vw - 24px);
+    }
+
+    body.field-ui #field-tools {
+      --ring: 92px;
+      top: calc(max(8px, env(safe-area-inset-top)) + 46px);
+      right: max(10px, env(safe-area-inset-right));
+      width: 148px;
+      z-index: 19;
+    }
+
+    /* Collapsible MENU Drawer (scrolls cleanly inside <= 80dvh without overflowing 390px landscape) */
+    body.field-ui:not(.hud-clean) #top-left {
+      display: flex !important;
+      flex-direction: column;
+      position: fixed;
+      top: calc(max(8px, env(safe-area-inset-top)) + 46px);
+      left: max(10px, env(safe-area-inset-left));
+      right: max(10px, env(safe-area-inset-right));
+      width: auto;
+      max-width: min(480px, calc(100vw - 20px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+      max-height: min(78dvh, calc(100dvh - 58px - env(safe-area-inset-top) - env(safe-area-inset-bottom))) !important;
+      padding: 12px;
+      gap: 8px;
+      border-radius: 14px;
+      background: rgba(9, 15, 19, 0.96);
+      border: 1px solid rgba(40, 216, 240, 0.48);
+      box-shadow: 0 16px 44px rgba(0, 0, 0, 0.82);
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
+      overscroll-behavior: contain !important;
+      touch-action: pan-y !important;
+      -webkit-overflow-scrolling: touch;
+      pointer-events: auto !important;
+      z-index: 26;
+    }
+    body.field-ui:not(.hud-clean) #top-left * {
+      touch-action: pan-y manipulation !important;
+    }
+    body.field-ui:not(.hud-clean) #plate,
+    body.field-ui:not(.hud-clean) #np-carrier-bar,
+    body.field-ui:not(.hud-clean) #np-can-meter,
+    body.field-ui:not(.hud-clean) #np-actions-bar,
+    body.field-ui:not(.hud-clean) #tape-bar,
+    body.field-ui:not(.hud-clean) #expedition-strip,
+    body.field-ui:not(.hud-clean) #quick-bar {
+      display: flex !important;
+      max-width: 100% !important;
+    }
+    body.field-ui:not(.hud-clean) #plate {
+      flex-direction: column;
+      gap: 4px;
+    }
+    body.field-ui:not(.hud-clean) .tape-sub {
+      flex-wrap: wrap !important;
+      row-gap: 4px;
+    }
+    body.field-ui:not(.hud-clean) #thought {
+      white-space: normal !important;
+      max-width: 100%;
+    }
+    body.field-ui #quest-tracker {
+      display: none !important;
+    }
+    body.field-ui:not(.hud-clean) #quest-tracker {
+      display: block !important;
+      position: fixed;
+      right: max(10px, env(safe-area-inset-right));
+      left: auto;
+      top: auto;
+      bottom: calc(max(8px, env(safe-area-inset-bottom)) + 90px);
+      width: min(230px, calc(100vw - 24px));
+      z-index: 25;
+    }
+
+    /* Non-Overlapping Bottom Action Pill Dock + Move Thumb-Stick + Expose Orb */
+    body.field-ui #field-actions .field-latches {
+      display: none !important;
+    }
+    body.field-ui #play-bar {
+      left: max(10px, env(safe-area-inset-left));
+      right: max(10px, env(safe-area-inset-right));
+      bottom: max(8px, env(safe-area-inset-bottom));
+      width: auto;
+      max-width: none;
+      transform: none;
+      flex-direction: row;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 7px;
+      border-radius: 14px;
+      z-index: 17;
+    }
+    body.field-ui #ctx-actions {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 4px;
+      justify-content: flex-start;
+      max-width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+      touch-action: pan-x manipulation !important;
+    }
+    body.field-ui #ctx-actions::-webkit-scrollbar { display: none; }
+    body.field-ui #ctx-actions .ctx-pill { flex-shrink: 0; }
+    body.field-ui #ctx-sep { display: none; }
+    body.field-ui .ctx-pill,
+    body.field-ui .play-pill,
+    body.field-ui .play-select {
+      min-height: 32px;
+      padding: 6px 9px;
+      font-size: 9px;
+      letter-spacing: .07em;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      touch-action: manipulation !important;
+    }
+    body.field-ui #field-move {
+      left: max(10px, env(safe-area-inset-left));
+      bottom: calc(max(8px, env(safe-area-inset-bottom)) + 84px);
+      grid-template-columns: 74px 42px;
+      grid-template-rows: 38px 36px;
+      z-index: 16;
+    }
+    body.field-ui #field-stick {
+      width: 74px;
+      height: 74px;
+    }
+    body.field-ui #field-actions {
+      right: max(10px, env(safe-area-inset-right));
+      bottom: calc(max(8px, env(safe-area-inset-bottom)) + 84px);
+      width: auto;
+      z-index: 16;
+    }
+    body.field-ui #field-expose {
+      width: 72px;
+      gap: 3px;
+      font-size: 10px;
+    }
+    body.field-ui #field-orb {
+      width: 54px;
+      height: 54px;
+    }
+    body.field-ui #field-orb-img {
+      width: 40px;
+      height: 40px;
+    }
+
+    /* Clean Dialogue Card above controls without covering action buttons */
+    body.field-ui #dialogue-card {
+      left: max(12px, env(safe-area-inset-left));
+      right: max(12px, env(safe-area-inset-right));
+      width: auto;
+      max-width: 480px;
+      margin: 0 auto;
+      transform: none;
+      bottom: calc(max(8px, env(safe-area-inset-bottom)) + 168px);
+      max-height: 35dvh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      touch-action: pan-y !important;
+      padding: 9px 12px;
+      z-index: 23;
+    }
+    body.field-ui #dialogue-card .dlg-btn {
+      min-height: 32px;
+      touch-action: manipulation !important;
+    }
+
+    /* Sideways Landscape Phone (844x390): Zero Overflow, Zero Overlap */
+    @media (max-height: 500px) and (orientation: landscape) {
+      body.field-ui #immersive-corner {
+        right: auto;
+        max-width: calc(100vw - 170px - env(safe-area-inset-left) - env(safe-area-inset-right));
+        padding: 4px 8px;
+      }
+      body.field-ui:not(.intro-active) #np-radio-host {
+        top: max(8px, env(safe-area-inset-top));
+        right: max(10px, env(safe-area-inset-right));
+        left: auto;
+      }
+      body.field-ui #np-radio-host .hs-popover {
+        left: auto;
+        right: 0;
+      }
+      body.field-ui #field-tools {
+        display: none !important;
+      }
+      body.field-ui:not(.intro-active) #field-move {
+        display: grid !important;
+        position: fixed;
+        left: max(10px, env(safe-area-inset-left));
+        bottom: max(8px, env(safe-area-inset-bottom));
+        grid-template-columns: 68px 40px;
+        grid-template-rows: 34px 34px;
+      }
+      body.field-ui #field-stick {
+        width: 68px;
+        height: 68px;
+      }
+      body.field-ui:not(.intro-active) #field-actions {
+        right: max(10px, env(safe-area-inset-right));
+        bottom: max(8px, env(safe-area-inset-bottom));
+      }
+      body.field-ui #field-expose {
+        width: 66px;
+        font-size: 9px;
+      }
+      body.field-ui #field-orb {
+        width: 48px;
+        height: 48px;
+      }
+      body.field-ui #field-orb-img {
+        width: 35px;
+        height: 35px;
+      }
+      body.field-ui #ctx-actions {
+        width: auto;
+        justify-content: center;
+      }
+      body.field-ui #play-bar {
+        left: calc(max(10px, env(safe-area-inset-left)) + 116px);
+        right: calc(max(10px, env(safe-area-inset-right)) + 82px);
+        bottom: max(8px, env(safe-area-inset-bottom));
+        width: auto;
+        max-width: none;
+        transform: none;
+        flex-direction: row !important;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        padding: 4px 6px;
+        gap: 4px;
+      }
+      body.field-ui .ctx-pill,
+      body.field-ui .play-pill,
+      body.field-ui .play-select {
+        min-height: 30px;
+        padding: 5px 8px;
+        font-size: 8.5px;
+      }
+      body.field-ui #dialogue-card {
+        top: calc(max(8px, env(safe-area-inset-top)) + 44px);
+        bottom: auto;
+        left: 50%;
+        right: auto;
+        transform: translateX(-50%);
+        width: min(460px, calc(100vw - 236px));
+        max-height: calc(100dvh - 134px);
+        padding: 8px 11px;
+      }
+      body.field-ui:not(.hud-clean) #top-left {
+        top: calc(max(8px, env(safe-area-inset-top)) + 42px);
+        max-width: min(480px, calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+        max-height: min(76dvh, calc(100dvh - 52px - env(safe-area-inset-top) - env(safe-area-inset-bottom))) !important;
+      }
+      body.field-ui:not(.hud-clean) #quest-tracker {
+        top: calc(max(8px, env(safe-area-inset-top)) + 42px);
+        bottom: auto;
+        width: min(220px, 34vw);
+      }
+      #big-map-modal .big-map-card {
+        max-height: min(86dvh, calc(100dvh - 16px));
+        padding: 8px 12px;
+        gap: 6px;
+      }
+      #big-map-canvas {
+        max-height: 54dvh;
+      }
+    }
+  </style>
 </head>
 <body class="hud-clean">
   <audio id="jerikan-audio" src="../zones/cyan-jerikan.ogg" loop preload="auto"></audio>
@@ -2091,8 +2502,11 @@
     </div>
   </div>
 
+  <div id="np-menu-backdrop" hidden aria-hidden="true"></div>
+  <div id="np-touch-ring" aria-hidden="true"><span id="np-touch-ring-dot"></span></div>
+
   <div id="immersive-corner" role="region" aria-label="Minimal Night Post Header">
-    <button type="button" id="btn-menu-toggle" aria-pressed="false" title="Toggle Full Expedition HUD (Tab)">MENU (TAB)</button>
+    <button type="button" id="btn-menu-toggle" aria-pressed="false" title="Toggle Full Expedition HUD (Tab)">MENU</button>
     <span id="immersive-title">NIGHT POST · ZONE IV</span>
     <span id="immersive-water">20L · MISTLETOE 100%</span>
   </div>
@@ -2100,14 +2514,16 @@
   <div id="play-bar" role="toolbar" aria-label="Contextual actions and view controls">
     <div id="ctx-actions" aria-label="Nearby contextual actions"></div>
     <span class="play-sep" id="ctx-sep" aria-hidden="true"></span>
-    <button type="button" class="play-pill" id="btn-big-map" title="Open Click-to-Travel Topographic Map (M)">MAP (M)</button>
+    <button type="button" class="play-pill" id="btn-squirt-pill" aria-pressed="false" title="Hold or tap to squirt cyan WiFi water (F)">SQUIRT</button>
+    <button type="button" class="play-pill" id="btn-expose-pill" title="Expose 8x10 plate (Space)">EXPOSE</button>
+    <button type="button" class="play-pill" id="btn-big-map" title="Open Click-to-Travel Topographic Map (M)">MAP</button>
     <button type="button" class="play-pill active" id="btn-cam-mode" aria-pressed="true" title="Toggle 3rd-Person / 1st-Person Camera">CAM: 3RD</button>
     <select class="play-select" id="sel-play-as" aria-label="Playable character selector">
-      <option value="imani">PLAY AS: IMANI</option>
-      <option value="june">PLAY AS: JUNE</option>
-      <option value="makeda">PLAY AS: MAKEDA</option>
-      <option value="elder">PLAY AS: ELDER</option>
-      <option value="hanna">PLAY AS: HANNA</option>
+      <option value="imani">IMANI</option>
+      <option value="june">JUNE</option>
+      <option value="makeda">MAKEDA</option>
+      <option value="elder">ELDER</option>
+      <option value="hanna">HANNA</option>
     </select>
   </div>
 
@@ -2129,9 +2545,9 @@
     </div>
   </section>
 
-  <div id="np-radio-host" aria-label="Highland audio control" style="position:fixed;right:16px;bottom:16px;z-index:18;pointer-events:auto;max-width:300px"></div>
+  <div id="np-radio-host" aria-label="Highland audio control"></div>
   <script src="./world-physics.js?v=v10imm2"></script>
   <script src="../audio/highland-soundscape.js?v=3"></script>
-  <script src="./night-post.js?v=v20rain25"></script>
+  <script src="./night-post.js?v=v20rain26"></script>
 </body>
 </html>

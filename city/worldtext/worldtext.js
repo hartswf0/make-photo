@@ -20,6 +20,13 @@ import {
   NOLLI_LEDGER_KEY,
 } from '../shader-suite-bar.js';
 import { buildObject, drawEmblem } from './kit.js';
+import {
+  isCoarseMobile,
+  getMobilePixelRatio,
+  fitCameraForViewport,
+  raycastWithTouchSlop,
+  mountMobileTouchRig,
+} from '../mobile-touch.js';
 
 let pilot = applyPilotUrlHash();
 const gltfLoader = new GLTFLoader();
@@ -150,7 +157,7 @@ const CALVINO_READINGS = {
 // ---------------------------------------------------------------------------
 const wrap = document.getElementById('canvas-wrap');
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setPixelRatio(getMobilePixelRatio(2, 1.5));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -162,9 +169,30 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color('#09182c');
 scene.fog = new THREE.FogExp2('#0b1d34', 0.015);
 
-const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.12, 160);
-camera.position.set(0, 2.58, 8.45);
-camera.lookAt(0, 1.82, 0.35);
+const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.12, 180);
+let baseCamZ = 8.45;
+let baseCamY = 2.58;
+let baseLookY = 1.82;
+
+function syncWorldtextViewportFraming() {
+  const fit = fitCameraForViewport(camera, 46, 72, renderer.domElement);
+  const halfHorzTan = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)) * Math.max(0.35, fit.aspect);
+  // Pull camera slightly back when aspect < 0.85 so Left Glass Rack (x=-3.35, z=4.44) + 5 Folios + Right 14 Reels (x=+3.35, z=4.44) + Severn Gate all fit 100%
+  if (fit.aspect < 0.85) {
+    const neededDz = 3.82 / Math.max(0.18, halfHorzTan);
+    baseCamZ = Math.max(8.45, 4.44 + neededDz);
+    const pull = baseCamZ - 8.45;
+    baseCamY = 2.58 + pull * 0.095;
+    baseLookY = 1.82 - pull * 0.025;
+  } else {
+    baseCamZ = 8.45;
+    baseCamY = 2.58;
+    baseLookY = 1.82;
+  }
+}
+syncWorldtextViewportFraming();
+camera.position.set(0, baseCamY, baseCamZ);
+camera.lookAt(0, baseLookY, 0.35);
 
 const hemiLight = new THREE.HemisphereLight('#c6e4ff', '#2a241e', 1.38);
 scene.add(hemiLight);
@@ -1391,14 +1419,70 @@ function executeInteract(info, shiftKey) {
 let dragging = false;
 let dragMoved = 0;
 let lastPt = { x: 0, y: 0 };
+let hoverClearTimer = 0;
+
+function handleTapAtClientXY(clientX, clientY, shiftKey = false) {
+  if (document.body.classList.contains('mp-tab-open')) return false;
+  const hit = raycastWithTouchSlop(
+    raycaster,
+    camera,
+    renderer.domElement,
+    clientX,
+    clientY,
+    interactMeshes,
+    false,
+    18
+  );
+  if (!hit) return false;
+  const hitObj = hit.object;
+  const info = hitObj.userData.interact;
+  if (info?.getWhisper) {
+    const [lead, meta] = info.getWhisper();
+    activeHoverAnchor = resolveInteractAnchor(info, hitObj);
+    activeHoverLead = lead;
+    activeHoverMeta = meta;
+    clearTimeout(hoverClearTimer);
+    hoverClearTimer = setTimeout(() => {
+      if (isCoarseMobile()) activeHoverAnchor = null;
+    }, 2200);
+  }
+  executeInteract(info, shiftKey);
+  return true;
+}
+
+const touchRig = mountMobileTouchRig({
+  domElement: renderer.domElement,
+  mode: 'walk',
+  onLook: ({ dx, dy }) => {
+    state.lookYaw -= dx * 0.0042;
+    state.lookPitch = Math.max(-0.56, Math.min(0.58, state.lookPitch - dy * 0.0032));
+  },
+  onPinch: (deltaScale) => {
+    state.dollyZ = Math.max(-5.8, Math.min(5.5, state.dollyZ - deltaScale * 6.5));
+  },
+  onTap: ({ clientX, clientY, originalEvent }) => {
+    handleTapAtClientXY(clientX, clientY, Boolean(originalEvent && originalEvent.shiftKey));
+  },
+  onDoubleTap: () => {
+    state.walkOffset.set(0, 0, 0);
+    state.lookYaw = 0;
+    state.lookPitch = 0;
+    state.dollyZ = 0;
+  },
+  onLongPress: ({ clientX, clientY }) => {
+    handleTapAtClientXY(clientX, clientY, true);
+  },
+});
 
 renderer.domElement.addEventListener('pointerdown', (e) => {
+  if (e.pointerType !== 'mouse' || isCoarseMobile()) return;
   dragging = true;
   dragMoved = 0;
   lastPt = { x: e.clientX, y: e.clientY };
 });
 
 window.addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'mouse' || isCoarseMobile()) return;
   const rect = renderer.domElement.getBoundingClientRect();
   pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
   pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -1415,18 +1499,11 @@ window.addEventListener('pointermove', (e) => {
 });
 
 window.addEventListener('pointerup', (e) => {
+  if (e.pointerType !== 'mouse' || isCoarseMobile()) return;
   if (!dragging) return;
   dragging = false;
   if (dragMoved > 6 || e.target !== renderer.domElement) return;
-
-  const rect = renderer.domElement.getBoundingClientRect();
-  pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-  pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-  raycaster.setFromCamera(pointerNDC, camera);
-  const hits = raycaster.intersectObjects(interactMeshes, false);
-  if (hits.length > 0) {
-    executeInteract(hits[0].object.userData.interact, e.shiftKey);
-  }
+  handleTapAtClientXY(e.clientX, e.clientY, e.shiftKey);
 });
 
 renderer.domElement.addEventListener(
@@ -1450,9 +1527,9 @@ window.addEventListener('keyup', (e) => {
 });
 
 window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(getMobilePixelRatio(2, 1.5));
   renderer.setSize(window.innerWidth, window.innerHeight);
+  syncWorldtextViewportFraming();
 });
 
 // ---------------------------------------------------------------------------
@@ -1466,8 +1543,9 @@ function animate() {
   const dt = Math.min(0.05, Math.max(0.001, now - prevSec));
   prevSec = now;
 
-  // WASD Walk + Wheel Dolly + Drag Look
-  const moveSpeed = 5.4;
+  // WASD + Left-Thumb Walk + Pinch/Wheel Dolly + Orbit/Drag Look
+  const moveState = touchRig.getMoveState();
+  const moveSpeed = 5.4 * (moveState.sprint ? 1.55 : 1.0);
   const fwd = new THREE.Vector3();
   camera.getWorldDirection(fwd);
   fwd.y = 0;
@@ -1478,15 +1556,19 @@ function animate() {
   if (keys.KeyS || keys.ArrowDown) state.walkOffset.addScaledVector(fwd, -moveSpeed * dt);
   if (keys.KeyA || keys.ArrowLeft) state.walkOffset.addScaledVector(right, -moveSpeed * dt);
   if (keys.KeyD || keys.ArrowRight) state.walkOffset.addScaledVector(right, moveSpeed * dt);
+  if (moveState.active) {
+    state.walkOffset.addScaledVector(fwd, moveState.forward * moveSpeed * dt);
+    state.walkOffset.addScaledVector(right, moveState.strafe * moveSpeed * dt);
+  }
 
-  if (state.walkOffset.length() > 12.0) {
-    state.walkOffset.setLength(12.0);
+  if (state.walkOffset.length() > 14.0) {
+    state.walkOffset.setLength(14.0);
   }
 
   camera.position.set(
     state.walkOffset.x,
-    2.58,
-    8.45 + state.dollyZ + state.walkOffset.z
+    baseCamY,
+    baseCamZ + state.dollyZ + state.walkOffset.z
   );
 
   // Step through Severn doorway by walking past z < -1.55 when open!
@@ -1496,10 +1578,10 @@ function animate() {
     return;
   }
 
-  const lookDist = 7.4;
+  const lookDist = Math.max(7.4, baseCamZ - 1.0);
   const lookTarget = new THREE.Vector3(
     camera.position.x + Math.sin(state.lookYaw) * lookDist,
-    1.82 + state.lookPitch * 4.5,
+    baseLookY + state.lookPitch * 4.5,
     camera.position.z - Math.cos(state.lookYaw) * lookDist
   );
   camera.lookAt(lookTarget);
@@ -1544,13 +1626,14 @@ function animate() {
   });
 
   // Project hover whisper
-  if (activeHoverAnchor) {
+  if (activeHoverAnchor && !document.body.classList.contains('mp-tab-open')) {
     const p = projectWorldLabel(camera, activeHoverAnchor, renderer.domElement);
     if (p.visible) {
-      whisperEl.style.display = 'block';
-      whisperEl.style.left = `${Math.max(130, Math.min(window.innerWidth - 130, p.left))}px`;
-      whisperEl.style.top = `${Math.max(28, Math.min(window.innerHeight - 24, p.top))}px`;
       whisperEl.innerHTML = `${activeHoverLead}<span class="wh-meta">— ${activeHoverMeta}</span>`;
+      whisperEl.style.display = 'block';
+      const halfW = Math.min(Math.floor(window.innerWidth * 0.5) - 12, Math.ceil((whisperEl.offsetWidth || 220) * 0.5) + 12);
+      whisperEl.style.left = `${Math.max(12 + halfW, Math.min(window.innerWidth - 12 - halfW, p.left))}px`;
+      whisperEl.style.top = `${Math.max(28, Math.min(window.innerHeight - 20, p.top))}px`;
     } else {
       whisperEl.style.display = 'none';
     }
@@ -1559,13 +1642,14 @@ function animate() {
   }
 
   // Project transient floating passage whisper beside wall on click
-  if (now < state.passageFloatUntil && state.passageFloatBody) {
+  if (now < state.passageFloatUntil && state.passageFloatBody && !document.body.classList.contains('mp-tab-open')) {
     const pf = projectWorldLabel(camera, state.passageFloatAnchor, renderer.domElement);
     if (pf.visible) {
-      passageFloatEl.style.display = 'block';
-      passageFloatEl.style.left = `${Math.max(210, Math.min(window.innerWidth - 210, pf.left))}px`;
-      passageFloatEl.style.top = `${Math.max(54, Math.min(window.innerHeight - 40, pf.top))}px`;
       passageFloatEl.innerHTML = `<span class="pf-kicker">${state.passageFloatKicker}</span>${state.passageFloatBody}`;
+      passageFloatEl.style.display = 'block';
+      const halfPW = Math.min(Math.floor(window.innerWidth * 0.5) - 12, Math.ceil((passageFloatEl.offsetWidth || 260) * 0.5) + 12);
+      passageFloatEl.style.left = `${Math.max(12 + halfPW, Math.min(window.innerWidth - 12 - halfPW, pf.left))}px`;
+      passageFloatEl.style.top = `${Math.max(48, Math.min(window.innerHeight - 36, pf.top))}px`;
     } else {
       passageFloatEl.style.display = 'none';
     }
@@ -1579,5 +1663,14 @@ function animate() {
 
   renderer.render(scene, camera);
 }
+
+window.__WORLDTEXT__ = {
+  state,
+  camera,
+  touchRig,
+  folioEntries,
+  filterEntries,
+  reelEntries,
+};
 
 animate();

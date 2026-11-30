@@ -31,6 +31,13 @@ import {
   createHeroOrCastV9,
   evolveHeroPhenotype,
 } from '../hero-build/anny-hero-v9.js';
+import {
+  isCoarseMobile,
+  getMobilePixelRatio,
+  fitCameraForViewport,
+  raycastWithTouchSlop,
+  mountMobileTouchRig,
+} from '../mobile-touch.js';
 
 const $ = (id) => document.getElementById(id);
 const gltfLoader = new GLTFLoader();
@@ -61,7 +68,7 @@ new THREE.TextureLoader().load('../heroes/data/library.webp', (tex) => {
 const wrap = $('canvas-wrap');
 const whisperEl = $('world-whisper');
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setPixelRatio(getMobilePixelRatio(2, 1.5));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -75,6 +82,7 @@ scene.fog = new THREE.FogExp2('#132c4a', 0.0065);
 
 const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.12, 320);
 camera.rotation.order = 'YXZ';
+fitCameraForViewport(camera, 50, 72, renderer.domElement);
 
 const orbit = new OrbitControls(camera, renderer.domElement);
 orbit.enableDamping = true;
@@ -109,7 +117,8 @@ scene.add(hemiLight);
 const sunLight = new THREE.DirectionalLight('#ffdcb8', 2.48);
 sunLight.position.set(-28, 42, -32);
 sunLight.castShadow = true;
-sunLight.shadow.mapSize.set(2048, 2048);
+const foundryShadowSz = isCoarseMobile() ? 1024 : 2048;
+sunLight.shadow.mapSize.set(foundryShadowSz, foundryShadowSz);
 Object.assign(sunLight.shadow.camera, { left: -36, right: 36, top: 36, bottom: -36, near: 2, far: 140 });
 sunLight.shadow.bias = -0.0005;
 scene.add(sunLight);
@@ -1179,17 +1188,38 @@ function rebuildActiveCandidate(recordHistory = true) {
 // ---------------------------------------------------------------------------
 // Player Walk State, Smooth Room Glides & Camera Angles
 // ---------------------------------------------------------------------------
+function getStreetJumpSpec() {
+  const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+  if (aspect < 0.85) {
+    return { x: 8.90, y: -18.8, z: 0.0, yaw: Math.PI - 0.01, pitch: 0.06, lv: 0, label: 'Exterior Street' };
+  }
+  return { x: 9.35, y: -14.1, z: 0.0, yaw: Math.PI - 0.02, pitch: 0.13, lv: 0, label: 'Exterior Street' };
+}
+
+const initStreetPose = getStreetJumpSpec();
 const player = {
   // HDL local coords: x in [0..20] (worldX = x - 10), y in [-16..14] (worldZ = y), z up (worldY = z)
-  x: 9.35,
-  y: -14.1,
-  z: 0.0,
-  yaw: Math.PI - 0.02,
-  pitch: 0.13,
+  x: initStreetPose.x,
+  y: initStreetPose.y,
+  z: initStreetPose.z,
+  yaw: initStreetPose.yaw,
+  pitch: initStreetPose.pitch,
   isInside: false,
 };
 
+let fovZoomFactor = 1.0;
+let playerHasWalked = false;
 let glideAnim = null; // { t, dur, from, to }
+
+function syncFoundryCameraFov() {
+  const baseFov = cameraStageMode === 'forward' ? 40 : cameraStageMode === 'reverse' ? 44 : 50;
+  fitCameraForViewport(
+    camera,
+    baseFov * fovZoomFactor,
+    72 * Math.min(1.08, fovZoomFactor),
+    renderer.domElement
+  );
+}
 
 const ROOM_JUMPS = {
   street: { x: 9.35, y: -14.1, z: 0.0, yaw: Math.PI - 0.02, pitch: 0.13, lv: 0, label: 'Exterior Street' },
@@ -1207,11 +1237,12 @@ function shortestAngleDelta(from, to) {
 }
 
 function jumpToRoom(key, smooth = true) {
-  const j = ROOM_JUMPS[key] || ROOM_JUMPS.street;
+  const j = key === 'street' ? getStreetJumpSpec() : (ROOM_JUMPS[key] || getStreetJumpSpec());
+  playerHasWalked = key !== 'street';
   cameraStageMode = 'walk';
   orbit.enabled = false;
-  camera.fov = 50;
-  camera.updateProjectionMatrix();
+  fovZoomFactor = 1.0;
+  syncFoundryCameraFov();
   inspectLevel = j.lv;
 
   if (smooth) {
@@ -1326,23 +1357,21 @@ function mutateCandidate() {
 function cycleTripodAngle() {
   if (cameraStageMode === 'walk') {
     cameraStageMode = 'forward';
-    camera.fov = 40;
-    camera.updateProjectionMatrix();
-    camera.position.set(-2.9, 1.72, -10.6);
+    syncFoundryCameraFov();
+    const pullZ = camera.aspect < 0.85 ? -12.2 : -10.6;
+    camera.position.set(-2.9, 1.72, pullZ);
     camera.lookAt(0.2, 2.35, 1.5);
     showActionWhisper('Shot w1623-01-00: Forward Arrival Angle (29mm)', new THREE.Vector3(2.35, 1.85, -5.55));
   } else if (cameraStageMode === 'forward') {
     cameraStageMode = 'reverse';
-    camera.fov = 44;
-    camera.updateProjectionMatrix();
+    syncFoundryCameraFov();
     camera.position.set(1.15, 1.72, 3.35);
     camera.lookAt(-0.65, 1.45, -3.2);
     showActionWhisper('Reverse Over-the-Shoulder Threshold Angle (Vestibule -> Curb)', new THREE.Vector3(0.2, 1.9, 0.5));
   } else {
     cameraStageMode = 'walk';
-    camera.fov = 50;
-    camera.updateProjectionMatrix();
-    showActionWhisper('Returned to Free Street Walk (WASD)', new THREE.Vector3(2.35, 1.85, -5.55));
+    syncFoundryCameraFov();
+    showActionWhisper('Returned to Free Street Walk', new THREE.Vector3(2.35, 1.85, -5.55));
   }
   updatePilotHUD();
 }
@@ -1449,8 +1478,11 @@ function updateWhisperOverlay() {
   }
   whisperEl.textContent = text;
   whisperEl.style.display = 'block';
-  whisperEl.style.left = `${Math.max(120, Math.min(window.innerWidth - 120, proj.x))}px`;
-  whisperEl.style.top = `${Math.max(28, Math.min(window.innerHeight - 24, proj.y))}px`;
+  const halfW = Math.min((whisperEl.offsetWidth || 160) * 0.5, window.innerWidth * 0.5 - 12);
+  const minX = 12 + halfW;
+  const maxX = Math.max(minX, window.innerWidth - 12 - halfW);
+  whisperEl.style.left = `${Math.round(Math.max(minX, Math.min(maxX, proj.x)))}px`;
+  whisperEl.style.top = `${Math.round(Math.max(28, Math.min(window.innerHeight - 20, proj.y)))}px`;
 }
 
 // ---------------------------------------------------------------------------
@@ -1766,15 +1798,70 @@ document.querySelectorAll('[data-rclass]').forEach((b) => {
 const keys = {};
 let drag = null;
 const raycaster = new THREE.Raycaster();
-const mouseNDC = new THREE.Vector2();
 
-function raycastSceneTargets(clientX, clientY) {
-  const rect = renderer.domElement.getBoundingClientRect();
-  mouseNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
-  mouseNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
-  raycaster.setFromCamera(mouseNDC, camera);
-  const hits = raycaster.intersectObjects(interactiveTargets, false);
-  return hits.length && hits[0].distance < 48 ? hits[0] : null;
+function raycastSceneTargets(clientX, clientY, slopPx = 18) {
+  let rigHit = null;
+  if (worldRig && worldRig.hitMeshes && worldRig.hitMeshes.length > 0) {
+    rigHit = raycastWithTouchSlop(
+      raycaster,
+      camera,
+      renderer.domElement,
+      clientX,
+      clientY,
+      worldRig.hitMeshes,
+      false,
+      slopPx
+    );
+  }
+  const hit = raycastWithTouchSlop(
+    raycaster,
+    camera,
+    renderer.domElement,
+    clientX,
+    clientY,
+    interactiveTargets,
+    false,
+    slopPx
+  );
+  if (!hit || hit.distance >= 48) return null;
+  if (rigHit && rigHit.distance < hit.distance - 0.12 && hit.object?.userData?.foundryTarget?.action !== 'tripod-angle') {
+    return null;
+  }
+  return hit;
+}
+
+function handleFoundryTargetHit(hit) {
+  if (!hit) return;
+  const td = hit.object.userData.foundryTarget;
+  if (!td) return;
+  if (td.action === 'maquette') {
+    selectMaquette(td.candIdx);
+  } else if (td.action === 'mutate-wheel') {
+    mutateCandidate();
+  } else if (td.action === 'evolve-poet-hero') {
+    evolveFoundryPoetHero(true);
+  } else if (td.action === 'toggle-xray') {
+    toggleXray();
+  } else if (td.action === 'toggle-door') {
+    toggleDoor();
+  } else if (td.action === 'toggle-parcel') {
+    toggleParcel();
+  } else if (td.action === 'tripod-angle') {
+    cycleTripodAngle();
+  } else if (td.action === 'open-archive') {
+    $('archive-modal').classList.add('open');
+    buildArchiveModal();
+  } else if (td.action === 'jump-room') {
+    if (td.room === 'flat-2a') {
+      witnessActor.gestureClip = 'greet';
+      witnessActor.gestureUntil = performance.now() + 2600;
+    }
+    jumpToRoom(td.room, true);
+  } else if (td.action === 'climb-stair') {
+    const order = ['vestibule', 'darkroom', 'flat-2a', 'screening', 'roof', 'street'];
+    const nextIdx = (inspectLevel + 1) % order.length;
+    jumpToRoom(order[nextIdx], true);
+  }
 }
 
 window.addEventListener('keydown', (e) => {
@@ -1782,10 +1869,10 @@ window.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   keys[k] = true;
   if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
+    playerHasWalked = true;
     if (cameraStageMode !== 'walk') {
       cameraStageMode = 'walk';
-      camera.fov = 50;
-      camera.updateProjectionMatrix();
+      syncFoundryCameraFov();
     }
     glideAnim = null;
   } else if (k === 'x') toggleXray();
@@ -1806,10 +1893,12 @@ window.addEventListener('keyup', (e) => {
 });
 
 renderer.domElement.addEventListener('pointerdown', (e) => {
+  if (e.pointerType !== 'mouse' || isCoarseMobile()) return;
   drag = { x: e.clientX, y: e.clientY, moved: false };
 });
 
 window.addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'mouse' || isCoarseMobile()) return;
   if (drag) {
     const dx = e.clientX - drag.x;
     const dy = e.clientY - drag.y;
@@ -1822,7 +1911,7 @@ window.addEventListener('pointermove', (e) => {
     drag.x = e.clientX;
     drag.y = e.clientY;
   } else {
-    hoveredTarget = raycastSceneTargets(e.clientX, e.clientY);
+    hoveredTarget = raycastSceneTargets(e.clientX, e.clientY, 0);
     if (hoveredTarget) {
       renderer.domElement.style.cursor = 'pointer';
     } else if (!renderer.domElement.dataset.mpPrevCursor) {
@@ -1832,47 +1921,63 @@ window.addEventListener('pointermove', (e) => {
 });
 
 window.addEventListener('pointerup', (e) => {
+  if (e.pointerType !== 'mouse' || isCoarseMobile()) return;
   if (drag && !drag.moved && e.button === 0) {
-    const hit = raycastSceneTargets(e.clientX, e.clientY);
-    if (hit) {
-      const td = hit.object.userData.foundryTarget;
-      if (td.action === 'maquette') {
-        selectMaquette(td.candIdx);
-      } else if (td.action === 'mutate-wheel') {
-        mutateCandidate();
-      } else if (td.action === 'evolve-poet-hero') {
-        evolveFoundryPoetHero(true);
-      } else if (td.action === 'toggle-xray') {
-        toggleXray();
-      } else if (td.action === 'toggle-door') {
-        toggleDoor();
-      } else if (td.action === 'toggle-parcel') {
-        toggleParcel();
-      } else if (td.action === 'tripod-angle') {
-        cycleTripodAngle();
-      } else if (td.action === 'open-archive') {
-        $('archive-modal').classList.add('open');
-        buildArchiveModal();
-      } else if (td.action === 'jump-room') {
-        if (td.room === 'flat-2a') {
-          witnessActor.gestureClip = 'greet';
-          witnessActor.gestureUntil = performance.now() + 2600;
-        }
-        jumpToRoom(td.room, true);
-      } else if (td.action === 'climb-stair') {
-        const order = ['vestibule', 'darkroom', 'flat-2a', 'screening', 'roof', 'street'];
-        const nextIdx = (inspectLevel + 1) % order.length;
-        jumpToRoom(order[nextIdx], true);
-      }
-    }
+    const hit = raycastSceneTargets(e.clientX, e.clientY, 0);
+    handleFoundryTargetHit(hit);
   }
   drag = null;
 });
 
+const touchRig = mountMobileTouchRig({
+  domElement: renderer.domElement,
+  mode: 'walk',
+  onLook: ({ dx, dy }) => {
+    hoveredTarget = null;
+    if (cameraStageMode !== 'walk') {
+      cameraStageMode = 'walk';
+      syncFoundryCameraFov();
+    }
+    glideAnim = null;
+    player.yaw -= dx * 0.0042;
+    player.pitch = Math.max(-1.15, Math.min(1.15, player.pitch - dy * 0.0038));
+  },
+  onPinch: (deltaScale) => {
+    fovZoomFactor = THREE.MathUtils.clamp(fovZoomFactor * (1 - deltaScale * 0.55), 0.65, 1.24);
+    syncFoundryCameraFov();
+  },
+  onTap: ({ clientX, clientY }) => {
+    const hit = raycastSceneTargets(clientX, clientY, 18);
+    handleFoundryTargetHit(hit);
+  },
+  onDoubleTap: () => {
+    if (player.isInside || inspectLevel > 0 || cameraStageMode !== 'walk') {
+      jumpToRoom('street', true);
+    } else {
+      toggleXray();
+    }
+  },
+  onLongPress: ({ clientX, clientY }) => {
+    const hit = raycastSceneTargets(clientX, clientY, 22);
+    if (!hit) return;
+    const td = hit.object.userData.foundryTarget;
+    if (!td) return;
+    if (td.action === 'evolve-poet-hero') evolveFoundryPoetHero(true);
+    else if (td.action === 'maquette' || td.action === 'mutate-wheel') mutateCandidate();
+    else if (td.action === 'tripod-angle') cycleTripodAngle();
+  },
+});
+
 window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(getMobilePixelRatio(2, 1.5));
   renderer.setSize(window.innerWidth, window.innerHeight);
+  if (!playerHasWalked && cameraStageMode === 'walk' && !glideAnim) {
+    const st = getStreetJumpSpec();
+    player.x = st.x;
+    player.y = st.y;
+    player.pitch = st.pitch;
+  }
+  syncFoundryCameraFov();
 });
 
 // Initialize Candidate, Sidewalk Maquette Table & Scene
@@ -1925,7 +2030,15 @@ function animate() {
   }
 
   let moving = false;
+  const touchMove = touchRig ? touchRig.getMoveState() : null;
+  if (touchMove && touchMove.active && cameraStageMode !== 'walk') {
+    cameraStageMode = 'walk';
+    syncFoundryCameraFov();
+  }
   if (cameraStageMode === 'walk' && builtSevern) {
+    if (touchMove && touchMove.active && glideAnim) {
+      glideAnim = null;
+    }
     if (glideAnim) {
       glideAnim.t += dt;
       const u = Math.min(1, glideAnim.t / glideAnim.dur);
@@ -1938,15 +2051,24 @@ function animate() {
       if (u >= 1) glideAnim = null;
       moving = true;
     } else {
-      const f = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0);
-      const s = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
-      if (f !== 0 || s !== 0) {
+      const keyF = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0);
+      const keyS = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
+      const useTouch = Boolean(touchMove && touchMove.active);
+      const f = useTouch ? touchMove.forward : keyF;
+      const s = useTouch ? touchMove.strafe : keyS;
+      if (Math.abs(f) > 0.02 || Math.abs(s) > 0.02) {
         moving = true;
-        const sp = (keys.shift ? 5.4 : 3.0) * dt;
+        playerHasWalked = true;
+        const mag = Math.min(1, Math.hypot(f, s));
+        const baseSp = (keys.shift || (useTouch && touchMove.sprint)) ? 5.4 : 3.2;
+        const sp = baseSp * (useTouch ? mag : 1) * dt;
+        const invLen = useTouch && mag > 0.001 ? 1 / mag : 1;
+        const nf = f * invLen;
+        const ns = s * invLen;
         const fx = -Math.sin(player.yaw);
         const fy = -Math.cos(player.yaw);
-        const dx = (fx * f + Math.cos(player.yaw) * s) * sp;
-        const dy = (fy * f - Math.sin(player.yaw) * s) * sp;
+        const dx = (fx * nf + Math.cos(player.yaw) * ns) * sp;
+        const dy = (fy * nf - Math.sin(player.yaw) * ns) * sp;
         if (!isBlocked(builtSevern, player.x, player.y, player.x + dx, player.y, player.z)) player.x += dx;
         if (!isBlocked(builtSevern, player.x, player.y, player.x, player.y + dy, player.z)) player.y += dy;
         drawPlanCanvas();
@@ -2155,4 +2277,6 @@ window.__foundry = {
   },
   camera,
   suite,
+  touchRig,
+  player,
 };

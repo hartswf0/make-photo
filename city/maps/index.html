@@ -24,11 +24,16 @@
     html, body {
       margin: 0;
       width: 100%;
+      max-width: 100vw;
       height: 100%;
+      height: 100dvh;
       overflow: hidden;
       background: var(--bg);
       color: var(--paper);
       font: 400 12.5px/1.38 Inter, system-ui, -apple-system, sans-serif;
+      touch-action: none;
+      overscroll-behavior: none;
+      -webkit-touch-callout: none;
       -webkit-user-select: none;
       user-select: none;
     }
@@ -39,11 +44,16 @@
     #canvas-wrap {
       position: fixed;
       inset: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      touch-action: none;
     }
     #canvas-wrap canvas {
       display: block;
       width: 100%;
       height: 100%;
+      touch-action: none;
     }
 
     /* Strict Diegetic Default: Hide ALL left/right HUD panels, minimap boxes,
@@ -72,6 +82,9 @@
       font: 500 12px/1.3 Inter, system-ui, -apple-system, sans-serif;
       letter-spacing: 0.03em;
       white-space: nowrap;
+      max-width: calc(100vw - 24px);
+      overflow: hidden;
+      text-overflow: ellipsis;
       text-shadow: 0 1px 4px rgba(0, 0, 0, 0.96), 0 0 14px rgba(4, 10, 20, 0.92);
     }
     #world-speech {
@@ -358,6 +371,19 @@
     }
     body.mp-tab-open #inspector-toast.visible { display: block; }
     #inspector-toast b { color: var(--brass); display: block; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; }
+
+    @media (max-width: 900px), (max-height: 500px) {
+      #left-col {
+        top: max(8px, env(safe-area-inset-top));
+        left: max(8px, env(safe-area-inset-left));
+        width: min(356px, calc(100vw - 16px));
+        max-height: calc(74dvh - env(safe-area-inset-top));
+        touch-action: pan-y;
+      }
+      #right-col {
+        display: none !important;
+      }
+    }
   </style>
 </head>
 <body>

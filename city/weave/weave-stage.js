@@ -5,6 +5,13 @@ import { ALL_CITY_LOOKS } from '../shaders.js';
 import { mountWebGLShaderSuite, projectWorldLabel } from '../shader-suite-bar.js';
 import { createHeroOrCastV9, evolveHeroPhenotype } from '../hero-build/anny-hero-v9.js';
 import { createArticulated31CutoutRig, evolveCutoutPhenotype } from '../hero-build/cutout-31-rig.js';
+import {
+  isCoarseMobile,
+  getMobilePixelRatio,
+  fitCameraForViewport,
+  raycastWithTouchSlop,
+  mountMobileTouchRig,
+} from '../mobile-touch.js';
 
 // Zero-dependency damped spherical Orbit + Pan + Dolly controller (vendor/three/addons has no OrbitControls.js)
 class StageOrbitControls {
@@ -27,6 +34,7 @@ class StageOrbitControls {
 
     dom.addEventListener('contextmenu', (e) => e.preventDefault());
     dom.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse' || isCoarseMobile()) return;
       mode = e.button === 2 || e.shiftKey ? 2 : 1;
       lastX = e.clientX;
       lastY = e.clientY;
@@ -34,6 +42,7 @@ class StageOrbitControls {
       try { dom.setPointerCapture(e.pointerId); } catch {}
     });
     dom.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse' || isCoarseMobile()) return;
       if (!mode) return;
       const dx = e.clientX - lastX;
       const dy = e.clientY - lastY;
@@ -50,7 +59,10 @@ class StageOrbitControls {
         this._panOffset.addScaledVector(up, dy * panScale);
       }
     });
-    const endDrag = () => { mode = 0; };
+    const endDrag = (e) => {
+      if (e && (e.pointerType !== 'mouse' || isCoarseMobile())) return;
+      mode = 0;
+    };
     dom.addEventListener('pointerup', endDrag);
     dom.addEventListener('pointercancel', endDrag);
     dom.addEventListener('wheel', (e) => {
@@ -332,7 +344,7 @@ const audioMixer = new WeaveAudioMixer();
 // ---------------------------------------------------------------------------
 const wrap = $('#stage-wrap');
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setPixelRatio(getMobilePixelRatio(2, 1.5));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1009,14 +1021,32 @@ function registerPlanesToSourceCamera(shot) {
 }
 
 let cameraMode = 'source'; // 'source' | 'reverse' | 'exploded'
+const effectiveSourcePos = new THREE.Vector3(0, 1.65, 0.4);
+
+function computeEffectiveSourceCamera() {
+  const baseFov = cameraMode === 'reverse' ? 52 : cameraMode === 'exploded' ? 48 : Math.max(48, sourceCamSpec.vFovDeg);
+  const fit = fitCameraForViewport(camera, baseFov, 78, renderer.domElement);
+  const halfHorzTan = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)) * Math.max(0.35, fit.aspect);
+  // Frame Left & Right Hanging Darkroom Contact-Sheet Wings (x = +-3.78 at z = -4.35) + Severn Door + Cutout Hero cleanly in portrait & landscape
+  if (fit.aspect < 0.85) {
+    const neededDzToWings = 4.08 / Math.max(0.18, halfHorzTan);
+    const camZ = Math.max(sourceCamSpec.pos.z, -4.35 + neededDzToWings);
+    const pull = camZ - sourceCamSpec.pos.z;
+    const viewRay = sourceCamSpec.pos.clone().sub(sourceCamSpec.target).normalize();
+    effectiveSourcePos.copy(sourceCamSpec.pos).addScaledVector(viewRay, pull);
+    effectiveSourcePos.y = Math.max(sourceCamSpec.pos.y, sourceCamSpec.pos.y + pull * 0.035);
+  } else {
+    effectiveSourcePos.copy(sourceCamSpec.pos);
+  }
+  return fit;
+}
 
 function recoverSourceCamera() {
   cameraMode = 'source';
   $('#btn-reverse-angle').classList.remove('on');
   $('#btn-explode').classList.remove('on');
-  camera.fov = sourceCamSpec.vFovDeg;
-  camera.updateProjectionMatrix();
-  camera.position.copy(sourceCamSpec.pos);
+  computeEffectiveSourceCamera();
+  camera.position.copy(effectiveSourcePos);
   controls.target.copy(sourceCamSpec.target);
   controls.syncImmediate();
 }
@@ -1030,8 +1060,7 @@ function toggleReverseAngle() {
   $('#btn-reverse-angle').classList.add('on');
   $('#btn-explode').classList.remove('on');
   // Place camera inside Severn Vestibule looking back out through doorway across actors & parcel
-  camera.fov = 52;
-  camera.updateProjectionMatrix();
+  fitCameraForViewport(camera, 52, 72, renderer.domElement);
   camera.position.set(1.12, 1.68, -7.45);
   controls.target.set(-0.25, 1.35, -4.6);
   controls.syncImmediate();
@@ -1046,9 +1075,9 @@ function toggleExplodeStack() {
   cameraMode = 'exploded';
   $('#btn-explode').classList.add('on');
   $('#btn-reverse-angle').classList.remove('on');
-  camera.fov = 48;
-  camera.updateProjectionMatrix();
-  camera.position.set(11.8, 5.8, 4.2);
+  const fit = fitCameraForViewport(camera, 48, 74, renderer.domElement);
+  const distScale = fit.aspect < 0.85 ? 1.28 : 1.0;
+  camera.position.set(11.8 * distScale, 5.8 * distScale, 4.2 * distScale);
   controls.target.set(0.4, 1.8, -9.8);
   controls.syncImmediate();
   showToast('Exploded Multiplane View: P5 BG, P4 Dish, P3 MG, P2 Hybrid 3D, P0-P1 FG');
@@ -2221,27 +2250,33 @@ const anchorWorldTmp = new THREE.Vector3();
 let pointerDownXY = null;
 let hoveredPickMeta = null;
 
-function pickMetaFromEvent(e) {
-  const rect = renderer.domElement.getBoundingClientRect();
-  if (rect.width < 2 || rect.height < 2) return null;
-  pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-  pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-  raycaster.setFromCamera(pointerNdc, camera);
-  const hits = raycaster.intersectObjects(interactivePickables, false);
-  for (const h of hits) {
-    let cur = h.object;
-    let vis = true;
-    while (cur) {
-      if (cur.visible === false && cur !== h.object) {
-        vis = false;
-        break;
-      }
-      cur = cur.parent;
-    }
-    if (!vis) continue;
-    if (h.object.userData?.weavePick) return h.object.userData.weavePick;
+function isObjectVisibleInHierarchy(obj) {
+  let cur = obj;
+  while (cur) {
+    if (cur.visible === false && cur !== obj) return false;
+    cur = cur.parent;
   }
-  return null;
+  return true;
+}
+
+function pickMetaAtClientXY(clientX, clientY, slopPx = 18) {
+  if (document.body.classList.contains('mp-tab-open')) return null;
+  const visibleTargets = interactivePickables.filter(isObjectVisibleInHierarchy);
+  const hit = raycastWithTouchSlop(
+    raycaster,
+    camera,
+    renderer.domElement,
+    clientX,
+    clientY,
+    visibleTargets,
+    false,
+    slopPx
+  );
+  return hit?.object?.userData?.weavePick || null;
+}
+
+function pickMetaFromEvent(e) {
+  return pickMetaAtClientXY(e.clientX, e.clientY, 0);
 }
 
 function updateWhisperProjection() {
@@ -2260,42 +2295,27 @@ function updateWhisperProjection() {
   }
   whisperEl.textContent = hoveredPickMeta.getWhisper();
   whisperEl.classList.add('visible');
-  const halfW = Math.ceil((whisperEl.offsetWidth || 260) * 0.5) + 16;
-  const cx = THREE.MathUtils.clamp(proj.x, halfW, Math.max(halfW, window.innerWidth - halfW));
-  const cy = THREE.MathUtils.clamp(proj.y, 38, window.innerHeight - 28);
+  const halfW = Math.min(Math.floor(window.innerWidth * 0.5) - 12, Math.ceil((whisperEl.offsetWidth || 260) * 0.5) + 12);
+  const cx = THREE.MathUtils.clamp(proj.x, 12 + halfW, Math.max(12 + halfW, window.innerWidth - 12 - halfW));
+  const cy = THREE.MathUtils.clamp(proj.y, 34, window.innerHeight - 24);
   whisperEl.style.left = `${Math.round(cx)}px`;
   whisperEl.style.top = `${Math.round(cy)}px`;
 }
 
-renderer.domElement.addEventListener('pointerdown', (e) => {
-  if (e.button === 0) pointerDownXY = { x: e.clientX, y: e.clientY };
-});
+let whisperClearTimer = 0;
 
-renderer.domElement.addEventListener('pointermove', (e) => {
-  if (e.buttons !== 0) {
-    hoveredPickMeta = null;
-    if (whisperEl) whisperEl.classList.remove('visible');
-    return;
+async function activateWeavePickedMeta(picked, shiftKey = false) {
+  if (!picked) return false;
+  hoveredPickMeta = picked;
+  clearTimeout(whisperClearTimer);
+  if (isCoarseMobile()) {
+    whisperClearTimer = setTimeout(() => {
+      if (hoveredPickMeta === picked) {
+        hoveredPickMeta = null;
+        updateWhisperProjection();
+      }
+    }, 2200);
   }
-  hoveredPickMeta = pickMetaFromEvent(e);
-  renderer.domElement.style.cursor = hoveredPickMeta ? 'pointer' : 'grab';
-  updateWhisperProjection();
-});
-
-renderer.domElement.addEventListener('pointerleave', () => {
-  hoveredPickMeta = null;
-  renderer.domElement.style.cursor = '';
-  if (whisperEl) whisperEl.classList.remove('visible');
-});
-
-renderer.domElement.addEventListener('pointerup', async (e) => {
-  if (e.button !== 0 || !pointerDownXY) return;
-  const distPx = Math.hypot(e.clientX - pointerDownXY.x, e.clientY - pointerDownXY.y);
-  pointerDownXY = null;
-  if (distPx > 6) return; // Dragged camera, not a click
-
-  const picked = pickMetaFromEvent(e);
-  if (!picked) return;
 
   switch (picked.kind) {
     case 'wing-plate': {
@@ -2312,9 +2332,9 @@ renderer.domElement.addEventListener('pointerup', async (e) => {
       break;
     }
     case 'severn-door': {
-      if (e.shiftKey) {
+      if (shiftKey) {
         window.location.assign(`../${formatPilotHash(loadPilotState())}`);
-        return;
+        return true;
       }
       const nextOpen = !pilot.doorOpen;
       savePilotState({ doorOpen: nextOpen });
@@ -2326,7 +2346,7 @@ renderer.domElement.addEventListener('pointerup', async (e) => {
       break;
     }
     case 'actor-encounter': {
-      if (e.shiftKey) {
+      if (shiftKey) {
         const order = ['player', 'bekele', 'table'];
         const next = order[(order.indexOf(pilot.parcelHolder || 'player') + 1) % order.length];
         savePilotState({ parcelHolder: next, room: next === 'bekele' ? 'vestibule' : 'street-curb' });
@@ -2338,7 +2358,7 @@ renderer.domElement.addEventListener('pointerup', async (e) => {
     }
     case 'cutout-hero': {
       if (cast.cutoutHero?.rig) {
-        if (e.shiftKey) {
+        if (shiftKey) {
           const pivOn = cast.cutoutHero.rig.setBrassPivots('toggle');
           showToast(`31-Part Brass Pivot Rivets: ${pivOn ? 'Visible' : 'Hidden'}`);
         } else {
@@ -2371,7 +2391,7 @@ renderer.domElement.addEventListener('pointerup', async (e) => {
       break;
     }
     case 'tripod-shader': {
-      if (e.shiftKey) {
+      if (shiftKey) {
         exposeCurrentWeavePlate();
       } else if (externalSuite && typeof externalSuite.nextLook === 'function') {
         externalSuite.nextLook(true);
@@ -2397,6 +2417,75 @@ renderer.domElement.addEventListener('pointerup', async (e) => {
     }
   }
   updateWhisperProjection();
+  return true;
+}
+
+const touchRig = mountMobileTouchRig({
+  domElement: renderer.domElement,
+  mode: 'walk',
+  onLook: ({ dx, dy }) => {
+    controls._sphTarget.theta -= dx * 0.0045;
+    controls._sphTarget.phi = THREE.MathUtils.clamp(controls._sphTarget.phi - dy * 0.0042, 0.14, Math.PI - 0.14);
+  },
+  onPinch: (deltaScale) => {
+    controls._sphTarget.radius = THREE.MathUtils.clamp(
+      controls._sphTarget.radius * (1 - deltaScale * 0.92),
+      controls.minDistance,
+      controls.maxDistance
+    );
+  },
+  onTap: ({ clientX, clientY, originalEvent }) => {
+    const picked = pickMetaAtClientXY(clientX, clientY, 18);
+    if (picked) {
+      activateWeavePickedMeta(picked, Boolean(originalEvent && originalEvent.shiftKey));
+    }
+  },
+  onDoubleTap: () => {
+    recoverSourceCamera();
+    showToast('Calibrated source camera recovered');
+  },
+  onLongPress: ({ clientX, clientY }) => {
+    const picked = pickMetaAtClientXY(clientX, clientY, 20);
+    if (picked) {
+      activateWeavePickedMeta(picked, true);
+    }
+  },
+});
+
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  if (e.pointerType !== 'mouse' || isCoarseMobile()) return;
+  if (e.button === 0) pointerDownXY = { x: e.clientX, y: e.clientY };
+});
+
+renderer.domElement.addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'mouse' || isCoarseMobile()) return;
+  if (e.buttons !== 0) {
+    hoveredPickMeta = null;
+    if (whisperEl) whisperEl.classList.remove('visible');
+    return;
+  }
+  hoveredPickMeta = pickMetaFromEvent(e);
+  renderer.domElement.style.cursor = hoveredPickMeta ? 'pointer' : 'grab';
+  updateWhisperProjection();
+});
+
+renderer.domElement.addEventListener('pointerleave', () => {
+  hoveredPickMeta = null;
+  renderer.domElement.style.cursor = '';
+  if (whisperEl) whisperEl.classList.remove('visible');
+});
+
+renderer.domElement.addEventListener('pointerup', async (e) => {
+  if (e.pointerType !== 'mouse' || isCoarseMobile()) return;
+  if (e.button !== 0 || !pointerDownXY) return;
+  const distPx = Math.hypot(e.clientX - pointerDownXY.x, e.clientY - pointerDownXY.y);
+  pointerDownXY = null;
+  if (distPx > 6) return; // Dragged camera, not a click
+
+  const picked = pickMetaAtClientXY(e.clientX, e.clientY, 0);
+  if (picked) {
+    await activateWeavePickedMeta(picked, e.shiftKey);
+  }
 });
 
 // Keyboard Pan/Turn into Left & Right Darkroom Wings (WASD / Q-E / Arrows) + Space Expose
@@ -2417,9 +2506,15 @@ window.addEventListener('keyup', (e) => {
 });
 
 window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(getMobilePixelRatio(2, 1.5));
   renderer.setSize(window.innerWidth, window.innerHeight);
+  const wasNearSource = cameraMode === 'source' && camera.position.distanceTo(effectiveSourcePos) < 0.35;
+  computeEffectiveSourceCamera();
+  if (wasNearSource) {
+    camera.position.copy(effectiveSourcePos);
+    controls.target.copy(sourceCamSpec.target);
+    controls.syncImmediate();
+  }
 });
 
 // ---------------------------------------------------------------------------
@@ -2532,17 +2627,21 @@ function renderFrameOnce(nowSec) {
   const dt = Math.min(0.05, Math.max(0.001, nowSec - lastTime));
   lastTime = nowSec;
 
-  // Smooth keyboard turn/dolly to glance into Left & Right Darkroom Hanging Plate Wings
+  // Smooth keyboard + left-thumb turn/dolly to explore multiplane parallax & Left/Right Darkroom Hanging Plate Wings
+  const ms = touchRig.getMoveState();
+  const sprintMul = ms.sprint ? 1.55 : 1.0;
   const turnInput =
     (navKeys.KeyD || navKeys.ArrowRight || navKeys.KeyE ? 1 : 0) -
-    (navKeys.KeyA || navKeys.ArrowLeft || navKeys.KeyQ ? 1 : 0);
+    (navKeys.KeyA || navKeys.ArrowLeft || navKeys.KeyQ ? 1 : 0) +
+    (ms.active ? ms.strafe * 1.15 * sprintMul : 0);
   const dollyInput =
     (navKeys.KeyS || navKeys.ArrowDown ? 1 : 0) -
-    (navKeys.KeyW || navKeys.ArrowUp ? 1 : 0);
-  if (turnInput !== 0) {
+    (navKeys.KeyW || navKeys.ArrowUp ? 1 : 0) +
+    (ms.active ? -ms.forward * 1.15 * sprintMul : 0);
+  if (Math.abs(turnInput) > 1e-4) {
     controls._sphTarget.theta -= turnInput * 0.95 * dt;
   }
-  if (dollyInput !== 0) {
+  if (Math.abs(dollyInput) > 1e-4) {
     controls._sphTarget.radius = THREE.MathUtils.clamp(
       controls._sphTarget.radius * (1 + dollyInput * 0.85 * dt),
       controls.minDistance,
@@ -2554,9 +2653,9 @@ function renderFrameOnce(nowSec) {
   updateEncounter(dt);
   updateConeBadge();
 
-  // Show Source Camera Origin Tripod whenever camera moves away from sourceCamSpec.pos
+  // Show Source Camera Origin Tripod whenever camera moves away from calibrated viewport source position
   sourceWitnessTripod.position.set(sourceCamSpec.pos.x, 0, sourceCamSpec.pos.z);
-  sourceWitnessTripod.visible = camera.position.distanceTo(sourceCamSpec.pos) > 1.05;
+  sourceWitnessTripod.visible = camera.position.distanceTo(effectiveSourcePos) > 1.05;
 
   // Gentle darkroom air sway on hanging filmstrip plates + spinning reverse prism
   if (reversePrismMesh) {
@@ -2660,6 +2759,9 @@ function animate() {
 
 window.__WEAVE__ = {
   cast,
+  camera,
+  controls,
+  touchRig,
   get activeEntry() { return activeEntry; },
   get cameraMode() { return cameraMode; },
   runEncounterInWorld,

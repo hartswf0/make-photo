@@ -19,6 +19,13 @@ import {
 } from '../shader-suite-bar.js';
 import { buildObject } from '../worldtext/kit.js';
 import { createHeroOrCastV9, evolveHeroPhenotype } from '../hero-build/anny-hero-v9.js';
+import {
+  isCoarseMobile,
+  getMobilePixelRatio,
+  fitCameraForViewport,
+  raycastWithTouchSlop,
+  mountMobileTouchRig,
+} from '../mobile-touch.js';
 
 // ---------------------------------------------------------------------------
 // 1. Hydrate Severn Pilot State (Brief 9)
@@ -75,7 +82,7 @@ function triggerShutterFlash() {
 // ---------------------------------------------------------------------------
 const wrap = document.getElementById('canvas-wrap');
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setPixelRatio(getMobilePixelRatio(2, 1.5));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -87,9 +94,20 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color('#0a1d35');
 scene.fog = new THREE.FogExp2('#0c223d', 0.0052);
 
-const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.15, 340);
-camera.position.set(0, 56, 52);
-camera.lookAt(0, 0.8, 5);
+const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.15, 480);
+let ringCamScale = 1.0;
+
+function syncAtlantisViewportFraming() {
+  const fit = fitCameraForViewport(camera, 48, 72, renderer.domElement);
+  const halfHorzTan = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)) * Math.max(0.35, fit.aspect);
+  // Ensure 100% of Plato's outer ring (rOut = 46.08m + ocean rim = 52.5m) fits cleanly in portrait AND short landscape
+  const horzScale = fit.aspect < 0.85 ? Math.max(1.0, 53.0 / (74.0 * Math.max(0.18, halfHorzTan))) : 1.0;
+  const vertScale = fit.aspect > 1.85 ? 1.24 : 1.0;
+  ringCamScale = Math.max(horzScale, vertScale);
+}
+syncAtlantisViewportFraming();
+camera.position.set(0, 56 * ringCamScale, 52 * ringCamScale);
+camera.lookAt(0, 0.8, 3);
 
 const hemiLight = new THREE.HemisphereLight('#bce8ff', '#1b2b3a', 1.42);
 scene.add(hemiLight);
@@ -139,6 +157,8 @@ const state = {
   walkOffset: new THREE.Vector3(0, 0, 0),
   lookYaw: 0,
   lookPitch: 0,
+  orbitAzimuth: 0,
+  orbitPitch: 0,
 };
 
 const suite = mountWebGLShaderSuite({
@@ -1648,7 +1668,9 @@ function applyAtmosphereForDepth(depthT, preset) {
   const c = topSky.clone().lerp(abyssCol, Math.min(1, depthT * 1.25));
   scene.background.copy(c);
   scene.fog.color.copy(c);
-  scene.fog.density = 0.0046 + depthT * 0.0108;
+  const surfScale = 1.0 + (ringCamScale - 1.0) * Math.max(0, 1.0 - depthT / 0.36);
+  const baseSurfFog = 0.0046 / Math.max(1.0, surfScale * 0.92);
+  scene.fog.density = baseSurfFog + depthT * 0.0108;
   nautilusBeam.material.opacity = depthT > 0.2 ? 0.12 : 0.04;
   duetEngine.syncDoorAndDepth(pilot.doorOpen, depthT);
 }
@@ -1685,6 +1707,8 @@ function startDiveTo(targetT) {
     state.walkOffset.set(0, 0, 0);
     state.lookYaw = 0;
     state.lookPitch = 0;
+    state.orbitAzimuth = 0;
+    state.orbitPitch = 0;
   }
 }
 
@@ -2185,14 +2209,206 @@ function handleWorldInteract(info, shiftKey) {
 let dragging = false;
 let dragMoved = 0;
 let lastPt = { x: 0, y: 0 };
+let tapWhisperClearTimer = 0;
+
+function showTransientWhisper(anchor, lead, meta) {
+  activeWhisperAnchor = anchor;
+  activeWhisperLead = lead;
+  activeWhisperMeta = meta;
+  clearTimeout(tapWhisperClearTimer);
+  tapWhisperClearTimer = setTimeout(() => {
+    if (isCoarseMobile()) activeWhisperAnchor = null;
+  }, 2400);
+}
+
+function handleTapAtClientXY(clientX, clientY, shiftKey = false) {
+  if (document.body.classList.contains('mp-tab-open')) return false;
+  if (state.depthT < 0.45) {
+    const propHit = raycastWithTouchSlop(
+      raycaster,
+      camera,
+      renderer.domElement,
+      clientX,
+      clientY,
+      surfaceInteractMeshes,
+      false,
+      18
+    );
+    if (propHit) {
+      const info = propHit.object.userData.interact;
+      if (info?.getWhisper) {
+        const [lead, meta] = info.getWhisper();
+        showTransientWhisper(info.anchor, lead, meta);
+      }
+      handleWorldInteract(info, shiftKey);
+      return true;
+    }
+
+    const bHit = raycastWithTouchSlop(
+      raycaster,
+      camera,
+      renderer.domElement,
+      clientX,
+      clientY,
+      blockPickMeshes,
+      false,
+      18
+    );
+    if (bHit) {
+      const m = bHit.object;
+      const b = m.userData.block;
+      state.selectedBlock = b;
+      if (b.num) {
+        state.selectedPoem = b.num;
+        savePilotState({ poem: b.num });
+      }
+      const title = POEM_TITLES[b.num] || 'Atlantis';
+      const pubPrefix = b.pub ? `Commons #${String(b.pub).padStart(2, '0')} · ` : '';
+      showTransientWhisper(
+        new THREE.Vector3(m.position.x, m.position.y + 1.3, m.position.z),
+        `${pubPrefix}Poem ${b.num} · ${title}`,
+        'Diving to -38.0 m Courtyard'
+      );
+      startDiveTo(1.0);
+      return true;
+    }
+
+    const rHit = raycastWithTouchSlop(
+      raycaster,
+      camera,
+      renderer.domElement,
+      clientX,
+      clientY,
+      ringPickMeshes,
+      false,
+      18
+    );
+    if (rHit) {
+      const rm = rHit.object;
+      showTransientWhisper(
+        rHit.point.clone().setY(rm.position.y + 1.8),
+        rm.userData.ringLabel,
+        'Diving to -38.0 m Courtyard'
+      );
+      startDiveTo(1.0);
+      return true;
+    }
+  } else {
+    const cHit = raycastWithTouchSlop(
+      raycaster,
+      camera,
+      renderer.domElement,
+      clientX,
+      clientY,
+      courtyardInteractMeshes,
+      false,
+      18
+    );
+    if (cHit) {
+      const info = cHit.object.userData.interact;
+      if (info?.getWhisper) {
+        const [lead, meta] = info.getWhisper();
+        showTransientWhisper(info.anchor, lead, meta);
+      }
+      handleWorldInteract(info, shiftKey);
+      return true;
+    }
+  }
+  return false;
+}
+
+const touchRig = mountMobileTouchRig({
+  domElement: renderer.domElement,
+  mode: () => (state.depthT >= 0.45 ? 'walk' : 'orbit'),
+  onLook: ({ dx, dy }) => {
+    if (state.depthT < 0.45) {
+      state.orbitAzimuth -= dx * 0.0042;
+      state.orbitPitch = Math.max(-0.34, Math.min(0.32, state.orbitPitch + dy * 0.0028));
+    } else {
+      state.lookYaw -= dx * 0.0042;
+      state.lookPitch = Math.max(-0.68, Math.min(0.68, state.lookPitch - dy * 0.0032));
+    }
+  },
+  onPinch: (deltaScale) => {
+    // Pinch-in (deltaScale < 0) dives down to -38m Oulipo Courtyard; pinch-out (deltaScale > 0) ascends to +14m Rings
+    const base = state.animatingDive ? state.targetDepthT : state.depthT;
+    if (deltaScale < -0.032 && state.depthT < 0.35) {
+      startDiveTo(1.0);
+    } else if (deltaScale > 0.032 && state.depthT > 0.65) {
+      startDiveTo(0.0);
+    } else {
+      state.targetDepthT = Math.max(0, Math.min(1, base - deltaScale * 1.85));
+      state.animatingDive = true;
+    }
+  },
+  onTap: ({ clientX, clientY, originalEvent }) => {
+    handleTapAtClientXY(clientX, clientY, Boolean(originalEvent && originalEvent.shiftKey));
+  },
+  onDoubleTap: ({ clientX, clientY }) => {
+    if (state.depthT >= 0.45) {
+      const ascHit = raycastWithTouchSlop(
+        raycaster,
+        camera,
+        renderer.domElement,
+        clientX,
+        clientY,
+        [lightwellHitDisk, subStairHit],
+        false,
+        24
+      );
+      if (ascHit || clientY < window.innerHeight * 0.45) {
+        startDiveTo(0.0);
+        return;
+      }
+      startDiveTo(0.0);
+    } else {
+      startDiveTo(1.0);
+    }
+  },
+  onLongPress: ({ clientX, clientY }) => {
+    if (state.depthT < 0.45) {
+      const pHit = raycastWithTouchSlop(
+        raycaster,
+        camera,
+        renderer.domElement,
+        clientX,
+        clientY,
+        [surfTripodHit],
+        false,
+        22
+      );
+      if (pHit) {
+        suite.exposePlate({ locationName: 'Atlantis Surface Canal Quay' });
+        triggerShutterFlash();
+        refreshPlayerPlates();
+      }
+    } else {
+      const cHit = raycastWithTouchSlop(
+        raycaster,
+        camera,
+        renderer.domElement,
+        clientX,
+        clientY,
+        [projectorHit, screenSheet],
+        false,
+        22
+      );
+      if (cHit) {
+        cycleOulipoCut(true);
+      }
+    }
+  },
+});
 
 renderer.domElement.addEventListener('pointerdown', (e) => {
+  if (e.pointerType !== 'mouse' || isCoarseMobile()) return;
   dragging = true;
   dragMoved = 0;
   lastPt = { x: e.clientX, y: e.clientY };
 });
 
 window.addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'mouse' || isCoarseMobile()) return;
   const rect = renderer.domElement.getBoundingClientRect();
   pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
   pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -2202,52 +2418,23 @@ window.addEventListener('pointermove', (e) => {
     const dy = e.clientY - lastPt.y;
     dragMoved += Math.abs(dx) + Math.abs(dy);
     lastPt = { x: e.clientX, y: e.clientY };
-    state.lookYaw -= dx * 0.0032;
-    state.lookPitch = Math.max(-0.62, Math.min(0.62, state.lookPitch - dy * 0.0026));
+    if (state.depthT < 0.45) {
+      state.orbitAzimuth -= dx * 0.0036;
+      state.orbitPitch = Math.max(-0.34, Math.min(0.32, state.orbitPitch + dy * 0.0024));
+    } else {
+      state.lookYaw -= dx * 0.0032;
+      state.lookPitch = Math.max(-0.62, Math.min(0.62, state.lookPitch - dy * 0.0026));
+    }
   }
   updateRaycastHover();
 });
 
 window.addEventListener('pointerup', (e) => {
+  if (e.pointerType !== 'mouse' || isCoarseMobile()) return;
   if (!dragging) return;
   dragging = false;
   if (dragMoved > 6 || e.target !== renderer.domElement) return;
-
-  const rect = renderer.domElement.getBoundingClientRect();
-  pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-  pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-  raycaster.setFromCamera(pointerNDC, camera);
-
-  if (state.depthT < 0.45) {
-    const propHits = raycaster.intersectObjects(surfaceInteractMeshes, false);
-    if (propHits.length > 0) {
-      handleWorldInteract(propHits[0].object.userData.interact, e.shiftKey);
-      return;
-    }
-
-    const bHits = raycaster.intersectObjects(blockPickMeshes, false);
-    if (bHits.length > 0) {
-      const b = bHits[0].object.userData.block;
-      state.selectedBlock = b;
-      if (b.num) {
-        state.selectedPoem = b.num;
-        savePilotState({ poem: b.num });
-      }
-      startDiveTo(1.0);
-      return;
-    }
-
-    const rHits = raycaster.intersectObjects(ringPickMeshes, false);
-    if (rHits.length > 0) {
-      startDiveTo(1.0);
-      return;
-    }
-  } else {
-    const cHits = raycaster.intersectObjects(courtyardInteractMeshes, false);
-    if (cHits.length > 0) {
-      handleWorldInteract(cHits[0].object.userData.interact, e.shiftKey);
-    }
-  }
+  handleTapAtClientXY(e.clientX, e.clientY, e.shiftKey);
 });
 
 // Mousewheel smoothly dives down into the abyss or ascends back up to Plato's Rings
@@ -2278,9 +2465,10 @@ window.addEventListener('keyup', (e) => {
 });
 
 window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(getMobilePixelRatio(2, 1.5));
   renderer.setSize(window.innerWidth, window.innerHeight);
+  syncAtlantisViewportFraming();
+  applyAtmosphereForDepth(state.depthT, suite.timePresets[currentTimePresetKey]);
 });
 
 // ---------------------------------------------------------------------------
@@ -2310,11 +2498,30 @@ function animate() {
     }
   }
 
-  // Camera Spline + Free WASD Walk + Drag Look
-  const basePos = DIVE_CURVE_POS.getPointAt(state.depthT);
+  // Camera Spline + Portrait Ring Framing + Surface Orbit + Courtyard Walk/Look
+  const rawBasePos = DIVE_CURVE_POS.getPointAt(state.depthT);
   const baseLook = DIVE_CURVE_LOOK.getPointAt(state.depthT);
+  const surfWeight = Math.max(0, 1.0 - state.depthT / 0.36);
+  const surfScale = 1.0 + (ringCamScale - 1.0) * surfWeight;
 
-  const moveSpeed = state.depthT > 0.7 ? 7.8 : 18.0;
+  const basePos = rawBasePos.clone();
+  if (surfWeight > 0.001) {
+    basePos.multiplyScalar(surfScale);
+    baseLook.z = THREE.MathUtils.lerp(baseLook.z, 2.0, surfWeight * (ringCamScale > 1.05 ? 0.65 : 0.0));
+    if (Math.abs(state.orbitAzimuth) > 1e-4 || Math.abs(state.orbitPitch) > 1e-4) {
+      const pivot = new THREE.Vector3(0, 0.8, 0);
+      const off = basePos.clone().sub(pivot);
+      const sph = new THREE.Spherical().setFromVector3(off);
+      sph.theta += state.orbitAzimuth * surfWeight;
+      sph.phi = THREE.MathUtils.clamp(sph.phi + state.orbitPitch * surfWeight, 0.24, 1.32);
+      off.setFromSpherical(sph);
+      basePos.copy(pivot).add(off);
+    }
+  }
+
+  const moveState = touchRig.getMoveState();
+  const sprintMul = moveState.sprint ? 1.55 : 1.0;
+  const moveSpeed = (state.depthT > 0.7 ? 7.8 : 18.0) * sprintMul;
   const fwd = new THREE.Vector3();
   camera.getWorldDirection(fwd);
   fwd.y = 0;
@@ -2325,6 +2532,10 @@ function animate() {
   if (keys.KeyS || keys.ArrowDown) state.walkOffset.addScaledVector(fwd, -moveSpeed * dt);
   if (keys.KeyA || keys.ArrowLeft) state.walkOffset.addScaledVector(right, -moveSpeed * dt);
   if (keys.KeyD || keys.ArrowRight) state.walkOffset.addScaledVector(right, moveSpeed * dt);
+  if (moveState.active) {
+    state.walkOffset.addScaledVector(fwd, moveState.forward * moveSpeed * dt);
+    state.walkOffset.addScaledVector(right, moveState.strafe * moveSpeed * dt);
+  }
 
   const maxR = pilot.doorOpen ? 25.0 : 12.6;
   if (state.depthT > 0.8 && state.walkOffset.length() > maxR) {
@@ -2431,13 +2642,14 @@ function animate() {
   }
 
   // Project 1-line unboxed hover whisper right over hovered 3D object
-  if (activeWhisperAnchor) {
+  if (activeWhisperAnchor && !document.body.classList.contains('mp-tab-open')) {
     const p = projectWorldLabel(camera, activeWhisperAnchor, renderer.domElement);
     if (p.visible) {
-      whisperEl.style.display = 'block';
-      whisperEl.style.left = `${Math.max(120, Math.min(window.innerWidth - 120, p.left))}px`;
-      whisperEl.style.top = `${Math.max(28, Math.min(window.innerHeight - 24, p.top))}px`;
       whisperEl.innerHTML = `${activeWhisperLead}<span class="wh-meta">— ${activeWhisperMeta}</span>`;
+      whisperEl.style.display = 'block';
+      const halfW = Math.min(Math.floor(window.innerWidth * 0.5) - 12, Math.ceil((whisperEl.offsetWidth || 220) * 0.5) + 12);
+      whisperEl.style.left = `${Math.max(12 + halfW, Math.min(window.innerWidth - 12 - halfW, p.left))}px`;
+      whisperEl.style.top = `${Math.max(28, Math.min(window.innerHeight - 20, p.top))}px`;
     } else {
       whisperEl.style.display = 'none';
     }
@@ -2465,6 +2677,8 @@ setDepthProgress(initDepthParam !== null ? Number(initDepthParam) : 0.0);
 
 window.__ATLANTIS__ = {
   state,
+  camera,
+  touchRig,
   castActors,
   get poetHero() { return poetHeroActor; },
   subWingedGate,

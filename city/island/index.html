@@ -23,11 +23,16 @@
     html, body {
       margin: 0;
       width: 100%;
+      max-width: 100vw;
       height: 100%;
+      height: 100dvh;
       overflow: hidden;
       background: var(--bg);
       color: var(--paper);
       font: 400 12.5px/1.38 Inter, system-ui, -apple-system, sans-serif;
+      touch-action: none;
+      overscroll-behavior: none;
+      -webkit-touch-callout: none;
       -webkit-user-select: none;
       user-select: none;
     }
@@ -38,11 +43,16 @@
     #canvas-wrap {
       position: fixed;
       inset: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      touch-action: none;
     }
     #canvas-wrap canvas {
       display: block;
       width: 100%;
       height: 100%;
+      touch-action: none;
     }
 
     /* Pure Unobscured Open-World Default: ALL overlaid HUD cards, radar boxes,
@@ -73,6 +83,9 @@
       font: 500 12px/1.3 Inter, system-ui, -apple-system, sans-serif;
       letter-spacing: 0.03em;
       white-space: nowrap;
+      max-width: calc(100vw - 24px);
+      overflow: hidden;
+      text-overflow: ellipsis;
       text-shadow: 0 1px 4px rgba(0, 0, 0, 0.96), 0 0 14px rgba(4, 10, 20, 0.92);
     }
     #world-whisper .ww-accent {
@@ -376,11 +389,32 @@
     body.mp-tab-open #map-modal.open { display: flex; }
     #big-map-canvas {
       max-width: min(960px, 94vw);
-      max-height: calc(100vh - 190px);
+      max-height: calc(100dvh - 190px);
       border: 1px solid var(--brass);
       border-radius: 8px;
       background: #071426;
       cursor: crosshair;
+    }
+
+    @media (max-width: 900px), (max-height: 500px) {
+      #left-hud {
+        top: max(8px, env(safe-area-inset-top));
+        left: max(8px, env(safe-area-inset-left));
+        width: min(350px, calc(100vw - 16px));
+        max-height: calc(74dvh - env(safe-area-inset-top));
+        overflow-y: auto;
+        touch-action: pan-y;
+      }
+      #right-hud {
+        display: none !important;
+      }
+      #key-strip {
+        display: none !important;
+      }
+      #map-modal {
+        inset: max(8px, env(safe-area-inset-top)) 0 max(56px, env(safe-area-inset-bottom)) 0;
+        padding: 10px;
+      }
     }
   </style>
 </head>

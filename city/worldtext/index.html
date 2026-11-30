@@ -27,12 +27,17 @@
       margin: 0;
       width: 100%;
       height: 100%;
+      height: 100dvh;
       overflow: hidden;
       background: var(--bg);
       color: var(--paper);
       font: 400 13px/1.42 var(--sans);
       -webkit-font-smoothing: antialiased;
+      -webkit-user-select: none;
       user-select: none;
+      -webkit-touch-callout: none;
+      overscroll-behavior: none;
+      touch-action: none;
     }
 
     #canvas-wrap {
@@ -40,12 +45,15 @@
       inset: 0;
       width: 100vw;
       height: 100vh;
+      height: 100dvh;
       z-index: 1;
+      touch-action: none;
     }
     #canvas-wrap canvas {
       display: block;
       width: 100%;
       height: 100%;
+      touch-action: none;
     }
 
     /* Unboxed 1-line world-projected whisper (ONLY shown when raycast-hovering a 3D object) */
@@ -57,6 +65,9 @@
       display: none;
       pointer-events: none;
       transform: translate(-50%, -135%);
+      max-width: calc(100vw - 24px);
+      overflow: hidden;
+      text-overflow: ellipsis;
       font: 500 14.5px/1.28 var(--serif);
       letter-spacing: 0.015em;
       color: #faf6eb;
@@ -114,13 +125,15 @@
     /* Optional raw ledger drawer — 100% hidden on load; summoned ONLY on explicit Tab */
     #raw-notes-sheet {
       position: fixed;
-      right: 16px;
-      bottom: 16px;
+      right: max(12px, env(safe-area-inset-right));
+      top: max(12px, env(safe-area-inset-top));
       z-index: 40;
       display: none;
-      width: min(390px, calc(100vw - 32px));
-      max-height: calc(100vh - 88px);
+      width: min(390px, calc(100vw - 24px));
+      max-height: min(44dvh, calc(100dvh - 24px));
       overflow-y: auto;
+      touch-action: pan-y;
+      -webkit-overflow-scrolling: touch;
       padding: 12px 14px;
       background: rgba(7, 16, 28, 0.86);
       border: 1px solid var(--rule);
@@ -129,6 +142,20 @@
       -webkit-backdrop-filter: blur(12px);
       color: var(--paper);
       font: 400 11.5px/1.45 var(--mono);
+    }
+    @media (max-width: 640px), (max-height: 480px) {
+      #world-whisper {
+        font-size: 12.5px;
+      }
+      #world-passage-float {
+        font-size: 14px;
+        max-width: calc(100vw - 24px);
+      }
+      #raw-notes-sheet {
+        max-height: 36dvh;
+        font-size: 10.5px;
+        padding: 9px 11px;
+      }
     }
     body.mp-tab-open #raw-notes-sheet {
       display: block;

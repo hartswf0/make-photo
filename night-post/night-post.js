@@ -2586,6 +2586,8 @@ void main(){
       focusPulse: 0,
       pumpFlow: .92,
       pumpLeverPhase: 0,
+      pumpAudioTimer: 0,
+      fovZoom: 1,
       wifiCharge: 1.0,
       donkeyWater: 1.0,
       waterLiters: 20.0,
@@ -3855,17 +3857,32 @@ void main(){
         toast(state.sprintToggle ? "Sprint RUN: ON" : "Sprint RUN: OFF");
       });
     }
-    function toggleImmersiveMenu() {
-      const clean = document.body.classList.toggle("hud-clean");
+    if ($("btn-expose-pill")) $("btn-expose-pill").addEventListener("click", () => exposePlate());
+    function syncMenuUiState() {
+      const clean = document.body.classList.contains("hud-clean");
       const btn = $("btn-menu-toggle");
       if (btn) {
         btn.setAttribute("aria-pressed", String(!clean));
-        btn.textContent = clean ? "MENU (TAB)" : "HIDE MENU (TAB)";
+        btn.textContent = clean ? (useFieldLayout() ? "MENU" : "MENU (TAB)") : (useFieldLayout() ? "CLOSE" : "HIDE MENU (TAB)");
       }
-      return !clean;
+      const bd = $("np-menu-backdrop");
+      if (bd) bd.hidden = clean;
+    }
+    function toggleImmersiveMenu(forceOpen) {
+      const wantOpen = typeof forceOpen === "boolean" ? forceOpen : document.body.classList.contains("hud-clean");
+      document.body.classList.toggle("hud-clean", !wantOpen);
+      syncMenuUiState();
+      return wantOpen;
     }
     if ($("btn-menu-toggle")) {
-      $("btn-menu-toggle").addEventListener("click", toggleImmersiveMenu);
+      $("btn-menu-toggle").addEventListener("click", () => toggleImmersiveMenu());
+    }
+    if ($("np-menu-backdrop")) {
+      $("np-menu-backdrop").addEventListener("click", () => toggleImmersiveMenu(false));
+    }
+    for (const uiId of ["play-bar", "dialogue-card", "immersive-corner", "np-radio-host", "top-left"]) {
+      const el = $(uiId);
+      if (el) el.addEventListener("pointerdown", e => e.stopPropagation());
     }
 
     const _npcWorldTmp = new T.Vector3();
@@ -3971,31 +3988,32 @@ void main(){
       }
       const nearTarget = findNearestInteractable(NPC_INTERACT_RADIUS);
       const carryingWater = state.waterLiters > 0.1;
+      const compactMobile = useFieldLayout() || window.innerWidth < 900 || window.innerHeight < 500;
 
       if (nearTarget) {
         const nm = String(nearTarget.name || "CREW").toUpperCase();
         const jt = String(nearTarget.jobTitle || "CREW").toUpperCase();
         acts.push({
           id: "talk",
-          label: `[E] TALK TO ${nm} (${jt})`,
+          label: compactMobile ? `TALK: ${nm}` : `[E] TALK TO ${nm} (${jt})`,
           fn: () => openDialogue(nearTarget)
         });
       }
       if (state.drivingCart) {
-        acts.push({ id: "park", label: "[C] PARK WAGON", fn: () => toggleCart() });
+        acts.push({ id: "park", label: compactMobile ? "PARK" : "[C] PARK WAGON", fn: () => toggleCart() });
       } else if (distWagon < 7.5) {
-        acts.push({ id: "drive", label: "[C] DRIVE WAGON", fn: () => toggleCart() });
+        acts.push({ id: "drive", label: compactMobile ? "DRIVE" : "[C] DRIVE WAGON", fn: () => toggleCart() });
       }
       if (distWell < 14.5) {
-        acts.push({ id: "pump", label: "[P] PUMP WATER", fn: () => pumpWell() });
+        acts.push({ id: "pump", label: compactMobile ? "PUMP" : "[P] PUMP WATER", fn: () => pumpWell() });
       }
       if (nearCistern) {
-        acts.push({ id: "pour", label: "[F] POUR INTO CISTERN", fn: () => triggerPour() });
+        acts.push({ id: "pour", label: compactMobile ? "POUR" : "[F] POUR INTO CISTERN", fn: () => triggerPour() });
       }
       if (state.donkeyCollapsed || distDonkey < NPC_INTERACT_RADIUS) {
         acts.push({
           id: "water-burro",
-          label: state.donkeyCollapsed ? "[F] GIVE WATER (URGENT)" : "[F] GIVE WATER",
+          label: state.donkeyCollapsed ? (compactMobile ? "WATER URGENT" : "[F] GIVE WATER (URGENT)") : (compactMobile ? "GIVE WATER" : "[F] GIVE WATER"),
           urgent: state.donkeyCollapsed,
           fn: () => {
             if (state.donkeyCollapsed) {                                       // was a call to a function that never existed: the urgent pour threw and did nothing
@@ -4007,17 +4025,19 @@ void main(){
           }
         });
         if (!state.donkeyCollapsed && distDonkey < 8.0) {
-          acts.push({ id: "ride", label: state.riding ? "[V] DISMOUNT" : "[V] RIDE", fn: () => toggleRide() });
+          acts.push({ id: "ride", label: state.riding ? (compactMobile ? "DISMOUNT" : "[V] DISMOUNT") : (compactMobile ? "RIDE" : "[V] RIDE"), fn: () => toggleRide() });
         }
       }
       if (nearTarget && nearTarget.kind === "npc" && carryingWater) {
-        acts.push({ id: "share", label: "[F] SHARE CYAN WATER", fn: () => triggerSquirtBurst(1.2) });
+        acts.push({ id: "share", label: compactMobile ? "SHARE WATER" : "[F] SHARE CYAN WATER", fn: () => triggerSquirtBurst(1.2) });
       }
       if (carryingWater && !state.drivingCart) {
-        if (!acts.some(a => a.id === "share" || a.id === "pour")) {
+        if (!acts.some(a => a.id === "share" || a.id === "pour") && !compactMobile) {
           acts.push({ id: "squirt", label: "[F] SQUIRT WATER", fn: () => triggerSquirtBurst(1.4) });
         }
-        acts.push({ id: "throw", label: "[G] THROW CAN", fn: () => throwObject("jerrycan") });
+        if (!compactMobile) {
+          acts.push({ id: "throw", label: "[G] THROW CAN", fn: () => throwObject("jerrycan") });
+        }
       }
 
       state.ctxActs = acts;                                                   // the demo deck shows these too
@@ -6128,7 +6148,7 @@ void main(){
     $("btn-pour").addEventListener("click", pourWifi);
 
     function pumpWell() {
-      state.pumpFlow = 1.0; state.pumpLeverPhase = .01; state.wifiCharge = 1.0;
+      state.pumpFlow = 1.0; state.pumpLeverPhase = .01; state.pumpAudioTimer = 2.2; state.wifiCharge = 1.0;
       state.donkeyWater = 1.0;
       state.waterLiters = 40.0;
       state.donkeyCollapsed = false;
@@ -7279,6 +7299,9 @@ void main(){
     function releaseFieldInputs() {
       stickPointer = null;
       stickTap = null;
+      stickAutoSprint = false;
+      quadMovePointer = null;
+      syncTouchRing(false, 0, 0, 0, 0, false);
       state.wagonCruise = 0;
       setStick(0, 0);
       for (const button of fieldHoldButtons) button.removeAttribute("data-held");
@@ -7366,8 +7389,21 @@ void main(){
     });
     bindFieldTurn("field-value", stepFieldValue);
 
+    let stickAutoSprint = false;
+    let quadMovePointer = null;
+    const touchRingEl = $("np-touch-ring");
+    function syncTouchRing(show, ox, oy, dx, dy, sprint) {
+      if (!touchRingEl) return;
+      touchRingEl.classList.toggle("active", !!show);
+      touchRingEl.classList.toggle("sprint", !!(show && sprint));
+      if (show) {
+        touchRingEl.style.transform = `translate3d(${ox.toFixed(1)}px, ${oy.toFixed(1)}px, 0)`;
+        touchRingEl.style.setProperty("--ring-dx", `${dx.toFixed(1)}px`);
+        touchRingEl.style.setProperty("--ring-dy", `${dy.toFixed(1)}px`);
+      }
+    }
     function syncStickVisual() {
-      if (stickPointer !== null) return;
+      if (stickPointer !== null || quadMovePointer !== null) return;
       const c = state.drivingCart ? state.wagonCruise : 0;
       if (c !== 0) {
         fieldStick.dataset.cruise = String(c);
@@ -7388,9 +7424,19 @@ void main(){
     }
     function setStick(x, y) {
       stickX = x; stickY = y;
-      if (stickPointer === null && x === 0 && y === 0) { syncStickVisual(); return; }
-      fieldStick.style.setProperty("--stick-x", `${x * 28}px`);
-      fieldStick.style.setProperty("--stick-y", `${y * 28}px`);
+      if (stickPointer === null && quadMovePointer === null && x === 0 && y === 0) { syncStickVisual(); return; }
+      fieldStick.style.setProperty("--stick-x", `${x * 26}px`);
+      fieldStick.style.setProperty("--stick-y", `${y * 26}px`);
+    }
+    function applyAnalogStickDelta(dx, dy) {
+      const dist = Math.hypot(dx, dy);
+      const scale = dist > 6 ? 1 / Math.max(32, dist) : 0;
+      let nx = dx * scale, ny = dy * scale;
+      stickAutoSprint = dist > 42;
+      if (state.drivingCart && state.wagonCruise < 0 && dy >= -10) ny = Math.max(ny, .78);
+      else if (state.drivingCart && state.wagonCruise > 0 && dy <= 10) ny = Math.min(ny, -.78);
+      setStick(nx, ny);
+      return dist;
     }
     function moveStick(event) {
       const {left, top, width, height} = fieldStick.getBoundingClientRect();
@@ -7402,19 +7448,15 @@ void main(){
           else if (state.wagonCruise > 0 && dy > 10) { state.wagonCruise = 0; delete fieldStick.dataset.cruise; }
         }
       }
-      const dist = Math.hypot(dx, dy);
-      const scale = dist > 7 ? 1 / Math.max(31, dist) : 0;
-      let nx = dx * scale, ny = dy * scale;
-      if (state.drivingCart && state.wagonCruise < 0 && dy >= -10) ny = Math.max(ny, .78);
-      else if (state.drivingCart && state.wagonCruise > 0 && dy <= 10) ny = Math.min(ny, -.78);
-      setStick(nx, ny);
+      applyAnalogStickDelta(dx, dy);
     }
     fieldStick.addEventListener("pointerdown", e => {
-      if (stickPointer !== null || e.button !== 0 || state.introActive) return;
+      if (stickPointer !== null || (e.pointerType === "mouse" && e.button !== 0) || state.introActive) return;
+      e.stopPropagation();
       stickPointer = e.pointerId;
       stickTap = { t0: performance.now(), x0: e.clientX, y0: e.clientY, maxMove: 0 };
       armedTravel = null;
-      fieldStick.setPointerCapture(e.pointerId);
+      try { fieldStick.setPointerCapture(e.pointerId); } catch {}
       moveStick(e);
     });
     fieldStick.addEventListener("pointermove", e => { if (stickPointer === e.pointerId) moveStick(e); });
@@ -7424,6 +7466,7 @@ void main(){
         const tap = stickTap;
         stickTap = null;
         stickPointer = null;
+        stickAutoSprint = false;
         stickX = 0; stickY = 0;
         if (type === "pointerup" && tap && state.drivingCart && (performance.now() - tap.t0 < 420) && tap.maxMove < 14) {
           const { top, height } = fieldStick.getBoundingClientRect();
@@ -7557,31 +7600,27 @@ void main(){
     });
     addEventListener("keyup", e => { keys[e.code] = false; });
 
-    let lookPointer = null, lastPX = 0, lastPY = 0;
-    let clickDownX = 0, clickDownY = 0, clickDownAt = 0;
+    let lookPointer = null;
+    const canvasPointers = new Map();
+    let pinchPair = null, lastTwoFingerTapAt = 0;
     const _clickRaycaster = new T.Raycaster();
     const _clickNdc = new T.Vector2();
-
-    function tryRaycastClickTalk(clientX, clientY) {
-      if (state.introActive || state.bigMapOpen || contextLost) return false;
-      const rect = canvas.getBoundingClientRect();
-      if (!rect.width || !rect.height) return false;
-      _clickNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
-      _clickNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
-      _clickRaycaster.setFromCamera(_clickNdc, camera);
-      const targets = [];
-      if (donkey && donkey.group && donkey.group.visible) targets.push(donkey.group);
-      if (cast && Array.isArray(cast.list)) {
-        for (let i = 0; i < cast.list.length; i++) {
-          const ch = cast.list[i];
-          if (!ch || !ch.group || !ch.group.visible || ch === activeAvatar) continue;
-          targets.push(ch.group);
-        }
+    const _projTapTmp = new T.Vector3();
+    const _touchSlopOffsets = (() => {
+      const out = [[0, 0]];
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        out.push([Math.cos(a) * 10, Math.sin(a) * 10]);
       }
-      if (!targets.length) return false;
-      const hits = _clickRaycaster.intersectObjects(targets, true);
-      if (!hits.length || hits[0].distance > 42.0) return false;
-      let obj = hits[0].object;
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        out.push([Math.cos(a) * 20, Math.sin(a) * 20]);
+      }
+      return out;
+    })();
+
+    function openTargetFromHit(hitObj, hitDist) {
+      let obj = hitObj;
       while (obj) {
         if (donkey && obj === donkey.group) {
           const dw = getDonkeyWorldPos(_donkeyWorldTmp);
@@ -7594,7 +7633,7 @@ void main(){
             jobStatus: state.donkeyCollapsed
               ? "Dehydrated and collapsed — needs cyan water immediately"
               : `Standing ready with 20L saddle pack (${Math.round(clamp(state.donkeyWater, 0, 1) * 100)}% hydrated)`,
-            dist: hits[0].distance,
+            dist: hitDist,
             wx: dw.x, wy: dw.y, wz: dw.z
           });
           return true;
@@ -7611,7 +7650,7 @@ void main(){
               name: info.name,
               jobTitle: info.jobTitle,
               jobStatus: info.jobStatus,
-              dist: hits[0].distance,
+              dist: hitDist,
               wx: wp.x, wy: wp.y, wz: wp.z
             });
             return true;
@@ -7622,49 +7661,284 @@ void main(){
       return false;
     }
 
-    canvas.addEventListener("pointerdown", e => {
-      if (lookPointer !== null || e.button !== 0 || state.introActive || contextLost) return;
-      if (!fieldBandPicker.hidden) showFieldTool("dial");
-      lookPointer = e.pointerId;
-      lastPX = e.clientX;
-      lastPY = e.clientY;
-      clickDownX = e.clientX;
-      clickDownY = e.clientY;
-      clickDownAt = performance.now();
-      canvas.setPointerCapture(e.pointerId);
-    });
-    canvas.addEventListener("pointermove", e => {
-      if (lookPointer !== e.pointerId) return;
-      const dx = e.clientX - lastPX, dy = e.clientY - lastPY;
-      lastPX = e.clientX; lastPY = e.clientY;
+    function tryRaycastClickTalk(clientX, clientY, isTouchLike = true) {
+      if (state.introActive || state.bigMapOpen || contextLost) return false;
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return false;
+      const targets = [];
+      if (donkey && donkey.group && donkey.group.visible) targets.push(donkey.group);
+      if (cast && Array.isArray(cast.list)) {
+        for (let i = 0; i < cast.list.length; i++) {
+          const ch = cast.list[i];
+          if (!ch || !ch.group || !ch.group.visible || ch === activeAvatar) continue;
+          targets.push(ch.group);
+        }
+      }
+      if (!targets.length) return false;
+
+      const samples = isTouchLike ? _touchSlopOffsets : _touchSlopOffsets.slice(0, 9);
+      let bestHit = null;
+      for (let s = 0; s < samples.length; s++) {
+        const sx = clientX + samples[s][0];
+        const sy = clientY + samples[s][1];
+        _clickNdc.x = ((sx - rect.left) / rect.width) * 2 - 1;
+        _clickNdc.y = -((sy - rect.top) / rect.height) * 2 + 1;
+        _clickRaycaster.setFromCamera(_clickNdc, camera);
+        const hits = _clickRaycaster.intersectObjects(targets, true);
+        if (hits.length && hits[0].distance <= 45.0) {
+          if (!bestHit || hits[0].distance < bestHit.distance) {
+            bestHit = hits[0];
+          }
+          if (s === 0) break;
+        }
+      }
+      if (bestHit && openTargetFromHit(bestHit.object, bestHit.distance)) {
+        return true;
+      }
+
+      // Generous 22px projected 3D capsule fallback for fat-finger taps on NPCs & Mistletoe
+      const slopLimit = isTouchLike ? 24 : 14;
+      let bestProj = null, bestPx = slopLimit;
+      const checkCandidate = (wx, wy, wz, heightOffsets, objRef) => {
+        const wDist = Math.hypot(wx - camera.position.x, wy - camera.position.y, wz - camera.position.z);
+        if (wDist > 42.0) return;
+        for (let h = 0; h < heightOffsets.length; h++) {
+          _projTapTmp.set(wx, wy + heightOffsets[h], wz).project(camera);
+          if (_projTapTmp.z >= 1 || _projTapTmp.z < -1) continue;
+          const px = rect.left + (_projTapTmp.x * 0.5 + 0.5) * rect.width;
+          const py = rect.top + (-_projTapTmp.y * 0.5 + 0.5) * rect.height;
+          const dPx = Math.hypot(px - clientX, py - clientY);
+          if (dPx < bestPx) {
+            bestPx = dPx;
+            bestProj = { obj: objRef, dist: wDist };
+          }
+        }
+      };
+      if (donkey && donkey.group && donkey.group.visible) {
+        const dw = getDonkeyWorldPos(_donkeyWorldTmp);
+        checkCandidate(dw.x, dw.y, dw.z, [0.55, 0.95, 1.25], donkey.group);
+      }
+      if (cast && Array.isArray(cast.list)) {
+        for (let i = 0; i < cast.list.length; i++) {
+          const ch = cast.list[i];
+          if (!ch || !ch.group || !ch.group.visible || ch === activeAvatar) continue;
+          const wp = getNpcWorldPos(ch, _npcWorldTmp) || ch.group.position;
+          checkCandidate(wp.x, wp.y, wp.z, [0.85, 1.35, 1.65], ch.group);
+        }
+      }
+      if (bestProj) {
+        return openTargetFromHit(bestProj.obj, bestProj.dist);
+      }
+      return false;
+    }
+
+    function applyCameraFovForViewport() {
+      const aspect = Math.max(0.35, camera.aspect || 1);
+      let baseFov = 47;
+      if (aspect < 1.0) {
+        const minHorzRad = 54 * Math.PI / 180;
+        const vertRad = 2 * Math.atan(Math.tan(minHorzRad * 0.5) / clamp(aspect, 0.45, 1.0));
+        baseFov = clamp(vertRad * 180 / Math.PI, 47, 78);
+      }
+      const zoomScale = state.cameraMode === "first" ? clamp(state.fovZoom || 1, 0.68, 1.28) : 1;
+      camera.fov = clamp(baseFov * zoomScale, 32, 82);
+      camera.updateProjectionMatrix();
+    }
+
+    function applyLookDelta(dx, dy) {
       if (machinima && machinima.onLookDrag(dx, dy)) return;
       if (state.drivingCart || state.gliding || state.riding) {
         state.cartYawOffset = clamp(state.cartYawOffset - dx * .0045, -1.8, 1.8);
         state.cartPitchOffset = clamp(state.cartPitchOffset - dy * .0035, -.45, .45);
       } else {
-        state.yaw -= dx * .0045; state.lookDragAt = performance.now();
+        state.yaw -= dx * .0045;
+        state.lookDragAt = performance.now();
         state.pitch = clamp(state.pitch - dy * .0038, -.82, .82);
       }
+    }
+
+    function releaseQuadMove(pid) {
+      if (!quadMovePointer || quadMovePointer.id !== pid) return;
+      quadMovePointer = null;
+      if (stickPointer === null) {
+        stickAutoSprint = false;
+        setStick(0, 0);
+        syncStickVisual();
+      }
+      syncTouchRing(false, 0, 0, 0, 0, false);
+    }
+
+    canvas.addEventListener("pointerdown", e => {
+      if ((e.pointerType === "mouse" && e.button !== 0) || state.introActive || contextLost) return;
+      if (!fieldBandPicker.hidden) showFieldTool("dial");
+      const now = performance.now();
+      const touchLike = e.pointerType === "touch" || e.pointerType === "pen" || useFieldLayout();
+      const inLeftLower = touchLike && stickPointer === null && quadMovePointer === null &&
+        e.clientX <= window.innerWidth * 0.46 && e.clientY >= window.innerHeight * 0.40;
+
+      // Check if a second finger just landed to form a 2-finger pinch or 2-finger tap!
+      let pairMate = null;
+      for (const p of canvasPointers.values()) {
+        if (p.role === "look" && canvasPointers.size === 1 && !pinchPair) {
+          pairMate = p;
+          break;
+        }
+        if (p.role === "move" && (now - p.t0 < 170) && p.maxMove < 12 && !pinchPair) {
+          pairMate = p;
+          break;
+        }
+      }
+
+      const rec = {
+        id: e.pointerId,
+        role: "look",
+        x0: e.clientX,
+        y0: e.clientY,
+        x: e.clientX,
+        y: e.clientY,
+        t0: now,
+        maxMove: 0,
+        touchLike
+      };
+
+      if (pairMate) {
+        if (pairMate.role === "move") {
+          releaseQuadMove(pairMate.id);
+        }
+        pairMate.role = "pinch";
+        rec.role = "pinch";
+        if (lookPointer === pairMate.id) lookPointer = null;
+        const d0 = Math.max(8, Math.hypot(rec.x - pairMate.x, rec.y - pairMate.y));
+        pinchPair = {
+          idA: pairMate.id,
+          idB: rec.id,
+          dist0: d0,
+          lastDist: d0,
+          t0: Math.min(pairMate.t0, now),
+          pinched: false
+        };
+      } else if (inLeftLower) {
+        rec.role = "move";
+        quadMovePointer = { id: e.pointerId, ox: e.clientX, oy: e.clientY };
+        armedTravel = null;
+      } else if (lookPointer === null) {
+        rec.role = "look";
+        lookPointer = e.pointerId;
+      } else {
+        rec.role = "tap";
+      }
+
+      canvasPointers.set(e.pointerId, rec);
+      try { canvas.setPointerCapture(e.pointerId); } catch {}
     });
-    canvas.addEventListener("pointerup", e => {
-      if (lookPointer !== e.pointerId) return;
-      lookPointer = null;
-      const moved = Math.hypot(e.clientX - clickDownX, e.clientY - clickDownY);
-      const elapsed = performance.now() - clickDownAt;
-      if (moved < 7 && elapsed < 450) {
-        tryRaycastClickTalk(e.clientX, e.clientY);
+
+    canvas.addEventListener("pointermove", e => {
+      const rec = canvasPointers.get(e.pointerId);
+      if (!rec) return;
+      const dx = e.clientX - rec.x;
+      const dy = e.clientY - rec.y;
+      rec.x = e.clientX;
+      rec.y = e.clientY;
+      rec.maxMove = Math.max(rec.maxMove, Math.hypot(e.clientX - rec.x0, e.clientY - rec.y0));
+
+      if (pinchPair && (e.pointerId === pinchPair.idA || e.pointerId === pinchPair.idB)) {
+        const a = canvasPointers.get(pinchPair.idA);
+        const b = canvasPointers.get(pinchPair.idB);
+        if (a && b) {
+          const dist = Math.max(8, Math.hypot(a.x - b.x, a.y - b.y));
+          if (Math.abs(dist - pinchPair.dist0) > 9) pinchPair.pinched = true;
+          if (pinchPair.pinched && pinchPair.lastDist > 0) {
+            const ratio = clamp(dist / pinchPair.lastDist, 0.82, 1.22);
+            state.chaseZoom = clamp(state.chaseZoom / ratio, 2.5, 22.0);
+            state.focusDist = clamp(state.focusDist / ratio, 1.2, 900);
+            state.fovZoom = clamp((state.fovZoom || 1) / Math.pow(ratio, 0.55), 0.68, 1.28);
+            state.focusPulse = 0.85;
+            applyCameraFovForViewport();
+            updateHUD();
+          }
+          pinchPair.lastDist = dist;
+        }
+        return;
+      }
+
+      if (rec.role === "move" && quadMovePointer && quadMovePointer.id === e.pointerId) {
+        const mdx = e.clientX - quadMovePointer.ox;
+        const mdy = e.clientY - quadMovePointer.oy;
+        const dist = applyAnalogStickDelta(mdx, mdy);
+        if (dist > 6) {
+          const clampR = Math.min(24, dist);
+          const ang = Math.atan2(mdy, mdx);
+          syncTouchRing(true, quadMovePointer.ox, quadMovePointer.oy, Math.cos(ang) * clampR, Math.sin(ang) * clampR, stickAutoSprint);
+        }
+        return;
+      }
+
+      if (rec.role === "look" && lookPointer === e.pointerId) {
+        applyLookDelta(dx, dy);
       }
     });
+
+    function finishCanvasPointer(e, isUp) {
+      const rec = canvasPointers.get(e.pointerId);
+      if (!rec) return;
+      canvasPointers.delete(e.pointerId);
+      const now = performance.now();
+
+      if (pinchPair && (e.pointerId === pinchPair.idA || e.pointerId === pinchPair.idB)) {
+        const pair = pinchPair;
+        const otherId = e.pointerId === pair.idA ? pair.idB : pair.idA;
+        const other = canvasPointers.get(otherId);
+        pinchPair = null;
+        if (isUp && !pair.pinched && (now - pair.t0 < 420) && rec.maxMove < 18 && (!other || other.maxMove < 18)) {
+          if (now - lastTwoFingerTapAt > 260) {
+            lastTwoFingerTapAt = now;
+            toggleImmersiveMenu();
+          }
+        }
+        if (other && other.role === "pinch" && lookPointer === null) {
+          other.role = "look";
+          other.maxMove = 999;
+          lookPointer = other.id;
+        }
+        return;
+      }
+
+      if (rec.role === "move") {
+        releaseQuadMove(e.pointerId);
+      }
+      if (lookPointer === e.pointerId) {
+        lookPointer = null;
+        for (const p of canvasPointers.values()) {
+          if (p.role === "tap") {
+            p.role = "look";
+            lookPointer = p.id;
+            break;
+          }
+        }
+      }
+
+      const moved = Math.hypot(e.clientX - rec.x0, e.clientY - rec.y0);
+      const elapsed = now - rec.t0;
+      if (isUp && Math.max(moved, rec.maxMove) < (rec.touchLike ? 14 : 7) && elapsed < 450) {
+        tryRaycastClickTalk(e.clientX, e.clientY, rec.touchLike);
+      }
+    }
+
+    canvas.addEventListener("pointerup", e => finishCanvasPointer(e, true));
     for (const event of ["pointercancel", "lostpointercapture"]) {
-      canvas.addEventListener(event, e => { if (lookPointer === e.pointerId) lookPointer = null; });
+      canvas.addEventListener(event, e => finishCanvasPointer(e, false));
     }
 
     canvas.addEventListener("wheel", e => {
       e.preventDefault();
-      if (state.drivingCart || state.gliding || state.riding) {
-        state.chaseZoom = clamp(state.chaseZoom * (e.deltaY > 0 ? 1.08 : 0.92), 4.5, 22.0);
-      } else {
+      const factor = e.deltaY > 0 ? 1.08 : 0.92;
+      state.chaseZoom = clamp(state.chaseZoom * factor, 2.5, 22.0);
+      if (!state.drivingCart && !state.gliding && !state.riding) {
         state.focusDist = clamp(state.focusDist * (e.deltaY > 0 ? 1.09 : 0.917), 1.2, 900);
+        if (state.cameraMode === "first") {
+          state.fovZoom = clamp((state.fovZoom || 1) * (e.deltaY > 0 ? 1.04 : 0.96), 0.68, 1.28);
+          applyCameraFovForViewport();
+        }
         state.focusPulse = 1.0; updateHUD();
       }
     }, { passive: false });
@@ -7681,6 +7955,8 @@ void main(){
 
     function clearInput() {
       lookPointer = null;
+      canvasPointers.clear();
+      pinchPair = null;
       dragKnob = false;
       dialPointer = null;
       for (const key of Object.keys(keys)) delete keys[key];
@@ -7697,6 +7973,7 @@ void main(){
       const layoutChanged = camera.userData.fieldLayout !== fieldLayout;
       if (layoutChanged) {
         document.body.classList.toggle("field-ui", fieldLayout);
+        syncMenuUiState();
         clearInput();
         if (fieldLayout) {
           state.trayTab = null;
@@ -7707,7 +7984,8 @@ void main(){
         updateHUD();
       }
       const width = Math.max(2, canvas.clientWidth), height = Math.max(2, canvas.clientHeight);
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const isMobileCap = fieldLayout || navigator.maxTouchPoints > 0 || width < 900 || height < 520;
+      const dpr = Math.min(window.devicePixelRatio || 1, isMobileCap ? 1.5 : 2);
       if (renderWidth === width && renderHeight === height && !layoutChanged && renderer.getPixelRatio() === dpr) return;
       renderWidth = width; renderHeight = height;
       camera.userData.fieldLayout = fieldLayout;
@@ -7715,9 +7993,7 @@ void main(){
       const w = Math.floor(width * dpr), h = Math.floor(height * dpr);
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
-      const portraitBoost = clamp(Math.pow(1.05 / Math.max(.40, camera.aspect), .68), 1, 1.56);
-      camera.fov = clamp(2 * Math.atan(Math.tan(47 * Math.PI / 360) * portraitBoost) * 180 / Math.PI, 47, 72);
-      camera.updateProjectionMatrix();
+      applyCameraFovForViewport();
       rtScene.setSize(w, h); rtA.setSize(w, h); rtB.setSize(w, h);
       const crop = captureBounds(width, height), frame = $("cam-frame");
       frame.style.setProperty("--crop-width", `${crop.w}px`);
@@ -9047,12 +9323,13 @@ void main(){
       const cruiseFwd = (state.drivingCart && !brakeInput && Math.abs(manualFwd) <= .08) ? state.wagonCruise : 0;
       const fwdInput = clamp(Math.abs(manualFwd) > .08 ? manualFwd : cruiseFwd, -1, 1);
       const sideInput = clamp((keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + stickX, -1, 1);
-      const turbo = keys.ShiftLeft || keys.ShiftRight || fieldHeld("ShiftLeft") || state.sprintToggle;
+      const turbo = keys.ShiftLeft || keys.ShiftRight || fieldHeld("ShiftLeft") || state.sprintToggle || stickAutoSprint;
       const nowSec = performance.now() * .001;
       const portPull = camera.aspect < .85 ? 1.38 : 1;
       const portLift = camera.aspect < .85 ? .85 : 0;
 
       if (state.pingTimer > 0) state.pingTimer = Math.max(0, state.pingTimer - dt);
+      if (state.pumpAudioTimer > 0) state.pumpAudioTimer = Math.max(0, state.pumpAudioTimer - dt);
 
       // Check proximity to active Song-Resonant Flow Conduit for movement/hydration boost
       const epInfo = activeEpochInfo(audioEl.currentTime || 0, nowSec);
@@ -9226,7 +9503,7 @@ void main(){
         // dragging to look, the camera swings in behind it slowly, so steering never fights the view.
         const third = state.cameraMode === "third" && !state.introActive;
         const backing = false;
-        const stickRun = stickPointer !== null && Math.hypot(stickX, stickY) > .93;
+        const stickRun = stickAutoSprint || ((stickPointer !== null || quadMovePointer !== null) && Math.hypot(stickX, stickY) > .85);
         const sx = Math.sin(state.yaw), cz = Math.cos(state.yaw);
         const lockMove = DEMO && demo.handoff ? 0 : 1;                       // a handoff holds you in place until the can has changed hands
         const moveDirX = (-sx * fwdInput + cz * sideInput) * lockMove;
@@ -9277,7 +9554,7 @@ void main(){
         // Always-playable 3rd-Person / 1st-Person Camera on foot
         const footY = state.y - 1.68;
         if (state.cameraMode === "third" && !state.introActive) {
-          const camDist = 4.35;
+          const camDist = clamp(4.35 * (state.chaseZoom / 9.2) * (camera.aspect < 0.85 ? 1.18 : 1.0), 2.35, 10.5);
           const camPitch = clamp(state.pitch || 0, -0.55, 0.55);
           const camX = state.x + Math.sin(state.yaw) * camDist * Math.cos(camPitch);
           const camZ = state.z + Math.cos(state.yaw) * camDist * Math.cos(camPitch);
@@ -9358,6 +9635,7 @@ void main(){
           };
           const unlockNpAudio = () => {
             try {
+              if (audio && audio.isOn()) audio.context();
               if (typeof HS.init === "function") HS.init({ basePath: "../audio/" });
               if (typeof HS.unlock === "function") HS.unlock();
               mountNpRadio();
@@ -9365,7 +9643,8 @@ void main(){
             } catch (e) {}
           };
           mountNpRadio();
-          window.addEventListener("pointerdown", unlockNpAudio, { once: true, passive: true });
+          window.addEventListener("pointerdown", unlockNpAudio, { capture: true, passive: true });
+          window.addEventListener("touchstart", unlockNpAudio, { capture: true, passive: true });
           window.addEventListener("keydown", unlockNpAudio, { once: true, passive: true });
         }
         const nss = window._npSoundscapeState;
@@ -9391,12 +9670,12 @@ void main(){
         }
         if (typeof HS.updateVehicleAudio === "function") {
           const spd = state.drivingCart ? Math.abs(wagon.speed || 0) : 0;
-          const rpm01 = state.drivingCart ? clamp(0.18 + spd / 18, 0, 1) : 0;
+          const rpm01 = state.drivingCart && spd > 0.08 ? clamp(0.14 + spd / 18, 0, 1) : 0;
           const integrity01 = vehPhys ? clamp(vehPhys.integrity / 100, 0, 1) : 1;
           HS.updateVehicleAudio({ x: wagon.x, y: wagon.y, z: wagon.z }, spd, rpm01, integrity01);
         }
         if (typeof HS.updatePumpAudio === "function") {
-          HS.updatePumpAudio({ x: well.x, y: well.y || 0, z: well.z }, state.pumpFlow > 0.05, 0.92);
+          HS.updatePumpAudio({ x: well.x, y: well.y || 0, z: well.z }, state.pumpAudioTimer > 0.02, 0.92);
         }
         nss.donkeyTimer -= dt;
         if (nss.donkeyTimer <= 0) {

@@ -4,6 +4,13 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { CARTRIDGES, TIME_PRESETS } from './cartridges.js';
 import { createHeroOrCastV9, evolveHeroPhenotype } from './hero-build/anny-hero-v9.js';
 import {
+  isCoarseMobile,
+  getMobilePixelRatio,
+  fitCameraForViewport,
+  raycastWithTouchSlop,
+  mountMobileTouchRig,
+} from './mobile-touch.js';
+import {
   ALL_CITY_LOOKS,
   SUITE_TIME_PRESETS,
   hourToTimeKey,
@@ -200,7 +207,7 @@ function makeChalkDatumTexture() {
 // ---------------------------------------------------------------------------
 const wrap = document.getElementById('canvas-wrap');
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setPixelRatio(getMobilePixelRatio(2, 1.5));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -213,6 +220,7 @@ scene.background = new THREE.Color('#233447');
 scene.fog = new THREE.FogExp2('#35485c', 0.0068);
 
 const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.12, 260);
+fitCameraForViewport(camera, 52, 70);
 scene.add(camera);
 
 const suite = mountWebGLShaderSuite({
@@ -499,14 +507,17 @@ function addBox(w, h, d, x, y, z, mat, opts = {}) {
   return m;
 }
 
+const walkableMeshes = [];
+
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(180, 180), mats.asphalt);
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
+walkableMeshes.push(ground);
 
 // Sidewalk apron around Hero Building & Courtyard
-addBox(26, 0.16, 22, 0, 0.08, 2, mats.sidewalk, { collide: false, cast: false });
-addBox(12, 0.16, 20, -14, 0.08, -14, mats.sidewalk, { collide: false, cast: false });
+walkableMeshes.push(addBox(26, 0.16, 22, 0, 0.08, 2, mats.sidewalk, { collide: false, cast: false }));
+walkableMeshes.push(addBox(12, 0.16, 20, -14, 0.08, -14, mats.sidewalk, { collide: false, cast: false }));
 
 // --- HERO BUILDING: "Severn Nolli House" ---
 const exteriorShellMeshes = [];
@@ -516,7 +527,7 @@ function addExtWall(w, h, d, x, y, z, collide = true) {
   return m;
 }
 
-addBox(18, 0.18, 14, 0, 0.09, 0, mats.floorInt, { collide: false, cast: false });
+walkableMeshes.push(addBox(18, 0.18, 14, 0, 0.09, 0, mats.floorInt, { collide: false, cast: false }));
 
 // South Facade (z = +7) with central arched doorway (x: -2.4..2.4, y: 0..3.8)
 addExtWall(6.6, 9.2, 0.45, -5.7, 4.6, 7.0, true);
@@ -597,16 +608,16 @@ addExtWall(0.45, 9.2, 14.0, -9.0, 4.6, 0, true);
 addExtWall(0.45, 9.2, 14.0, 9.0, 4.6, 0, true);
 
 // Upper Floor Slab (y = 4.6) with Lightwell opening & Stair cutouts
-addBox(18.0, 0.24, 4.8, 0, 4.5, -4.6, mats.floorInt, { collide: false });
-addBox(18.0, 0.24, 4.8, 0, 4.5, 4.6, mats.floorInt, { collide: false });
-addBox(6.6, 0.24, 4.4, -5.7, 4.5, 0, mats.floorInt, { collide: false });
-addBox(3.6, 0.24, 4.4, 4.2, 4.5, 0, mats.floorInt, { collide: false });
+walkableMeshes.push(addBox(18.0, 0.24, 4.8, 0, 4.5, -4.6, mats.floorInt, { collide: false }));
+walkableMeshes.push(addBox(18.0, 0.24, 4.8, 0, 4.5, 4.6, mats.floorInt, { collide: false }));
+walkableMeshes.push(addBox(6.6, 0.24, 4.4, -5.7, 4.5, 0, mats.floorInt, { collide: false }));
+walkableMeshes.push(addBox(3.6, 0.24, 4.4, 4.2, 4.5, 0, mats.floorInt, { collide: false }));
 
 // Rooftop Overlook Slab (y = 9.2) with Glass Skylight Dome
-addBox(18.2, 0.28, 4.9, 0, 9.1, -4.6, mats.sidewalk, { collide: false });
-addBox(18.2, 0.28, 4.9, 0, 9.1, 4.6, mats.sidewalk, { collide: false });
-addBox(6.7, 0.28, 4.4, -5.75, 9.1, 0, mats.sidewalk, { collide: false });
-addBox(6.7, 0.28, 4.4, 5.75, 9.1, 0, mats.sidewalk, { collide: false });
+walkableMeshes.push(addBox(18.2, 0.28, 4.9, 0, 9.1, -4.6, mats.sidewalk, { collide: false }));
+walkableMeshes.push(addBox(18.2, 0.28, 4.9, 0, 9.1, 4.6, mats.sidewalk, { collide: false }));
+walkableMeshes.push(addBox(6.7, 0.28, 4.4, -5.75, 9.1, 0, mats.sidewalk, { collide: false }));
+walkableMeshes.push(addBox(6.7, 0.28, 4.4, 5.75, 9.1, 0, mats.sidewalk, { collide: false }));
 const skylight = new THREE.Mesh(new THREE.BoxGeometry(5.0, 0.45, 4.6), mats.glass);
 skylight.position.set(0, 9.45, 0);
 scene.add(skylight);
@@ -621,12 +632,14 @@ stair1.position.set(7.4, 2.3, -0.5);
 stair1.rotation.x = Math.atan2(4.6, 10.0);
 stair1.receiveShadow = true;
 scene.add(stair1);
+walkableMeshes.push(stair1);
 
 const stair2 = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.2, 11.2), mats.trim);
 stair2.position.set(-7.4, 6.9, -0.5);
 stair2.rotation.x = -Math.atan2(4.6, 10.0);
 stair2.receiveShadow = true;
 scene.add(stair2);
+walkableMeshes.push(stair2);
 
 // X-Ray Inverse-Tomology Wireframe Shell & Cyan Conduits
 const xrayGroup = new THREE.Group();
@@ -1550,15 +1563,22 @@ const wingedPortalState = {
 // Player Movement, Lens State & Optical Threshold Rule
 // ---------------------------------------------------------------------------
 const player = {
-  pos: new THREE.Vector3(-5.2, 0, 25.5),
-  yaw: -0.15,
+  pos: new THREE.Vector3(-5.2, 0, window.innerWidth / Math.max(1, window.innerHeight) < 0.8 ? 26.4 : 25.5),
+  yaw: window.innerWidth / Math.max(1, window.innerHeight) < 0.8 ? -0.105 : -0.15,
   pitch: 0.06,
   eyeHeight: 1.65,
   speed: 5.8,
   floorY: 0,
+  jumpY: 0,
+  velY: 0,
+  airborne: false,
+  wingGlideTimer: 0,
   isInside: false,
   walkBob: 0,
 };
+
+let tapWalkTarget = null;
+let tapWalkStuckTimer = 0;
 
 const keys = {};
 let dragging = false;
@@ -1568,6 +1588,7 @@ let pointerDownPos = { x: 0, y: 0 };
 const camState = {
   active: false,
   focalMm: 50,
+  walkBaseFov: 52,
   focusM: 12.0,
   exposureEv: 0.0,
   stock: suite.getState().lookId || 'weave',
@@ -1633,10 +1654,30 @@ function updateThresholdGate() {
 }
 
 function updateCameraLensState() {
-  const fov = THREE.MathUtils.radToDeg(2 * Math.atan(24 / (2 * camState.focalMm)));
-  camera.fov = camState.active ? fov : 52;
-  camera.updateProjectionMatrix();
+  const lensFov = THREE.MathUtils.radToDeg(2 * Math.atan(24 / (2 * camState.focalMm)));
+  const baseVertFov = camState.active ? lensFov : camState.walkBaseFov;
+  const minHorzFov = camState.active ? Math.min(70, lensFov * 1.32) : Math.min(72, camState.walkBaseFov * 1.34);
+  fitCameraForViewport(camera, baseVertFov, minHorzFov);
   updateThresholdGate();
+}
+
+function triggerCityJumpOrGlide() {
+  if (!player.airborne) {
+    player.airborne = true;
+    player.velY = 5.6;
+    player.wingGlideTimer = 1.35;
+    if (poetHeroState.embodied && poetHeroState.v9?.playAction) {
+      poetHeroState.v9.playAction('wing-glide', 0.18);
+    }
+    setPropWhisper(
+      new THREE.Vector3(player.pos.x, player.floorY + player.jumpY + 2.0, player.pos.z),
+      poetHeroState.embodied ? 'P06 Wing-Boost Jump & Glide' : 'Wing-Assisted Street Leap',
+      1500
+    );
+  } else {
+    player.velY = Math.max(player.velY, 2.2);
+    player.wingGlideTimer = 1.35;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -2058,7 +2099,15 @@ const severnDoorHitFrame = new THREE.Mesh(new THREE.BoxGeometry(4.9, 3.85, 0.55)
 severnDoorHitFrame.position.set(0, 1.92, 7.05);
 scene.add(severnDoorHitFrame);
 
-[severnDoorHitFrame, doorLeafL.leafMesh, doorLeafR.leafMesh].forEach((m) => {
+const doorLeafHitL = new THREE.Mesh(new THREE.BoxGeometry(2.34, 3.65, 0.36), mats.hitInvisible);
+doorLeafHitL.position.set(1.12, 1.82, 0);
+doorLeafL.pivot.add(doorLeafHitL);
+
+const doorLeafHitR = new THREE.Mesh(new THREE.BoxGeometry(2.34, 3.65, 0.36), mats.hitInvisible);
+doorLeafHitR.position.set(-1.12, 1.82, 0);
+doorLeafR.pivot.add(doorLeafHitR);
+
+[severnDoorHitFrame, doorLeafL.leafMesh, doorLeafR.leafMesh, doorLeafHitL, doorLeafHitR].forEach((m) => {
   registerWorldProp({
     mesh: m,
     anchorPos: new THREE.Vector3(0, 3.65, 7.2),
@@ -2542,7 +2591,7 @@ window.addEventListener('keyup', (e) => {
 });
 
 // ---------------------------------------------------------------------------
-// Mouse Drag Look + Direct 3D Raycast (Residents + Architectural Props)
+// Mouse Drag Look + Mobile Multi-Touch Rig + 18px Touch-Slop 3D Raycast
 // ---------------------------------------------------------------------------
 const raycaster = new THREE.Raycaster();
 const pointerNdc = new THREE.Vector2();
@@ -2556,14 +2605,6 @@ function updateNdc(clientX, clientY) {
   );
 }
 
-renderer.domElement.addEventListener('pointerdown', (e) => {
-  dragging = true;
-  lastMouse.x = e.clientX;
-  lastMouse.y = e.clientY;
-  pointerDownPos.x = e.clientX;
-  pointerDownPos.y = e.clientY;
-});
-
 function resolveResidentFromHitObject(obj) {
   let cur = obj;
   while (cur) {
@@ -2575,7 +2616,132 @@ function resolveResidentFromHitObject(obj) {
   return null;
 }
 
+function activateCityPoint(clientX, clientY, { shiftKey = false, allowTapToWalk = false } = {}) {
+  const rigHit = raycastWithTouchSlop(raycaster, camera, renderer.domElement, clientX, clientY, worldRig.hitMeshes, false, 18);
+  const resHit = raycastWithTouchSlop(
+    raycaster,
+    camera,
+    renderer.domElement,
+    clientX,
+    clientY,
+    residents.map((r) => r.root),
+    true,
+    18
+  );
+  const propHit = raycastWithTouchSlop(raycaster, camera, renderer.domElement, clientX, clientY, worldPropHitMeshes, false, 18);
+
+  const rigDist = rigHit ? rigHit.distance : Infinity;
+  const resDist = resHit && resHit.distance < 28 ? resHit.distance : Infinity;
+  const propDist = propHit && propHit.distance < 42 ? propHit.distance : Infinity;
+  const hitOpenDoorAir = propDist < Infinity && propHit.object === severnDoorHitFrame && doorOpen;
+
+  if (rigDist < resDist && rigDist < propDist && rigDist < 58) {
+    tapWalkTarget = null;
+    return true;
+  }
+
+  if (resDist < 28 && (hitOpenDoorAir || resDist <= propDist)) {
+    const res = resolveResidentFromHitObject(resHit.object);
+    if (res) {
+      tapWalkTarget = null;
+      openDialogue(res);
+      return true;
+    }
+  }
+
+  // On touch tap-to-walk, tapping the floor threshold inside an open Severn doorway walks through cleanly
+  const isTapFloorThroughOpenDoor =
+    allowTapToWalk && hitOpenDoorAir && propHit.point && propHit.point.y < 1.05;
+
+  if (propDist < 42 && !isTapFloorThroughOpenDoor) {
+    const propEntry = propHit.object.userData.propEntry;
+    if (propEntry && typeof propEntry.onActivate === 'function') {
+      tapWalkTarget = null;
+      if (shiftKey && propEntry === poetHeroPropEntry) {
+        cyclePoetHeroWardrobe();
+      } else {
+        propEntry.onActivate();
+      }
+      return true;
+    }
+  }
+
+  if (activeDialogueResident) {
+    closeDialogue();
+  }
+
+  if (allowTapToWalk) {
+    updateNdc(clientX, clientY);
+    raycaster.setFromCamera(pointerNdc, camera);
+    const floorHits = raycaster.intersectObjects(walkableMeshes, false);
+    if (floorHits.length > 0 && floorHits[0].distance < 48) {
+      const pt = floorHits[0].point;
+      tapWalkTarget = {
+        x: THREE.MathUtils.clamp(pt.x, -43, 43),
+        z: THREE.MathUtils.clamp(pt.z, -43, 43),
+      };
+      tapWalkStuckTimer = 0;
+      playerHasWalked = true;
+      return true;
+    }
+  }
+
+  return false;
+}
+
+const touchRig = mountMobileTouchRig({
+  domElement: renderer.domElement,
+  mode: 'walk',
+  onLook: ({ dx, dy }) => {
+    player.yaw -= dx * 0.0044;
+    player.pitch = THREE.MathUtils.clamp(player.pitch - dy * 0.0038, -0.95, 0.95);
+  },
+  onPinch: (deltaScale) => {
+    if (camState.active) {
+      camState.focalMm = THREE.MathUtils.clamp(camState.focalMm * (1 + deltaScale * 0.85), 20, 110);
+    } else {
+      camState.walkBaseFov = THREE.MathUtils.clamp(camState.walkBaseFov - deltaScale * 28, 28, 68);
+    }
+    updateCameraLensState();
+  },
+  onTap: ({ clientX, clientY, originalEvent }) => {
+    activateCityPoint(clientX, clientY, {
+      shiftKey: Boolean(originalEvent && originalEvent.shiftKey),
+      allowTapToWalk: true,
+    });
+  },
+  onDoubleTap: () => {
+    triggerCityJumpOrGlide();
+  },
+  onLongPress: ({ clientX, clientY }) => {
+    const rigHit = raycastWithTouchSlop(raycaster, camera, renderer.domElement, clientX, clientY, worldRig.hitMeshes, false, 18);
+    if (rigHit && rigHit.distance < 58) return;
+    const propHit = raycastWithTouchSlop(raycaster, camera, renderer.domElement, clientX, clientY, worldPropHitMeshes, false, 18);
+    if (propHit && propHit.distance < 42) {
+      const propEntry = propHit.object.userData.propEntry;
+      if (propEntry === poetHeroPropEntry) {
+        if (poetHeroState.embodied) togglePoetHeroEmbodiment();
+        else cyclePoetHeroWardrobe();
+        return;
+      }
+      if (propEntry && typeof propEntry.onActivate === 'function') {
+        propEntry.onActivate();
+      }
+    }
+  },
+});
+
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  if (e.pointerType !== 'mouse' || isCoarseMobile()) return;
+  dragging = true;
+  lastMouse.x = e.clientX;
+  lastMouse.y = e.clientY;
+  pointerDownPos.x = e.clientX;
+  pointerDownPos.y = e.clientY;
+});
+
 window.addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'mouse' || isCoarseMobile()) return;
   if (dragging) {
     const dx = e.clientX - lastMouse.x;
     const dy = e.clientY - lastMouse.y;
@@ -2617,6 +2783,7 @@ window.addEventListener('pointermove', (e) => {
 });
 
 window.addEventListener('pointerup', (e) => {
+  if (e.pointerType !== 'mouse' || isCoarseMobile()) return;
   if (!dragging) return;
   dragging = false;
   if (e.button !== 0) return;
@@ -2624,52 +2791,24 @@ window.addEventListener('pointerup', (e) => {
   const moved = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
   if (moved > 6) return;
 
-  updateNdc(e.clientX, e.clientY);
-  raycaster.setFromCamera(pointerNdc, camera);
-
-  const rigHits = raycaster.intersectObjects(worldRig.hitMeshes, false);
-  const resHits = raycaster.intersectObjects(residents.map((r) => r.root), true);
-  const propHits = raycaster.intersectObjects(worldPropHitMeshes, false);
-
-  const rigDist = rigHits.length > 0 ? rigHits[0].distance : Infinity;
-  const resDist = resHits.length > 0 && resHits[0].distance < 28 ? resHits[0].distance : Infinity;
-  const propDist = propHits.length > 0 && propHits[0].distance < 42 ? propHits[0].distance : Infinity;
-  const hitOpenDoorAir = propDist < Infinity && propHits[0].object === severnDoorHitFrame && doorOpen;
-
-  if (rigDist < resDist && rigDist < propDist && rigDist < 58) {
-    return;
-  }
-
-  if (resDist < 28 && (hitOpenDoorAir || resDist <= propDist)) {
-    const res = resolveResidentFromHitObject(resHits[0].object);
-    if (res) {
-      openDialogue(res);
-      return;
-    }
-  }
-
-  if (propDist < 42) {
-    const propEntry = propHits[0].object.userData.propEntry;
-    if (propEntry && typeof propEntry.onActivate === 'function') {
-      if (e.shiftKey && propEntry === poetHeroPropEntry) {
-        cyclePoetHeroWardrobe();
-      } else {
-        propEntry.onActivate();
-      }
-      return;
-    }
-  }
-
-  if (activeDialogueResident) {
-    closeDialogue();
-  }
+  activateCityPoint(e.clientX, e.clientY, {
+    shiftKey: Boolean(e.shiftKey),
+    allowTapToWalk: false,
+  });
 });
 
-window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  suite.pipeline.setSize(window.innerWidth, window.innerHeight);
+function syncCityViewport() {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  renderer.setPixelRatio(getMobilePixelRatio(2, 1.5));
+  renderer.setSize(w, h);
+  suite.pipeline.setSize(w, h);
+  updateCameraLensState();
+}
+
+window.addEventListener('resize', syncCityViewport);
+window.addEventListener('orientationchange', () => {
+  setTimeout(syncCityViewport, 60);
 });
 
 // ---------------------------------------------------------------------------
@@ -2706,7 +2845,7 @@ if (urlParams.get('look') || urlParams.get('shader')) {
 applyCartridgeAndTime();
 setSevernDoor(doorOpen, false);
 syncWorldVisualsFromLedger();
-updateCameraLensState();
+syncCityViewport();
 
 if (urlParams.get('xray') === '1') {
   ledger.projectorTankL = 5.0;
@@ -2757,8 +2896,10 @@ function updateWorldOverlays() {
       headWorldScratch.copy(activeDialogueResident.root.position).add(new THREE.Vector3(0, 2.08, 0));
       const prj = projectWorldLabel(camera, headWorldScratch, renderer.domElement);
       if (prj.visible) {
-        rwsEl.style.left = `${Math.round(prj.x)}px`;
-        rwsEl.style.top = `${Math.round(prj.y - 8)}px`;
+        const clampedX = Math.max(24, Math.min(window.innerWidth - 24, Math.round(prj.x)));
+        const clampedY = Math.max(48, Math.min(window.innerHeight - 16, Math.round(prj.y - 8)));
+        rwsEl.style.left = `${clampedX}px`;
+        rwsEl.style.top = `${clampedY}px`;
         rwsEl.classList.add('visible');
       } else {
         rwsEl.classList.remove('visible');
@@ -2804,8 +2945,10 @@ function updateWorldOverlays() {
     const prj = projectWorldLabel(camera, targetAnchor, renderer.domElement);
     if (prj.visible) {
       propWhisperEl.textContent = targetText;
-      propWhisperEl.style.left = `${Math.round(prj.x)}px`;
-      propWhisperEl.style.top = `${Math.round(prj.y - 6)}px`;
+      const clampedX = Math.max(20, Math.min(window.innerWidth - 20, Math.round(prj.x)));
+      const clampedY = Math.max(28, Math.min(window.innerHeight - 16, Math.round(prj.y - 6)));
+      propWhisperEl.style.left = `${clampedX}px`;
+      propWhisperEl.style.top = `${clampedY}px`;
       propWhisperEl.classList.add('visible');
       return;
     }
@@ -2849,7 +2992,7 @@ function animate() {
     navigateToHeroStageP06();
   }
 
-  // Player Movement (WASD / Arrows)
+  // Player Movement (WASD / Arrows + Floating Left-Thumb Joystick + Tap-to-Walk + Double-Tap Wing-Glide)
   let moving = false;
   let fwd = 0;
   let strafe = 0;
@@ -2858,6 +3001,16 @@ function animate() {
   if (keys['a'] || keys['arrowleft']) strafe -= 1;
   if (keys['d'] || keys['arrowright']) strafe += 1;
 
+  const touchMove = touchRig ? touchRig.getMoveState() : null;
+  if (touchMove && touchMove.active) {
+    fwd += touchMove.forward;
+    strafe += touchMove.strafe;
+    tapWalkTarget = null;
+  } else if (fwd !== 0 || strafe !== 0) {
+    tapWalkTarget = null;
+  }
+
+  const isSprinting = Boolean(keys['shift'] || (touchMove && touchMove.sprint));
   const prevX = player.pos.x;
   const prevZ = player.pos.z;
   let moveDirX = 0;
@@ -2866,15 +3019,16 @@ function animate() {
   if (fwd !== 0 || strafe !== 0) {
     moving = true;
     playerHasWalked = true;
-    const baseMoveRate = poetHeroState.embodied ? (keys['shift'] ? 5.2 : 2.85) : (keys['shift'] ? 8.8 : player.speed);
+    const baseMoveRate = poetHeroState.embodied ? (isSprinting ? 5.2 : 2.85) : (isSprinting ? 8.8 : player.speed);
+    const mag = Math.min(1, Math.hypot(fwd, strafe) || 1);
     const lenInput = Math.hypot(fwd, strafe) || 1;
     const sinY = Math.sin(player.yaw);
     const cosY = Math.cos(player.yaw);
     moveDirX = (-sinY * (fwd / lenInput) + cosY * (strafe / lenInput));
     moveDirZ = (-cosY * (fwd / lenInput) - sinY * (strafe / lenInput));
 
-    const vx = moveDirX * baseMoveRate * dt;
-    const vz = moveDirZ * baseMoveRate * dt;
+    const vx = moveDirX * baseMoveRate * mag * dt;
+    const vz = moveDirZ * baseMoveRate * mag * dt;
 
     const nx = THREE.MathUtils.clamp(player.pos.x + vx, -44, 44);
     const nz = THREE.MathUtils.clamp(player.pos.z + vz, -44, 44);
@@ -2883,6 +3037,49 @@ function animate() {
     if (!collidesAt(nx, nextFloor, player.pos.z)) player.pos.x = nx;
     if (!collidesAt(player.pos.x, nextFloor, nz)) player.pos.z = nz;
     player.floorY = computeFloorHeight(player.pos.x, player.pos.z, player.floorY);
+  } else if (tapWalkTarget) {
+    const dx = tapWalkTarget.x - player.pos.x;
+    const dz = tapWalkTarget.z - player.pos.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist < 0.36) {
+      tapWalkTarget = null;
+    } else {
+      moving = true;
+      playerHasWalked = true;
+      moveDirX = dx / dist;
+      moveDirZ = dz / dist;
+      const walkRate = poetHeroState.embodied ? 3.2 : player.speed;
+      const stepLen = Math.min(dist, walkRate * dt);
+      const nx = THREE.MathUtils.clamp(player.pos.x + moveDirX * stepLen, -44, 44);
+      const nz = THREE.MathUtils.clamp(player.pos.z + moveDirZ * stepLen, -44, 44);
+      const nextFloor = computeFloorHeight(nx, nz, player.floorY);
+
+      if (!collidesAt(nx, nextFloor, player.pos.z)) player.pos.x = nx;
+      if (!collidesAt(player.pos.x, nextFloor, nz)) player.pos.z = nz;
+      player.floorY = computeFloorHeight(player.pos.x, player.pos.z, player.floorY);
+
+      if (Math.hypot(player.pos.x - prevX, player.pos.z - prevZ) < 0.004) {
+        tapWalkStuckTimer += dt;
+        if (tapWalkStuckTimer > 0.35) tapWalkTarget = null;
+      } else {
+        tapWalkStuckTimer = 0;
+      }
+    }
+  }
+
+  // Vertical jump & P06 wing-assisted glide physics (Double-Tap on mobile)
+  if (player.wingGlideTimer > 0) {
+    player.wingGlideTimer = Math.max(0, player.wingGlideTimer - dt);
+  }
+  if (player.airborne) {
+    const gravity = player.wingGlideTimer > 0 && player.velY < 0.35 ? 3.8 : 14.5;
+    player.velY -= gravity * dt;
+    player.jumpY += player.velY * dt;
+    if (player.jumpY <= 0) {
+      player.jumpY = 0;
+      player.velY = 0;
+      player.airborne = false;
+    }
   }
 
   player.pos.y = THREE.MathUtils.lerp(player.pos.y, player.floorY, Math.min(1, dt * 12));
@@ -2910,7 +3107,8 @@ function animate() {
   }
 
   // Update V9 Poet Hero (Playable 3rd-Person Embodiment OR Coat-Stand / Mirror Sentinel)
-  const playerSurfaceY = getExactVisualSurfaceY(player.pos.x, player.pos.z, player.pos.y);
+  const playerGroundY = getExactVisualSurfaceY(player.pos.x, player.pos.z, player.pos.y);
+  const playerSurfaceY = playerGroundY + player.jumpY;
   playerGazeTarget.set(player.pos.x, playerSurfaceY + 1.62, player.pos.z);
 
   if (poetHeroState.embodied) {
@@ -2934,7 +3132,14 @@ function animate() {
       } else if (ledger.carriedWaterL <= 0.05 && poetHeroState.v9.getProp() === 'jerikan') {
         poetHeroState.v9.setProp('camera');
       }
-      if (poetHeroState.greetTimer > 0 && !moving) {
+      if (player.airborne) {
+        poetHeroState.v9.update(dt, {
+          autoLocomotion: false,
+          moveSpeed: actualHorizMps,
+          turnRate: yawRate,
+          wingFlapBoost: 0.95,
+        });
+      } else if (poetHeroState.greetTimer > 0 && !moving) {
         poetHeroState.greetTimer = Math.max(0, poetHeroState.greetTimer - dt);
         poetHeroState.v9.update(dt, {
           autoLocomotion: false,
@@ -2947,7 +3152,7 @@ function animate() {
         poetHeroState.v9.update(dt, {
           moveSpeed: moving ? actualHorizMps : 0,
           turnRate: yawRate,
-          wingFlapBoost: (player.floorY >= 8.5 ? 0.65 : 0.0) + (moving && keys['shift'] ? 0.55 : 0.0),
+          wingFlapBoost: (player.floorY >= 8.5 ? 0.65 : 0.0) + (moving && isSprinting ? 0.55 : 0.0),
         });
       }
     }
@@ -3189,6 +3394,7 @@ window.__CITY__ = {
   camState,
   suite,
   worldRig,
+  touchRig,
   get doorOpen() { return doorOpen; },
   setSevernDoor,
   togglePoetHeroEmbodiment,

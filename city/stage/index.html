@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
   <script type="importmap">{"imports":{"three":"../../highland-exposure/motion-lab/vendor/three/three.module.js","three/addons/":"../../highland-exposure/motion-lab/vendor/three/addons/"}}</script>
   <link rel="icon" type="image/svg+xml" href="../../favicon.svg">
   <link rel="stylesheet" href="../suite-nav.css">
@@ -27,28 +27,36 @@
       margin: 0;
       width: 100%;
       height: 100%;
+      height: 100dvh;
       overflow: hidden;
       background: var(--bg);
       color: var(--paper);
       font: 400 13px/1.4 var(--sans);
       -webkit-font-smoothing: antialiased;
+      touch-action: none;
+      overscroll-behavior: none;
+      -webkit-user-select: none;
       user-select: none;
+      -webkit-touch-callout: none;
     }
 
     #canvas-wrap {
       position: fixed;
       inset: 0;
-      width: 100vw;
+      width: 100%;
       height: 100vh;
+      height: 100dvh;
       z-index: 1;
+      touch-action: none;
     }
     #canvas-wrap canvas {
       display: block;
       width: 100%;
       height: 100%;
+      touch-action: none;
     }
 
-    /* Unboxed 1-line world-projected whisper (ONLY shown when raycast-hovering a 3D object) */
+    /* Unboxed 1-line world-projected whisper (ONLY shown when raycast-hovering or tapping a 3D object) */
     #world-whisper {
       position: fixed;
       left: 0;
@@ -57,10 +65,12 @@
       display: none;
       pointer-events: none;
       transform: translate(-50%, -135%);
-      font: 500 14.5px/1.28 var(--serif);
+      font: 500 14px/1.28 var(--serif);
       letter-spacing: 0.015em;
       color: #faf6eb;
-      white-space: nowrap;
+      max-width: min(460px, calc(100vw - 24px));
+      white-space: normal;
+      text-align: center;
       text-shadow:
         0 1px 3px rgba(3, 8, 16, 0.98),
         0 3px 14px rgba(4, 12, 24, 0.95),
@@ -112,16 +122,18 @@
       transition: opacity 280ms ease-out;
     }
 
-    /* Optional raw stage notes sheet — 100% hidden on load; summoned ONLY on explicit Tab */
+    /* Optional raw stage notes sheet — 100% hidden on load; summoned ONLY on explicit Tab / 2-finger tap */
     #raw-notes-sheet {
       position: fixed;
-      right: 16px;
-      bottom: 58px;
+      top: calc(46px + env(safe-area-inset-top, 0px));
+      right: max(12px, env(safe-area-inset-right, 0px));
       z-index: 40;
       display: none;
-      width: min(390px, calc(100vw - 32px));
-      max-height: calc(100vh - 110px);
+      width: min(390px, calc(100vw - 24px));
+      max-height: min(62dvh, calc(100dvh - 124px));
       overflow-y: auto;
+      touch-action: pan-y;
+      -webkit-overflow-scrolling: touch;
       padding: 12px 14px;
       background: rgba(7, 16, 28, 0.86);
       border: 1px solid var(--rule);
@@ -130,6 +142,14 @@
       -webkit-backdrop-filter: blur(12px);
       color: var(--paper);
       font: 400 11.5px/1.45 var(--mono);
+    }
+    @media (max-height: 460px) {
+      #raw-notes-sheet {
+        top: calc(40px + env(safe-area-inset-top, 0px));
+        max-height: calc(100dvh - 104px);
+        padding: 8px 12px;
+        font-size: 10.5px;
+      }
     }
     body.mp-tab-open #raw-notes-sheet {
       display: block;

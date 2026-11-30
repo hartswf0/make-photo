@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
   <script type="importmap">{"imports":{"three":"../highland-exposure/motion-lab/vendor/three/three.module.js","three/addons/":"../highland-exposure/motion-lab/vendor/three/addons/"}}</script>
   <link rel="icon" type="image/svg+xml" href="../favicon.svg">
   <link rel="stylesheet" href="./suite-nav.css">
@@ -22,23 +22,30 @@
       margin: 0;
       width: 100%;
       height: 100%;
+      height: 100dvh;
       overflow: hidden;
       background: var(--bg);
       color: var(--paper);
       font: 400 13px/1.38 Inter, system-ui, -apple-system, sans-serif;
+      touch-action: none;
+      overscroll-behavior: none;
       -webkit-user-select: none;
       user-select: none;
+      -webkit-touch-callout: none;
     }
     #canvas-wrap {
       position: fixed;
       inset: 0;
-      width: 100vw;
+      width: 100%;
       height: 100vh;
+      height: 100dvh;
+      touch-action: none;
     }
     #canvas-wrap canvas {
       display: block;
       width: 100%;
       height: 100%;
+      touch-action: none;
     }
 
     #shutter-flash {
@@ -64,12 +71,12 @@
       display: none !important;
     }
 
-    /* Raw Ledger Stats visible ONLY if user explicitly presses Tab */
+    /* Raw Ledger Stats visible ONLY if user explicitly presses Tab / 2-finger tap */
     body.mp-tab-open #ledger-strip {
       display: block !important;
       position: fixed;
-      top: 44px;
-      right: 14px;
+      top: calc(44px + env(safe-area-inset-top, 0px));
+      right: max(12px, env(safe-area-inset-right, 0px));
       z-index: 8800;
       background: var(--panel);
       border: 1px solid var(--rule);
@@ -77,8 +84,28 @@
       padding: 9px 12px;
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
-      min-width: 230px;
+      min-width: min(230px, calc(100vw - 24px));
+      max-width: calc(100vw - 24px);
+      max-height: calc(100dvh - 136px);
+      overflow-y: auto;
+      touch-action: pan-y;
+      -webkit-overflow-scrolling: touch;
       font-size: 11px;
+    }
+    @media (max-width: 540px) {
+      body.mp-tab-open #ledger-strip {
+        left: max(12px, env(safe-area-inset-left, 0px));
+        right: max(12px, env(safe-area-inset-right, 0px));
+        min-width: 0;
+      }
+    }
+    @media (max-height: 460px) {
+      body.mp-tab-open #ledger-strip {
+        top: calc(38px + env(safe-area-inset-top, 0px));
+        max-height: calc(100dvh - 104px);
+        padding: 6px 10px;
+        font-size: 10.5px;
+      }
     }
     .ledger-row {
       display: flex;
@@ -106,8 +133,10 @@
       box-shadow: none !important;
       padding: 0;
       margin: 0;
-      white-space: nowrap;
-      font: 500 12px/1.25 Inter, system-ui, -apple-system, sans-serif;
+      max-width: min(440px, calc(100vw - 24px));
+      white-space: normal;
+      text-align: center;
+      font: 500 12px/1.28 Inter, system-ui, -apple-system, sans-serif;
       letter-spacing: 0.04em;
       color: var(--paper);
       text-shadow: 0 1px 5px rgba(0, 0, 0, 0.96), 0 0 14px rgba(6, 12, 18, 0.88);
@@ -166,7 +195,7 @@
       background: transparent !important;
       border: none !important;
       box-shadow: none !important;
-      padding: 2px 1px;
+      padding: 5px 4px;
       margin: 0;
       font: inherit;
       color: #7ee0ff;
@@ -174,6 +203,7 @@
       text-underline-offset: 3px;
       text-shadow: inherit;
       cursor: pointer;
+      touch-action: manipulation;
     }
     .rws-choice:hover {
       color: #ffffff;

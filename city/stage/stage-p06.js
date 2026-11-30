@@ -19,6 +19,13 @@ import {
 } from '../shader-suite-bar.js';
 import { createHeroOrCastV9, evolveHeroPhenotype } from '../hero-build/anny-hero-v9.js';
 import { createArticulated31CutoutRig, evolveCutoutPhenotype } from '../hero-build/cutout-31-rig.js';
+import {
+  isCoarseMobile,
+  getMobilePixelRatio,
+  fitCameraForViewport,
+  raycastWithTouchSlop,
+  mountMobileTouchRig,
+} from '../mobile-touch.js';
 
 // ---------------------------------------------------------------------------
 // 1. Preserve #P06-S01 Scene Hash & Hydrate Severn Pilot State
@@ -76,7 +83,7 @@ const renderer = new THREE.WebGLRenderer({
   powerPreference: 'high-performance',
   preserveDrawingBuffer: true,
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setPixelRatio(getMobilePixelRatio(2, 1.5));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = true;
@@ -90,6 +97,7 @@ scene.background = new THREE.Color('#091c36');
 scene.fog = new THREE.FogExp2('#0d2748', 0.0115);
 
 const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.12, 360);
+fitCameraForViewport(camera, 46, 72);
 camera.position.set(0, 2.35, 6.8);
 
 const skyUniforms = {
@@ -834,10 +842,15 @@ const state = {
   heroHasWalked: false,
   inspectLookingAtCamera: false,
   wingFlapBoost: 0,
-  camYaw: 0.06,
+  camYaw: 0.04,
   camPitch: 0.22,
   camDist: 5.85,
-  camTargetSmooth: new THREE.Vector3(0, 1.38, 0.85),
+  userZoomed: false,
+  camTargetSmooth: new THREE.Vector3(
+    window.innerWidth / Math.max(1, window.innerHeight) < 0.8 ? -0.42 : 0,
+    1.38,
+    0.85
+  ),
   speakingActor: null,
   speakingLine: '',
   speakingLabel: '',
@@ -1198,7 +1211,7 @@ const worldRig = createWorldPortalAndTripod({
       id: 'inverse-forge',
       label: 'Inverse Foundry 5-Level Shot Optimizer',
       href: '../inverse-forge/',
-      pos: { x: 0, y: 0, z: 10.6 },
+      pos: { x: 0, y: 0, z: 16.2 },
       rotY: Math.PI,
       color: '#7ce8ff',
     },
@@ -1812,7 +1825,7 @@ async function bootStage() {
 }
 
 // ---------------------------------------------------------------------------
-// 10. Input Handling: WASD + Shift Sprint + Space Wing-Glide + Orbit Drag + Raycast Click
+// 10. Input Handling: WASD + Mobile Multi-Touch Rig + Space/Double-Tap Wing-Glide + 18px Raycast
 // ---------------------------------------------------------------------------
 const keys = Object.create(null);
 const raycaster = new THREE.Raycaster();
@@ -1821,56 +1834,37 @@ let draggingOrbit = false;
 let pointerDownPos = { x: 0, y: 0 };
 let lastDragPos = { x: 0, y: 0 };
 let hoveredInteract = null;
+let transientStageWhisper = null;
 
-function updateNdc(e) {
-  ndc.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+function computePortraitPullback() {
+  const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+  if (!state.inspectLookingAtCamera && !state.userZoomed && aspect < 0.8) {
+    return THREE.MathUtils.clamp(0.80 / Math.max(0.45, aspect), 1.0, 1.74);
+  }
+  return 1.0;
 }
 
-renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
+function getEffectiveCamDist() {
+  return state.camDist * computePortraitPullback();
+}
 
-renderer.domElement.addEventListener('pointerdown', (e) => {
-  if (e.button !== 0 && e.button !== 2) return;
-  draggingOrbit = true;
-  pointerDownPos = { x: e.clientX, y: e.clientY };
-  lastDragPos = { x: e.clientX, y: e.clientY };
-  try {
-    renderer.domElement.setPointerCapture(e.pointerId);
-  } catch {
-    // Ignore pointer capture errors
+function triggerStageWingJump() {
+  if (!state.heroAirborne) {
+    state.heroAirborne = true;
+    state.heroVel.y = 6.25;
+    state.wingFlapBoost = 1.25;
+    if (state.wingsMode === 'off') {
+      state.wingsMode = 'angel';
+      syncHeroGear();
+    }
+  } else {
+    state.heroVel.y = Math.max(state.heroVel.y, 2.4);
+    state.wingFlapBoost = 1.25;
   }
-});
+}
 
-window.addEventListener('pointermove', (e) => {
-  if (draggingOrbit) {
-    const dx = e.clientX - lastDragPos.x;
-    const dy = e.clientY - lastDragPos.y;
-    lastDragPos = { x: e.clientX, y: e.clientY };
-    state.camYaw -= dx * 0.0052;
-    state.camPitch = THREE.MathUtils.clamp(state.camPitch + dy * 0.0042, -0.12, 1.18);
-    return;
-  }
-
-  updateNdc(e);
-  raycaster.setFromCamera(ndc, camera);
-  const hits = raycaster.intersectObjects(interactMeshes, false);
-  hoveredInteract = hits.length > 0 && hits[0].distance < 36 ? hits[0].object.userData.stageInteract : null;
-  renderer.domElement.style.cursor = hoveredInteract ? 'pointer' : 'grab';
-});
-
-window.addEventListener('pointerup', (e) => {
-  if (!draggingOrbit) return;
-  draggingOrbit = false;
-  const distMoved = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
-  if (distMoved > 6) return;
-
-  updateNdc(e);
-  raycaster.setFromCamera(ndc, camera);
-  const hits = raycaster.intersectObjects(interactMeshes, false);
-  if (hits.length === 0 || hits[0].distance > 36) return;
-
-  const item = hits[0].object.userData.stageInteract;
-  if (!item) return;
-
+function activateStageItem(item, showMobileWhisper = false) {
+  if (!item) return false;
   if (item.kind === 'cheval_embodiment') {
     const idx = (EMBODIMENT_MODES.indexOf(state.embodiment) + 1) % EMBODIMENT_MODES.length;
     state.embodiment = EMBODIMENT_MODES[idx];
@@ -1925,12 +1919,113 @@ window.addEventListener('pointerup', (e) => {
     syncHeroEmbodimentLayout();
     suite.audio?.playTripodLock?.();
   }
+
+  if (showMobileWhisper) {
+    transientStageWhisper = {
+      item,
+      until: performance.now() + 2200,
+    };
+  }
+  return true;
+}
+
+function handleStageTapAt(clientX, clientY, showWhisper = false) {
+  const rigHit = worldRig?.hitMeshes
+    ? raycastWithTouchSlop(raycaster, camera, renderer.domElement, clientX, clientY, worldRig.hitMeshes, false, 18)
+    : null;
+  const stageHit = raycastWithTouchSlop(raycaster, camera, renderer.domElement, clientX, clientY, interactMeshes, false, 18);
+
+  const rigDist = rigHit ? rigHit.distance : Infinity;
+  const stageDist = stageHit && stageHit.distance <= 36 ? stageHit.distance : Infinity;
+  if (rigDist < stageDist && rigDist < 54) {
+    return false;
+  }
+  if (!stageHit || stageDist > 36) return false;
+  return activateStageItem(stageHit.object.userData.stageInteract, showWhisper);
+}
+
+const touchRig = mountMobileTouchRig({
+  domElement: renderer.domElement,
+  mode: 'walk',
+  onLook: ({ dx, dy }) => {
+    state.camYaw -= dx * 0.0052;
+    state.camPitch = THREE.MathUtils.clamp(state.camPitch + dy * 0.0042, -0.12, 1.18);
+  },
+  onPinch: (deltaScale) => {
+    if (!state.userZoomed) {
+      state.camDist = getEffectiveCamDist();
+      state.userZoomed = true;
+    }
+    state.inspectLookingAtCamera = false;
+    state.camDist = THREE.MathUtils.clamp(state.camDist * (1 - deltaScale * 0.92), 1.15, 19.5);
+  },
+  onTap: ({ clientX, clientY }) => {
+    handleStageTapAt(clientX, clientY, true);
+  },
+  onDoubleTap: () => {
+    triggerStageWingJump();
+  },
+  onLongPress: ({ clientX, clientY }) => {
+    handleStageTapAt(clientX, clientY, true);
+  },
+});
+
+function updateNdc(e) {
+  const r = renderer.domElement.getBoundingClientRect();
+  ndc.set(((e.clientX - r.left) / Math.max(1, r.width)) * 2 - 1, -((e.clientY - r.top) / Math.max(1, r.height)) * 2 + 1);
+}
+
+renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
+
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  if (e.pointerType !== 'mouse' || isCoarseMobile()) return;
+  if (e.button !== 0 && e.button !== 2) return;
+  draggingOrbit = true;
+  pointerDownPos = { x: e.clientX, y: e.clientY };
+  lastDragPos = { x: e.clientX, y: e.clientY };
+  try {
+    renderer.domElement.setPointerCapture(e.pointerId);
+  } catch {
+    // Ignore pointer capture errors
+  }
+});
+
+window.addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'mouse' || isCoarseMobile()) return;
+  if (draggingOrbit) {
+    const dx = e.clientX - lastDragPos.x;
+    const dy = e.clientY - lastDragPos.y;
+    lastDragPos = { x: e.clientX, y: e.clientY };
+    state.camYaw -= dx * 0.0052;
+    state.camPitch = THREE.MathUtils.clamp(state.camPitch + dy * 0.0042, -0.12, 1.18);
+    return;
+  }
+
+  updateNdc(e);
+  raycaster.setFromCamera(ndc, camera);
+  const hits = raycaster.intersectObjects(interactMeshes, false);
+  hoveredInteract = hits.length > 0 && hits[0].distance < 36 ? hits[0].object.userData.stageInteract : null;
+  renderer.domElement.style.cursor = hoveredInteract ? 'pointer' : 'grab';
+});
+
+window.addEventListener('pointerup', (e) => {
+  if (e.pointerType !== 'mouse' || isCoarseMobile()) return;
+  if (!draggingOrbit) return;
+  draggingOrbit = false;
+  const distMoved = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+  if (distMoved > 6) return;
+
+  handleStageTapAt(e.clientX, e.clientY, false);
 });
 
 renderer.domElement.addEventListener(
   'wheel',
   (e) => {
     e.preventDefault();
+    if (!state.userZoomed) {
+      state.camDist = getEffectiveCamDist();
+      state.userZoomed = true;
+    }
     const factor = e.deltaY > 0 ? 1.08 : 0.92;
     state.camDist = THREE.MathUtils.clamp(state.camDist * factor, 1.15, 19.5);
   },
@@ -1943,18 +2038,7 @@ window.addEventListener('keydown', (e) => {
 
   if (e.code === 'Space') {
     e.preventDefault();
-    if (!state.heroAirborne) {
-      // Evolutionary Wing-Boost Jump!
-      state.heroAirborne = true;
-      state.heroVel.y = 6.25;
-      state.wingFlapBoost = 1.0;
-      if (state.wingsMode === 'off') {
-        state.wingsMode = 'angel';
-        syncHeroGear();
-      }
-    } else {
-      state.wingFlapBoost = 1.0;
-    }
+    triggerStageWingJump();
   } else if (e.code === 'KeyG') {
     state.glasses = !state.glasses;
     syncHeroGear();
@@ -1985,10 +2069,20 @@ subscribePilotState((nextPilot) => {
   }
 });
 
-window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
+function syncStageViewport() {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  renderer.setPixelRatio(getMobilePixelRatio(2, 1.5));
+  renderer.setSize(w, h);
+  fitCameraForViewport(camera, 46, 72);
+  if (suite?.pipeline?.setSize) {
+    suite.pipeline.setSize(w, h);
+  }
+}
+
+window.addEventListener('resize', syncStageViewport);
+window.addEventListener('orientationchange', () => {
+  setTimeout(syncStageViewport, 60);
 });
 
 // ---------------------------------------------------------------------------
@@ -2065,12 +2159,14 @@ window.__STAGE_P06__ = {
       state.camTargetSmooth.set(state.heroPos.x, 1.14, state.heroPos.z);
     } else {
       state.inspectLookingAtCamera = false;
+      state.userZoomed = false;
       state.heroYaw = Math.PI;
       state.camYaw = 0.06;
       state.camPitch = 0.22;
       state.camDist = 5.85;
     }
   },
+  touchRig,
   sampleMotionRig: () => {
     const v9Bones = heroV9 && typeof heroV9.getWorldBonePositions === 'function'
       ? heroV9.getWorldBonePositions()
@@ -2111,8 +2207,9 @@ function animate() {
 
   skyUniforms.uTime.value = now;
 
-  // 1. Playable 3rd-Person Hero Movement + Space Evolutionary Wing-Boost Jump & Glide
-  const sprint = Boolean(keys.ShiftLeft || keys.ShiftRight);
+  // 1. Playable 3rd-Person Hero Movement + Space / Double-Tap Evolutionary Wing-Boost Jump & Glide
+  const touchMove = touchRig ? touchRig.getMoveState() : null;
+  const sprint = Boolean(keys.ShiftLeft || keys.ShiftRight || (touchMove && touchMove.sprint));
   const targetMaxSpeed = sprint ? 5.35 : 2.45;
 
   let moveForward = 0;
@@ -2121,6 +2218,10 @@ function animate() {
   if (keys.KeyS || keys.ArrowDown) moveForward -= 1;
   if (keys.KeyD || keys.ArrowRight) moveRight += 1;
   if (keys.KeyA || keys.ArrowLeft) moveRight -= 1;
+  if (touchMove && touchMove.active) {
+    moveForward += touchMove.forward;
+    moveRight += touchMove.strafe;
+  }
 
   const camFwdX = -Math.sin(state.camYaw);
   const camFwdZ = -Math.cos(state.camYaw);
@@ -2130,15 +2231,19 @@ function animate() {
   let wishX = camFwdX * moveForward + camRightX * moveRight;
   let wishZ = camFwdZ * moveForward + camRightZ * moveRight;
   const wishLen = Math.hypot(wishX, wishZ);
+  const inputMag = Math.min(1, wishLen);
   if (wishLen > 0.001) {
     wishX /= wishLen;
     wishZ /= wishLen;
   }
 
-  const gliding = state.heroAirborne && Boolean(keys.Space) && state.wingsMode !== 'off';
+  const gliding =
+    state.heroAirborne &&
+    (Boolean(keys.Space) || state.wingFlapBoost > 0.28) &&
+    state.wingsMode !== 'off';
   const airSpeedBoost = gliding ? 1.28 : 1.0;
-  const desiredVx = wishX * targetMaxSpeed * airSpeedBoost;
-  const desiredVz = wishZ * targetMaxSpeed * airSpeedBoost;
+  const desiredVx = wishX * targetMaxSpeed * inputMag * airSpeedBoost;
+  const desiredVz = wishZ * targetMaxSpeed * inputMag * airSpeedBoost;
 
   const accel = state.heroAirborne ? 5.5 : 11.5;
   state.heroVel.x += (desiredVx - state.heroVel.x) * Math.min(1, dt * accel);
@@ -2326,20 +2431,25 @@ function animate() {
     }
   }
 
-  // 5. Smooth Damped 3rd-Person Chase / Orbit Camera
-  const desiredTargetY = state.heroPos.y + (state.camDist < 2.8 ? 1.24 : 1.38);
-  state.camTargetSmooth.x += (state.heroPos.x - state.camTargetSmooth.x) * Math.min(1, dt * 9.0);
+  // 5. Smooth Damped 3rd-Person Chase / Orbit Camera (with Portrait Framing Pull-Back)
+  const curAspect = window.innerWidth / Math.max(1, window.innerHeight);
+  const effCamDist = getEffectiveCamDist();
+  const stageFramingOffsetX =
+    !state.heroHasWalked && !state.inspectLookingAtCamera && curAspect < 0.8 ? -0.42 : 0.0;
+  const desiredTargetX = state.heroPos.x + stageFramingOffsetX;
+  const desiredTargetY = state.heroPos.y + (effCamDist < 2.8 ? 1.24 : 1.38);
+  state.camTargetSmooth.x += (desiredTargetX - state.camTargetSmooth.x) * Math.min(1, dt * 9.0);
   state.camTargetSmooth.y += (desiredTargetY - state.camTargetSmooth.y) * Math.min(1, dt * 9.0);
   state.camTargetSmooth.z += (state.heroPos.z - state.camTargetSmooth.z) * Math.min(1, dt * 9.0);
 
-  const horizR = Math.cos(state.camPitch) * state.camDist;
+  const horizR = Math.cos(state.camPitch) * effCamDist;
   const camX = state.camTargetSmooth.x + Math.sin(state.camYaw) * horizR;
-  const camY = Math.max(0.28, state.camTargetSmooth.y + Math.sin(state.camPitch) * state.camDist);
+  const camY = Math.max(0.28, state.camTargetSmooth.y + Math.sin(state.camPitch) * effCamDist);
   const camZ = state.camTargetSmooth.z + Math.cos(state.camYaw) * horizR;
   camera.position.set(camX, camY, camZ);
   camera.lookAt(state.camTargetSmooth);
 
-  // 6. Diegetic Floating Speaker Duet Lyric & Unboxed 1-Line Hover Whisper
+  // 6. Diegetic Floating Speaker Duet Lyric & Unboxed 1-Line Hover/Tap Whisper
   if (state.speakingActor && state.speakingLine) {
     const sp = state.speakingActor;
     speakerFloorRing.visible = true;
@@ -2348,8 +2458,10 @@ function animate() {
     const prj = projectWorldLabel(camera, actorAnchorScratch, renderer.domElement);
     if (prj.visible) {
       speakerLyricEl.style.display = 'block';
-      speakerLyricEl.style.left = `${Math.round(prj.left)}px`;
-      speakerLyricEl.style.top = `${Math.round(prj.top)}px`;
+      const sx = Math.max(24, Math.min(window.innerWidth - 24, Math.round(prj.left)));
+      const sy = Math.max(36, Math.min(window.innerHeight - 24, Math.round(prj.top)));
+      speakerLyricEl.style.left = `${sx}px`;
+      speakerLyricEl.style.top = `${sy}px`;
       speakerLyricEl.innerHTML = `<span class="sp-tag">${state.speakingLabel}</span>${state.speakingLine}`;
     } else {
       speakerLyricEl.style.display = 'none';
@@ -2359,16 +2471,25 @@ function animate() {
     speakerLyricEl.style.display = 'none';
   }
 
-  if (hoveredInteract) {
-    const anchor = hoveredInteract.isHero
+  let activeWhisperItem = hoveredInteract;
+  if (!activeWhisperItem && transientStageWhisper) {
+    if (performance.now() < transientStageWhisper.until) {
+      activeWhisperItem = transientStageWhisper.item;
+    } else {
+      transientStageWhisper = null;
+    }
+  }
+
+  if (activeWhisperItem) {
+    const anchor = activeWhisperItem.isHero
       ? actorAnchorScratch.set(state.heroPos.x, state.heroPos.y + 2.08, state.heroPos.z)
-      : hoveredInteract.anchorWorld;
+      : activeWhisperItem.anchorWorld;
     const p = projectWorldLabel(camera, anchor, renderer.domElement);
     if (p.visible) {
       whisperEl.style.display = 'block';
-      whisperEl.style.left = `${Math.max(140, Math.min(window.innerWidth - 140, Math.round(p.left)))}px`;
-      whisperEl.style.top = `${Math.max(28, Math.min(window.innerHeight - 24, Math.round(p.top)))}px`;
-      whisperEl.innerHTML = `${hoveredInteract.getLead()}<span class="wh-meta">— ${hoveredInteract.getMeta()}</span>`;
+      whisperEl.style.left = `${Math.max(24, Math.min(window.innerWidth - 24, Math.round(p.left)))}px`;
+      whisperEl.style.top = `${Math.max(32, Math.min(window.innerHeight - 24, Math.round(p.top)))}px`;
+      whisperEl.innerHTML = `${activeWhisperItem.getLead()}<span class="wh-meta">— ${activeWhisperItem.getMeta()}</span>`;
     } else {
       whisperEl.style.display = 'none';
     }
@@ -2387,7 +2508,7 @@ function animate() {
   });
 
   if (worldRig && typeof worldRig.update === 'function') {
-    worldRig.update(state.heroHasWalked ? state.heroPos : null);
+    worldRig.update(state.heroPos);
   }
 
   renderer.render(scene, camera);

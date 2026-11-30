@@ -34,6 +34,13 @@ import {
   createArticulated31CutoutRig,
   evolveCutoutPhenotype,
 } from '../hero-build/cutout-31-rig.js';
+import {
+  isCoarseMobile,
+  getMobilePixelRatio,
+  fitCameraForViewport,
+  raycastWithTouchSlop,
+  mountMobileTouchRig,
+} from '../mobile-touch.js';
 
 const $ = (id) => document.getElementById(id);
 const gltfLoader = new GLTFLoader();
@@ -66,7 +73,7 @@ const PROOFS_BY_HERO = HD.heroes.map((h) => prove(h));
 const wrap = $('canvas-wrap');
 const whisperEl = $('world-whisper');
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setPixelRatio(getMobilePixelRatio(2, 1.5));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -82,6 +89,7 @@ scene.fog = new THREE.FogExp2('#152e4d', 0.0046);
 
 const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 460);
 camera.rotation.order = 'YXZ';
+fitCameraForViewport(camera, 50, 75, renderer.domElement);
 
 const orbit = new OrbitControls(camera, renderer.domElement);
 orbit.enableDamping = true;
@@ -115,7 +123,8 @@ scene.add(hemi);
 const sun = new THREE.DirectionalLight('#ffe4c4', 2.65);
 sun.position.set(-42, 56, -38);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+const heroShadowSz = isCoarseMobile() ? 1024 : 2048;
+sun.shadow.mapSize.set(heroShadowSz, heroShadowSz);
 Object.assign(sun.shadow.camera, { left: -58, right: 64, top: 48, bottom: -48, near: 2, far: 210 });
 sun.shadow.bias = -0.0004;
 scene.add(sun);
@@ -1212,13 +1221,27 @@ function applyLightingPass() {
 // Walkable Multi-Building Promenade State, Collision & Smooth Glides
 // ---------------------------------------------------------------------------
 // Default opening vista on the West Quay Stone Belvedere framing ALL 6 Hero Buildings + Harbor Water!
-const PROMENADE_VISTA = {
-  wx: -35.4,
-  wz: -20.6,
-  z: 0.02,
-  yaw: Math.PI + 0.78,
-  pitch: 0.09,
-};
+function getPromenadeVistaPose() {
+  const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+  if (aspect < 0.85) {
+    return {
+      wx: -37.2,
+      wz: -21.6,
+      z: 0.02,
+      yaw: Math.PI + 0.82,
+      pitch: 0.07,
+    };
+  }
+  return {
+    wx: -35.4,
+    wz: -20.6,
+    z: 0.02,
+    yaw: Math.PI + 0.78,
+    pitch: 0.09,
+  };
+}
+
+const PROMENADE_VISTA = getPromenadeVistaPose();
 
 const walkState = {
   wx: PROMENADE_VISTA.wx,
@@ -1229,7 +1252,18 @@ const walkState = {
   insideHeroIdx: -1,
 };
 
+let fovZoomFactor = 1.0;
+let heroPlayerWalked = false;
 let glideAnim = null;
+
+function syncHeroesCameraFov() {
+  fitCameraForViewport(
+    camera,
+    50 * fovZoomFactor,
+    75 * Math.min(1.08, fovZoomFactor),
+    renderer.domElement
+  );
+}
 
 function shortestAngleDelta(from, to) {
   let d = ((to - from + Math.PI) % (Math.PI * 2)) - Math.PI;
@@ -1239,8 +1273,8 @@ function shortestAngleDelta(from, to) {
 
 function glidePlayerTo(wx, wz, z, yaw, pitch, dur = 0.65) {
   orbit.enabled = false;
-  camera.fov = 50;
-  camera.updateProjectionMatrix();
+  fovZoomFactor = 1.0;
+  syncHeroesCameraFov();
   glideAnim = {
     t: 0,
     dur,
@@ -1338,10 +1372,13 @@ function applyHeroCameraStation(idx, station) {
   document.querySelectorAll('#cam-stations .pill').forEach((b) => b.classList.toggle('active', b.dataset.cam === station));
 
   if (station === 'promenade') {
-    glidePlayerTo(PROMENADE_VISTA.wx, PROMENADE_VISTA.wz, PROMENADE_VISTA.z, PROMENADE_VISTA.yaw, PROMENADE_VISTA.pitch);
+    heroPlayerWalked = false;
+    const pv = getPromenadeVistaPose();
+    glidePlayerTo(pv.wx, pv.wz, pv.z, pv.yaw, pv.pitch);
     showActionWhisper('Waterfront Promenade Vista (All 6 HDL Heroes)', new THREE.Vector3(-12, 5.5, 0));
     return;
   }
+  heroPlayerWalked = true;
 
   const expH = expand(p.hero);
   const targetLv = expH.levels[Math.min(2, expH.levels.length - 1)];
@@ -1647,8 +1684,11 @@ function updateWhisperOverlay() {
   }
   whisperEl.textContent = text;
   whisperEl.style.display = 'block';
-  whisperEl.style.left = `${Math.max(140, Math.min(window.innerWidth - 140, proj.x))}px`;
-  whisperEl.style.top = `${Math.max(28, Math.min(window.innerHeight - 24, proj.y))}px`;
+  const halfW = Math.min((whisperEl.offsetWidth || 160) * 0.5, window.innerWidth * 0.5 - 12);
+  const minX = 12 + halfW;
+  const maxX = Math.max(minX, window.innerWidth - 12 - halfW);
+  whisperEl.style.left = `${Math.round(Math.max(minX, Math.min(maxX, proj.x)))}px`;
+  whisperEl.style.top = `${Math.round(Math.max(28, Math.min(window.innerHeight - 20, proj.y)))}px`;
 }
 
 // ---------------------------------------------------------------------------
@@ -1879,15 +1919,56 @@ $('toggle-right')?.addEventListener('click', () => $('right-inspector').classLis
 const keys = {};
 let drag = null;
 const raycaster = new THREE.Raycaster();
-const mouseNDC = new THREE.Vector2();
 
-function raycastPromenadeTargets(clientX, clientY) {
-  const rect = renderer.domElement.getBoundingClientRect();
-  mouseNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
-  mouseNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
-  raycaster.setFromCamera(mouseNDC, camera);
-  const hits = raycaster.intersectObjects(interactiveTargets, false);
-  return hits.length && hits[0].distance < 120 ? hits[0] : null;
+function raycastPromenadeTargets(clientX, clientY, slopPx = 18) {
+  let rigHit = null;
+  if (worldRig && worldRig.hitMeshes && worldRig.hitMeshes.length > 0) {
+    rigHit = raycastWithTouchSlop(
+      raycaster,
+      camera,
+      renderer.domElement,
+      clientX,
+      clientY,
+      worldRig.hitMeshes,
+      false,
+      slopPx
+    );
+  }
+  const hit = raycastWithTouchSlop(
+    raycaster,
+    camera,
+    renderer.domElement,
+    clientX,
+    clientY,
+    interactiveTargets,
+    false,
+    slopPx
+  );
+  if (!hit || hit.distance >= 125) return null;
+  if (rigHit && rigHit.distance < hit.distance - 0.12) return null;
+  return hit;
+}
+
+function handlePromenadeTargetHit(hit) {
+  if (!hit) return;
+  const td = hit.object.userData.heroTarget;
+  if (!td) return;
+  const worldPt = hit.point.clone();
+  if (td.action === 'toggle-daylight') {
+    toggleDaylightInWorld(worldPt.add(new THREE.Vector3(0, 0.5, 0)));
+  } else if (td.action === 'cutaway-lever') {
+    cycleCutawayLever(td.heroIdx, td.isMaster, worldPt.add(new THREE.Vector3(0, 0.6, 0)));
+  } else if (td.action === 'hero-door') {
+    onHeroDoorClicked(td.heroIdx);
+  } else if (td.action === 'hero-facade') {
+    onHeroFacadeClicked(td.heroIdx);
+  } else if (td.action === 'poet-hero') {
+    evolvePromenadePoetHero();
+  } else if (td.action === 'toggle-cutout-hero') {
+    cyclePromenadeCutoutMode();
+  } else if (td.action === 'resident') {
+    onResidentClicked(td);
+  }
 }
 
 window.addEventListener('keydown', (e) => {
@@ -1895,6 +1976,7 @@ window.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   keys[k] = true;
   if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
+    heroPlayerWalked = true;
     glideAnim = null;
   } else if (k === '0') applyHeroCameraStation(activeHeroIdx, 'promenade');
   else if (k === 'e') toggleHeroDoor(activeHeroIdx);
@@ -1915,10 +1997,12 @@ window.addEventListener('keyup', (e) => {
 });
 
 renderer.domElement.addEventListener('pointerdown', (e) => {
+  if (e.pointerType !== 'mouse' || isCoarseMobile()) return;
   drag = { x: e.clientX, y: e.clientY, moved: false };
 });
 
 window.addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'mouse' || isCoarseMobile()) return;
   if (drag) {
     const dx = e.clientX - drag.x;
     const dy = e.clientY - drag.y;
@@ -1929,7 +2013,7 @@ window.addEventListener('pointermove', (e) => {
     drag.x = e.clientX;
     drag.y = e.clientY;
   } else {
-    hoveredTarget = raycastPromenadeTargets(e.clientX, e.clientY);
+    hoveredTarget = raycastPromenadeTargets(e.clientX, e.clientY, 0);
     if (hoveredTarget) {
       renderer.domElement.style.cursor = 'pointer';
     } else if (!renderer.domElement.dataset.mpPrevCursor) {
@@ -1939,36 +2023,62 @@ window.addEventListener('pointermove', (e) => {
 });
 
 window.addEventListener('pointerup', (e) => {
+  if (e.pointerType !== 'mouse' || isCoarseMobile()) return;
   if (drag && !drag.moved && e.button === 0) {
-    const hit = raycastPromenadeTargets(e.clientX, e.clientY);
-    if (hit) {
-      const td = hit.object.userData.heroTarget;
-      const worldPt = hit.point.clone();
-      if (td.action === 'toggle-daylight') {
-        toggleDaylightInWorld(worldPt.add(new THREE.Vector3(0, 0.5, 0)));
-      } else if (td.action === 'cutaway-lever') {
-        cycleCutawayLever(td.heroIdx, td.isMaster, worldPt.add(new THREE.Vector3(0, 0.6, 0)));
-      } else if (td.action === 'hero-door') {
-        onHeroDoorClicked(td.heroIdx);
-      } else if (td.action === 'hero-facade') {
-        onHeroFacadeClicked(td.heroIdx);
-      } else if (td.action === 'poet-hero') {
-        evolvePromenadePoetHero();
-      } else if (td.action === 'toggle-cutout-hero') {
-        cyclePromenadeCutoutMode();
-      } else if (td.action === 'resident') {
-        onResidentClicked(td);
-      }
-    }
+    const hit = raycastPromenadeTargets(e.clientX, e.clientY, 0);
+    handlePromenadeTargetHit(hit);
   }
   drag = null;
 });
 
+const touchRig = mountMobileTouchRig({
+  domElement: renderer.domElement,
+  mode: 'walk',
+  onLook: ({ dx, dy }) => {
+    hoveredTarget = null;
+    glideAnim = null;
+    walkState.yaw -= dx * 0.0042;
+    walkState.pitch = Math.max(-1.15, Math.min(1.15, walkState.pitch - dy * 0.0038));
+  },
+  onPinch: (deltaScale) => {
+    fovZoomFactor = THREE.MathUtils.clamp(fovZoomFactor * (1 - deltaScale * 0.55), 0.65, 1.22);
+    syncHeroesCameraFov();
+  },
+  onTap: ({ clientX, clientY }) => {
+    const hit = raycastPromenadeTargets(clientX, clientY, 18);
+    handlePromenadeTargetHit(hit);
+  },
+  onDoubleTap: () => {
+    const pv = getPromenadeVistaPose();
+    const dVista = Math.hypot(walkState.wx - pv.wx, walkState.wz - pv.wz);
+    if (dVista > 4.0) {
+      applyHeroCameraStation(activeHeroIdx, 'promenade');
+    } else {
+      applyHeroCameraStation(activeHeroIdx, 'threshold');
+    }
+  },
+  onLongPress: ({ clientX, clientY }) => {
+    const hit = raycastPromenadeTargets(clientX, clientY, 22);
+    if (!hit) return;
+    const td = hit.object.userData.heroTarget;
+    if (!td) return;
+    if (td.action === 'poet-hero') evolvePromenadePoetHero();
+    else if (td.action === 'toggle-cutout-hero') cyclePromenadeCutoutMode();
+  },
+});
+
 window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(getMobilePixelRatio(2, 1.5));
   renderer.setSize(window.innerWidth, window.innerHeight);
   labelRenderer.setSize(window.innerWidth, window.innerHeight);
+  if (!heroPlayerWalked && !glideAnim) {
+    const pv = getPromenadeVistaPose();
+    walkState.wx = pv.wx;
+    walkState.wz = pv.wz;
+    walkState.yaw = pv.yaw;
+    walkState.pitch = pv.pitch;
+  }
+  syncHeroesCameraFov();
 });
 
 // Initialize All 6 Compiled HDL Heroes on the Promenade
@@ -2004,6 +2114,10 @@ function animate() {
   }
 
   let moving = false;
+  const touchMove = touchRig ? touchRig.getMoveState() : null;
+  if (touchMove && touchMove.active && glideAnim) {
+    glideAnim = null;
+  }
   if (glideAnim) {
     glideAnim.t += dt;
     const u = Math.min(1, glideAnim.t / glideAnim.dur);
@@ -2016,15 +2130,24 @@ function animate() {
     if (u >= 1) glideAnim = null;
     moving = true;
   } else {
-    const f = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0);
-    const s = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
-    if (f !== 0 || s !== 0) {
+    const keyF = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0);
+    const keyS = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
+    const useTouch = Boolean(touchMove && touchMove.active);
+    const f = useTouch ? touchMove.forward : keyF;
+    const s = useTouch ? touchMove.strafe : keyS;
+    if (Math.abs(f) > 0.02 || Math.abs(s) > 0.02) {
       moving = true;
-      const sp = (keys.shift ? 6.2 : 3.4) * dt;
+      heroPlayerWalked = true;
+      const mag = Math.min(1, Math.hypot(f, s));
+      const baseSp = (keys.shift || (useTouch && touchMove.sprint)) ? 6.2 : 3.6;
+      const sp = baseSp * (useTouch ? mag : 1) * dt;
+      const invLen = useTouch && mag > 0.001 ? 1 / mag : 1;
+      const nf = f * invLen;
+      const ns = s * invLen;
       const fx = -Math.sin(walkState.yaw);
       const fz = -Math.cos(walkState.yaw);
-      const dx = (fx * f + Math.cos(walkState.yaw) * s) * sp;
-      const dz = (fz * f - Math.sin(walkState.yaw) * s) * sp;
+      const dx = (fx * nf + Math.cos(walkState.yaw) * ns) * sp;
+      const dz = (fz * nf - Math.sin(walkState.yaw) * ns) * sp;
       if (!worldIsBlocked(walkState.wx, walkState.wz, walkState.wx + dx, walkState.wz, walkState.z)) {
         walkState.wx += dx;
       }
@@ -2205,4 +2328,6 @@ window.__heroes = {
   PROOFS_BY_HERO,
   camera,
   suite,
+  touchRig,
+  walkState,
 };

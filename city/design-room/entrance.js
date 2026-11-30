@@ -5,6 +5,13 @@
 import * as THREE from 'three';
 import { ALL_CITY_LOOKS, CityShaderPipeline, projectWorldLabel } from '../shader-suite-bar.js';
 import {
+  isCoarseMobile,
+  getMobilePixelRatio,
+  fitCameraForViewport,
+  raycastWithTouchSlop,
+  mountMobileTouchRig,
+} from '../mobile-touch.js';
+import {
   loadPilotState,
   savePilotState,
   subscribePilotState,
@@ -652,11 +659,21 @@ class HeroMultiplaneStage {
     this.explodeAmount = 0;
     this.pointerX = 0;
     this.pointerY = 0;
+    this.walkOffsetX = 0;
+    this.walkOffsetZ = 0;
     this.camOffsetX = 0;
     this.camOffsetY = 0;
+    this.isPortrait = false;
+    this.touchRig = null;
     this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.pilot = loadPilotState();
     this.ready = false;
+  }
+
+  _syncCameraFraming() {
+    if (!this.camera) return;
+    const fit = fitCameraForViewport(this.camera, 34, 30.2, this.canvas);
+    this.isPortrait = fit.isPortrait;
   }
 
   async init() {
@@ -670,15 +687,17 @@ class HeroMultiplaneStage {
       powerPreference: 'high-performance',
       alpha: false,
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(getMobilePixelRatio(2, 1.5));
     this.renderer.setSize(w, h, false);
 
     this.pipeline = new CityShaderPipeline(this.renderer, w, h);
     this.pipeline.setSize(w, h);
 
     this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color('#08111f');
     this.camera = new THREE.PerspectiveCamera(34, w / h, 0.25, 110);
-    this.camera.position.set(0, 0.35, 12.0);
+    this._syncCameraFraming();
+    this.camera.position.set(0, 0.35, this.isPortrait ? 14.3 : 12.0);
     this.camera.lookAt(0, 0.15, 0);
 
     this._buildSkyBackdrop();
@@ -727,8 +746,8 @@ class HeroMultiplaneStage {
       `,
       depthWrite: false,
     });
-    const sky = new THREE.Mesh(new THREE.PlaneGeometry(54, 30), this.skyMat);
-    sky.position.set(0, 1.2, -18.5);
+    const sky = new THREE.Mesh(new THREE.PlaneGeometry(88, 56), this.skyMat);
+    sky.position.set(0, 2.5, -18.5);
     this.scene.add(sky);
 
     const amb = new THREE.HemisphereLight(0x9ec4e8, 0x24201c, 1.45);
@@ -1019,9 +1038,18 @@ class HeroMultiplaneStage {
         }
       `,
     });
-    const apron = new THREE.Mesh(new THREE.PlaneGeometry(18, 9.5), this.waterApronMat);
+    const streetBed = new THREE.Mesh(
+      new THREE.PlaneGeometry(36, 26),
+      new THREE.MeshBasicMaterial({ color: 0x09101c })
+    );
+    streetBed.rotation.x = -Math.PI / 2;
+    streetBed.position.set(0, -2.18, 4.2);
+    streetBed.renderOrder = 0;
+    this.scene.add(streetBed);
+
+    const apron = new THREE.Mesh(new THREE.PlaneGeometry(26, 15), this.waterApronMat);
     apron.rotation.x = -Math.PI / 2;
-    apron.position.set(0, -2.14, 1.8);
+    apron.position.set(0, -2.14, 3.2);
     apron.renderOrder = 30;
     this.waterApronMesh = apron;
     this.scene.add(apron);
@@ -1231,35 +1259,55 @@ class HeroMultiplaneStage {
 
   _bindRouteRaycaster() {
     const raycaster = new THREE.Raycaster();
-    const ptrNdc = new THREE.Vector2();
     const whisperEl = document.getElementById('world-whisper');
     const worldTmp = new THREE.Vector3();
     let downPos = null;
+    let routeWhisperTimer = 0;
 
-    const pickAt = (e) => {
-      if (
-        document.body.classList.contains('sheet-open') ||
-        document.body.classList.contains('mp-tab-open')
-      ) {
-        return null;
+    const isSheetOpen = () =>
+      document.body.classList.contains('sheet-open') ||
+      document.body.classList.contains('mp-tab-open');
+
+    const pickAtClientXY = (clientX, clientY, slopPx = 18) => {
+      if (isSheetOpen()) return null;
+      const hit = raycastWithTouchSlop(
+        raycaster,
+        this.camera,
+        this.canvas,
+        clientX,
+        clientY,
+        this.routePickables,
+        false,
+        slopPx
+      );
+      return hit?.object?.userData?.streetRoute || null;
+    };
+
+    const activateRoute = (picked, shiftKey = false) => {
+      if (!picked) return false;
+      this.hoveredRouteMeta = picked;
+      this._syncRouteWhisper();
+      clearTimeout(routeWhisperTimer);
+      routeWhisperTimer = setTimeout(() => {
+        if (isCoarseMobile() && this.hoveredRouteMeta === picked) {
+          this.hoveredRouteMeta = null;
+          this._syncRouteWhisper();
+        }
+      }, 1800);
+
+      if (picked.id === 'severn-doorway' && shiftKey) {
+        const cur = loadPilotState();
+        savePilotState({ doorOpen: !cur.doorOpen });
+        return true;
       }
-      const r = this.canvas.getBoundingClientRect();
-      if (r.width < 2 || r.height < 2) return null;
-      ptrNdc.x = ((e.clientX - r.left) / r.width) * 2 - 1;
-      ptrNdc.y = -((e.clientY - r.top) / r.height) * 2 + 1;
-      raycaster.setFromCamera(ptrNdc, this.camera);
-      const hits = raycaster.intersectObjects(this.routePickables, false);
-      return hits.length ? hits[0].object.userData.streetRoute : null;
+      window.location.assign(destinationWithHash(picked.href, loadPilotState()));
+      return true;
     };
 
     this._syncRouteWhisper = () => {
       if (!whisperEl) return;
       const meta = this.hoveredRouteMeta;
-      if (
-        !meta ||
-        document.body.classList.contains('sheet-open') ||
-        document.body.classList.contains('mp-tab-open')
-      ) {
+      if (!meta || isSheetOpen()) {
         whisperEl.classList.remove('visible');
         return;
       }
@@ -1273,23 +1321,73 @@ class HeroMultiplaneStage {
       }
       whisperEl.textContent = meta.whisper;
       whisperEl.classList.add('visible');
-      const halfW = Math.ceil((whisperEl.offsetWidth || 240) * 0.5) + 16;
-      const cx = THREE.MathUtils.clamp(p.x, halfW, Math.max(halfW, window.innerWidth - halfW));
-      const cy = THREE.MathUtils.clamp(p.y, 36, window.innerHeight - 28);
+      const halfW = Math.min(Math.floor(window.innerWidth * 0.5) - 12, Math.ceil((whisperEl.offsetWidth || 240) * 0.5) + 12);
+      const cx = THREE.MathUtils.clamp(p.x, 12 + halfW, Math.max(12 + halfW, window.innerWidth - 12 - halfW));
+      const cy = THREE.MathUtils.clamp(p.y, 34, window.innerHeight - 24);
       whisperEl.style.left = `${Math.round(cx)}px`;
       whisperEl.style.top = `${Math.round(cy)}px`;
     };
+
+    this.touchRig = mountMobileTouchRig({
+      domElement: this.canvas,
+      mode: 'walk',
+      onLook: ({ dx, dy }) => {
+        if (isSheetOpen() || this.reducedMotion) return;
+        const r = this.canvas.getBoundingClientRect();
+        this.pointerX = THREE.MathUtils.clamp(this.pointerX + (dx / Math.max(120, r.width)) * 3.2, -1.6, 1.6);
+        this.pointerY = THREE.MathUtils.clamp(this.pointerY + (dy / Math.max(120, r.height)) * 2.6, -1.4, 1.4);
+      },
+      onPinch: (deltaScale) => {
+        if (isSheetOpen()) return;
+        this.setExplode(this.explodeAmount - deltaScale * 0.85);
+        const exSlider = document.getElementById('hero-explode-range');
+        if (exSlider) exSlider.value = String(Math.round(this.explodeAmount * 100));
+      },
+      onTap: ({ clientX, clientY, originalEvent }) => {
+        if (isSheetOpen()) return;
+        const picked = pickAtClientXY(clientX, clientY, 18);
+        if (picked) {
+          activateRoute(picked, Boolean(originalEvent && originalEvent.shiftKey));
+        }
+      },
+      onDoubleTap: () => {
+        if (isSheetOpen()) return;
+        this.recoverSourceCamera();
+        const exSlider = document.getElementById('hero-explode-range');
+        if (exSlider) exSlider.value = '0';
+      },
+      onLongPress: ({ clientX, clientY }) => {
+        if (isSheetOpen()) return;
+        const picked = pickAtClientXY(clientX, clientY, 20);
+        if (picked) {
+          activateRoute(picked, true);
+        }
+      },
+      onTwoFingerTap: () => {
+        const nextOpen = !isSheetOpen();
+        document.body.classList.toggle('sheet-open', nextOpen);
+        document.body.classList.toggle('mp-tab-open', nextOpen);
+        if (nextOpen && whisperEl) whisperEl.classList.remove('visible');
+      },
+      onTwoFingerSwipeX: (dir) => {
+        const cur = loadPilotState();
+        const idx = Math.max(0, ALL_CITY_LOOKS.findIndex((l) => l.id === cur.shader));
+        const nextLook = ALL_CITY_LOOKS[(idx + (dir > 0 ? 1 : -1) + ALL_CITY_LOOKS.length) % ALL_CITY_LOOKS.length];
+        savePilotState({ shader: nextLook.id });
+      },
+    });
 
     const stageEl = this.canvas.parentElement;
     stageEl.addEventListener(
       'pointermove',
       (e) => {
+        if (e.pointerType !== 'mouse' || isCoarseMobile()) return;
         if (!this.reducedMotion) {
           const r = stageEl.getBoundingClientRect();
           this.pointerX = ((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 2;
           this.pointerY = ((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * 2;
         }
-        this.hoveredRouteMeta = pickAt(e);
+        this.hoveredRouteMeta = pickAtClientXY(e.clientX, e.clientY, 0);
         this.canvas.style.cursor = this.hoveredRouteMeta ? 'pointer' : 'default';
         this._syncRouteWhisper();
       },
@@ -1297,33 +1395,31 @@ class HeroMultiplaneStage {
     );
 
     stageEl.addEventListener('pointerleave', () => {
-      this.pointerX = 0;
-      this.pointerY = 0;
+      if (!isCoarseMobile()) {
+        this.pointerX = 0;
+        this.pointerY = 0;
+      }
       this.hoveredRouteMeta = null;
       this.canvas.style.cursor = 'default';
       if (whisperEl) whisperEl.classList.remove('visible');
     });
 
     this.canvas.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse' || isCoarseMobile()) return;
       if (e.button === 0) downPos = { x: e.clientX, y: e.clientY };
     });
 
     this.canvas.addEventListener('pointerup', (e) => {
+      if (e.pointerType !== 'mouse' || isCoarseMobile()) return;
       if (e.button !== 0 || !downPos) return;
       const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
       downPos = null;
       if (moved > 8) return;
 
-      const picked = pickAt(e);
-      if (!picked) return;
-
-      // Shift+Click on Severn Doorway toggles doorOpen in-place; normal Click enters ../
-      if (picked.id === 'severn-doorway' && e.shiftKey) {
-        const cur = loadPilotState();
-        savePilotState({ doorOpen: !cur.doorOpen });
-        return;
+      const picked = pickAtClientXY(e.clientX, e.clientY, 0);
+      if (picked) {
+        activateRoute(picked, e.shiftKey);
       }
-      window.location.assign(destinationWithHash(picked.href, loadPilotState()));
     });
   }
 
@@ -1335,6 +1431,8 @@ class HeroMultiplaneStage {
     this.explodeAmount = 0;
     this.pointerX = 0;
     this.pointerY = 0;
+    this.walkOffsetX = 0;
+    this.walkOffsetZ = 0;
     this.camOffsetX = 0;
     this.camOffsetY = 0;
   }
@@ -1411,33 +1509,50 @@ class HeroMultiplaneStage {
     const rect = this.canvas.parentElement.getBoundingClientRect();
     const w = Math.max(300, Math.round(this.canvas.clientWidth || rect.width));
     const h = Math.max(220, Math.round(this.canvas.clientHeight || rect.height));
-    this.camera.aspect = w / h;
-    this.camera.updateProjectionMatrix();
+    this.renderer.setPixelRatio(getMobilePixelRatio(2, 1.5));
     this.renderer.setSize(w, h, false);
     this.pipeline.setSize(w, h);
+    this._syncCameraFraming();
   }
 
   _animate() {
+    let prevMs = performance.now();
     const tick = (nowMs) => {
+      const dt = Math.min(0.05, Math.max(0.001, (nowMs - prevMs) * 0.001));
+      prevMs = nowMs;
       const t = nowMs * 0.001;
       const ex = this.explodeAmount;
-      const targetX = this.reducedMotion ? 0 : this.pointerX * 0.30 + ex * 2.35;
-      const targetY = this.reducedMotion ? 0 : -this.pointerY * 0.09 + ex * 0.65;
+
+      if (this.touchRig && !this.reducedMotion) {
+        const ms = this.touchRig.getMoveState();
+        if (ms.active) {
+          const sp = ms.sprint ? 2.6 : 1.75;
+          this.walkOffsetX = THREE.MathUtils.clamp(this.walkOffsetX + ms.strafe * sp * dt, -1.65, 1.85);
+          this.walkOffsetZ = THREE.MathUtils.clamp(this.walkOffsetZ - ms.forward * sp * 1.4 * dt, -3.2, 2.2);
+        }
+      }
+
+      const targetX = this.reducedMotion ? 0 : this.pointerX * 0.34 + this.walkOffsetX + ex * 2.35;
+      const targetY = this.reducedMotion ? 0 : -this.pointerY * 0.11 + ex * 0.65;
       this.camOffsetX += (targetX - this.camOffsetX) * 0.09;
       this.camOffsetY += (targetY - this.camOffsetY) * 0.09;
 
       // Camera preset overrides from Brief 7 depth inspection
       let presetX = 0;
-      let presetZ = 12.0;
+      let presetZ = this.isPortrait ? 14.3 : 12.0;
       if (this.pilot.camera?.preset === 'lateral-curb') {
         presetX = 0.28;
       } else if (this.pilot.camera?.preset === 'vestibule-threshold') {
         presetX = 0.85;
-        presetZ = 9.8;
+        presetZ = this.isPortrait ? 11.4 : 9.8;
       }
 
-      this.camera.position.set(this.camOffsetX + presetX, 0.35 + this.camOffsetY, presetZ + ex * 1.6);
-      this.camera.lookAt(ex * -0.45, 0.12, -2.5 * ex);
+      this.camera.position.set(
+        this.camOffsetX + presetX,
+        0.35 + this.camOffsetY,
+        presetZ + this.walkOffsetZ + ex * 1.6
+      );
+      this.camera.lookAt(ex * -0.45 + this.walkOffsetX * 0.35, 0.12, -2.5 * ex);
 
       // Subtle layer fan-out during "Take the scene apart" while keeping y ground contact locked
       for (let i = 0; i < this.planeMeshes.length; i++) {
@@ -1531,30 +1646,40 @@ async function boot() {
   const closeSheetBtn = document.getElementById('close-sheet-btn');
   if (closeSheetBtn) {
     closeSheetBtn.addEventListener('click', () => {
-      document.body.classList.remove('sheet-open');
+      document.body.classList.remove('sheet-open', 'mp-tab-open');
     });
   }
+
+  window.addEventListener('mp-toggle-tab-drawer', () => {
+    const isOpen =
+      document.body.classList.contains('sheet-open') ||
+      document.body.classList.contains('mp-tab-open');
+    document.body.classList.toggle('sheet-open', !isOpen);
+    document.body.classList.toggle('mp-tab-open', !isOpen);
+    const whisperEl = document.getElementById('world-whisper');
+    if (whisperEl) whisperEl.classList.remove('visible');
+  });
 
   window.addEventListener('keydown', async (e) => {
     const tag = (e.target?.tagName || '').toUpperCase();
     if (e.key === 'Tab' && !e.metaKey && !e.ctrlKey && !e.altKey) {
       // Summon searchable directory/briefs sheet on Tab; when already open, allow normal Tab focus traversal unless Shift+Tab at top or Escape
-      if (!document.body.classList.contains('sheet-open')) {
+      if (!document.body.classList.contains('sheet-open') && !document.body.classList.contains('mp-tab-open')) {
         e.preventDefault();
-        document.body.classList.add('sheet-open');
+        document.body.classList.add('sheet-open', 'mp-tab-open');
         const whisperEl = document.getElementById('world-whisper');
         if (whisperEl) whisperEl.classList.remove('visible');
         return;
       }
       if (tag !== 'INPUT' && tag !== 'SELECT' && tag !== 'TEXTAREA' && tag !== 'A' && tag !== 'BUTTON') {
         e.preventDefault();
-        document.body.classList.remove('sheet-open');
+        document.body.classList.remove('sheet-open', 'mp-tab-open');
         return;
       }
     }
-    if (e.key === 'Escape' && document.body.classList.contains('sheet-open')) {
+    if (e.key === 'Escape' && (document.body.classList.contains('sheet-open') || document.body.classList.contains('mp-tab-open'))) {
       e.preventDefault();
-      document.body.classList.remove('sheet-open');
+      document.body.classList.remove('sheet-open', 'mp-tab-open');
       return;
     }
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -1614,6 +1739,7 @@ async function boot() {
   let stage = null;
   if (canvas) {
     stage = new HeroMultiplaneStage(canvas, fallbackImg);
+    window.__DESIGN_ROOM__ = { stage };
     stage
       .init()
       .then(() => stage.applyPilot(loadPilotState()))

@@ -2,6 +2,13 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mountWebGLShaderSuite, projectWorldLabel } from '../shader-suite-bar.js';
+import {
+  isCoarseMobile,
+  getMobilePixelRatio,
+  fitCameraForViewport,
+  raycastWithTouchSlop,
+  mountMobileTouchRig,
+} from '../mobile-touch.js';
 
 // Zero-dependency damped spherical Orbit + Pan + Dolly controller
 class StageOrbitControls {
@@ -23,6 +30,7 @@ class StageOrbitControls {
 
     dom.addEventListener('contextmenu', (e) => e.preventDefault());
     dom.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse' || isCoarseMobile()) return;
       mode = e.button === 2 || e.shiftKey ? 2 : 1;
       lastX = e.clientX;
       lastY = e.clientY;
@@ -30,6 +38,7 @@ class StageOrbitControls {
       try { dom.setPointerCapture(e.pointerId); } catch {}
     });
     dom.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse' || isCoarseMobile()) return;
       if (!mode) return;
       const dx = e.clientX - lastX;
       const dy = e.clientY - lastY;
@@ -46,7 +55,10 @@ class StageOrbitControls {
         this._panOffset.addScaledVector(up, dy * panScale);
       }
     });
-    const endDrag = () => { mode = 0; };
+    const endDrag = (e) => {
+      if (e && (e.pointerType !== 'mouse' || isCoarseMobile())) return;
+      mode = 0;
+    };
     dom.addEventListener('pointerup', endDrag);
     dom.addEventListener('pointercancel', endDrag);
     dom.addEventListener('wheel', (e) => {
@@ -116,7 +128,7 @@ function showToast(msg) {
 // ---------------------------------------------------------------------------
 const wrap = $('#viewport-wrap');
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setPixelRatio(getMobilePixelRatio(2, 1.5));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -238,7 +250,7 @@ const nolliFloor = new THREE.Mesh(
 nolliFloor.rotation.x = -Math.PI / 2;
 nolliFloor.position.set(0, 0, -14);
 nolliFloor.receiveShadow = true;
-dioramaGroup.add(nolliFloor);
+scene.add(nolliFloor);
 
 // Wet Cyan Reflection Puddle on Nolli Stage
 const stagePuddle = new THREE.Mesh(
@@ -255,7 +267,7 @@ const stagePuddle = new THREE.Mesh(
 );
 stagePuddle.rotation.x = -Math.PI / 2;
 stagePuddle.position.set(-1.1, 0.012, -6.2);
-dioramaGroup.add(stagePuddle);
+scene.add(stagePuddle);
 
 // Hybrid 3D Severn Threshold Set (Solid Doorway, Steps, Handrail & Parcel Table where bodies cross)
 const severnSet = new THREE.Group();
@@ -450,6 +462,8 @@ const splatUniforms = {
   uRadiusScale: { value: 1.7 },
   uViewportH: { value: window.innerHeight * renderer.getPixelRatio() },
   uVFoVRad: { value: THREE.MathUtils.degToRad(46) },
+  uCamVFoVRad: { value: THREE.MathUtils.degToRad(48) },
+  uMobileFill: { value: isCoarseMobile() ? 1.18 : 1.0 },
   uUseCel: { value: 0.0 },
   uProvMask: { value: 0.0 },
   uProvFilter: { value: 0 },
@@ -466,6 +480,8 @@ const splatMaterial = new THREE.ShaderMaterial({
     uniform float uRadiusScale;
     uniform float uViewportH;
     uniform float uVFoVRad;
+    uniform float uCamVFoVRad;
+    uniform float uMobileFill;
     uniform float uUseCel;
     varying vec3 vCol;
     varying vec3 vGrad;
@@ -478,16 +494,16 @@ const splatMaterial = new THREE.ShaderMaterial({
       float dist = max(0.35, -mv.z);
       vMetricZ = dist;
 
-      // Exact screen-space pixel spacing of a 216-row grid + overlap factor so continuous surfaces have ZERO black gaps!
+      // Exact screen-space pixel spacing of a 216-row grid scaled by active camera FOV, DPR & viewport height
       float gridStepWorld = (2.0 * dist * tan(uVFoVRad * 0.5)) / 216.0;
-      float pxFootprint = (gridStepWorld / dist) * (uViewportH / (2.0 * tan(uVFoVRad * 0.5)));
+      float pxFootprint = (gridStepWorld / dist) * (uViewportH / (2.0 * max(0.18, tan(uCamVFoVRad * 0.5))));
 
       // Tighten splat radius across depth discontinuities so silhouettes never bleed halos!
       float silhouetteTighten = mix(1.85, 0.82, smoothstep(0.04, 0.22, aGrad.z));
       // Expand slightly when surface tilts away slightly, clamped cleanly
       float slopeBoost = clamp(1.0 + length(aGrad.xy) * 0.32, 1.0, 1.55);
 
-      gl_PointSize = clamp(pxFootprint * uRadiusScale * silhouetteTighten * slopeBoost, 1.5, 64.0);
+      gl_PointSize = clamp(pxFootprint * uRadiusScale * uMobileFill * silhouetteTighten * slopeBoost, 1.5, 64.0);
       gl_Position = projectionMatrix * mv;
     }
   `,
@@ -995,19 +1011,44 @@ async function selectShot(shot) {
 // ---------------------------------------------------------------------------
 // Camera Presets & Viewing Cone Guard (Brief 7)
 // ---------------------------------------------------------------------------
+const effectiveSourcePos = new THREE.Vector3(0, 1.65, 0);
+
+function syncSplatCameraUniforms() {
+  splatUniforms.uViewportH.value = window.innerHeight * renderer.getPixelRatio();
+  splatUniforms.uCamVFoVRad.value = THREE.MathUtils.degToRad(camera.fov);
+  splatUniforms.uMobileFill.value = isCoarseMobile() ? 1.18 : 1.0;
+}
+
+function computeEffectiveSplatSourceCamera() {
+  const fit = fitCameraForViewport(camera, Math.max(46, sourceCam.vFovDeg), 76, renderer.domElement);
+  const halfHorzTan = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)) * Math.max(0.35, fit.aspect);
+  // Ensure 3D Shot Portal Frames (x = +-3.28 at z = -5.85) + Mode Prism (x = +1.48 at z = -4.15) fit in portrait & landscape
+  if (fit.aspect < 0.85) {
+    const neededDz = 3.56 / Math.max(0.18, halfHorzTan);
+    const camZ = Math.max(sourceCam.pos.z, -5.85 + neededDz);
+    const pull = camZ - sourceCam.pos.z;
+    const viewRay = sourceCam.pos.clone().sub(sourceCam.target).normalize();
+    effectiveSourcePos.copy(sourceCam.pos).addScaledVector(viewRay, pull);
+    effectiveSourcePos.y = Math.max(sourceCam.pos.y, sourceCam.pos.y + pull * 0.04);
+  } else {
+    effectiveSourcePos.copy(sourceCam.pos);
+  }
+  syncSplatCameraUniforms();
+  return fit;
+}
+
 function recoverSourceCamera() {
   reconState.turntable = false;
   $('#btn-turntable').classList.remove('on');
-  camera.fov = sourceCam.vFovDeg;
-  camera.updateProjectionMatrix();
-  camera.position.copy(sourceCam.pos);
+  computeEffectiveSplatSourceCamera();
+  camera.position.copy(effectiveSourcePos);
   controls.target.copy(sourceCam.target);
   controls.syncImmediate();
 }
 
 function stepToHumanEye() {
-  camera.fov = 50;
-  camera.updateProjectionMatrix();
+  fitCameraForViewport(camera, 50, 74, renderer.domElement);
+  syncSplatCameraUniforms();
   camera.position.set(humanActor.pos.x - 0.3, 1.70, humanActor.pos.z + 2.8);
   controls.target.set(humanActor.pos.x + 0.4, 1.45, humanActor.pos.z - 3.0);
   controls.syncImmediate();
@@ -1015,9 +1056,8 @@ function stepToHumanEye() {
 }
 
 function testLateralParallax() {
-  camera.fov = sourceCam.vFovDeg;
-  camera.updateProjectionMatrix();
-  camera.position.set(sourceCam.pos.x - 1.85, sourceCam.pos.y + 0.15, sourceCam.pos.z + 0.65);
+  computeEffectiveSplatSourceCamera();
+  camera.position.set(effectiveSourcePos.x - 1.85, effectiveSourcePos.y + 0.15, effectiveSourcePos.z + 0.65);
   controls.target.copy(sourceCam.target);
   controls.syncImmediate();
   showToast('Lateral move: foreground overlap exposed cleanly with Tear Guard');
@@ -1175,8 +1215,9 @@ $('#sl-focal-mm').addEventListener('input', (e) => {
   const mm = parseInt(e.target.value, 10);
   $('#val-focal-mm').textContent = mm + 'mm';
   const vFov = THREE.MathUtils.radToDeg(2 * Math.atan(12.0 / mm));
-  camera.fov = THREE.MathUtils.clamp(vFov, 18, 75);
+  camera.fov = THREE.MathUtils.clamp(vFov, 18, 86);
   camera.updateProjectionMatrix();
+  syncSplatCameraUniforms();
 });
 
 $('#sl-focus-m').addEventListener('input', (e) => {
@@ -1226,10 +1267,15 @@ window.addEventListener('keyup', (e) => {
 });
 
 window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(getMobilePixelRatio(2, 1.5));
   renderer.setSize(window.innerWidth, window.innerHeight);
-  splatUniforms.uViewportH.value = window.innerHeight * renderer.getPixelRatio();
+  const wasNearSource = camera.position.distanceTo(effectiveSourcePos) < 0.35;
+  computeEffectiveSplatSourceCamera();
+  if (wasNearSource) {
+    camera.position.copy(effectiveSourcePos);
+    controls.target.copy(sourceCam.target);
+    controls.syncImmediate();
+  }
 });
 
 // ---------------------------------------------------------------------------
@@ -1638,27 +1684,33 @@ const projTmpVec = new THREE.Vector3();
 let ptrDownPos = null;
 let hoveredSplatMeta = null;
 
-function pickSplatInteractive(e) {
-  const rect = renderer.domElement.getBoundingClientRect();
-  if (rect.width < 2 || rect.height < 2) return null;
-  splatPtrNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-  splatPtrNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-  splatRaycaster.setFromCamera(splatPtrNdc, camera);
-  const hits = splatRaycaster.intersectObjects(splatPickables, false);
-  for (const h of hits) {
-    let cur = h.object;
-    let vis = true;
-    while (cur) {
-      if (cur.visible === false && cur !== h.object) {
-        vis = false;
-        break;
-      }
-      cur = cur.parent;
-    }
-    if (!vis) continue;
-    if (h.object.userData?.splatPick) return h.object.userData.splatPick;
+function isSplatObjVisible(obj) {
+  let cur = obj;
+  while (cur) {
+    if (cur.visible === false && cur !== obj) return false;
+    cur = cur.parent;
   }
-  return null;
+  return true;
+}
+
+function pickSplatAtClientXY(clientX, clientY, slopPx = 18) {
+  if (document.body.classList.contains('mp-tab-open')) return null;
+  const visibleTargets = splatPickables.filter(isSplatObjVisible);
+  const hit = raycastWithTouchSlop(
+    splatRaycaster,
+    camera,
+    renderer.domElement,
+    clientX,
+    clientY,
+    visibleTargets,
+    false,
+    slopPx
+  );
+  return hit?.object?.userData?.splatPick || null;
+}
+
+function pickSplatInteractive(e) {
+  return pickSplatAtClientXY(e.clientX, e.clientY, 0);
 }
 
 function syncSplatWhisper() {
@@ -1677,18 +1729,117 @@ function syncSplatWhisper() {
   }
   whisperEl.textContent = hoveredSplatMeta.getWhisper();
   whisperEl.classList.add('visible');
-  const halfW = Math.ceil((whisperEl.offsetWidth || 260) * 0.5) + 16;
-  const cx = THREE.MathUtils.clamp(p.x, halfW, Math.max(halfW, window.innerWidth - halfW));
-  const cy = THREE.MathUtils.clamp(p.y, 38, window.innerHeight - 28);
+  const halfW = Math.min(Math.floor(window.innerWidth * 0.5) - 12, Math.ceil((whisperEl.offsetWidth || 260) * 0.5) + 12);
+  const cx = THREE.MathUtils.clamp(p.x, 12 + halfW, Math.max(12 + halfW, window.innerWidth - 12 - halfW));
+  const cy = THREE.MathUtils.clamp(p.y, 34, window.innerHeight - 24);
   whisperEl.style.left = `${Math.round(cx)}px`;
   whisperEl.style.top = `${Math.round(cy)}px`;
 }
 
+let splatWhisperTimer = 0;
+
+async function activateSplatPickedMeta(picked, shiftKey = false) {
+  if (!picked) return false;
+  hoveredSplatMeta = picked;
+  clearTimeout(splatWhisperTimer);
+  if (isCoarseMobile()) {
+    splatWhisperTimer = setTimeout(() => {
+      if (hoveredSplatMeta === picked) {
+        hoveredSplatMeta = null;
+        syncSplatWhisper();
+      }
+    }, 2200);
+  }
+
+  switch (picked.kind) {
+    case 'shot-portal': {
+      if (picked.slot?.shot) {
+        await transitionThroughPortal(picked.slot.shot, false);
+      }
+      break;
+    }
+    case 'prism-mode': {
+      if (shiftKey) {
+        recoverSourceCamera();
+        showToast('Exact calibrated source camera restored');
+      } else {
+        cycleReconModeInWorld();
+      }
+      break;
+    }
+    case 'lens-recover': {
+      recoverSourceCamera();
+      showToast('Exact calibrated source camera restored');
+      break;
+    }
+    case 'collar-shader': {
+      if (shiftKey) {
+        suite.exposePlate({ locationName: activeShot ? `${activeShot.district} · ${activeShot.title}` : '3D Splat Space' });
+      } else {
+        suite.nextLook(true);
+      }
+      break;
+    }
+    case 'human-eye': {
+      stepToHumanEye();
+      break;
+    }
+    case 'severn-door': {
+      if (shiftKey) {
+        window.location.assign(`../${formatPilotHash(loadPilotState())}`);
+        return true;
+      }
+      const nextOpen = !pilot.doorOpen;
+      savePilotState({ doorOpen: nextOpen });
+      showToast(nextOpen ? 'Severn threshold door opened' : 'Severn threshold door closed');
+      break;
+    }
+  }
+  syncSplatWhisper();
+  return true;
+}
+
+const touchRig = mountMobileTouchRig({
+  domElement: renderer.domElement,
+  mode: 'walk',
+  onLook: ({ dx, dy }) => {
+    reconState.turntable = false;
+    $('#btn-turntable')?.classList.remove('on');
+    controls._sphTarget.theta -= dx * 0.0045;
+    controls._sphTarget.phi = THREE.MathUtils.clamp(controls._sphTarget.phi - dy * 0.0042, 0.14, Math.PI - 0.14);
+  },
+  onPinch: (deltaScale) => {
+    controls._sphTarget.radius = THREE.MathUtils.clamp(
+      controls._sphTarget.radius * (1 - deltaScale * 0.92),
+      controls.minDistance,
+      controls.maxDistance
+    );
+  },
+  onTap: ({ clientX, clientY, originalEvent }) => {
+    const picked = pickSplatAtClientXY(clientX, clientY, 18);
+    if (picked) {
+      activateSplatPickedMeta(picked, Boolean(originalEvent && originalEvent.shiftKey));
+    }
+  },
+  onDoubleTap: () => {
+    recoverSourceCamera();
+    showToast('Exact calibrated source camera restored');
+  },
+  onLongPress: ({ clientX, clientY }) => {
+    const picked = pickSplatAtClientXY(clientX, clientY, 20);
+    if (picked) {
+      activateSplatPickedMeta(picked, true);
+    }
+  },
+});
+
 renderer.domElement.addEventListener('pointerdown', (e) => {
+  if (e.pointerType !== 'mouse' || isCoarseMobile()) return;
   if (e.button === 0) ptrDownPos = { x: e.clientX, y: e.clientY };
 });
 
 renderer.domElement.addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'mouse' || isCoarseMobile()) return;
   if (e.buttons !== 0) {
     hoveredSplatMeta = null;
     if (whisperEl) whisperEl.classList.remove('visible');
@@ -1706,59 +1857,16 @@ renderer.domElement.addEventListener('pointerleave', () => {
 });
 
 renderer.domElement.addEventListener('pointerup', async (e) => {
+  if (e.pointerType !== 'mouse' || isCoarseMobile()) return;
   if (e.button !== 0 || !ptrDownPos) return;
   const movedPx = Math.hypot(e.clientX - ptrDownPos.x, e.clientY - ptrDownPos.y);
   ptrDownPos = null;
   if (movedPx > 6) return;
 
-  const picked = pickSplatInteractive(e);
-  if (!picked) return;
-
-  switch (picked.kind) {
-    case 'shot-portal': {
-      if (picked.slot?.shot) {
-        await transitionThroughPortal(picked.slot.shot, false);
-      }
-      break;
-    }
-    case 'prism-mode': {
-      if (e.shiftKey) {
-        recoverSourceCamera();
-        showToast('Exact calibrated source camera restored');
-      } else {
-        cycleReconModeInWorld();
-      }
-      break;
-    }
-    case 'lens-recover': {
-      recoverSourceCamera();
-      showToast('Exact calibrated source camera restored');
-      break;
-    }
-    case 'collar-shader': {
-      if (e.shiftKey) {
-        suite.exposePlate({ locationName: activeShot ? `${activeShot.district} · ${activeShot.title}` : '3D Splat Space' });
-      } else {
-        suite.nextLook(true);
-      }
-      break;
-    }
-    case 'human-eye': {
-      stepToHumanEye();
-      break;
-    }
-    case 'severn-door': {
-      if (e.shiftKey) {
-        window.location.assign(`../${formatPilotHash(loadPilotState())}`);
-        return;
-      }
-      const nextOpen = !pilot.doorOpen;
-      savePilotState({ doorOpen: nextOpen });
-      showToast(nextOpen ? 'Severn threshold door opened' : 'Severn threshold door closed');
-      break;
-    }
+  const picked = pickSplatAtClientXY(e.clientX, e.clientY, 0);
+  if (picked) {
+    await activateSplatPickedMeta(picked, e.shiftKey);
   }
-  syncSplatWhisper();
 });
 
 // ---------------------------------------------------------------------------
@@ -1772,10 +1880,18 @@ function renderTick(nowSec) {
   const dt = Math.min(0.05, Math.max(0.001, nowSec - prevSec));
   prevSec = nowSec;
 
-  // Camera-relative WASD Walkable 1.70m Human + gentle camera follow through Splat Space
-  const fIn = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
-  const rIn = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
-  const moving = fIn !== 0 || rIn !== 0;
+  // Camera-relative WASD + Left-Thumb Walkable 1.70m Human + gentle camera follow through Splat Space
+  const ms = touchRig.getMoveState();
+  const sprintMul = ms.sprint ? 1.55 : 1.0;
+  const fIn =
+    (keys.KeyW || keys.ArrowUp ? 1 : 0) -
+    (keys.KeyS || keys.ArrowDown ? 1 : 0) +
+    (ms.active ? ms.forward * sprintMul : 0);
+  const rIn =
+    (keys.KeyD || keys.ArrowRight ? 1 : 0) -
+    (keys.KeyA || keys.ArrowLeft ? 1 : 0) +
+    (ms.active ? ms.strafe * sprintMul : 0);
+  const moving = Math.abs(fIn) > 1e-4 || Math.abs(rIn) > 1e-4;
 
   if (moving) {
     camera.getWorldDirection(camForwardXZ);
@@ -1784,13 +1900,14 @@ function renderTick(nowSec) {
     camForwardXZ.normalize();
     camRightXZ.set(-camForwardXZ.z, 0, camForwardXZ.x);
 
+    const moveMag = Math.min(1.55, Math.hypot(fIn, rIn));
     const moveVec = new THREE.Vector3()
       .addScaledVector(camForwardXZ, fIn)
       .addScaledVector(camRightXZ, rIn);
     if (moveVec.lengthSq() > 1e-5) moveVec.normalize();
 
-    const stepX = moveVec.x * 3.1 * dt;
-    const stepZ = moveVec.z * 3.1 * dt;
+    const stepX = moveVec.x * 3.1 * moveMag * dt;
+    const stepZ = moveVec.z * 3.1 * moveMag * dt;
     humanActor.pos.x = THREE.MathUtils.clamp(humanActor.pos.x + stepX, -8.5, 8.5);
     humanActor.pos.z = THREE.MathUtils.clamp(humanActor.pos.z + stepZ, -22.0, -2.2);
     humanActor.yaw = Math.atan2(moveVec.x, moveVec.z);
@@ -1798,8 +1915,12 @@ function renderTick(nowSec) {
     humanActor.root.rotation.y = humanActor.yaw;
 
     // Gently carry camera & look target along with the walking explorer
-    controls.target.x = THREE.MathUtils.lerp(controls.target.x, humanActor.pos.x, 0.045);
-    controls.target.z = THREE.MathUtils.lerp(controls.target.z, humanActor.pos.z - 2.4, 0.045);
+    const prevTargetX = controls.target.x;
+    const prevTargetZ = controls.target.z;
+    controls.target.x = THREE.MathUtils.lerp(controls.target.x, humanActor.pos.x, 0.065);
+    controls.target.z = THREE.MathUtils.lerp(controls.target.z, humanActor.pos.z - 2.4, 0.065);
+    camera.position.x += controls.target.x - prevTargetX;
+    camera.position.z += controls.target.z - prevTargetZ;
 
     if (pilot.parcelHolder === 'player') {
       parcelProp.position.set(humanActor.pos.x + 0.24, 1.02, humanActor.pos.z + 0.16);
@@ -1815,7 +1936,16 @@ function renderTick(nowSec) {
   }
   if (moving !== humanActor.walking) {
     humanActor.walking = moving;
-    if (humanActor.v8) humanActor.v8.playClip(moving ? 'walk' : 'idle', 0.2);
+    if (humanActor.v8) {
+      const nextClip = moving ? 'walk' : 'idle';
+      if (typeof humanActor.v8.crossFadeTo === 'function') {
+        humanActor.v8.crossFadeTo(nextClip, 0.2);
+      } else if (typeof humanActor.v8.playAction === 'function') {
+        humanActor.v8.playAction(nextClip, 0.2);
+      } else if (typeof humanActor.v8.playClip === 'function') {
+        humanActor.v8.playClip(nextClip, 0.2);
+      }
+    }
   }
   if (humanActor.v8) humanActor.v8.update(dt);
 
@@ -1833,7 +1963,7 @@ function renderTick(nowSec) {
     pm.position.y = 1.62 + Math.sin(nowSec * 2.1) * 0.03;
   }
   originLensPrism.position.set(sourceCam.pos.x, 0, sourceCam.pos.z);
-  originLensPrism.visible = camera.position.distanceTo(sourceCam.pos) > 1.05;
+  originLensPrism.visible = camera.position.distanceTo(effectiveSourcePos) > 1.05;
 
   // Pulse perimeter portal crown beacons
   for (let i = 0; i < portalSlots.length; i++) {
@@ -1886,6 +2016,17 @@ function animate() {
   requestAnimationFrame(animate);
   renderTick(performance.now() * 0.001);
 }
+
+window.__POINTCLOUD__ = {
+  camera,
+  controls,
+  touchRig,
+  humanActor,
+  portalSlots,
+  reconState,
+  recoverSourceCamera,
+  cycleReconModeInWorld,
+};
 
 // ---------------------------------------------------------------------------
 // Boot

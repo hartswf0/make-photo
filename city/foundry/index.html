@@ -26,11 +26,18 @@
     html, body {
       margin: 0;
       width: 100%;
+      max-width: 100vw;
       height: 100%;
+      height: 100dvh;
       overflow: hidden;
       background: var(--bg);
       color: var(--paper);
       font: 400 12.5px/1.42 Inter, system-ui, -apple-system, sans-serif;
+      touch-action: none;
+      overscroll-behavior: none;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
     }
     button, input, select { font: inherit; }
     button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible {
@@ -40,12 +47,17 @@
     #canvas-wrap {
       position: fixed;
       inset: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
       z-index: 1;
+      touch-action: none;
     }
     #canvas-wrap canvas {
       display: block;
       width: 100%;
       height: 100%;
+      touch-action: none;
     }
 
     /* Pure unboxed 1-line world-projected diegetic whisper (shown ONLY on 3D hover/action) */
@@ -59,6 +71,9 @@
       font: 500 13px/1.35 Georgia, "Times New Roman", serif;
       letter-spacing: 0.02em;
       white-space: nowrap;
+      max-width: calc(100vw - 24px);
+      overflow: hidden;
+      text-overflow: ellipsis;
       text-shadow: 0 1px 4px rgba(4, 10, 18, 0.98), 0 0 14px rgba(4, 10, 18, 0.9);
     }
 
@@ -347,14 +362,31 @@
       font-size: 11px;
     }
 
-    @media (max-width: 960px) {
-      #left-drawer, #right-drawer {
-        width: calc(50vw - 16px);
-        max-height: 36vh;
-        top: auto;
-        bottom: 96px;
+    @media (max-width: 960px), (max-height: 500px) {
+      #foundry-top {
+        top: max(8px, env(safe-area-inset-top));
+        left: max(8px, env(safe-area-inset-left));
+        right: max(8px, env(safe-area-inset-right));
+        flex-wrap: wrap;
+        max-height: 44dvh;
+        overflow-y: auto;
+        touch-action: pan-y;
       }
-      .modal-body { grid-template-columns: 1fr; }
+      #foundry-top .hud-card {
+        min-width: 0 !important;
+        width: 100%;
+      }
+      #left-drawer, #right-drawer {
+        display: none !important;
+      }
+      #threshold-banner {
+        bottom: max(68px, env(safe-area-inset-bottom));
+        max-width: calc(100vw - 16px);
+      }
+      #archive-modal {
+        inset: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(56px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+      }
+      .modal-body { grid-template-columns: 1fr; touch-action: pan-y; }
     }
   </style>
 </head>

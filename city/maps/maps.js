@@ -13,6 +13,13 @@ import {
   applyPilotUrlHash,
   formatPilotHash,
 } from '../design-room/pilot-state.js';
+import {
+  isCoarseMobile,
+  getMobilePixelRatio,
+  fitCameraForViewport,
+  raycastWithTouchSlop,
+  mountMobileTouchRig,
+} from '../mobile-touch.js';
 
 // Zero-dependency spherical Orbit + Pan + Zoom controller (zero missing addon 404s)
 class SimpleOrbitControls {
@@ -30,57 +37,84 @@ class SimpleOrbitControls {
 
     domElement.addEventListener('contextmenu', (e) => e.preventDefault());
     domElement.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse' || isCoarseMobile()) return;
       if (!this.enabled) return;
       this._drag = { x: e.clientX, y: e.clientY, pan: e.button === 2 || e.shiftKey };
     });
     window.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse' || isCoarseMobile()) return;
       if (!this.enabled || !this._drag) return;
       const dx = e.clientX - this._drag.x;
       const dy = e.clientY - this._drag.y;
       this._drag.x = e.clientX;
       this._drag.y = e.clientY;
 
-      this._offset.copy(this.camera.position).sub(this.target);
-      this._spherical.setFromVector3(this._offset);
-
       if (this._drag.pan) {
-        const panScale = this._spherical.radius * 0.0014;
-        const right = new THREE.Vector3().setFromMatrixColumn(this.camera.matrix, 0);
-        const up = new THREE.Vector3(0, 1, 0);
-        this.target.addScaledVector(right, -dx * panScale);
-        this.target.addScaledVector(up, dy * panScale);
+        this.panBy(dx, dy);
       } else {
-        this._spherical.theta -= dx * 0.0055;
-        this._spherical.phi = THREE.MathUtils.clamp(
-          this._spherical.phi - dy * 0.0045,
-          0.08,
-          this.maxPolarAngle
-        );
+        this.orbitBy(dx, dy);
       }
-      this._offset.setFromSpherical(this._spherical);
-      this.camera.position.copy(this.target).add(this._offset);
-      this.camera.lookAt(this.target);
     });
-    window.addEventListener('pointerup', () => { this._drag = null; });
+    window.addEventListener('pointerup', (e) => {
+      if (e.pointerType !== 'mouse' || isCoarseMobile()) return;
+      this._drag = null;
+    });
     domElement.addEventListener(
       'wheel',
       (e) => {
         if (!this.enabled) return;
         e.preventDefault();
-        this._offset.copy(this.camera.position).sub(this.target);
-        this._spherical.setFromVector3(this._offset);
-        const factor = e.deltaY > 0 ? 1.12 : 0.89;
-        this._spherical.radius = THREE.MathUtils.clamp(
-          this._spherical.radius * factor,
-          this.minDistance,
-          this.maxDistance
-        );
-        this._offset.setFromSpherical(this._spherical);
-        this.camera.position.copy(this.target).add(this._offset);
-        this.camera.lookAt(this.target);
+        this.zoomBy(e.deltaY > 0 ? 1.12 : 0.89);
       },
       { passive: false }
     );
+  }
+
+  orbitBy(dx, dy) {
+    if (!this.enabled) return;
+    this._offset.copy(this.camera.position).sub(this.target);
+    this._spherical.setFromVector3(this._offset);
+    this._spherical.theta -= dx * 0.0055;
+    this._spherical.phi = THREE.MathUtils.clamp(
+      this._spherical.phi - dy * 0.0045,
+      0.08,
+      this.maxPolarAngle
+    );
+    this._offset.setFromSpherical(this._spherical);
+    this.camera.position.copy(this.target).add(this._offset);
+    this.camera.lookAt(this.target);
+  }
+
+  panBy(dx, dy) {
+    if (!this.enabled) return;
+    this._offset.copy(this.camera.position).sub(this.target);
+    this._spherical.setFromVector3(this._offset);
+    const panScale = Math.max(0.08, this._spherical.radius * 0.0016);
+    const fwd = new THREE.Vector3();
+    this.camera.getWorldDirection(fwd);
+    fwd.y = 0;
+    if (fwd.lengthSq() < 1e-5) fwd.set(0, 0, -1);
+    else fwd.normalize();
+    const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
+    this.target.addScaledVector(right, -dx * panScale);
+    this.target.addScaledVector(fwd, dy * panScale);
+    this.target.y = Math.max(0, this.target.y);
+    this.camera.position.copy(this.target).add(this._offset);
+    this.camera.lookAt(this.target);
+  }
+
+  zoomBy(factor) {
+    if (!this.enabled) return;
+    this._offset.copy(this.camera.position).sub(this.target);
+    this._spherical.setFromVector3(this._offset);
+    this._spherical.radius = THREE.MathUtils.clamp(
+      this._spherical.radius * factor,
+      this.minDistance,
+      this.maxDistance
+    );
+    this._offset.setFromSpherical(this._spherical);
+    this.camera.position.copy(this.target).add(this._offset);
+    this.camera.lookAt(this.target);
   }
 
   update() {
@@ -151,7 +185,7 @@ const renderer = new THREE.WebGLRenderer({
   powerPreference: 'high-performance',
   preserveDrawingBuffer: true,
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setPixelRatio(getMobilePixelRatio(2, 1.5));
 renderer.setSize(window.innerWidth, window.innerHeight, false);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -162,6 +196,7 @@ scene.background = new THREE.Color('#0c1f38');
 scene.fog = new THREE.FogExp2('#102644', 0.00042);
 
 const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.4, 14000);
+fitCameraForViewport(camera, 50, 74, canvas);
 const controls = new SimpleOrbitControls(camera, canvas);
 controls.maxPolarAngle = Math.PI * 0.492;
 controls.minDistance = 4;
@@ -1686,16 +1721,29 @@ function flyCameraTo(pos, target, dur = 1.0, onDone = null) {
   };
 }
 
+function getSevernOverviewPose() {
+  if (camera.aspect < 0.85) {
+    return {
+      p: new THREE.Vector3(2038, 86, 2368),
+      t: new THREE.Vector3(2175, 16, 2318),
+    };
+  }
+  return {
+    p: new THREE.Vector3(2042, 56, 2374),
+    t: new THREE.Vector3(2185, 18, 2326),
+  };
+}
+
 function focusSevernPilot(instant = false) {
   atlas.reverseAngle = false;
   atlas.inStreetCorridor = false;
   streetCorridorRig.visible = false;
   shotFrameCard.visible = false;
   controls.enabled = true;
+  fitCameraForViewport(camera, 50, 74, canvas);
   // Frame Severn Lit Doorway (left), Glowing Street Shot Frames + Aura Lanterns (center),
   // and the 6 Harbor Quay Stone Era Stelae / Tide Gates + +4.00m Flood Plane (right horizon)
-  const p = new THREE.Vector3(2042, 56, 2374);
-  const t = new THREE.Vector3(2185, 18, 2326);
+  const { p, t } = getSevernOverviewPose();
   if (instant) {
     camera.position.copy(p);
     controls.target.copy(t);
@@ -2025,11 +2073,9 @@ function ascendToLivingOverview() {
   atlas.mode = 'city3d';
   streetCorridorRig.visible = false;
   controls.enabled = true;
-  flyCameraTo(
-    new THREE.Vector3(2042, 56, 2374),
-    new THREE.Vector3(2185, 18, 2326),
-    0.95
-  );
+  fitCameraForViewport(camera, 50, 74, canvas);
+  const { p, t } = getSevernOverviewPose();
+  flyCameraTo(p, t, 0.95);
 }
 
 {
@@ -2276,80 +2322,56 @@ let downPt = null;
 let corridorDrag = null;
 const moveKeys = {};
 let worldRig = null;
+let touchRig = null;
+let touchOrbitSide = null;
 
-function pickMapsTargetAt(clientX, clientY) {
-  mouseNDC.set((clientX / window.innerWidth) * 2 - 1, -(clientY / window.innerHeight) * 2 + 1);
-  raycaster.setFromCamera(mouseNDC, camera);
-
+function pickMapsTargetAt(clientX, clientY, slopPx = 18) {
   if (worldRig && worldRig.hitMeshes && worldRig.hitMeshes.length > 0) {
-    const rigHits = raycaster.intersectObjects(worldRig.hitMeshes, false);
-    if (rigHits.length > 0 && rigHits[0].distance < 75) {
-      return { kind: 'world-rig', hit: rigHits[0] };
+    const rigHit = raycastWithTouchSlop(
+      raycaster,
+      camera,
+      canvas,
+      clientX,
+      clientY,
+      worldRig.hitMeshes,
+      false,
+      slopPx
+    );
+    if (rigHit && rigHit.distance < 75) {
+      return { kind: 'world-rig', hit: rigHit };
     }
   }
 
-  const hits = raycaster.intersectObjects(mapsPickables, false);
-  for (let i = 0; i < hits.length; i++) {
-    const info = hits[i].object.userData.mapsDiegetic;
-    if (!info) continue;
-    if ((info.kind === 'ascent-beam' || info.kind === 'corridor-turn') && !atlas.inStreetCorridor) continue;
-    return { ...info, hit: hits[i] };
+  const activePickables = atlas.inStreetCorridor
+    ? mapsPickables
+    : mapsPickables.filter((m) => {
+        const k = m.userData?.mapsDiegetic?.kind;
+        return k !== 'ascent-beam' && k !== 'corridor-turn';
+      });
+
+  const hit = raycastWithTouchSlop(
+    raycaster,
+    camera,
+    canvas,
+    clientX,
+    clientY,
+    activePickables,
+    false,
+    slopPx
+  );
+  if (hit && hit.object?.userData?.mapsDiegetic) {
+    return { ...hit.object.userData.mapsDiegetic, hit };
   }
   return null;
 }
 
-canvas.addEventListener('pointerdown', (e) => {
-  downPt = { x: e.clientX, y: e.clientY, moved: 0 };
-  if (atlas.inStreetCorridor) {
-    corridorDrag = { x: e.clientX, y: e.clientY };
-  }
-});
-
-window.addEventListener('pointermove', (e) => {
-  if (downPt) {
-    downPt.moved += Math.hypot(e.clientX - downPt.x, e.clientY - downPt.y);
-    downPt.x = e.clientX;
-    downPt.y = e.clientY;
-  }
-  if (corridorDrag && atlas.inStreetCorridor) {
-    const dx = e.clientX - corridorDrag.x;
-    const dy = e.clientY - corridorDrag.y;
-    corridorDrag.x = e.clientX;
-    corridorDrag.y = e.clientY;
-    atlas.mmYawOffset -= dx * 0.0048;
-    atlas.mmPitch = THREE.MathUtils.clamp(atlas.mmPitch - dy * 0.0042, -0.35, 0.78);
-    // Pulling camera pitch strongly skyward (> 0.68 rad) rises cleanly back to aerial overview!
-    if (atlas.mmPitch > 0.68) {
-      corridorDrag = null;
-      ascendToLivingOverview();
-      return;
-    }
-    syncMovieMapPose(true);
-    return;
-  }
-
-  if (e.target === canvas && (!downPt || downPt.moved < 5)) {
-    const picked = pickMapsTargetAt(e.clientX, e.clientY);
-    hoveredMapsTarget = picked && picked.kind !== 'world-rig' ? picked : null;
-    if (!picked || picked.kind !== 'world-rig') {
-      canvas.style.cursor = hoveredMapsTarget ? 'pointer' : atlas.inStreetCorridor ? 'grab' : 'default';
-    }
-  } else {
-    hoveredMapsTarget = null;
-  }
-});
-
-window.addEventListener('pointerup', (e) => {
-  const cleanClick = downPt && downPt.moved < 7 && e.button === 0 && e.target === canvas;
-  downPt = null;
-  corridorDrag = null;
-  if (!cleanClick) return;
-
-  const picked = pickMapsTargetAt(e.clientX, e.clientY);
+function handleMapsWorldTap(clientX, clientY, eventLike = null) {
+  const shiftKey = Boolean(eventLike && eventLike.shiftKey);
+  const picked = pickMapsTargetAt(clientX, clientY, 18);
   if (picked) {
     if (picked.kind === 'world-rig') return;
     if (picked.kind === 'severn-doorway') {
-      const dest = e.shiftKey ? '../' : '../island/';
+      const dest = shiftKey ? '../' : '../island/';
       if (shaderSuite?.audio) shaderSuite.audio.playDoorTransition?.(true);
       window.location.href = `${dest}${formatPilotHash(pilot)}`;
       return;
@@ -2419,12 +2441,18 @@ window.addEventListener('pointerup', (e) => {
     }
   }
 
-  // Fallback raycast against 767 Shot Pins, Terraced Structures, and Landmarks
-  mouseNDC.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
-  raycaster.setFromCamera(mouseNDC, camera);
-  const hits = raycaster.intersectObjects([shotPinsMesh, terracedGroup, bldInstMesh], true);
-  if (!hits.length) return;
-  const h = hits[0];
+  // Fallback raycast with touch slop against 767 Shot Pins, Terraced Structures, and Landmarks
+  const h = raycastWithTouchSlop(
+    raycaster,
+    camera,
+    canvas,
+    clientX,
+    clientY,
+    [shotPinsMesh, terracedGroup, bldInstMesh],
+    true,
+    18
+  );
+  if (!h) return;
   if (h.object === shotPinsMesh && h.instanceId != null) {
     const s = shots[h.instanceId];
     let bestE = 0;
@@ -2447,6 +2475,128 @@ window.addEventListener('pointerup', (e) => {
       3200
     );
   }
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  if (e.pointerType !== 'mouse' || isCoarseMobile()) return;
+  downPt = { x: e.clientX, y: e.clientY, moved: 0 };
+  if (atlas.inStreetCorridor) {
+    corridorDrag = { x: e.clientX, y: e.clientY };
+  }
+});
+
+window.addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'mouse' || isCoarseMobile()) return;
+  if (downPt) {
+    downPt.moved += Math.hypot(e.clientX - downPt.x, e.clientY - downPt.y);
+    downPt.x = e.clientX;
+    downPt.y = e.clientY;
+  }
+  if (corridorDrag && atlas.inStreetCorridor) {
+    const dx = e.clientX - corridorDrag.x;
+    const dy = e.clientY - corridorDrag.y;
+    corridorDrag.x = e.clientX;
+    corridorDrag.y = e.clientY;
+    atlas.mmYawOffset -= dx * 0.0048;
+    atlas.mmPitch = THREE.MathUtils.clamp(atlas.mmPitch - dy * 0.0042, -0.35, 0.78);
+    // Pulling camera pitch strongly skyward (> 0.68 rad) rises cleanly back to aerial overview!
+    if (atlas.mmPitch > 0.68) {
+      corridorDrag = null;
+      ascendToLivingOverview();
+      return;
+    }
+    syncMovieMapPose(true);
+    return;
+  }
+
+  if (e.target === canvas && (!downPt || downPt.moved < 5)) {
+    const picked = pickMapsTargetAt(e.clientX, e.clientY, 0);
+    hoveredMapsTarget = picked && picked.kind !== 'world-rig' ? picked : null;
+    if (!picked || picked.kind !== 'world-rig') {
+      canvas.style.cursor = hoveredMapsTarget ? 'pointer' : atlas.inStreetCorridor ? 'grab' : 'default';
+    }
+  } else {
+    hoveredMapsTarget = null;
+  }
+});
+
+window.addEventListener('pointerup', (e) => {
+  if (e.pointerType !== 'mouse' || isCoarseMobile()) return;
+  const cleanClick = downPt && downPt.moved < 7 && e.button === 0 && e.target === canvas;
+  downPt = null;
+  corridorDrag = null;
+  if (!cleanClick) return;
+  handleMapsWorldTap(e.clientX, e.clientY, e);
+});
+
+touchRig = mountMobileTouchRig({
+  domElement: canvas,
+  mode: 'orbit',
+  onLook: ({ dx, dy, clientX }) => {
+    atlas.flyAnim = null;
+    hoveredMapsTarget = null;
+    if (!touchOrbitSide) {
+      const r = canvas.getBoundingClientRect();
+      touchOrbitSide = (clientX - r.left) < Math.max(1, r.width) * 0.42 ? 'left' : 'right';
+    }
+    if (atlas.inStreetCorridor) {
+      if (touchOrbitSide === 'left') {
+        const st = edgeSteps(atlas.mmEdgeIdx);
+        atlas.mmStepFloat = THREE.MathUtils.clamp(
+          atlas.mmStepFloat - dy * 0.045,
+          0,
+          Math.max(0, st.length - 1)
+        );
+        atlas.mmYawOffset -= dx * 0.0036;
+        syncMovieMapPose(true);
+        return;
+      }
+      atlas.mmYawOffset -= dx * 0.0048;
+      atlas.mmPitch = THREE.MathUtils.clamp(atlas.mmPitch - dy * 0.0042, -0.35, 0.78);
+      if (atlas.mmPitch > 0.68) {
+        touchOrbitSide = null;
+        ascendToLivingOverview();
+        return;
+      }
+      syncMovieMapPose(true);
+      return;
+    }
+    if (touchOrbitSide === 'left') {
+      controls.panBy(dx, dy);
+    } else {
+      controls.orbitBy(dx, dy);
+    }
+  },
+  onPinch: (deltaScale) => {
+    atlas.flyAnim = null;
+    if (atlas.inStreetCorridor) {
+      const st = edgeSteps(atlas.mmEdgeIdx);
+      const nextStep = atlas.mmStepFloat + deltaScale * 14.0;
+      if (nextStep < -0.75 && deltaScale < -0.02) {
+        ascendToLivingOverview();
+        return;
+      }
+      atlas.mmStepFloat = THREE.MathUtils.clamp(nextStep, 0, Math.max(0, st.length - 1));
+      syncMovieMapPose(true);
+      return;
+    }
+    controls.zoomBy(THREE.MathUtils.clamp(1 - deltaScale * 0.95, 0.65, 1.45));
+  },
+  onTap: ({ clientX, clientY, originalEvent }) => {
+    touchOrbitSide = null;
+    handleMapsWorldTap(clientX, clientY, originalEvent);
+  },
+  onDoubleTap: ({ clientX, clientY }) => {
+    touchOrbitSide = null;
+    if (atlas.inStreetCorridor) {
+      const picked = pickMapsTargetAt(clientX, clientY, 10);
+      if (!picked || clientY < window.innerHeight * 0.72) {
+        ascendToLivingOverview();
+        return;
+      }
+    }
+    focusSevernPilot(false);
+  },
 });
 
 // Seamless Mousewheel Scrubbing along Street Corridor (or Pull-Up to Ascend!)
@@ -2642,9 +2792,9 @@ shaderSuite = mountWebGLShaderSuite({
 }
 
 window.addEventListener('resize', () => {
+  renderer.setPixelRatio(getMobilePixelRatio(2, 1.5));
   renderer.setSize(window.innerWidth, window.innerHeight, false);
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
+  fitCameraForViewport(camera, 50, 74, canvas);
 });
 
 applyHourToAtlasSky(pilot.worldTime ?? 18.5);
@@ -2767,15 +2917,22 @@ renderer.setAnimationLoop(() => {
     severnAtlas.playerActor.v8.update(dt);
   }
 
+  if (touchRig && !touchRig.isPointerActive()) {
+    touchOrbitSide = null;
+  }
+
   // World-Projected Unboxed 1-Line Hover Whisper & Action Speech (never overlapping)
   const speechActive = Boolean(worldSpeechState && performance.now() < worldSpeechState.until);
   if (!speechActive && hoveredMapsTarget && typeof hoveredMapsTarget.getAnchor === 'function') {
     const prj = projectWorldLabel(camera, hoveredMapsTarget.getAnchor(), canvas);
     if (prj.visible) {
       worldWhisperEl.textContent = hoveredMapsTarget.getWhisper();
-      worldWhisperEl.style.left = `${Math.round(prj.x)}px`;
-      worldWhisperEl.style.top = `${Math.round(Math.max(22, prj.y - 8))}px`;
       worldWhisperEl.style.display = 'block';
+      const halfW = Math.min((worldWhisperEl.offsetWidth || 160) * 0.5, window.innerWidth * 0.5 - 12);
+      const minX = 12 + halfW;
+      const maxX = Math.max(minX, window.innerWidth - 12 - halfW);
+      worldWhisperEl.style.left = `${Math.round(THREE.MathUtils.clamp(prj.x, minX, maxX))}px`;
+      worldWhisperEl.style.top = `${Math.round(THREE.MathUtils.clamp(prj.y - 8, 28, window.innerHeight - 18))}px`;
     } else {
       worldWhisperEl.style.display = 'none';
     }
@@ -2792,9 +2949,13 @@ renderer.setAnimationLoop(() => {
       const sEl = document.createElement('span');
       sEl.textContent = worldSpeechState.text;
       worldSpeechEl.append(bEl, sEl);
-      worldSpeechEl.style.left = `${Math.round(THREE.MathUtils.clamp(prj.x, 220, window.innerWidth - 220))}px`;
-      worldSpeechEl.style.top = `${Math.round(THREE.MathUtils.clamp(prj.y - 12, 36, window.innerHeight - 36))}px`;
       worldSpeechEl.style.display = 'block';
+      const halfW = Math.min((worldSpeechEl.offsetWidth || 180) * 0.5, window.innerWidth * 0.5 - 12);
+      const minX = 12 + halfW;
+      const maxX = Math.max(minX, window.innerWidth - 12 - halfW);
+      const elH = worldSpeechEl.offsetHeight || 42;
+      worldSpeechEl.style.left = `${Math.round(THREE.MathUtils.clamp(prj.x, minX, maxX))}px`;
+      worldSpeechEl.style.top = `${Math.round(THREE.MathUtils.clamp(prj.y - 12, 16 + elH, window.innerHeight - 20))}px`;
     } else {
       worldSpeechEl.style.display = 'none';
     }
@@ -2831,3 +2992,15 @@ renderer.setAnimationLoop(() => {
 
   shaderSuite.render(scene, camera);
 });
+
+window.__maps = {
+  atlas,
+  controls,
+  enterStreetCorridor,
+  ascendToLivingOverview,
+  focusSevernPilot,
+  camera,
+  scene,
+  shaderSuite,
+  touchRig,
+};

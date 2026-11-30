@@ -18,6 +18,13 @@ import {
   createHeroOrCastV9,
   evolveHeroPhenotype,
 } from '../hero-build/anny-hero-v9.js';
+import {
+  isCoarseMobile,
+  getMobilePixelRatio,
+  fitCameraForViewport,
+  raycastWithTouchSlop,
+  mountMobileTouchRig,
+} from '../mobile-touch.js';
 
 const $ = (id) => document.getElementById(id);
 const gltfLoader = new GLTFLoader();
@@ -82,7 +89,7 @@ const renderer = new THREE.WebGLRenderer({
   powerPreference: 'high-performance',
   preserveDrawingBuffer: true,
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setPixelRatio(getMobilePixelRatio(2, 1.5));
 renderer.setSize(window.innerWidth, window.innerHeight, false);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -93,6 +100,7 @@ scene.background = new THREE.Color('#0c1f38');
 scene.fog = new THREE.FogExp2('#102644', 0.00058);
 
 const camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.35, 9200);
+fitCameraForViewport(camera, 54, 70, canvas);
 
 // Cobalt-Cerulean Sky Dome with Stars & Warm Horizon Rim
 const skyUniforms = {
@@ -158,6 +166,10 @@ scene.add(hemiLight);
 
 const sunLight = new THREE.DirectionalLight('#ffbe7d', 1.55);
 sunLight.position.set(-220, 180, -260);
+if (sunLight.shadow) {
+  const shadowSz = isCoarseMobile() ? 1024 : 2048;
+  sunLight.shadow.mapSize.set(shadowSz, shadowSz);
+}
 scene.add(sunLight);
 scene.add(sunLight.target);
 
@@ -1847,7 +1859,7 @@ const playerActor = spawnV9Actor({
 
 const HERO_GEAR_PRESETS = [
   { glasses: true, wings: 'marble', label: 'Brass Sunglasses On + Sculpted P06 Marble Wings' },
-  { glasses: true, wings: 'angel', label: 'Brass Sunglasses On + P06 Angel Cutout Wings' },
+  { glasses: false, wings: 'angel', label: 'Bare Eyes + P06 Angel Cutout Wings' },
   { glasses: 'up', wings: 'raven', label: 'Sunglasses Hinged Up + Nevermore Raven Wings' },
   { glasses: true, wings: 'folded', label: 'Brass Sunglasses On + Folded Marble Wings' },
   { glasses: false, wings: 'off', label: 'Bare Eyes + Street Tracksuit Silhouette (Wings Off)' },
@@ -2026,17 +2038,20 @@ const state = {
   jumpY: 0,
   jumpVy: 0,
   gliding: false,
+  touchGlideHold: 0,
   cx: severnState.curbX,
   cz: severnState.curbZ,
   cy: severnState.y0,
   chd: severnState.curbHd,
   cv: 0,
+  driveCamYawOff: 0,
   camYaw: Math.atan2(-severnState.ux - severnState.vx * 0.56, severnState.uz + severnState.vz * 0.56),
   camPitch: -0.04,
   camDist: 9.2,
   curbDestIdx: 0,
   glideAnim: null,
 };
+let touchRig = null;
 
 // Warm curb streetlamp illuminating player, Cruiser, Tripod & Severn stoop
 const curbHeroLight = new THREE.PointLight('#ffca88', 2.4, 28, 1.4);
@@ -2640,6 +2655,7 @@ function toggleDriveWalk() {
       return;
     }
     state.mode = 'drive';
+    state.driveCamYawOff = 0;
     if (Math.hypot(state.px - state.cx, state.pz - state.cz) > 22) {
       const nr = nearestRoad(state.px, state.pz, 160);
       state.cx = nr ? nr.x : state.px + 3;
@@ -2648,6 +2664,7 @@ function toggleDriveWalk() {
     }
   } else {
     state.mode = 'walk';
+    state.driveCamYawOff = 0;
     state.px = state.cx + Math.cos(state.chd) * 2.6;
     state.pz = state.cz + Math.sin(state.chd) * 2.6;
     state.py = Math.max(hAt(state.px, state.pz), 0.35);
@@ -2794,86 +2811,78 @@ const worldWhisperEl = $('world-whisper');
 const worldSpeechEl = $('world-speech');
 let hoveredDiegetic = null;
 
-function pickDiegeticAtClient(clientX, clientY) {
-  pointerNDC.set((clientX / window.innerWidth) * 2 - 1, -(clientY / window.innerHeight) * 2 + 1);
-  raycaster.setFromCamera(pointerNDC, camera);
-
+function pickDiegeticAtClient(clientX, clientY, slopPx = 18) {
   // Avoid hitting worldRig's own tripod/portal meshes twice
   if (worldRig && worldRig.hitMeshes && worldRig.hitMeshes.length > 0) {
-    const rigHits = raycaster.intersectObjects(worldRig.hitMeshes, false);
-    if (rigHits.length > 0 && rigHits[0].distance < 58) {
-      return { kind: 'world-rig', hit: rigHits[0] };
+    const rigHit = raycastWithTouchSlop(
+      raycaster,
+      camera,
+      canvas,
+      clientX,
+      clientY,
+      worldRig.hitMeshes,
+      false,
+      slopPx
+    );
+    if (rigHit && rigHit.distance < 58) {
+      return { kind: 'world-rig', hit: rigHit };
     }
   }
 
-  const hits = raycaster.intersectObjects(diegeticPickables, false);
-  for (let i = 0; i < hits.length; i++) {
-    const info = hits[i].object.userData.diegetic;
-    if (!info) continue;
-    // Hide Severn horizon beacon hit when already standing right at Severn (< 85m)
-    if (info.kind === 'beacon' && info.beacon.key === 'severn') {
-      if (Math.hypot(state.px - severnState.cx, state.pz - severnState.cz) < 85) continue;
-    }
-    return { ...info, hit: hits[i] };
+  const nearSevern = Math.hypot(state.px - severnState.cx, state.pz - severnState.cz) < 85;
+  const activePickables = nearSevern
+    ? diegeticPickables.filter((m) => {
+        const info = m.userData?.diegetic;
+        return info && !(info.kind === 'beacon' && info.beacon.key === 'severn');
+      })
+    : diegeticPickables;
+
+  const hit = raycastWithTouchSlop(
+    raycaster,
+    camera,
+    canvas,
+    clientX,
+    clientY,
+    activePickables,
+    false,
+    slopPx
+  );
+  if (hit && hit.object?.userData?.diegetic) {
+    return { ...hit.object.userData.diegetic, hit };
   }
   return null;
 }
 
-canvas.addEventListener('pointerdown', (e) => {
-  dragState = { x: e.clientX, y: e.clientY, moved: 0 };
-});
-
-window.addEventListener('pointermove', (e) => {
-  if (state.brushOpen) {
-    pointerNDC.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
-    raycaster.setFromCamera(pointerNDC, camera);
-    const planeY = state.mode === 'walk' ? state.py : state.cy;
-    const t = (planeY - raycaster.ray.origin.y) / (raycaster.ray.direction.y || -0.001);
-    if (t > 0 && t < 800) {
-      const hx = raycaster.ray.origin.x + raycaster.ray.direction.x * t;
-      const hz = raycaster.ray.origin.z + raycaster.ray.direction.z * t;
-      const r = Number($('sl-bradius').value);
-      brushCursor.position.set(hx, Math.max(hAt(hx, hz), 0.1) + 0.22, hz);
-      brushCursor.scale.setScalar(r);
-      brushCursor.visible = true;
-    }
+function triggerHeroWingJumpOrGlide() {
+  if (state.mode !== 'walk') return;
+  const wMode = playerActor.v9?.getWingsMode ? playerActor.v9.getWingsMode() : 'marble';
+  if (wMode === 'off' || wMode === 'folded') {
+    playerActor.v9?.setWingsMode('marble');
   }
-  if (!dragState) {
-    if (e.target === canvas) {
-      const picked = pickDiegeticAtClient(e.clientX, e.clientY);
-      hoveredDiegetic = picked && picked.kind !== 'world-rig' ? picked : null;
-      if (!picked || picked.kind !== 'world-rig') {
-        canvas.style.cursor = hoveredDiegetic ? 'pointer' : state.mode === 'drive' ? 'crosshair' : 'grab';
-      }
-    } else {
-      hoveredDiegetic = null;
-    }
-    return;
+  if (state.jumpY <= 0.04) {
+    state.jumpVy = 7.1;
+    state.jumpY = 0.06;
+    state.gliding = true;
+    state.touchGlideHold = 2.6;
+    playerActor.v9?.playAction('jump', 0.14);
+    if (shaderSuite?.audio) shaderSuite.audio.playDoorTransition?.(true);
+  } else {
+    state.jumpVy = Math.max(state.jumpVy + 3.0, 2.6);
+    state.gliding = true;
+    state.touchGlideHold = 2.8;
   }
-  const dx = e.clientX - dragState.x;
-  const dy = e.clientY - dragState.y;
-  dragState.moved += Math.abs(dx) + Math.abs(dy);
-  if (dragState.moved > 4) hoveredDiegetic = null;
-  state.camYaw -= dx * 0.0052;
-  state.camPitch = Math.max(-0.25, Math.min(0.85, state.camPitch + dy * 0.0042));
-  dragState.x = e.clientX;
-  dragState.y = e.clientY;
-});
+}
 
-window.addEventListener('pointerup', (e) => {
-  const wasCleanClick = dragState && dragState.moved < 7 && e.button === 0 && e.target === canvas;
-  dragState = null;
-  if (!wasCleanClick) return;
-
+function handleIslandWorldTap(clientX, clientY, eventLike = null) {
+  const shiftKey = Boolean(eventLike && eventLike.shiftKey);
   if (state.brushOpen && brushCursor.visible) {
     applyBrushAtWorldPoint(brushCursor.position.x, brushCursor.position.z);
     return;
   }
 
-  const picked = pickDiegeticAtClient(e.clientX, e.clientY);
+  const picked = pickDiegeticAtClient(clientX, clientY, 18);
   if (picked) {
     if (picked.kind === 'world-rig') {
-      // Handled directly by createWorldPortalAndTripod
       return;
     }
     if (picked.kind === 'cruiser') {
@@ -2882,7 +2891,7 @@ window.addEventListener('pointerup', (e) => {
         new THREE.Vector3(state.cx, state.cy + 2.4, state.cz),
         'EXPEDITION CRUISER',
         state.mode === 'drive'
-          ? 'Driving Cruiser (WASD). Click outside on the curb or press F to step out.'
+          ? 'Driving Cruiser. Drag left thumb to steer/accelerate, double-tap or tap curb to step out.'
           : 'Stepped out onto the street curb.',
         3000
       );
@@ -2893,12 +2902,13 @@ window.addEventListener('pointerup', (e) => {
       state.cz = picked.van.position.z;
       state.cy = picked.van.position.y;
       state.chd = -picked.van.rotation.y;
+      state.driveCamYawOff = 0;
       state.mode = 'drive';
       syncModeButtons();
       setWorldSpeech(
         new THREE.Vector3(state.cx, state.cy + 2.4, state.cz),
         picked.dest.name.toUpperCase(),
-        'Boarded regional Cruiser (WASD). Click outside on the curb or press F to step out.',
+        'Boarded regional Cruiser. Drag left thumb to drive, double-tap or tap curb to step out.',
         3000
       );
       return;
@@ -2908,7 +2918,7 @@ window.addEventListener('pointerup', (e) => {
       return;
     }
     if (picked.kind === 'player-self') {
-      if (e.shiftKey) evolvePlayerHero();
+      if (shiftKey) evolvePlayerHero();
       else cycleHeroGear();
       return;
     }
@@ -2963,10 +2973,14 @@ window.addEventListener('pointerup', (e) => {
     }
   }
 
-  // Clicking outside on street / sidewalk / soil:
+  // Clicking/tapping outside on street / sidewalk / soil:
   // 1) In Drive mode -> step back out onto the curb!
   // 2) In Walk mode on valid soil/curb patch with Shift+click -> plant a new curb tree-pit!
-  pointerNDC.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+  const rect = canvas.getBoundingClientRect();
+  pointerNDC.set(
+    ((clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1,
+    -((clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1
+  );
   raycaster.setFromCamera(pointerNDC, camera);
   const planeY = state.mode === 'walk' ? state.py : state.cy;
   const tGround = (planeY - raycaster.ray.origin.y) / (raycaster.ray.direction.y || -0.001);
@@ -2980,7 +2994,7 @@ window.addEventListener('pointerup', (e) => {
     );
     return;
   }
-  if (tGround > 0 && tGround < 120 && e.shiftKey) {
+  if (tGround > 0 && tGround < 120 && shiftKey) {
     const gx = raycaster.ray.origin.x + raycaster.ray.direction.x * tGround;
     const gz = raycaster.ray.origin.z + raycaster.ray.direction.z * tGround;
     const check = canPlantTreeAt(gx, gz);
@@ -3003,6 +3017,111 @@ window.addEventListener('pointerup', (e) => {
       );
     }
   }
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  if (e.pointerType !== 'mouse' || isCoarseMobile()) return;
+  dragState = { x: e.clientX, y: e.clientY, moved: 0 };
+});
+
+window.addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'mouse' || isCoarseMobile()) return;
+  if (state.brushOpen) {
+    pointerNDC.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+    raycaster.setFromCamera(pointerNDC, camera);
+    const planeY = state.mode === 'walk' ? state.py : state.cy;
+    const t = (planeY - raycaster.ray.origin.y) / (raycaster.ray.direction.y || -0.001);
+    if (t > 0 && t < 800) {
+      const hx = raycaster.ray.origin.x + raycaster.ray.direction.x * t;
+      const hz = raycaster.ray.origin.z + raycaster.ray.direction.z * t;
+      const r = Number($('sl-bradius').value);
+      brushCursor.position.set(hx, Math.max(hAt(hx, hz), 0.1) + 0.22, hz);
+      brushCursor.scale.setScalar(r);
+      brushCursor.visible = true;
+    }
+  }
+  if (!dragState) {
+    if (e.target === canvas) {
+      const picked = pickDiegeticAtClient(e.clientX, e.clientY, 0);
+      hoveredDiegetic = picked && picked.kind !== 'world-rig' ? picked : null;
+      if (!picked || picked.kind !== 'world-rig') {
+        canvas.style.cursor = hoveredDiegetic ? 'pointer' : state.mode === 'drive' ? 'crosshair' : 'grab';
+      }
+    } else {
+      hoveredDiegetic = null;
+    }
+    return;
+  }
+  const dx = e.clientX - dragState.x;
+  const dy = e.clientY - dragState.y;
+  dragState.moved += Math.abs(dx) + Math.abs(dy);
+  if (dragState.moved > 4) hoveredDiegetic = null;
+  if (state.mode === 'drive') {
+    state.driveCamYawOff -= dx * 0.0052;
+  } else {
+    state.camYaw -= dx * 0.0052;
+  }
+  state.camPitch = Math.max(-0.25, Math.min(0.85, state.camPitch + dy * 0.0042));
+  dragState.x = e.clientX;
+  dragState.y = e.clientY;
+});
+
+window.addEventListener('pointerup', (e) => {
+  if (e.pointerType !== 'mouse' || isCoarseMobile()) return;
+  const wasCleanClick = dragState && dragState.moved < 7 && e.button === 0 && e.target === canvas;
+  dragState = null;
+  if (!wasCleanClick) return;
+  handleIslandWorldTap(e.clientX, e.clientY, e);
+});
+
+touchRig = mountMobileTouchRig({
+  domElement: canvas,
+  mode: () => state.mode,
+  onLook: ({ dx, dy }) => {
+    hoveredDiegetic = null;
+    if (state.mode === 'drive') {
+      state.driveCamYawOff -= dx * 0.0052;
+    } else {
+      state.camYaw -= dx * 0.0052;
+    }
+    state.camPitch = Math.max(-0.25, Math.min(0.85, state.camPitch + dy * 0.0042));
+  },
+  onPinch: (deltaScale) => {
+    state.camDist = THREE.MathUtils.clamp(state.camDist * (1 - deltaScale * 0.85), 5.2, 22.0);
+  },
+  onTap: ({ clientX, clientY, originalEvent }) => {
+    handleIslandWorldTap(clientX, clientY, originalEvent);
+  },
+  onDoubleTap: () => {
+    if (state.mode === 'drive') {
+      toggleDriveWalk();
+      setWorldSpeech(
+        new THREE.Vector3(state.px, state.py + 2.05, state.pz),
+        'CURB DISEMBARK',
+        'Stepped out onto the street curb beside the Cruiser.',
+        2400
+      );
+      return;
+    }
+    triggerHeroWingJumpOrGlide();
+  },
+  onLongPress: ({ clientX, clientY }) => {
+    if (state.mode !== 'walk') return;
+    const picked = pickDiegeticAtClient(clientX, clientY, 26);
+    if (picked && picked.kind === 'world-rig') return;
+    if (picked && picked.kind === 'player-self') {
+      cycleHeroGear();
+      return;
+    }
+    const heroPrj = projectWorldLabel(
+      camera,
+      new THREE.Vector3(state.px, state.py + state.jumpY + 1.05, state.pz),
+      canvas
+    );
+    if (heroPrj.visible && Math.hypot(clientX - heroPrj.x, clientY - heroPrj.y) < 58) {
+      cycleHeroGear();
+    }
+  },
 });
 
 // Fullscreen Click-to-Travel Map + Radar
@@ -3277,22 +3396,41 @@ function updateSimulation(dt, elapsed) {
       });
     }
   } else if (state.mode === 'walk') {
-    const fwd = (keys['w'] || keys['arrowup'] ? 1 : 0) - (keys['s'] || keys['arrowdown'] ? 1 : 0);
-    const str = (keys['d'] || keys['arrowright'] ? 1 : 0) - (keys['a'] || keys['arrowleft'] ? 1 : 0);
-    const len = Math.hypot(fwd, str);
+    const ms = touchRig ? touchRig.getMoveState() : null;
+    const keyFwd = (keys['w'] || keys['arrowup'] ? 1 : 0) - (keys['s'] || keys['arrowdown'] ? 1 : 0);
+    const keyStr = (keys['d'] || keys['arrowright'] ? 1 : 0) - (keys['a'] || keys['arrowleft'] ? 1 : 0);
+    const useTouchMove = Boolean(ms && ms.active);
+    const fwd = useTouchMove ? ms.forward : keyFwd;
+    const str = useTouchMove ? ms.strafe : keyStr;
+    const len = Math.min(1, Math.hypot(fwd, str));
     const wMode = playerActor.v9?.getWingsMode ? playerActor.v9.getWingsMode() : 'marble';
     const wingsOut = wMode !== 'off' && wMode !== 'folded';
     const airborne = state.jumpY > 0.005 || state.jumpVy > 0.01;
-    const wingGliding = airborne && (keys['space'] || (wingsOut && state.jumpVy < 0.6));
+    if (airborne && state.touchGlideHold > 0) {
+      state.touchGlideHold = Math.max(0, state.touchGlideHold - dt);
+    } else if (!airborne) {
+      state.touchGlideHold = 0;
+    }
+    const glideHeld = Boolean(keys['space'] || state.touchGlideHold > 0);
+    const wingGliding = airborne && (glideHeld || (wingsOut && state.jumpVy < 0.6));
 
     // Velocity-matched target speed: idle (0) -> walk (1.55) -> jog (3.45) -> sprint (6.45) -> wing-glide (8.2)
     let targetSpeed = 0;
     if (len > 0.05) {
-      if (wingGliding) targetSpeed = 8.2;
-      else if (keys['shift']) targetSpeed = 6.45;
-      else if (keys['alt'] || keys['control']) targetSpeed = 1.55;
-      else targetSpeed = 3.45;
-    } else if (wingGliding && keys['space']) {
+      if (wingGliding) {
+        targetSpeed = 8.2;
+      } else if (useTouchMove) {
+        if (ms.sprint) targetSpeed = 6.45;
+        else if (len < 0.52) targetSpeed = THREE.MathUtils.lerp(1.25, 2.25, len / 0.52);
+        else targetSpeed = THREE.MathUtils.lerp(2.35, 3.85, (len - 0.52) / 0.48);
+      } else if (keys['shift']) {
+        targetSpeed = 6.45;
+      } else if (keys['alt'] || keys['control']) {
+        targetSpeed = 1.55;
+      } else {
+        targetSpeed = 3.45;
+      }
+    } else if (wingGliding && glideHeld) {
       targetSpeed = 4.6;
     }
 
@@ -3399,13 +3537,22 @@ function updateSimulation(dt, elapsed) {
     state.moveSpeed = 0;
     state.jumpY = 0;
     state.jumpVy = 0;
-    const gas = keys['w'] || keys['arrowup'];
-    const brake = keys['s'] || keys['arrowdown'];
-    const steer = (keys['a'] || keys['arrowleft'] ? -1 : 0) + (keys['d'] || keys['arrowright'] ? 1 : 0);
-    const maxV = keys['shift'] ? 44 : 28;
+    state.touchGlideHold = 0;
+    const ms = touchRig ? touchRig.getMoveState() : null;
+    const touchDriving = Boolean(ms && ms.active);
+    const gasAmt = touchDriving
+      ? Math.max(0, ms.forward)
+      : (keys['w'] || keys['arrowup'] ? 1 : 0);
+    const brakeAmt = touchDriving
+      ? Math.max(0, -ms.forward)
+      : (keys['s'] || keys['arrowdown'] ? 1 : 0);
+    const steer = touchDriving
+      ? THREE.MathUtils.clamp(ms.strafe * 1.15, -1, 1)
+      : (keys['a'] || keys['arrowleft'] ? -1 : 0) + (keys['d'] || keys['arrowright'] ? 1 : 0);
+    const maxV = (keys['shift'] || (touchDriving && ms.sprint)) ? 44 : 28;
 
-    if (gas) state.cv += (state.cv < 0 ? 28 : 15) * dt;
-    if (brake) state.cv -= (state.cv > 0 ? 30 : 10) * dt;
+    if (gasAmt > 0.05) state.cv += (state.cv < 0 ? 28 : 15) * gasAmt * dt;
+    if (brakeAmt > 0.05) state.cv -= (state.cv > 0 ? 30 : 10) * brakeAmt * dt;
     state.cv *= Math.pow(0.84, dt);
     state.cv = Math.max(-12, Math.min(maxV, state.cv));
 
@@ -3493,6 +3640,7 @@ function updateSimulation(dt, elapsed) {
     }
   }
 
+  const portraitPull = camera.aspect < 0.85 ? 1.14 : 1.0;
   if (state.reverseAngle) {
     camera.position.set(
       severnState.bekelePos.x + (severnState.cx - severnState.thresholdX) * 0.25,
@@ -3501,7 +3649,7 @@ function updateSimulation(dt, elapsed) {
     );
     camera.lookAt(severnState.curbX, severnState.y0 + 1.35, severnState.curbZ);
   } else if (state.mode === 'walk') {
-    const dist = 9.2;
+    const dist = state.camDist * portraitPull;
     const tx = state.px;
     const ty = state.py + state.jumpY * 0.85 + 1.65 + glideArcLift * 0.35;
     const tz = state.pz;
@@ -3512,17 +3660,18 @@ function updateSimulation(dt, elapsed) {
     );
     camera.lookAt(tx, ty, tz);
   } else {
-    const dist = 11.5;
-    const yaw = state.chd;
+    const dist = (state.camDist * 1.25) * portraitPull;
+    const yaw = state.chd + state.driveCamYawOff;
+    const pitch = Math.max(-0.12, state.camPitch + 0.28);
     const tx = state.cx;
     const ty = state.cy + 1.6 + glideArcLift * 0.35;
     const tz = state.cz;
     camera.position.set(
-      tx - Math.sin(yaw) * dist,
-      ty + 3.6 + glideArcLift,
-      tz + Math.cos(yaw) * dist
+      tx - Math.sin(yaw) * Math.cos(pitch) * dist,
+      Math.max(hAt(tx, tz) + 0.85, ty + Math.sin(pitch) * dist + glideArcLift),
+      tz + Math.cos(yaw) * Math.cos(pitch) * dist
     );
-    camera.lookAt(tx + Math.sin(yaw) * 4, ty, tz - Math.cos(yaw) * 4);
+    camera.lookAt(tx + Math.sin(state.chd) * 3.5, ty, tz - Math.cos(state.chd) * 3.5);
   }
 
   sunLight.position.set(
@@ -3558,9 +3707,12 @@ function updateSimulation(dt, elapsed) {
     const prj = projectWorldLabel(camera, hoveredDiegetic.getAnchor(), canvas);
     if (prj.visible) {
       worldWhisperEl.textContent = hoveredDiegetic.getWhisper();
-      worldWhisperEl.style.left = `${Math.round(prj.x)}px`;
-      worldWhisperEl.style.top = `${Math.round(Math.max(22, prj.y - 8))}px`;
       worldWhisperEl.style.display = 'block';
+      const halfW = Math.min((worldWhisperEl.offsetWidth || 160) * 0.5, window.innerWidth * 0.5 - 12);
+      const minX = 12 + halfW;
+      const maxX = Math.max(minX, window.innerWidth - 12 - halfW);
+      worldWhisperEl.style.left = `${Math.round(THREE.MathUtils.clamp(prj.x, minX, maxX))}px`;
+      worldWhisperEl.style.top = `${Math.round(THREE.MathUtils.clamp(prj.y - 8, 28, window.innerHeight - 18))}px`;
     } else {
       worldWhisperEl.style.display = 'none';
     }
@@ -3577,9 +3729,13 @@ function updateSimulation(dt, elapsed) {
       const sEl = document.createElement('span');
       sEl.textContent = worldSpeechState.text;
       worldSpeechEl.append(bEl, sEl);
-      worldSpeechEl.style.left = `${Math.round(THREE.MathUtils.clamp(prj.x, 220, window.innerWidth - 220))}px`;
-      worldSpeechEl.style.top = `${Math.round(THREE.MathUtils.clamp(prj.y - 12, 36, window.innerHeight - 36))}px`;
       worldSpeechEl.style.display = 'block';
+      const halfW = Math.min((worldSpeechEl.offsetWidth || 180) * 0.5, window.innerWidth * 0.5 - 12);
+      const minX = 12 + halfW;
+      const maxX = Math.max(minX, window.innerWidth - 12 - halfW);
+      const elH = worldSpeechEl.offsetHeight || 42;
+      worldSpeechEl.style.left = `${Math.round(THREE.MathUtils.clamp(prj.x, minX, maxX))}px`;
+      worldSpeechEl.style.top = `${Math.round(THREE.MathUtils.clamp(prj.y - 12, 16 + elH, window.innerHeight - 20))}px`;
     } else {
       worldSpeechEl.style.display = 'none';
     }
@@ -3681,9 +3837,9 @@ shaderSuite = mountWebGLShaderSuite({
 }
 
 window.addEventListener('resize', () => {
+  renderer.setPixelRatio(getMobilePixelRatio(2, 1.5));
   renderer.setSize(window.innerWidth, window.innerHeight, false);
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
+  fitCameraForViewport(camera, 54, 70, canvas);
 });
 
 // ---------------------------------------------------------------------------
@@ -3720,4 +3876,5 @@ window.__island = {
   camera,
   scene,
   shaderSuite,
+  touchRig,
 };

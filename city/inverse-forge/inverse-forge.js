@@ -29,6 +29,13 @@ import {
   createArticulated31CutoutRig,
   evolveCutoutPhenotype,
 } from '../hero-build/cutout-31-rig.js';
+import {
+  isCoarseMobile,
+  getMobilePixelRatio,
+  fitCameraForViewport,
+  raycastWithTouchSlop,
+  mountMobileTouchRig,
+} from '../mobile-touch.js';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('canvas-wrap');
@@ -75,7 +82,7 @@ const renderer = new THREE.WebGLRenderer({
   powerPreference: 'high-performance',
   preserveDrawingBuffer: true,
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setPixelRatio(getMobilePixelRatio(2, 1.5));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -90,6 +97,7 @@ scene.fog = new THREE.FogExp2('#122844', 0.0024);
 // Far plane = 420 m so L4 (> 180 m) sky cyclorama and palette beacons never clip
 const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.14, 420);
 camera.rotation.order = 'YXZ';
+fitCameraForViewport(camera, 50, 68);
 
 const suite = mountWebGLShaderSuite({
   THREE,
@@ -323,6 +331,7 @@ const state = {
     readabilityScore: 0.91,
   },
   cameraMode: 'locked', // 'locked' | 'free'
+  lockedBaseFov: 50,
   orbitYaw: 0,
   orbitPitch: -0.10,
   orbitDist: 5.8,
@@ -1069,6 +1078,11 @@ const l2PuddleTex = createMidgroundWetPuddleTextures();
 
 function rebuildL2Architecture() {
   clearGroup(levelGroups[2]);
+  for (let i = interactiveMeshes.length - 1; i >= 0; i--) {
+    if (interactiveMeshes[i]?.userData?.invTarget?.kind === 'l2-threshold') {
+      interactiveMeshes.splice(i, 1);
+    }
+  }
   const shot = SHOTS[state.shotIndex] || SHOTS[0];
   const cols = shot?.palette?.colors || ['#16243a', '#2c4c6e', '#587b9c', '#98806c', '#cf9c78', '#ece4d8'];
   const xrayMode = state.l2Variant === 1;
@@ -1897,6 +1911,7 @@ function rebuildL0ForegroundFrame() {
 // 4. Far-Right Curb: 8x10 Brass Tripod + Stone Portals (shader-suite-bar.js)
 // ---------------------------------------------------------------------------
 let easelDrumGroup = null;
+let easelSwipeZoneMesh = null;
 const easelPlateMaterials = [];
 const easelFrameMeshes = [];
 const stakeLensMaterials = [];
@@ -2084,6 +2099,11 @@ function buildDiegeticApparatuses() {
   wheelHit.position.copy(easelWheel.position);
   easelRoot.add(wheelHit);
 
+  // Generous touch swipe volume on the 60-shot Easel so horizontal swipes spin the drum
+  easelSwipeZoneMesh = new THREE.Mesh(new THREE.BoxGeometry(1.42, 2.15, 1.05), hitInvisibleMat);
+  easelSwipeZoneMesh.position.set(0.02, 1.06, 0);
+  easelRoot.add(easelSwipeZoneMesh);
+
   // -------------------------------------------------------------------------
   // 2. STAGE APRON: 5 Physical 3D Depth-Level Stakes / Optical Lenses (L4..L0)
   // Low surveyor stakes along z = +6.18 m so Hero at z = +3.8 m is 100% unobstructed!
@@ -2136,7 +2156,7 @@ function buildDiegeticApparatuses() {
     sGrp.add(plinth, post, ring, lensDisc, plaque);
 
     const hit = registerInteractive(
-      new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.56, 0.26), hitInvisibleMat),
+      new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.68, 0.36), hitInvisibleMat),
       {
         kind: 'depth-stake',
         level: sd.level,
@@ -2145,11 +2165,12 @@ function buildDiegeticApparatuses() {
         anchor: new THREE.Vector3(sd.x, 0.62, 6.18),
         getWhisper: () => {
           const soloTxt = state.soloLevel === sd.level ? ' [SOLO]' : '';
-          return `${sd.code} (${sd.range}) · ${sd.name}${soloTxt} — click mutate · shift+click solo`;
+          const soloHint = isCoarseMobile() ? 'hold solo' : 'shift+click solo';
+          return `${sd.code} (${sd.range}) · ${sd.name}${soloTxt} — tap mutate · ${soloHint}`;
         },
       }
     );
-    hit.position.y = 0.28;
+    hit.position.y = 0.32;
     sGrp.add(hit);
   });
 
@@ -2214,15 +2235,15 @@ function buildDiegeticApparatuses() {
   prismRoot.add(pedBase, pedCol, goniometer, darkroomPrismCrystal, prismPlaque);
 
   const prismHit = registerInteractive(
-    new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.92, 0.56), hitInvisibleMat),
+    new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.08, 0.68), hitInvisibleMat),
     {
       kind: 'darkroom-prism',
       anchor: new THREE.Vector3(2.06, 1.66, 5.50),
       getWhisper: () =>
-        `Darkroom Prism · Pass ${state.darkroomPass + 1}/4: ${PASS_NAMES[state.darkroomPass]} — click to cycle (Tab exports PNG + JSON)`,
+        `Darkroom Prism · Pass ${state.darkroomPass + 1}/4: ${PASS_NAMES[state.darkroomPass]} — tap to cycle`,
     }
   );
-  prismHit.position.y = 1.24;
+  prismHit.position.y = 1.22;
   prismRoot.add(prismHit);
 }
 
@@ -2243,25 +2264,37 @@ const portalRig = createWorldPortalAndTripod({
 // ---------------------------------------------------------------------------
 // Applying an Inverse Shot Across All 5 Levels + Camera Horizon Lock
 // ---------------------------------------------------------------------------
+function computeInversePortraitPullZ(aspect) {
+  if (aspect < 0.85) {
+    return THREE.MathUtils.clamp((0.85 - Math.max(0.42, aspect)) * 7.8, 0, 3.35);
+  }
+  return 0;
+}
+
 function lockCameraToShot(shot) {
-  const fov = THREE.MathUtils.clamp(Number(shot?.cam?.fov) || 50, 36, 64);
-  camera.fov = fov;
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
+  const baseFov = THREE.MathUtils.clamp(Number(shot?.cam?.fov) || 50, 36, 64);
+  state.lockedBaseFov = baseFov;
+  const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+  const pullZ = computeInversePortraitPullZ(aspect);
+  levelGroups[0].position.z = pullZ;
+
+  fitCameraForViewport(camera, baseFov, Math.max(66, baseFov * 1.32));
 
   // Horizon lock: screenY fraction hor (0=top, 1=bottom) -> NDC y = 1 - 2*hor
   const hor = THREE.MathUtils.clamp(Number(shot?.cam?.hor ?? 0.38), 0.22, 0.66);
-  const ndcHor = 1.0 - 2.0 * hor;
-  const halfFovRad = THREE.MathUtils.degToRad(fov * 0.5);
+  const effHor = aspect < 0.85 ? THREE.MathUtils.lerp(hor, 0.46, 0.55) : hor;
+  const ndcHor = 1.0 - 2.0 * effHor;
+  const halfFovRad = THREE.MathUtils.degToRad(camera.fov * 0.5);
   const pitchRad = -Math.atan(ndcHor * Math.tan(halfFovRad));
 
-  camera.position.copy(CAM_LOCKED_POS);
+  const lockedZ = CAM_LOCKED_POS.z + pullZ;
+  camera.position.set(CAM_LOCKED_POS.x, CAM_LOCKED_POS.y, lockedZ);
   camera.rotation.set(pitchRad, 0, 0);
   state.cameraMode = 'locked';
   state.orbitYaw = 0;
   state.orbitPitch = pitchRad;
-  state.orbitDist = CAM_LOCKED_POS.z - HERO_STAGE_Z;
-  suite.setFocus(CAM_LOCKED_POS.z - HERO_STAGE_Z, true);
+  state.orbitDist = lockedZ - HERO_STAGE_Z;
+  suite.setFocus(lockedZ - HERO_STAGE_Z, true);
 }
 
 function updateEaselHighlight() {
@@ -2350,11 +2383,28 @@ function updateNdc(e) {
   pointerNdc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
 }
 
+function pickInteractiveAt(clientX, clientY, slopPx = 18) {
+  const rigHit = portalRig?.hitMeshes
+    ? raycastWithTouchSlop(raycaster, camera, renderer.domElement, clientX, clientY, portalRig.hitMeshes, false, slopPx)
+    : null;
+  const invHit = raycastWithTouchSlop(
+    raycaster,
+    camera,
+    renderer.domElement,
+    clientX,
+    clientY,
+    interactiveMeshes,
+    false,
+    slopPx
+  );
+  if (rigHit && invHit && rigHit.distance < invHit.distance && rigHit.distance < 48) {
+    return null;
+  }
+  return invHit ? invHit.object.userData.invTarget : null;
+}
+
 function pickInteractive(e) {
-  updateNdc(e);
-  raycaster.setFromCamera(pointerNdc, camera);
-  const hits = raycaster.intersectObjects(interactiveMeshes, false);
-  return hits.length > 0 ? hits[0].object.userData.invTarget : null;
+  return pickInteractiveAt(e.clientX, e.clientY, 0);
 }
 
 function handleDepthStakeClick(level, shiftKey) {
@@ -2421,7 +2471,123 @@ function cycleDarkroomPrism(explicitPass = null) {
   syncExportDrawerUI();
 }
 
+function activateInverseTarget(target, shiftKey = false) {
+  if (!target) return false;
+  if (target.kind === 'shot-plate') {
+    selectInverseShot(target.shotIndex, true);
+  } else if (target.kind === 'easel-spin') {
+    state.easelFaceOffset = (state.easelFaceOffset + 1) % 5;
+    targetEaselAngle = -(state.easelFaceOffset / 5) * Math.PI * 2;
+    selectInverseShot(state.easelFaceOffset * 12, true);
+  } else if (target.kind === 'depth-stake') {
+    handleDepthStakeClick(target.level, shiftKey);
+  } else if (target.kind === 'darkroom-prism') {
+    cycleDarkroomPrism();
+  } else if (target.kind === 'hero-evolve' || target.kind === 'cutout-click') {
+    advanceHeroGeneration(true);
+  } else if (target.kind === 'l2-threshold') {
+    handleDepthStakeClick(2, false);
+  }
+  return true;
+}
+
+const easelSwipeState = {
+  active: false,
+  pointerId: null,
+  accumDx: 0,
+};
+
+renderer.domElement.addEventListener(
+  'pointerdown',
+  (e) => {
+    if (!easelSwipeZoneMesh) return;
+    const hit = raycastWithTouchSlop(
+      raycaster,
+      camera,
+      renderer.domElement,
+      e.clientX,
+      e.clientY,
+      [easelSwipeZoneMesh],
+      false,
+      22
+    );
+    if (hit) {
+      easelSwipeState.active = true;
+      easelSwipeState.pointerId = e.pointerId;
+      easelSwipeState.accumDx = 0;
+    } else {
+      easelSwipeState.active = false;
+      easelSwipeState.pointerId = null;
+      easelSwipeState.accumDx = 0;
+    }
+  },
+  { passive: true }
+);
+
+function clearEaselSwipe(e) {
+  if (!easelSwipeState.active) return;
+  if (!e || e.pointerId === easelSwipeState.pointerId) {
+    easelSwipeState.active = false;
+    easelSwipeState.pointerId = null;
+    easelSwipeState.accumDx = 0;
+  }
+}
+window.addEventListener('pointerup', clearEaselSwipe, { passive: true });
+window.addEventListener('pointercancel', clearEaselSwipe, { passive: true });
+
+const touchRig = mountMobileTouchRig({
+  domElement: renderer.domElement,
+  mode: 'orbit',
+  onLook: ({ dx, dy }) => {
+    if (easelSwipeState.active) {
+      easelSwipeState.accumDx += dx;
+      if (easelDrumGroup) {
+        easelDrumGroup.rotation.y += dx * 0.008;
+      }
+      if (Math.abs(easelSwipeState.accumDx) >= 40) {
+        const step = easelSwipeState.accumDx > 0 ? -1 : 1;
+        easelSwipeState.accumDx = 0;
+        state.easelFaceOffset = (((state.easelFaceOffset + step) % 5) + 5) % 5;
+        targetEaselAngle = -(state.easelFaceOffset / 5) * Math.PI * 2;
+        selectInverseShot(state.easelFaceOffset * 12, true);
+      }
+      return;
+    }
+    state.cameraMode = 'free';
+    state.orbitYaw -= dx * 0.0055;
+    state.orbitPitch = THREE.MathUtils.clamp(state.orbitPitch - dy * 0.0045, -0.65, 0.35);
+  },
+  onPinch: (deltaScale) => {
+    state.cameraMode = 'free';
+    state.orbitDist = THREE.MathUtils.clamp(state.orbitDist * (1 - deltaScale * 0.88), 2.1, 20.0);
+  },
+  onTap: ({ clientX, clientY, originalEvent }) => {
+    const target = pickInteractiveAt(clientX, clientY, 18);
+    if (!target) return;
+    activateInverseTarget(target, Boolean(originalEvent && originalEvent.shiftKey));
+  },
+  onDoubleTap: () => {
+    lockCameraToShot(SHOTS[state.shotIndex] || SHOTS[0]);
+    showTransientWhisper(new THREE.Vector3(0, 1.85, HERO_STAGE_Z), 'Locked Camera to Inverse Shot Horizon & FOV');
+  },
+  onLongPress: ({ clientX, clientY }) => {
+    const target = pickInteractiveAt(clientX, clientY, 18);
+    if (!target) return;
+    if (target.kind === 'depth-stake') {
+      handleDepthStakeClick(target.level, true);
+    } else if (target.kind === 'hero-evolve' || target.kind === 'cutout-click') {
+      state.l1Variant = (state.l1Variant + 1) % 3;
+      advanceHeroGeneration(true);
+    } else if (target.kind === 'darkroom-prism') {
+      cycleDarkroomPrism(state.darkroomPass === 3 ? 0 : 3);
+    } else {
+      activateInverseTarget(target, true);
+    }
+  },
+});
+
 renderer.domElement.addEventListener('pointerdown', (e) => {
+  if (e.pointerType !== 'mouse' || isCoarseMobile()) return;
   if (e.button !== 0) return;
   isDragging = true;
   dragMoved = 0;
@@ -2429,11 +2595,24 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
 });
 
 window.addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'mouse' || isCoarseMobile()) return;
   if (isDragging) {
     const dx = e.clientX - downXY.x;
     const dy = e.clientY - downXY.y;
     dragMoved += Math.hypot(dx, dy);
     downXY = { x: e.clientX, y: e.clientY };
+    if (easelSwipeState.active) {
+      easelSwipeState.accumDx += dx;
+      if (easelDrumGroup) easelDrumGroup.rotation.y += dx * 0.008;
+      if (Math.abs(easelSwipeState.accumDx) >= 44) {
+        const step = easelSwipeState.accumDx > 0 ? -1 : 1;
+        easelSwipeState.accumDx = 0;
+        state.easelFaceOffset = (((state.easelFaceOffset + step) % 5) + 5) % 5;
+        targetEaselAngle = -(state.easelFaceOffset / 5) * Math.PI * 2;
+        selectInverseShot(state.easelFaceOffset * 12, true);
+      }
+      return;
+    }
     if (dragMoved > 6) {
       state.cameraMode = 'free';
       state.orbitYaw -= dx * 0.0055;
@@ -2446,29 +2625,15 @@ window.addEventListener('pointermove', (e) => {
 });
 
 window.addEventListener('pointerup', (e) => {
+  if (e.pointerType !== 'mouse' || isCoarseMobile()) return;
   if (e.button !== 0) return;
   const wasClick = dragMoved <= 6;
   isDragging = false;
   if (!wasClick) return;
 
-  const target = pickInteractive(e);
+  const target = pickInteractiveAt(e.clientX, e.clientY, 0);
   if (!target) return;
-
-  if (target.kind === 'shot-plate') {
-    selectInverseShot(target.shotIndex, true);
-  } else if (target.kind === 'easel-spin') {
-    state.easelFaceOffset = (state.easelFaceOffset + 1) % 5;
-    targetEaselAngle = -(state.easelFaceOffset / 5) * Math.PI * 2;
-    selectInverseShot(state.easelFaceOffset * 12, true);
-  } else if (target.kind === 'depth-stake') {
-    handleDepthStakeClick(target.level, e.shiftKey);
-  } else if (target.kind === 'darkroom-prism') {
-    cycleDarkroomPrism();
-  } else if (target.kind === 'hero-evolve' || target.kind === 'cutout-click') {
-    advanceHeroGeneration(true);
-  } else if (target.kind === 'l2-threshold') {
-    handleDepthStakeClick(2, false);
-  }
+  activateInverseTarget(target, Boolean(e.shiftKey));
 });
 
 renderer.domElement.addEventListener(
@@ -2658,15 +2823,25 @@ $('btn-copy-json')?.addEventListener('click', () => {
 function onResize() {
   const w = window.innerWidth;
   const h = window.innerHeight;
-  camera.aspect = w / h;
-  camera.updateProjectionMatrix();
+  const aspect = w / Math.max(1, h);
+  renderer.setPixelRatio(getMobilePixelRatio(2, 1.5));
   renderer.setSize(w, h);
+  if (state.cameraMode === 'locked') {
+    lockCameraToShot(SHOTS[state.shotIndex] || SHOTS[0]);
+  } else {
+    levelGroups[0].position.z = computeInversePortraitPullZ(aspect);
+    const baseFov = state.lockedBaseFov || 50;
+    fitCameraForViewport(camera, baseFov, Math.max(66, baseFov * 1.32));
+  }
   suite.pipeline.setSize(w, h);
   const pr = renderer.getPixelRatio();
   weaveCompositeRT.setSize(Math.max(2, Math.floor(w * pr)), Math.max(2, Math.floor(h * pr)));
   darkroomMat.uniforms.uRes.value.set(Math.floor(w * pr), Math.floor(h * pr));
 }
 window.addEventListener('resize', onResize);
+window.addEventListener('orientationchange', () => {
+  setTimeout(onResize, 60);
+});
 
 function renderFramePass() {
   darkroomMat.uniforms.uNear.value = camera.near;
@@ -2779,8 +2954,10 @@ function animate(now) {
     const prj = projectWorldLabel(camera, whAnchor, renderer.domElement);
     if (prj.visible) {
       whisperEl.textContent = whText;
-      whisperEl.style.left = `${Math.round(prj.x)}px`;
-      whisperEl.style.top = `${Math.round(prj.y - 8)}px`;
+      const clampedX = Math.max(24, Math.min(window.innerWidth - 24, Math.round(prj.x)));
+      const clampedY = Math.max(32, Math.min(window.innerHeight - 20, Math.round(prj.y - 8)));
+      whisperEl.style.left = `${clampedX}px`;
+      whisperEl.style.top = `${clampedY}px`;
       whisperEl.style.display = 'block';
     } else {
       whisperEl.style.display = 'none';
@@ -2824,5 +3001,6 @@ if (typeof window !== 'undefined') {
     getHeroBones: () => activeHeroV9?.getWorldBonePositions?.() || null,
     getCutoutBones: () => activeCutout31?.getWorldBonePositions?.() || null,
     getPromptPayload: buildStructuredPromptPayload,
+    touchRig,
   };
 }
