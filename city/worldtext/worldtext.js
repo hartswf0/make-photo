@@ -27,6 +27,16 @@ import {
   raycastWithTouchSlop,
   mountMobileTouchRig,
 } from '../mobile-touch.js';
+import {
+  getFoundryMaterialsSync,
+  loadFoundryLibrary,
+  buildFoundryBlock,
+  dressBuildingMesh,
+  createWetPuddleMaterial,
+  buildFoundryProp,
+} from '../shared-foundry-kit.js';
+import { createOulipoScreeningSurface } from '../oulipo/oulipo-player.js';
+import { KNIGHTS_TOUR_3X4 } from '../oulipo/oulipo-catalogue.js';
 
 let pilot = applyPilotUrlHash();
 const gltfLoader = new GLTFLoader();
@@ -303,17 +313,60 @@ function makeCourtyardPavingTexture() {
   return t;
 }
 
+const foundryMats = getFoundryMaterialsSync();
+loadFoundryLibrary().catch(() => {});
+
 const courtyardFloor = new THREE.Mesh(
-  new THREE.CircleGeometry(28.0, 72),
-  new THREE.MeshStandardMaterial({
-    map: makeCourtyardPavingTexture(),
-    roughness: 0.38,
-    metalness: 0.16,
+  new THREE.CircleGeometry(34.0, 72),
+  createWetPuddleMaterial({
+    repeatX: 14,
+    repeatY: 14,
+    baseColor: 0x0f1622,
+    dryRoughness: 0.88,
+    puddleRoughness: 0.04,
+    cobble: true,
+    kintsugiVeins: true,
+    seed: 9,
   })
 );
 courtyardFloor.rotation.x = -Math.PI / 2;
 courtyardFloor.receiveShadow = true;
 worldGroup.add(courtyardFloor);
+
+// Carved Limestone Light-Table Apron Curb + #18b4ff Cyan Optical Conduit + Ouarchpo Stepping Stones
+{
+  const limeCurbMat = foundryMats.limestone || new THREE.MeshStandardMaterial({ color: '#d8d0c0', roughness: 0.68 });
+  const optBrassMat = foundryMats.brushedBrass || new THREE.MeshStandardMaterial({ color: '#d9ad62', roughness: 0.28, metalness: 0.82 });
+  const cyanEdgeMat = new THREE.MeshStandardMaterial({ color: '#18b4ff', emissive: '#18b4ff', emissiveIntensity: 1.55, roughness: 0.18 });
+
+  const tableCurb = new THREE.Mesh(new THREE.BoxGeometry(11.8, 0.10, 0.28), limeCurbMat);
+  tableCurb.position.set(0, 0.05, 3.02);
+  tableCurb.receiveShadow = true;
+  tableCurb.castShadow = true;
+  worldGroup.add(tableCurb);
+
+  const cyanConduit = new THREE.Mesh(new THREE.BoxGeometry(11.4, 0.032, 0.09), cyanEdgeMat);
+  cyanConduit.position.set(0, 0.082, 3.18);
+  worldGroup.add(cyanConduit);
+
+  KNIGHTS_TOUR_3X4.forEach((addr, idx) => {
+    const r = Math.floor(addr / 10) - 1;
+    const c = (addr % 10) - 1;
+    const stone = new THREE.Mesh(
+      new THREE.BoxGeometry(0.42, 0.024, 0.28),
+      idx % 3 === 0 ? optBrassMat : limeCurbMat
+    );
+    stone.position.set((c - 1.5) * 1.15, 0.012, 1.35 + r * 0.52);
+    stone.receiveShadow = true;
+    worldGroup.add(stone);
+  });
+
+  const leftCyanBounce = new THREE.PointLight('#18b4ff', 16, 18, 1.45);
+  leftCyanBounce.position.set(-4.6, 2.5, 2.2);
+  const rightMagentaRim = new THREE.PointLight('#ff3d8a', 14, 18, 1.45);
+  rightMagentaRim.position.set(5.2, 2.8, 1.8);
+  worldGroup.add(leftCyanBounce, rightMagentaRim);
+}
 
 // Cyan perimeter ring framing the Severn & Light-Table stage
 const stageRim = new THREE.Mesh(
@@ -352,33 +405,33 @@ function makeBrickDatumTexture() {
   return t;
 }
 
-const severnBrickMat = new THREE.MeshStandardMaterial({ map: makeBrickDatumTexture(), roughness: 0.68 });
-const ceramicMat = new THREE.MeshStandardMaterial({ color: '#f4f0e6', roughness: 0.34 });
+const severnBrickMat = foundryMats.brickRed || new THREE.MeshStandardMaterial({ map: makeBrickDatumTexture(), roughness: 0.68 });
+const ceramicMat = foundryMats.limestone || new THREE.MeshStandardMaterial({ color: '#f4f0e6', roughness: 0.34 });
 const cyanSeamMat = new THREE.MeshStandardMaterial({
   color: '#18b4ff',
   emissive: '#18b4ff',
   emissiveIntensity: 1.4,
   roughness: 0.25,
 });
-const upperWindowMat = new THREE.MeshStandardMaterial({
+const upperWindowMat = foundryMats.warmGlass || new THREE.MeshStandardMaterial({
   color: '#ffb35c',
   emissive: '#fa8d15',
   emissiveIntensity: 0.9,
   roughness: 0.2,
 });
-const brassMat = new THREE.MeshStandardMaterial({
+const brassMat = foundryMats.brushedBrass || new THREE.MeshStandardMaterial({
   color: '#d9ad62',
   emissive: '#3b290c',
   emissiveIntensity: 0.2,
   roughness: 0.28,
   metalness: 0.82,
 });
-const walnutMat = new THREE.MeshStandardMaterial({
+const walnutMat = foundryMats.walnut || new THREE.MeshStandardMaterial({
   color: '#342218',
   roughness: 0.54,
   metalness: 0.14,
 });
-const ironMat = new THREE.MeshStandardMaterial({
+const ironMat = foundryMats.wroughtIron || new THREE.MeshStandardMaterial({
   color: '#1d232a',
   roughness: 0.5,
   metalness: 0.68,
@@ -445,25 +498,109 @@ const datumPlaqueMesh = new THREE.Mesh(
 datumPlaqueMesh.position.set(2.42, 3.55, -0.34);
 severnStage.add(datumPlaqueMesh);
 
-const kintsugiPatch = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.15, 0.92), ceramicMat);
+// Carved Limestone Roof Cornice with Dentils + Doorway Architrave & Keystone on Severn Wall
+{
+  const corniceMain = new THREE.Mesh(new THREE.BoxGeometry(7.95, 0.28, 1.12), ceramicMat);
+  corniceMain.position.set(0, 6.52, -0.78);
+  severnStage.add(corniceMain);
+  for (let dx = -3.65; dx <= 3.65; dx += 0.36) {
+    const dentil = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.16), ceramicMat);
+    dentil.position.set(dx, 6.32, -0.26);
+    severnStage.add(dentil);
+  }
+  // Carved limestone doorway jamb surrounds & lintel keystone
+  for (const sx of [-1.12, 1.12]) {
+    const jambTrim = new THREE.Mesh(new THREE.BoxGeometry(0.22, 3.24, 0.96), ceramicMat);
+    jambTrim.position.set(sx, 1.62, -0.8);
+    severnStage.add(jambTrim);
+  }
+  const doorHeaderTrim = new THREE.Mesh(new THREE.BoxGeometry(2.52, 0.28, 0.98), ceramicMat);
+  doorHeaderTrim.position.set(0, 3.22, -0.8);
+  const doorKeystone = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.38, 1.04), ceramicMat);
+  doorKeystone.position.set(0, 3.28, -0.8);
+  severnStage.add(doorHeaderTrim, doorKeystone);
+}
+
+const kintsugiPatch = new THREE.Mesh(
+  new THREE.BoxGeometry(1.42, 1.05, 0.91),
+  foundryMats.kintsugi || ceramicMat
+);
 kintsugiPatch.position.set(2.15, 4.88, -0.78);
 severnStage.add(kintsugiPatch);
 
+// Carved Limestone Window Surround & Mullions on Right Upper Bay
+{
+  const rightCyanPane = new THREE.Mesh(
+    new THREE.BoxGeometry(1.18, 1.42, 0.08),
+    foundryMats.cyanGlass || cyanSeamMat
+  );
+  rightCyanPane.position.set(2.15, 4.95, -0.32);
+  const rSill = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.14, 0.26), ceramicMat);
+  rSill.position.set(2.15, 4.18, -0.28);
+  const rLintel = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.18, 0.26), ceramicMat);
+  rLintel.position.set(2.15, 5.74, -0.28);
+  const rMullV = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.42, 0.12), ironMat);
+  rMullV.position.set(2.15, 4.95, -0.29);
+  const rMullH = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.05, 0.12), ironMat);
+  rMullH.position.set(2.15, 4.95, -0.29);
+  severnStage.add(rightCyanPane, rSill, rLintel, rMullV, rMullH);
+}
+
 const kintsugiSeam = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.06, 0.96), cyanSeamMat);
-kintsugiSeam.position.set(2.15, 4.28, -0.78);
+kintsugiSeam.position.set(2.15, 4.08, -0.78);
 severnStage.add(kintsugiSeam);
 
-// Upper Severn Bedroom Sash Window + Iron Fire Escape Landing (Poem 01)
-const upperSash = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.55, 0.12), upperWindowMat);
+// Upper Severn Bedroom Sash Window (with Carved Limestone Surround & Mullions) + Wrought-Iron Fire Escape
+const upperSash = new THREE.Mesh(new THREE.BoxGeometry(1.26, 1.52, 0.10), upperWindowMat);
 upperSash.position.set(-2.25, 4.95, -0.34);
 severnStage.add(upperSash);
+{
+  const lSill = new THREE.Mesh(new THREE.BoxGeometry(1.54, 0.14, 0.26), ceramicMat);
+  lSill.position.set(-2.25, 4.14, -0.28);
+  const lLintel = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.18, 0.26), ceramicMat);
+  lLintel.position.set(-2.25, 5.78, -0.28);
+  const lKeystone = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.26, 0.30), ceramicMat);
+  lKeystone.position.set(-2.25, 5.82, -0.28);
+  for (const sx of [-2.94, -1.56]) {
+    const lJamb = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.56, 0.22), ceramicMat);
+    lJamb.position.set(sx, 4.95, -0.29);
+    severnStage.add(lJamb);
+  }
+  const lMullV = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.52, 0.14), ironMat);
+  lMullV.position.set(-2.25, 4.95, -0.28);
+  const lMullH = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.05, 0.14), ironMat);
+  lMullH.position.set(-2.25, 4.95, -0.28);
+  severnStage.add(lSill, lLintel, lKeystone, lMullV, lMullH);
+}
 
-const escapePlatform = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.1, 1.1), ironMat);
-escapePlatform.position.set(-2.25, 4.12, 0.22);
+const escapePlatform = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.09, 1.15), ironMat);
+escapePlatform.position.set(-2.25, 4.12, 0.24);
 severnStage.add(escapePlatform);
-const escapeRail = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.85, 0.06), ironMat);
-escapeRail.position.set(-2.25, 4.55, 0.74);
+const escapeRail = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.05, 0.05), ironMat);
+escapeRail.position.set(-2.25, 4.92, 0.78);
 severnStage.add(escapeRail);
+for (let bx = -3.25; bx <= -1.25; bx += 0.25) {
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.80, 0.025), ironMat);
+  bar.position.set(bx, 4.52, 0.78);
+  severnStage.add(bar);
+}
+// Diagonal wrought-iron fire escape stair & drop ladder
+{
+  const diagFlight = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.08, 3.1), ironMat);
+  diagFlight.position.set(-2.25, 2.75, 0.42);
+  diagFlight.rotation.x = 0.72;
+  diagFlight.rotation.y = Math.PI * 0.5;
+  const dropLadderL = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 2.4, 6), ironMat);
+  dropLadderL.position.set(-3.15, 3.1, 0.78);
+  const dropLadderR = dropLadderL.clone();
+  dropLadderR.position.x = -2.75;
+  severnStage.add(diagFlight, dropLadderL, dropLadderR);
+  for (let ry = 2.05; ry <= 4.05; ry += 0.28) {
+    const rung = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.022, 0.022), ironMat);
+    rung.position.set(-2.95, ry, 0.78);
+    severnStage.add(rung);
+  }
+}
 
 // Glowing Interior Severn Vestibule Aperture (Clicking steps through to ../ Nolli Block or Shift+Click ../foundry/)
 const interiorPortalPlane = new THREE.Mesh(
@@ -1119,8 +1256,208 @@ function build14PoemReels(poems) {
 }
 
 // ---------------------------------------------------------------------------
-// 7. Flanking Courtyard Architecture & Shared 8x10 Brass Tripod (>5m from cam)
+// 7. All 13 Canonical WYGWYL District Pavilions (Foundry Masonry Amphitheater + LUT Tint),
+//    Live Oulipo SCION Screening Surface ('les-lieux-dune-fugue') & Shared 8x10 Brass Tripod
 // ---------------------------------------------------------------------------
+const CANONICAL_13_DISTRICTS = [
+  { id: 'naraka', name: 'Naraka Market', poem: '01', variant: 'brickRed', palIdx: 0, lut: ['#1f1f25', '#75333e', '#29566e', '#6184ab', '#cf6a83', '#b1cbd8'] },
+  { id: 'haze', name: 'The Orange Haze', poem: '10', variant: 'brickAmber', palIdx: 1, lut: ['#231d1b', '#8c4b2b', '#c97838', '#e6a85c', '#a7b5b6', '#f2e2c8'] },
+  { id: 'hive', name: 'The Hive', poem: '01', variant: 'slate', palIdx: 3, lut: ['#161720', '#3c3c3e', '#24587a', '#6892b5', '#9fb0b8', '#dce6ec'] },
+  { id: 'overseer', name: 'The Overseer', poem: '02', variant: 'cantera', palIdx: 2, lut: ['#0b1f4a', '#1078da', '#5aa7ff', '#7f97b8', '#f0a830', '#e8edf5'] },
+  { id: 'bay', name: 'Mirror Thread Bay', poem: '03', variant: 'limestone', palIdx: 4, lut: ['#1e1e20', '#304f69', '#2e5f66', '#8fd0d4', '#9fa19e', '#f2f4ee'] },
+  { id: 'commons', name: 'Cortex Commons', poem: '04', variant: 'brickRed', palIdx: 6, lut: ['#251f1a', '#5f4334', '#2c5882', '#95928b', '#d89b56', '#e3dfd8'] },
+  { id: 'plaza', name: 'Light Gate & Central Plaza', poem: '06', variant: 'kintsugi', palIdx: 7, lut: ['#0a1930', '#18b4ff', '#805938', '#e0b46a', '#8fd8ff', '#faf6eb'] },
+  { id: 'ankhu', name: 'Ankhu Spires', poem: '08', variant: 'brickAmber', palIdx: 8, lut: ['#13181a', '#6e2d4b', '#313e4b', '#cf6a83', '#e0b46a', '#ece4dc'] },
+  { id: 'cenotaph', name: 'Cenotaph Rail', poem: '11', variant: 'limestone', palIdx: 9, lut: ['#171e20', '#3d4c5c', '#18b4ff', '#82807e', '#b8c8d4', '#edf2f5'] },
+  { id: 'arcade', name: 'The Shrouded Arcade', poem: '09', variant: 'cantera', palIdx: 10, lut: ['#25252a', '#1a4f93', '#5c4b3c', '#888380', '#ff9c42', '#dad8d3'] },
+  { id: 'temple', name: 'White Temple & Pools', poem: '12', variant: 'limestone', palIdx: 11, lut: ['#1e1e20', '#2a85b3', '#576878', '#9ec8dc', '#e3a0c2', '#f6f4ee'] },
+  { id: 'ascent', name: 'The Ascent', poem: '05', variant: 'brickRed', palIdx: 12, lut: ['#202425', '#6e3b2e', '#236194', '#9ca0a3', '#ffb35c', '#e6e8ef'] },
+  { id: 'the-black', name: 'The Black (Elsewhere)', poem: '14', variant: 'kintsugi', palIdx: 13, lut: ['#090d14', '#1b2838', '#18766d', '#18b4ff', '#d8b4fe', '#e4e8ec'] },
+];
+
+function makeDistrictPlaqueTex(idx, name, poemNum, accentHex) {
+  const c = document.createElement('canvas');
+  c.width = 384;
+  c.height = 112;
+  const g = c.getContext('2d');
+  g.fillStyle = '#0d1726';
+  g.fillRect(0, 0, 384, 112);
+  g.strokeStyle = accentHex || '#18b4ff';
+  g.lineWidth = 4;
+  g.strokeRect(4, 4, 376, 104);
+  g.fillStyle = '#e0b46a';
+  g.font = '700 17px ui-monospace, monospace';
+  g.fillText(`DISTRICT ${String(idx + 1).padStart(2, '0')}/13 · POEM ${poemNum}`, 18, 38);
+  g.fillStyle = '#faf6eb';
+  g.font = '700 22px Georgia, serif';
+  g.fillText(name.slice(0, 28), 18, 78);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+const districtPavilionsGroup = new THREE.Group();
+districtPavilionsGroup.name = 'worldtext-13-district-pavilions';
+worldGroup.add(districtPavilionsGroup);
+const districtPavilionEntries = [];
+
+function build13DistrictPavilions(palettes = []) {
+  while (districtPavilionsGroup.children.length) {
+    districtPavilionsGroup.remove(districtPavilionsGroup.children[0]);
+  }
+  districtPavilionEntries.length = 0;
+
+  CANONICAL_13_DISTRICTS.forEach((dist, idx) => {
+    // Semicircular Foundry courtyard arc behind & flanking Severn Gate (-112 deg .. +112 deg around -Z)
+    const u = idx / (CANONICAL_13_DISTRICTS.length - 1); // 0..1
+    const theta = (u - 0.5) * Math.PI * 1.24; // -111.6 deg .. +111.6 deg
+    const radius = 14.8 + (idx % 2) * 1.15;
+    const px = Math.sin(theta) * radius;
+    const pz = -1.8 - Math.cos(theta) * radius * 0.86;
+    const rotY = -theta;
+
+    const palColors = palettes[dist.palIdx]?.colors || dist.lut;
+    const accentHex = palColors[2] || dist.lut[2] || '#18b4ff';
+    const bW = 4.9 + (idx % 3) * 0.45;
+    const bH = 9.6 + ((idx * 5) % 4) * 1.45;
+    const bD = 4.5;
+
+    const pavRoot = new THREE.Group();
+    pavRoot.position.set(px, 0, pz);
+    pavRoot.rotation.y = rotY;
+
+    // Wet cobblestone radial avenue strip connecting pavilion threshold to central plaza
+    const aveLen = Math.max(4.0, Math.hypot(px, pz + 0.8) - 4.5);
+    const aveStrip = new THREE.Mesh(
+      new THREE.BoxGeometry(1.65, 0.024, aveLen),
+      foundryMats.limestone || ceramicMat
+    );
+    aveStrip.position.set(0, 0.012, aveLen * 0.5 + 2.1);
+    aveStrip.receiveShadow = true;
+    pavRoot.add(aveStrip);
+
+    const block = buildFoundryBlock({
+      width: bW,
+      height: bH,
+      depth: bD,
+      variant: dist.variant,
+      floors: Math.max(3, Math.round(bH / 3.2)),
+      baySpacing: 2.3,
+      fireEscape: idx % 2 === 0,
+      storefront: idx % 2 === 0 ? 'cyan' : 'warm',
+      awning: idx % 3 !== 1,
+      saltDatum: true,
+      kintsugi: dist.variant === 'kintsugi',
+      seed: 900 + idx * 13,
+    });
+
+    // Subtly tint the pavilion's primary masonry with its 6-color district LUT while keeping full library.webp grain!
+    const tintCol = new THREE.Color(palColors[1] || dist.lut[1]);
+    block.traverse((ch) => {
+      if (ch.isMesh && ch.material && ch.geometry?.parameters?.height > 4.0) {
+        ch.material = ch.material.clone();
+        ch.material.color.lerp(tintCol, 0.24);
+      }
+    });
+    pavRoot.add(block);
+
+    // District LUT Crown Band + Engraved Brass Monolith Plaque
+    const lutCrown = new THREE.Mesh(
+      new THREE.BoxGeometry(bW + 0.22, 0.16, 0.24),
+      new THREE.MeshStandardMaterial({
+        color: accentHex,
+        emissive: accentHex,
+        emissiveIntensity: 1.15,
+        roughness: 0.25,
+      })
+    );
+    lutCrown.position.set(0, bH + 0.12, bD * 0.5 + 0.06);
+    pavRoot.add(lutCrown);
+
+    const plaque = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.15, 0.62),
+      new THREE.MeshBasicMaterial({ map: makeDistrictPlaqueTex(idx, dist.name, dist.poem, accentHex) })
+    );
+    plaque.position.set(0, 3.65, bD * 0.5 + 0.16);
+    pavRoot.add(plaque);
+
+    const hit = new THREE.Mesh(new THREE.BoxGeometry(bW + 0.4, bH, bD + 0.6), hitColliderMat);
+    hit.position.y = bH * 0.5;
+    hit.userData.interact = {
+      kind: 'district-pavilion',
+      districtSpec: dist,
+      palColors,
+      getAnchor: () => pavRoot.localToWorld(new THREE.Vector3(0, 4.4, bD * 0.5 + 0.2)),
+      getWhisper: () => [
+        `District ${idx + 1}/13 · ${dist.name} (Poem ${dist.poem})`,
+        'Click Pavilion to Apply 6-Color District LUT & Stage Dossier',
+      ],
+    };
+    pavRoot.add(hit);
+    interactMeshes.push(hit);
+
+    districtPavilionsGroup.add(pavRoot);
+    districtPavilionEntries.push({ dist, group: pavRoot, lutCrown, hit });
+  });
+}
+build13DistrictPavilions();
+
+// Live Oulipo SCION Screening Surface ('les-lieux-dune-fugue') flanking Left Severn Wall
+const OULIPO_WT_MODES = ['excerpt', 'palindrome', 'cut-b', 'queneau-audio-b'];
+let oulipoWtModeIdx = 0;
+const oulipoWorldtextScreen = createOulipoScreeningSurface({
+  width: 2.95,
+  height: 1.75,
+  initialFilmId: 'les-lieux-dune-fugue',
+  autoExcerpt: true,
+  frameStyle: 'brassLinen',
+  bounceLight: true,
+  beam: false,
+});
+if (oulipoWorldtextScreen?.beamMesh) oulipoWorldtextScreen.beamMesh.visible = false;
+if (oulipoWorldtextScreen?.group) {
+  oulipoWorldtextScreen.group.position.set(-4.72, 4.42, -1.08);
+  oulipoWorldtextScreen.group.rotation.y = 0.28;
+  worldGroup.add(oulipoWorldtextScreen.group);
+
+  const screenHit = new THREE.Mesh(new THREE.BoxGeometry(3.15, 1.95, 0.35), hitColliderMat);
+  screenHit.userData.interact = {
+    kind: 'oulipo-screen',
+    anchor: new THREE.Vector3(-4.72, 5.52, -1.08),
+    getWhisper: () => {
+      const st = oulipoWorldtextScreen.getState ? oulipoWorldtextScreen.getState() : null;
+      return [
+        `Oulipo Gazetteer Screen · ${st?.title || "Les Lieux d'une fugue"}`,
+        'Click: Next Oulipo Film · Shift+Click: Constraint Mode',
+      ];
+    },
+  };
+  oulipoWorldtextScreen.group.add(screenHit);
+  interactMeshes.push(screenHit);
+}
+
+// Foundry 35mm Projector & Iron Streetlamps on Courtyard Curb
+{
+  const wtProjector = buildFoundryProp('projector35mm');
+  if (wtProjector) {
+    wtProjector.traverse((ch) => {
+      if (ch.isMesh && ch.material?.transparent && ch.geometry?.type?.includes('Cone')) {
+        ch.visible = false;
+      }
+    });
+    wtProjector.position.set(-3.95, 0, 2.55);
+    wtProjector.rotation.y = 2.95;
+    worldGroup.add(wtProjector);
+  }
+  for (const [lx, lz] of [[-5.65, 3.15], [5.65, 3.15]]) {
+    const lamp = buildFoundryProp('ironStreetLamp');
+    if (lamp) {
+      lamp.position.set(lx, 0, lz);
+      worldGroup.add(lamp);
+    }
+  }
+}
+
 // East Courtyard Plinth: White Ceramic Temple Dome, Reflecting Pool & Live Tide Board
 const eastVignette = new THREE.Group();
 eastVignette.position.set(6.8, 0, -0.6);
@@ -1413,6 +1750,38 @@ function executeInteract(info, shiftKey) {
     const nxt = order[(order.indexOf(pilot.parcelHolder || 'player') + 1) % order.length];
     savePilotState({ parcelHolder: nxt });
     syncPilotToScene(loadPilotState());
+    return;
+  }
+  if (info.kind === 'district-pavilion') {
+    const d = info.districtSpec;
+    if (d) {
+      applyGlassFilter(Math.min(filterEntries.length - 1, d.palIdx || 0), true);
+      const matchedPoem = state.poemsList.find((p) => p.num === d.poem);
+      if (matchedPoem) applyPoemReel(matchedPoem, false);
+      savePilotState({ district: d.id, poem: d.poem });
+      showPassageFloat(
+        `District Pavilion · ${d.name}`,
+        `Applied 6-color ${d.name} LUT & staged Poem ${d.poem} dossier.`,
+        new THREE.Vector3(0, 3.85, -1.6)
+      );
+    }
+    return;
+  }
+  if (info.kind === 'oulipo-screen') {
+    if (oulipoWorldtextScreen) {
+      if (shiftKey) {
+        oulipoWtModeIdx = (oulipoWtModeIdx + 1) % OULIPO_WT_MODES.length;
+        oulipoWorldtextScreen.setConstraintMode?.(OULIPO_WT_MODES[oulipoWtModeIdx]);
+      } else {
+        oulipoWorldtextScreen.nextFilm?.();
+      }
+      const st = oulipoWorldtextScreen.getState ? oulipoWorldtextScreen.getState() : null;
+      showPassageFloat(
+        `Oulipo SCION · ${st?.title || "Les Lieux d'une fugue"}`,
+        st?.rule || 'Gazetteer situated constraint screening.',
+        new THREE.Vector3(-4.55, 3.75, 0.25)
+      );
+    }
   }
 }
 
@@ -1660,6 +2029,9 @@ function animate() {
   if (worldRig && typeof worldRig.update === 'function') {
     worldRig.update(camera.position);
   }
+  if (oulipoWorldtextScreen && typeof oulipoWorldtextScreen.update === 'function') {
+    oulipoWorldtextScreen.update(dt, now);
+  }
 
   renderer.render(scene, camera);
 }
@@ -1671,6 +2043,8 @@ window.__WORLDTEXT__ = {
   folioEntries,
   filterEntries,
   reelEntries,
+  districtPavilionEntries,
+  oulipoWorldtextScreen,
 };
 
 animate();

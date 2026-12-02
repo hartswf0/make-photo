@@ -26,6 +26,15 @@ import {
   raycastWithTouchSlop,
   mountMobileTouchRig,
 } from '../mobile-touch.js';
+import {
+  getFoundryMaterialsSync,
+  loadFoundryLibrary,
+  buildFoundryBlock,
+  createWetPuddleMaterial,
+  buildFoundryProp,
+} from '../shared-foundry-kit.js';
+import { createOulipoScreeningSurface } from '../oulipo/oulipo-player.js';
+import { KNIGHTS_TOUR_3X4 } from '../oulipo/oulipo-catalogue.js';
 
 // ---------------------------------------------------------------------------
 // 1. Preserve #P06-S01 Scene Hash & Hydrate Severn Pilot State
@@ -194,13 +203,21 @@ const rimCyanLight = new THREE.DirectionalLight('#38beff', 1.15);
 rimCyanLight.position.set(-14, 11, -16);
 scene.add(rimCyanLight);
 
-const gatePortalLight = new THREE.PointLight('#18b4ff', 32, 26, 1.35);
+const gatePortalLight = new THREE.PointLight('#18b4ff', 32, 28, 1.35);
 gatePortalLight.position.set(0, 3.4, -9.8);
 scene.add(gatePortalLight);
 
-const stageWarmFootlight = new THREE.PointLight('#f2b365', 14, 18, 1.5);
-stageWarmFootlight.position.set(0, 1.8, 4.6);
+const stageWarmFootlight = new THREE.PointLight('#ff9c42', 18, 22, 1.45);
+stageWarmFootlight.position.set(-2.4, 2.2, 3.6);
 scene.add(stageWarmFootlight);
+
+const stageCyanKeyLight = new THREE.PointLight('#18b4ff', 22, 24, 1.4);
+stageCyanKeyLight.position.set(-5.8, 3.2, -2.8);
+scene.add(stageCyanKeyLight);
+
+const stageMagentaRimLight = new THREE.PointLight('#ff3d8a', 19, 24, 1.45);
+stageMagentaRimLight.position.set(6.8, 3.6, -2.4);
+scene.add(stageMagentaRimLight);
 
 const suite = mountWebGLShaderSuite({
   THREE,
@@ -425,14 +442,21 @@ function registerInteract(mesh, meta) {
   return mesh;
 }
 
+const foundryMats = getFoundryMaterialsSync();
+loadFoundryLibrary().catch(() => {});
+
 const slateTex = createWetSlateKintsugiTextures();
 const marbleTex = createKintsugiMarbleTexture();
 
-const slateFloorMat = new THREE.MeshStandardMaterial({
-  map: slateTex.map,
-  roughnessMap: slateTex.roughnessMap,
-  roughness: 0.34,
-  metalness: 0.28,
+const slateFloorMat = createWetPuddleMaterial({
+  repeatX: 10,
+  repeatY: 10,
+  baseColor: 0x111722,
+  dryRoughness: 0.86,
+  puddleRoughness: 0.05,
+  cobble: true,
+  kintsugiVeins: true,
+  seed: 6,
 });
 
 const marbleMat = new THREE.MeshStandardMaterial({
@@ -471,11 +495,183 @@ const darkTimberMat = new THREE.MeshStandardMaterial({
   metalness: 0.1,
 });
 
-// Courtyard wet slate deck
+// Courtyard wet cobblestone & kintsugi deck (Foundry puddle reflections)
 const courtyardFloor = new THREE.Mesh(new THREE.CylinderGeometry(28, 29, 0.4, 64), slateFloorMat);
 courtyardFloor.position.set(0, -0.2, -2.0);
 courtyardFloor.receiveShadow = true;
 worldRoot.add(courtyardFloor);
+
+// Downstage Carved Limestone Footlight Curb + #18b4ff Cyan Optical Edge + Wet Forecourt Street
+{
+  const forecourtWetMat = createWetPuddleMaterial({
+    repeatX: 12,
+    repeatY: 6,
+    baseColor: 0x0e141e,
+    dryRoughness: 0.88,
+    puddleRoughness: 0.04,
+    cobble: true,
+    seed: 16,
+  });
+  const forecourtStreet = new THREE.Mesh(new THREE.PlaneGeometry(52, 22), forecourtWetMat);
+  forecourtStreet.rotation.x = -Math.PI / 2;
+  forecourtStreet.position.set(0, -0.045, 14.5);
+  forecourtStreet.receiveShadow = true;
+  worldRoot.add(forecourtStreet);
+
+  const footlightCurb = new THREE.Mesh(
+    new THREE.BoxGeometry(26.5, 0.14, 0.34),
+    foundryMats.limestone || marbleMat
+  );
+  footlightCurb.position.set(0, 0.03, 3.82);
+  footlightCurb.castShadow = true;
+  footlightCurb.receiveShadow = true;
+  worldRoot.add(footlightCurb);
+
+  const cyanOpticalEdge = new THREE.Mesh(new THREE.BoxGeometry(25.2, 0.032, 0.095), cyanGlowMat);
+  cyanOpticalEdge.position.set(0, 0.082, 4.02);
+  worldRoot.add(cyanOpticalEdge);
+
+  // Subtle Ouarchpo 3x4 Knight's-Tour engraved stage blocking markers across upstage deck
+  KNIGHTS_TOUR_3X4.forEach((addr, stepIdx) => {
+    const r = Math.floor(addr / 10) - 1; // 0..2
+    const c = (addr % 10) - 1; // 0..3
+    const mx = (c - 1.5) * 1.85;
+    const mz = -1.25 - r * 1.45;
+    const marker = new THREE.Mesh(
+      new THREE.RingGeometry(0.16, 0.20, 20),
+      stepIdx % 3 === 0 ? cyanGlowMat : kintsugiGoldMat
+    );
+    marker.rotation.x = -Math.PI / 2;
+    marker.position.set(mx, 0.012, mz);
+    worldRoot.add(marker);
+  });
+}
+
+// Atmospheric 06_foundry_portrait Weathered Red-Brick & Carved-Limestone Theatre Courtyard
+const foundryCourtyardGroup = new THREE.Group();
+foundryCourtyardGroup.name = 'foundry-theatre-courtyard';
+{
+  const prosceniumLeft = buildFoundryBlock({
+    width: 13.6,
+    height: 15.6,
+    depth: 8.6,
+    variant: 'brickRed',
+    floors: 4,
+    baySpacing: 3.1,
+    fireEscape: true,
+    storefront: 'cyan',
+    awning: true,
+    saltDatum: true,
+    seed: 601,
+  });
+  prosceniumLeft.position.set(-10.85, 0, -13.4);
+  prosceniumLeft.rotation.y = 0.24;
+  foundryCourtyardGroup.add(prosceniumLeft);
+
+  const prosceniumRight = buildFoundryBlock({
+    width: 13.6,
+    height: 15.6,
+    depth: 8.6,
+    variant: 'brickRed',
+    floors: 4,
+    baySpacing: 3.1,
+    fireEscape: true,
+    storefront: 'warm',
+    awning: true,
+    saltDatum: true,
+    seed: 602,
+  });
+  prosceniumRight.position.set(10.85, 0, -13.4);
+  prosceniumRight.rotation.y = -0.24;
+  foundryCourtyardGroup.add(prosceniumRight);
+
+  const wingWallLeft = buildFoundryBlock({
+    width: 15.2,
+    height: 13.8,
+    depth: 7.4,
+    variant: 'brickAmber',
+    floors: 4,
+    baySpacing: 3.2,
+    fireEscape: true,
+    storefront: 'cyan',
+    awning: false,
+    seed: 603,
+  });
+  wingWallLeft.position.set(-13.8, 0, -2.4);
+  wingWallLeft.rotation.y = Math.PI * 0.45;
+  foundryCourtyardGroup.add(wingWallLeft);
+
+  const wingWallRight = buildFoundryBlock({
+    width: 15.2,
+    height: 13.8,
+    depth: 7.4,
+    variant: 'cantera',
+    floors: 4,
+    baySpacing: 3.2,
+    fireEscape: true,
+    storefront: 'warm',
+    awning: true,
+    seed: 604,
+  });
+  wingWallRight.position.set(13.8, 0, -2.4);
+  wingWallRight.rotation.y = -Math.PI * 0.45;
+  foundryCourtyardGroup.add(wingWallRight);
+
+  // Black Wrought-Iron Overhead Proscenium Catwalk & Lighting Bridge
+  const ironCatMat = foundryMats.wroughtIron || new THREE.MeshStandardMaterial({
+    color: '#171c24',
+    roughness: 0.48,
+    metalness: 0.78,
+  });
+  const catwalkGroup = new THREE.Group();
+  catwalkGroup.position.set(0, 9.55, -10.35);
+
+  const catDeck = new THREE.Mesh(new THREE.BoxGeometry(15.2, 0.12, 1.05), ironCatMat);
+  catDeck.castShadow = true;
+  catwalkGroup.add(catDeck);
+
+  for (const rz of [-0.5, 0.5]) {
+    const topRail = new THREE.Mesh(new THREE.BoxGeometry(15.2, 0.055, 0.055), ironCatMat);
+    topRail.position.set(0, 0.96, rz);
+    const midRail = new THREE.Mesh(new THREE.BoxGeometry(15.2, 0.04, 0.04), ironCatMat);
+    midRail.position.set(0, 0.48, rz);
+    catwalkGroup.add(topRail, midRail);
+
+    for (let bx = -7.2; bx <= 7.2; bx += 0.9) {
+      const baluster = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.96, 0.032), ironCatMat);
+      baluster.position.set(bx, 0.48, rz);
+      catwalkGroup.add(baluster);
+    }
+  }
+
+  // Stage Spot Housings along the wrought-iron catwalk (#18b4ff cyan, #ff9c42 amber, #ff3d8a magenta)
+  const spotColors = ['#18b4ff', '#ff9c42', '#18b4ff', '#ff3d8a', '#ff9c42'];
+  spotColors.forEach((hex, idx) => {
+    const sx = (idx - 2) * 2.85;
+    const housing = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.34, 12), ironCatMat);
+    housing.rotation.x = Math.PI * 0.36;
+    housing.position.set(sx, -0.24, 0.36);
+    const lens = new THREE.Mesh(
+      new THREE.CircleGeometry(0.13, 14),
+      new THREE.MeshBasicMaterial({ color: hex })
+    );
+    lens.position.set(sx, -0.35, 0.51);
+    lens.rotation.x = Math.PI * 0.36;
+    catwalkGroup.add(housing, lens);
+  });
+
+  foundryCourtyardGroup.add(catwalkGroup);
+
+  // Wrought-iron Courtyard Streetlamps flanking the stage apron
+  for (const [lx, lz] of [[-5.65, 3.45], [5.65, 3.45]]) {
+    const lamp = buildFoundryProp('ironStreetLamp');
+    if (lamp) {
+      lamp.position.set(lx, 0, lz);
+      foundryCourtyardGroup.add(lamp);
+    }
+  }
+}
+worldRoot.add(foundryCourtyardGroup);
 
 // Outer ocean / drowned Atlantis water sheet surrounding courtyard
 const outerWaterMat = new THREE.MeshStandardMaterial({
@@ -1160,7 +1356,80 @@ const WING_FLAT_SLOTS = [
   { sceneId: 'P08-S01', x: 6.9, z: 2.5, rotY: -0.68 },
 ];
 
-// E. 3D Brass 8x10 Camera Tripod & Peripheral Threshold Portals
+// E. Foundry Apparatuses (Field Tripod + Walnut Maquette Table) & Live Oulipo SCION Cyclorama Screen
+const stageFoundryTripod = buildFoundryProp('tripod');
+if (stageFoundryTripod) {
+  stageFoundryTripod.position.set(-4.38, 0, 2.95);
+  stageFoundryTripod.rotation.y = 0.44;
+  worldRoot.add(stageFoundryTripod);
+  const fTripodHit = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.45, 0.52, 1.75, 12),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  fTripodHit.position.y = 0.88;
+  registerInteract(fTripodHit, {
+    kind: 'foundry_tripod',
+    anchorWorld: new THREE.Vector3(-4.38, 1.88, 2.95),
+    getLead: () => 'Foundry Brass 8x10 Field Camera',
+    getMeta: () => 'Click to Cycle 23 GPU Looks | Shift+Click Expose Plate',
+  });
+  stageFoundryTripod.add(fTripodHit);
+}
+
+const stageMaquetteTable = buildFoundryProp('maquetteTable');
+if (stageMaquetteTable) {
+  stageMaquetteTable.position.set(4.15, 0, 2.35);
+  stageMaquetteTable.rotation.y = -0.52;
+  stageMaquetteTable.scale.setScalar(0.84);
+  worldRoot.add(stageMaquetteTable);
+  const maqHit = new THREE.Mesh(
+    new THREE.BoxGeometry(2.1, 1.35, 1.15),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  maqHit.position.y = 0.68;
+  registerInteract(maqHit, {
+    kind: 'maquette_table',
+    anchorWorld: new THREE.Vector3(4.15, 1.56, 2.35),
+    getLead: () => 'Walnut & Brass Stage Maquette Table',
+    getMeta: () => 'Click to Co-Evolve Hero & Ensemble Blocking',
+  });
+  stageMaquetteTable.add(maqHit);
+}
+
+const OULIPO_MODES = ['excerpt', 'palindrome', 'cut-b', 'queneau-audio-b'];
+let oulipoModeCursor = 0;
+const oulipoCyclorama = createOulipoScreeningSurface({
+  width: 5.2,
+  height: 3.05,
+  initialFilmId: 'exercices-de-style',
+  autoExcerpt: true,
+  frameStyle: 'brassLinen',
+  bounceLight: true,
+  beam: false,
+});
+if (oulipoCyclorama?.beamMesh) oulipoCyclorama.beamMesh.visible = false;
+if (oulipoCyclorama?.group) {
+  oulipoCyclorama.group.position.set(5.35, 4.18, -7.85);
+  oulipoCyclorama.group.rotation.y = -0.40;
+  worldRoot.add(oulipoCyclorama.group);
+
+  const cycHit = new THREE.Mesh(
+    new THREE.BoxGeometry(5.5, 3.4, 0.45),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  registerInteract(cycHit, {
+    kind: 'oulipo_cyclorama',
+    anchorWorld: new THREE.Vector3(5.35, 5.85, -7.85),
+    getLead: () => {
+      const st = oulipoCyclorama.getState ? oulipoCyclorama.getState() : null;
+      return `Oulipo SCION Cyclorama · ${st?.title || 'Exercices de style'}`;
+    },
+    getMeta: () => 'Click: Next Oulipo Film | Shift/Hold: Toggle Constraint Mode',
+  });
+  oulipoCyclorama.group.add(cycHit);
+}
+
+// F. 3D Brass 8x10 Camera Tripod & Peripheral Threshold Portals
 const worldRig = createWorldPortalAndTripod({
   THREE,
   scene,
@@ -1184,12 +1453,12 @@ const worldRig = createWorldPortalAndTripod({
       color: '#18b4ff',
     },
     {
-      id: 'weave',
-      label: 'WEAVE Multiplane Stage',
-      href: '../weave/',
+      id: 'oulipo',
+      label: 'Oulipo SCION Screening Courtyard',
+      href: '../oulipo/',
       pos: { x: 8.6, y: 0, z: -8.6 },
       rotY: -0.65,
-      color: '#e0b46a',
+      color: '#ff9c42',
     },
     {
       id: 'island',
@@ -1893,6 +2162,26 @@ function activateStageItem(item, showMobileWhisper = false) {
     applyStageScene(item.sceneId);
   } else if (item.kind === 'cast_actor') {
     triggerActorDuetSpeech(item.actor, false);
+  } else if (item.kind === 'oulipo_cyclorama') {
+    if (oulipoCyclorama) {
+      if (keys.ShiftLeft || keys.ShiftRight) {
+        oulipoModeCursor = (oulipoModeCursor + 1) % OULIPO_MODES.length;
+        oulipoCyclorama.setConstraintMode?.(OULIPO_MODES[oulipoModeCursor]);
+      } else {
+        oulipoCyclorama.nextFilm?.();
+      }
+      suite.audio?.playTripodLock?.();
+    }
+  } else if (item.kind === 'foundry_tripod') {
+    if (keys.ShiftLeft || keys.ShiftRight) {
+      triggerShutterFlash();
+      suite.exposePlate?.({ locationName: 'P06-S01 Foundry Theatre Courtyard' });
+    } else {
+      suite.nextLook?.(true);
+    }
+  } else if (item.kind === 'maquette_table') {
+    applyChoreographyState(state.choreoIdx + 1);
+    suite.audio?.playTripodLock?.();
   } else if (item.kind === 'hero_self') {
     state.heroGen += 1;
     if (heroV9) {
@@ -2167,6 +2456,7 @@ window.__STAGE_P06__ = {
     }
   },
   touchRig,
+  oulipoCyclorama,
   sampleMotionRig: () => {
     const v9Bones = heroV9 && typeof heroV9.getWorldBonePositions === 'function'
       ? heroV9.getWorldBonePositions()
@@ -2509,6 +2799,9 @@ function animate() {
 
   if (worldRig && typeof worldRig.update === 'function') {
     worldRig.update(state.heroPos);
+  }
+  if (oulipoCyclorama && typeof oulipoCyclorama.update === 'function') {
+    oulipoCyclorama.update(dt, now);
   }
 
   renderer.render(scene, camera);

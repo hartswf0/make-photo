@@ -22,6 +22,74 @@ import {
   subscribePilotState,
   applyPilotUrlHash,
 } from './shader-suite-bar.js';
+import {
+  getFoundryMaterialsSync,
+  loadFoundryLibrary,
+  buildFoundryBlock,
+  dressBuildingMesh,
+  buildBatchWindowAndTrimSystem,
+  createWetPuddleMaterial,
+  buildFoundryProp,
+} from './shared-foundry-kit.js';
+import { createOulipoScreeningSurface } from './oulipo/oulipo-player.js';
+
+// Remap relative ./rain/* requests from ../night-post/rain/surface.js to ../night-post/rain/* so zero 404s occur
+(function installNightPostRainUrlRemapper(rainPrefix) {
+  const rewriteRainUrl = (raw) => {
+    if (typeof raw !== 'string' || raw.includes('/night-post/rain/')) return raw;
+    if (raw.startsWith('./rain/')) return rainPrefix + raw.slice('./rain/'.length);
+    if (raw.startsWith('rain/')) return rainPrefix + raw.slice('rain/'.length);
+    const m = raw.match(/^(https?:\/\/[^/]+)?\/city\/(?:island\/)?rain\/(.*)$/);
+    if (m) return (m[1] || '') + '/night-post/rain/' + m[2];
+    return raw;
+  };
+  if (typeof window !== 'undefined' && typeof window.fetch === 'function' && !window.__mpRainFetchPatched) {
+    window.__mpRainFetchPatched = true;
+    const origFetch = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      if (typeof input === 'string') return origFetch(rewriteRainUrl(input), init);
+      if (input instanceof URL) return origFetch(rewriteRainUrl(input.href), init);
+      if (input && typeof input === 'object' && typeof input.url === 'string') {
+        const nextUrl = rewriteRainUrl(input.url);
+        if (nextUrl !== input.url) return origFetch(new Request(nextUrl, input), init);
+      }
+      return origFetch(input, init);
+    };
+  }
+  if (typeof XMLHttpRequest !== 'undefined' && !window.__mpRainXhrPatched) {
+    window.__mpRainXhrPatched = true;
+    const origOpen = XMLHttpRequest.prototype.open;
+    XMLHttpRequest.prototype.open = function patchedOpen(method, url, ...rest) {
+      return origOpen.call(this, method, typeof url === 'string' ? rewriteRainUrl(url) : url, ...rest);
+    };
+  }
+  if (typeof Element !== 'undefined' && !window.__mpRainSrcPatched) {
+    window.__mpRainSrcPatched = true;
+    const origSetAttr = Element.prototype.setAttribute;
+    Element.prototype.setAttribute = function patchedSetAttr(name, val) {
+      if ((name === 'src' || name === 'href') && typeof val === 'string') {
+        return origSetAttr.call(this, name, rewriteRainUrl(val));
+      }
+      return origSetAttr.call(this, name, val);
+    };
+    for (const Ctor of [HTMLScriptElement, HTMLImageElement, HTMLAudioElement, HTMLVideoElement, HTMLLinkElement]) {
+      if (typeof Ctor === 'undefined') continue;
+      for (const prop of ['src', 'href']) {
+        const desc = Object.getOwnPropertyDescriptor(Ctor.prototype, prop);
+        if (desc && desc.set && desc.configurable) {
+          Object.defineProperty(Ctor.prototype, prop, {
+            configurable: true,
+            enumerable: desc.enumerable,
+            get: desc.get,
+            set(v) {
+              return desc.set.call(this, typeof v === 'string' ? rewriteRainUrl(v) : v);
+            },
+          });
+        }
+      }
+    }
+  }
+})('../night-post/rain/');
 
 const gltfLoader = new GLTFLoader();
 gltfLoader.setMeshoptDecoder(MeshoptDecoder);
@@ -259,7 +327,8 @@ sunLight.shadow.camera.left = -dShadow;
 sunLight.shadow.camera.right = dShadow;
 sunLight.shadow.camera.top = dShadow;
 sunLight.shadow.camera.bottom = -dShadow;
-sunLight.shadow.bias = -0.0005;
+sunLight.shadow.bias = -0.0008;
+sunLight.shadow.normalBias = 0.038;
 scene.add(sunLight);
 
 const shopLight = new THREE.PointLight('#ffcf91', 38.0, 22, 1.5);
@@ -338,55 +407,80 @@ dishTilt.add(feedTip);
 dishGroup.add(dishTilt);
 scene.add(dishGroup);
 
-const puddleMagLight = new THREE.PointLight('#e856c8', 24.0, 14, 1.6);
-puddleMagLight.position.set(-3.2, 1.4, 12.2);
+const puddleMagLight = new THREE.PointLight('#ff3d8a', 26.0, 15, 1.5);
+puddleMagLight.position.set(6.8, 2.85, 8.85);
 scene.add(puddleMagLight);
 
+const shopCyanVitrineLight = new THREE.PointLight('#18b4ff', 36.0, 16, 1.5);
+shopCyanVitrineLight.position.set(-5.2, 2.35, 8.65);
+scene.add(shopCyanVitrineLight);
+
+const curbSodiumLight = new THREE.PointLight('#ff9c42', 28.0, 18, 1.5);
+curbSodiumLight.position.set(-0.4, 3.85, 13.4);
+scene.add(curbSodiumLight);
+
 // ---------------------------------------------------------------------------
-// Shared Materials
+// Shared Foundry Materials + Wet-Only Cobblestone Puddle Plaza
 // ---------------------------------------------------------------------------
-const groundTex = makeWetGroundTextures();
-const masonryTex = makeMasonryTexture();
+const foundryMats = getFoundryMaterialsSync();
+const wetPlazaMat = createWetPuddleMaterial({
+  repeatX: 18,
+  repeatY: 18,
+  baseColor: 0x0b1018,
+  dryRoughness: 0.90,
+  puddleRoughness: 0.035,
+  cobble: true,
+  seed: 7,
+});
+
+const severnBrickMat = foundryMats.brickRed ? foundryMats.brickRed.clone() : new THREE.MeshStandardMaterial({
+  color: '#b45846',
+  roughness: 0.82,
+  metalness: 0.04,
+});
+severnBrickMat.transparent = false;
+severnBrickMat.opacity = 1.0;
+
+loadFoundryLibrary()
+  .then((lib) => {
+    const src = lib?.materials?.brickRed || foundryMats.brickRed;
+    if (src) {
+      severnBrickMat.map = src.map;
+      severnBrickMat.bumpMap = src.bumpMap;
+      severnBrickMat.bumpScale = src.bumpScale ?? 0.025;
+      severnBrickMat.roughnessMap = src.roughnessMap;
+      severnBrickMat.color.copy(src.color);
+      severnBrickMat.needsUpdate = true;
+    }
+  })
+  .catch(() => {});
 
 const mats = {
-  asphalt: new THREE.MeshStandardMaterial({
-    color: '#2d3033',
-    map: groundTex.map,
-    roughnessMap: groundTex.roughnessMap,
-    roughness: 0.72,
-    metalness: 0.12,
-  }),
+  asphalt: wetPlazaMat,
   sidewalk: new THREE.MeshStandardMaterial({
-    color: '#5a5852',
-    roughness: 0.82,
-    metalness: 0.05,
+    color: '#7c766d',
+    roughness: 0.88,
+    metalness: 0.02,
   }),
-  masonryExt: new THREE.MeshStandardMaterial({
-    color: '#6d665c',
-    map: masonryTex,
-    roughness: 0.86,
-    metalness: 0.04,
-    transparent: false,
-    opacity: 1.0,
-  }),
-  masonryInt: new THREE.MeshStandardMaterial({
+  masonryExt: severnBrickMat,
+  masonryInt: foundryMats.cantera || new THREE.MeshStandardMaterial({
     color: '#8f887d',
     roughness: 0.88,
     metalness: 0.02,
   }),
-  trim: new THREE.MeshStandardMaterial({
-    color: '#8f8472',
+  trim: foundryMats.limestone || new THREE.MeshStandardMaterial({
+    color: '#d8d0c2',
     roughness: 0.65,
-    metalness: 0.15,
+    metalness: 0.06,
   }),
-  brass: new THREE.MeshStandardMaterial({
+  brass: foundryMats.brushedBrass || new THREE.MeshStandardMaterial({
     color: '#d8ab61',
     roughness: 0.28,
     metalness: 0.84,
     emissive: '#3a280e',
     emissiveIntensity: 0.16,
   }),
-  oakDoor: new THREE.MeshStandardMaterial({
+  oakDoor: foundryMats.walnut || new THREE.MeshStandardMaterial({
     color: '#462c1b',
     roughness: 0.58,
     metalness: 0.12,
@@ -406,8 +500,8 @@ const mats = {
   cyanActive: new THREE.MeshStandardMaterial({
     color: '#18b4ff',
     emissive: '#18b4ff',
-    emissiveIntensity: 1.4,
-    roughness: 0.25,
+    emissiveIntensity: 1.45,
+    roughness: 0.22,
     metalness: 0.2,
   }),
   cyanIdle: new THREE.MeshStandardMaterial({
@@ -418,23 +512,23 @@ const mats = {
     metalness: 0.3,
   }),
   foliage: new THREE.MeshStandardMaterial({
-    color: '#3c4c38',
-    roughness: 0.9,
+    color: '#2f4830',
+    roughness: 0.88,
   }),
   trunk: new THREE.MeshStandardMaterial({
-    color: '#42362c',
+    color: '#463428',
     roughness: 0.92,
   }),
-  windowGlow: new THREE.MeshStandardMaterial({
+  windowGlow: foundryMats.warmGlass || new THREE.MeshStandardMaterial({
     color: '#ffcf8f',
-    emissive: '#ffb866',
-    emissiveIntensity: 0.85,
-    roughness: 0.3,
+    emissive: '#ff9c42',
+    emissiveIntensity: 1.15,
+    roughness: 0.24,
   }),
-  gateSolid: new THREE.MeshStandardMaterial({
-    color: '#353a3e',
-    roughness: 0.55,
-    metalness: 0.65,
+  gateSolid: foundryMats.wroughtIron || new THREE.MeshStandardMaterial({
+    color: '#232830',
+    roughness: 0.46,
+    metalness: 0.72,
     transparent: true,
     opacity: 0.96,
   }),
@@ -483,11 +577,34 @@ playerJerrycan.add(jerryCap);
 camera.add(playerJerrycan);
 
 // ---------------------------------------------------------------------------
-// World Geometry: Ground, Streets, Hero Severn Nolli Building, Props
+// World Geometry: Wet Cobblestone Plaza, Stone Curb + Cyan Conduit, Severn Hero
 // ---------------------------------------------------------------------------
+function scaleBoxUVsToMetres(geo, w, h, d, tileM = 2.6) {
+  const uv = geo.attributes.uv;
+  const nrm = geo.attributes.normal;
+  if (!uv || !nrm) return geo;
+  for (let i = 0; i < uv.count; i++) {
+    const nx = Math.abs(nrm.getX(i));
+    const ny = Math.abs(nrm.getY(i));
+    let su = w / tileM;
+    let sv = h / tileM;
+    if (nx > 0.5) {
+      su = d / tileM;
+      sv = h / tileM;
+    } else if (ny > 0.5) {
+      su = w / tileM;
+      sv = d / tileM;
+    }
+    uv.setXY(i, uv.getX(i) * su, uv.getY(i) * sv);
+  }
+  uv.needsUpdate = true;
+  return geo;
+}
+
 const colliders = [];
 function addBox(w, h, d, x, y, z, mat, opts = {}) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  const geo = scaleBoxUVsToMetres(new THREE.BoxGeometry(w, h, d), w, h, d, opts.tileM || 2.6);
+  const m = new THREE.Mesh(geo, mat);
   m.position.set(x, y, z);
   m.castShadow = opts.cast !== false;
   m.receiveShadow = opts.receive !== false;
@@ -515,32 +632,242 @@ ground.receiveShadow = true;
 scene.add(ground);
 walkableMeshes.push(ground);
 
-// Sidewalk apron around Hero Building & Courtyard
-walkableMeshes.push(addBox(26, 0.16, 22, 0, 0.08, 2, mats.sidewalk, { collide: false, cast: false }));
-walkableMeshes.push(addBox(12, 0.16, 20, -14, 0.08, -14, mats.sidewalk, { collide: false, cast: false }));
+// Matte Granite Sidewalk Apron + Carved Limestone Curb + Cyan Optical Edge Conduit
+walkableMeshes.push(addBox(28.0, 0.16, 23.2, 0, 0.08, 2.6, mats.sidewalk, { collide: false, cast: false }));
+walkableMeshes.push(addBox(12.0, 0.16, 20.0, -14, 0.08, -14, mats.sidewalk, { collide: false, cast: false }));
+addBox(28.4, 0.20, 0.30, 0, 0.10, 14.32, mats.trim, { collide: false, cast: false });
+addBox(0.30, 0.20, 23.4, -14.12, 0.10, 2.6, mats.trim, { collide: false, cast: false });
+addBox(0.30, 0.20, 23.4, 14.12, 0.10, 2.6, mats.trim, { collide: false, cast: false });
+const plazaCurbCyanConduit = new THREE.Mesh(
+  new THREE.BoxGeometry(28.0, 0.036, 0.11),
+  mats.cyanActive
+);
+plazaCurbCyanConduit.position.set(0, 0.182, 14.08);
+scene.add(plazaCurbCyanConduit);
 
-// --- HERO BUILDING: "Severn Nolli House" ---
+// --- HERO BUILDING: "Severn Nolli House" (Dressed Foundry Brick & Limestone) ---
 const exteriorShellMeshes = [];
+const severnShellGroup = new THREE.Group();
+scene.add(severnShellGroup);
+
 function addExtWall(w, h, d, x, y, z, collide = true) {
-  const m = addBox(w, h, d, x, y, z, mats.masonryExt, { collide, tag: 'hero-wall' });
+  const m = addBox(w, h, d, x, y, z, mats.masonryExt, { collide, tag: 'hero-wall', tileM: 2.4 });
   exteriorShellMeshes.push(m);
   return m;
 }
 
 walkableMeshes.push(addBox(18, 0.18, 14, 0, 0.09, 0, mats.floorInt, { collide: false, cast: false }));
 
-// South Facade (z = +7) with central arched doorway (x: -2.4..2.4, y: 0..3.8)
-addExtWall(6.6, 9.2, 0.45, -5.7, 4.6, 7.0, true);
-addExtWall(6.6, 9.2, 0.45, 5.7, 4.6, 7.0, true);
-addExtWall(4.8, 5.4, 0.45, 0, 6.5, 7.0, false);
-addBox(5.2, 0.22, 0.62, 0, 3.85, 7.0, mats.trim, { collide: false });
+// South Facade (z = +7) with central doorway (x: -2.4..2.4, y: 0..3.8)
+const severnFrontWallL = addExtWall(6.6, 9.2, 0.45, -5.7, 4.6, 7.0, true);
+const severnFrontWallR = addExtWall(6.6, 9.2, 0.45, 5.7, 4.6, 7.0, true);
+const severnFrontWallUpper = addExtWall(4.8, 5.4, 0.45, 0, 6.5, 7.0, false);
+addBox(18.35, 0.42, 0.56, 0, 0.22, 7.0, mats.trim, { collide: false });
+addBox(18.42, 0.24, 0.62, 0, 3.86, 7.0, mats.trim, { collide: false });
+
+// Multi-Story Carved Pale Limestone Window Surrounds + Keystones + Mullions + Dentil Cornice + Fire Escapes
+{
+  const ironMat = foundryMats.wroughtIron || mats.gateSolid;
+  const limeMat = foundryMats.limestone || mats.trim;
+  const cyanWinMat = foundryMats.cyanGlass || mats.cyanActive;
+  const warmWinMat = foundryMats.warmGlass || mats.windowGlow;
+  const darkWinMat = foundryMats.darkGlass || new THREE.MeshStandardMaterial({
+    color: '#1b354d',
+    emissive: '#0c2438',
+    emissiveIntensity: 0.45,
+    roughness: 0.16,
+    metalness: 0.55,
+  });
+  const magAwningMat = new THREE.MeshStandardMaterial({
+    color: '#6e2230',
+    emissive: '#380b18',
+    emissiveIntensity: 0.28,
+    roughness: 0.76,
+  });
+
+  // Helper to build one carved limestone window bay with sill, jambs, lintel, keystone & muntin mullions
+  const buildCarvedWindowBay = ( glassKind = 'dark', bayW = 1.46, bayH = 1.88 ) => {
+    const bay = new THREE.Group();
+    const gMat = glassKind === 'cyan' ? cyanWinMat : (glassKind === 'warm' ? warmWinMat : darkWinMat);
+    const pane = new THREE.Mesh(new THREE.BoxGeometry(bayW - 0.24, bayH - 0.24, 0.08), gMat);
+    pane.position.z = 0.01;
+    bay.add(pane);
+
+    // Vertical & horizontal muntin mullions
+    const vMull = new THREE.Mesh(new THREE.BoxGeometry(0.05, bayH - 0.24, 0.11), ironMat);
+    vMull.position.z = 0.04;
+    bay.add(vMull);
+    for (const my of [-bayH * 0.16, bayH * 0.18]) {
+      const hMull = new THREE.Mesh(new THREE.BoxGeometry(bayW - 0.24, 0.045, 0.11), ironMat);
+      hMull.position.set(0, my, 0.04);
+      bay.add(hMull);
+    }
+
+    // Carved pale limestone jambs, projecting sill, stepped lintel & center keystone
+    for (const sx of [-1, 1]) {
+      const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.17, bayH, 0.16), limeMat);
+      jamb.position.set(sx * (bayW * 0.5 - 0.05), 0, 0.05);
+      jamb.castShadow = true;
+      bay.add(jamb);
+    }
+    const sill = new THREE.Mesh(new THREE.BoxGeometry(bayW + 0.22, 0.15, 0.24), limeMat);
+    sill.position.set(0, -bayH * 0.5 - 0.05, 0.08);
+    sill.castShadow = true;
+    bay.add(sill);
+
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(bayW + 0.20, 0.20, 0.22), limeMat);
+    lintel.position.set(0, bayH * 0.5 + 0.08, 0.07);
+    lintel.castShadow = true;
+    bay.add(lintel);
+
+    const keystone = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.30, 0.26), limeMat);
+    keystone.position.set(0, bayH * 0.5 + 0.12, 0.09);
+    keystone.castShadow = true;
+    bay.add(keystone);
+    return bay;
+  };
+
+  // South Facade Upper Window Bays (5 columns x 2 upper stories at z = +7.23)
+  const southCols = [-7.1, -3.75, 0.0, 3.75, 7.1];
+  const southRows = [5.28, 7.82];
+  southRows.forEach((wy, rIdx) => {
+    southCols.forEach((wx, cIdx) => {
+      const gKind = (rIdx === 0 && cIdx === 0) || (rIdx === 1 && cIdx === 2)
+        ? 'cyan'
+        : ((rIdx + cIdx) % 2 === 1 ? 'warm' : 'dark');
+      const bay = buildCarvedWindowBay(gKind, 1.48, 1.86);
+      bay.position.set(wx, wy, 7.23);
+      severnShellGroup.add(bay);
+    });
+  });
+
+  // East & West Side Facade Window Bays so corner perspectives match 06_foundry_portrait.jpg
+  for (const sx of [-1, 1]) {
+    for (const wz of [-4.2, 0.0, 4.2]) {
+      for (const wy of [5.28, 7.82]) {
+        const bay = buildCarvedWindowBay(wz === 0 && wy < 6 ? 'cyan' : 'warm', 1.42, 1.82);
+        bay.position.set(sx * 9.23, wy, wz);
+        bay.rotation.y = sx * (Math.PI * 0.5);
+        severnShellGroup.add(bay);
+      }
+    }
+  }
+
+  // Ground-Floor Left Glowing #18b4ff Cyan Vitrine & Right Burgundy Awning + Carved Doorway Keystone
+  const doorKeystone = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.44, 0.32), limeMat);
+  doorKeystone.position.set(0, 3.96, 7.24);
+  severnShellGroup.add(doorKeystone);
+
+  const vitrineCyanMat = (foundryMats.cyanGlass || mats.cyanActive).clone();
+  vitrineCyanMat.polygonOffset = true;
+  vitrineCyanMat.polygonOffsetFactor = -5;
+  vitrineCyanMat.polygonOffsetUnits = -5;
+
+  const leftVitrineSurround = new THREE.Mesh(new THREE.BoxGeometry(4.45, 3.15, 0.18), limeMat);
+  leftVitrineSurround.position.set(-5.05, 1.82, 7.26);
+  severnShellGroup.add(leftVitrineSurround);
+  const leftVitrineGlow = new THREE.Mesh(new THREE.BoxGeometry(4.05, 2.75, 0.05), vitrineCyanMat);
+  leftVitrineGlow.position.set(-5.05, 1.82, 7.42);
+  leftVitrineGlow.castShadow = false;
+  leftVitrineGlow.receiveShadow = false;
+  severnShellGroup.add(leftVitrineGlow);
+  for (const mx of [-6.05, -5.05, -4.05]) {
+    const mull = new THREE.Mesh(new THREE.BoxGeometry(0.055, 2.75, 0.08), ironMat);
+    mull.position.set(mx, 1.82, 7.49);
+    severnShellGroup.add(mull);
+  }
+
+  const rightAwning = new THREE.Mesh(new THREE.BoxGeometry(5.3, 0.22, 1.35), magAwningMat);
+  rightAwning.position.set(5.65, 3.38, 7.82);
+  rightAwning.rotation.x = 0.16;
+  rightAwning.castShadow = true;
+  severnShellGroup.add(rightAwning);
+
+  // Projecting Dentil Roof Cornice around Severn Eaves (y = 9.35..9.62)
+  const corniceFrieze = new THREE.Mesh(new THREE.BoxGeometry(18.65, 0.28, 14.65), limeMat);
+  corniceFrieze.position.set(0, 9.36, 0);
+  severnShellGroup.add(corniceFrieze);
+  const corniceCrown = new THREE.Mesh(new THREE.BoxGeometry(19.05, 0.22, 15.05), limeMat);
+  corniceCrown.position.set(0, 9.64, 0);
+  corniceCrown.castShadow = true;
+  severnShellGroup.add(corniceCrown);
+  for (let dx = -8.8; dx <= 8.81; dx += 0.64) {
+    const dentilS = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.16, 0.24), limeMat);
+    dentilS.position.set(dx, 9.48, 7.42);
+    const dentilN = dentilS.clone();
+    dentilN.position.z = -7.42;
+    severnShellGroup.add(dentilS, dentilN);
+  }
+
+  // Twin Black Wrought-Iron Fire Escapes on South Facade (left bay x=-5.45 & right bay x=+5.45)
+  const buildSouthFireEscape = (centerX, dirSign) => {
+    const fe = new THREE.Group();
+    fe.position.set(centerX, 0, 7.32);
+    const balW = 3.95;
+    const balD = 1.02;
+    for (const fy of [4.08, 6.66]) {
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(balW, 0.08, balD), ironMat);
+      deck.position.set(0, fy, balD * 0.5);
+      deck.castShadow = true;
+      fe.add(deck);
+      const railTop = new THREE.Mesh(new THREE.BoxGeometry(balW, 0.05, 0.05), ironMat);
+      railTop.position.set(0, fy + 0.88, balD);
+      fe.add(railTop);
+      for (let rx = -balW * 0.46; rx <= balW * 0.47; rx += 0.36) {
+        const picket = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.88, 0.032), ironMat);
+        picket.position.set(rx, fy + 0.44, balD);
+        fe.add(picket);
+      }
+      for (const sx of [-balW * 0.48, balW * 0.48]) {
+        const sideRail = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.05, balD), ironMat);
+        sideRail.position.set(sx, fy + 0.88, balD * 0.5);
+        const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.055, balD * 1.12), ironMat);
+        bracket.position.set(sx, fy - 0.34, balD * 0.46);
+        bracket.rotation.x = 0.58;
+        fe.add(sideRail, bracket);
+      }
+    }
+    // Diagonal stair stringers between floors
+    for (const [y0, y1, sgn] of [[4.08, 6.66, dirSign]]) {
+      const len = Math.hypot(2.45, y1 - y0);
+      const ang = Math.atan2(y1 - y0, 2.45) * sgn;
+      for (const zOff of [0.24, 0.82]) {
+        const stringer = new THREE.Mesh(new THREE.BoxGeometry(len, 0.07, 0.045), ironMat);
+        stringer.position.set(0, (y0 + y1) * 0.5, zOff);
+        stringer.rotation.z = ang;
+        stringer.castShadow = true;
+        fe.add(stringer);
+        const handrail = new THREE.Mesh(new THREE.BoxGeometry(len, 0.04, 0.04), ironMat);
+        handrail.position.set(0, (y0 + y1) * 0.5 + 0.72, zOff);
+        handrail.rotation.z = ang;
+        fe.add(handrail);
+      }
+    }
+    // Counterweighted drop-ladder above storefront
+    const dropX = dirSign * -1.35;
+    for (const lx of [dropX - 0.22, dropX + 0.22]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.035, 2.15, 0.035), ironMat);
+      rail.position.set(lx, 3.12, 0.96);
+      fe.add(rail);
+    }
+    for (let ry = 2.2; ry <= 4.0; ry += 0.32) {
+      const rung = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.028, 0.028), ironMat);
+      rung.position.set(dropX, ry, 0.96);
+      fe.add(rung);
+    }
+    return fe;
+  };
+
+  severnShellGroup.add(buildSouthFireEscape(-5.45, 1));
+  severnShellGroup.add(buildSouthFireEscape(5.45, -1));
+}
 
 // Chalked +4.00m Salt Flood Datum etched on South Facade beside Severn Doorway
 const datumPlaque = new THREE.Mesh(
   new THREE.PlaneGeometry(1.75, 0.65),
   new THREE.MeshBasicMaterial({ map: makeChalkDatumTexture(), transparent: true, depthWrite: false })
 );
-datumPlaque.position.set(3.35, 3.95, 7.25);
+datumPlaque.position.set(3.35, 3.95, 7.36);
 scene.add(datumPlaque);
 
 // --- PHYSICAL 3D HINGED SEVERN DOUBLE DOORS (Click in 3D to Open/Close) ---
@@ -679,13 +1006,16 @@ archiveTexLoader.setCrossOrigin('anonymous');
 const windowFrames = [];
 const windowFrameX = [-5.8, -3.9, 5.4];
 windowFrameX.forEach((wx, idx) => {
-  addBox(1.65, 1.2, 0.14, wx, 1.9, 7.26, mats.trim, { collide: false });
+  addBox(1.65, 1.2, 0.14, wx, 1.9, 7.56, mats.trim, { collide: false, cast: false });
   const printMat = new THREE.MeshStandardMaterial({
     color: '#ffffff',
     roughness: 0.35,
     emissive: '#3a4a58',
     emissiveIntensity: 0.42,
     side: THREE.DoubleSide,
+    polygonOffset: true,
+    polygonOffsetFactor: -4,
+    polygonOffsetUnits: -4,
   });
   archiveTexLoader.load(WEAVE_ARCHIVE_URLS[idx], (tex) => {
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -697,7 +1027,9 @@ windowFrameX.forEach((wx, idx) => {
     }
   });
   const printMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 0.98), printMat);
-  printMesh.position.set(wx, 1.9, 7.34);
+  printMesh.position.set(wx, 1.9, 7.66);
+  printMesh.castShadow = false;
+  printMesh.receiveShadow = false;
   scene.add(printMesh);
   windowFrames.push({ index: idx, wx, mesh: printMesh, mat: printMat, archiveCycle: idx, loadedId: null });
 });
@@ -877,22 +1209,97 @@ for (let bx = -32; bx <= 36; bx += 11) {
   scene.add(bollard);
 }
 
-// --- SURROUNDING NEIGHBORHOOD BLOCKS ---
+// --- SURROUNDING NEIGHBORHOOD FOUNDRY BLOCKS ---
 const neighborSpecs = [
-  [-26, 7.5, -10, 14, 15, 18],
-  [24, 8.5, -8, 14, 17, 16],
-  [25, 6.5, 14, 14, 13, 12],
-  [-30, 8.0, 20, 14, 16, 12],
-  [0, 7.0, -28, 22, 14, 12],
-  [18, 10.5, -30, 14, 21, 12],
+  { x: -24.5, z: -8.5, w: 14, h: 15.5, d: 17, rotY: 0, variant: 'cantera', storefront: 'amber' },
+  { x: 23.5, z: -7.5, w: 14, h: 16.8, d: 16, rotY: 0, variant: 'brickRed', storefront: 'cyan' },
+  { x: 24.5, z: 14.5, w: 14, h: 13.6, d: 12, rotY: -Math.PI * 0.5, variant: 'brickAmber', storefront: 'amber' },
+  { x: -29.0, z: 19.5, w: 14, h: 15.6, d: 12, rotY: Math.PI * 0.5, variant: 'brickRed', storefront: 'cyan' },
+  { x: -1.5, z: -26.5, w: 22, h: 15.2, d: 12, rotY: 0, variant: 'limestone', storefront: 'cyan' },
+  { x: 18.5, z: -28.0, w: 14, h: 19.4, d: 12, rotY: 0, variant: 'brickRed', storefront: 'amber' },
 ];
-const neighborMat = mats.masonryExt.clone();
-neighborSpecs.forEach(([x, y, z, w, h, d], bIdx) => {
-  addBox(w, h, d, x, y, z, neighborMat, { collide: true, tag: 'neighbor' });
-  addBox(w + 0.7, 0.55, d + 0.7, x, h + 0.25, z, mats.trim, { collide: false });
-  addBox(w * 0.72, 0.18, 1.6, x, 3.3, z + d / 2 + 0.75, mats.trim, { collide: false });
+const _glassOffsetCache = new Map();
+function stabilizeCityFoundryGlass(rootObj) {
+  if (!rootObj) return;
+  const glassSet = new Set([
+    foundryMats.cyanGlass,
+    foundryMats.warmGlass,
+    foundryMats.magentaGlass,
+    foundryMats.darkGlass,
+  ]);
+  rootObj.traverse((node) => {
+    if (!node.isMesh || !node.material) return;
+    if (glassSet.has(node.material)) {
+      let cloned = _glassOffsetCache.get(node.material);
+      if (!cloned) {
+        cloned = node.material.clone();
+        cloned.polygonOffset = true;
+        cloned.polygonOffsetFactor = -6;
+        cloned.polygonOffsetUnits = -6;
+        _glassOffsetCache.set(node.material, cloned);
+      }
+      node.material = cloned;
+      node.castShadow = false;
+      node.receiveShadow = false;
+    } else if (node.material === foundryMats.wroughtIron) {
+      let ironCloned = _glassOffsetCache.get(node.material);
+      if (!ironCloned) {
+        ironCloned = node.material.clone();
+        ironCloned.polygonOffset = true;
+        ironCloned.polygonOffsetFactor = 2;
+        ironCloned.polygonOffsetUnits = 2;
+        _glassOffsetCache.set(node.material, ironCloned);
+      }
+      node.material = ironCloned;
+    }
+  });
+}
+stabilizeCityFoundryGlass(severnShellGroup);
+
+const neighborMat = foundryMats.brickAmber || mats.masonryExt.clone();
+neighborSpecs.forEach((nb, bIdx) => {
+  const { x, z, w, h, d, rotY, variant, storefront } = nb;
+  colliders.push({
+    minX: x - w / 2,
+    maxX: x + w / 2,
+    minZ: z - d / 2,
+    maxZ: z + d / 2,
+    minY: 0,
+    maxY: h,
+    tag: 'neighbor',
+    active: true,
+  });
+  let blockGroup = null;
+  try {
+    blockGroup = buildFoundryBlock({
+      width: w,
+      height: h,
+      depth: d,
+      variant,
+      fireEscape: true,
+      storefront,
+      awning: true,
+      saltDatum: bIdx < 2,
+      saltDatumY: 4.0,
+      allSides: true,
+      proudOffset: 0.08,
+      seed: 101 + bIdx * 17,
+    });
+  } catch {
+    blockGroup = null;
+  }
+  if (blockGroup) {
+    stabilizeCityFoundryGlass(blockGroup);
+    blockGroup.position.set(x, 0, z);
+    blockGroup.rotation.y = rotY;
+    scene.add(blockGroup);
+  } else {
+    const fallbackMesh = addBox(w, h, d, x, h * 0.5, z, neighborMat, { collide: false });
+    dressBuildingMesh?.(fallbackMesh, { variant, fireEscape: true, storefront });
+  }
+
   if (bIdx % 2 === 0) {
-    const wtLegs = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.25, 2.2, 6, 1, true), mats.trim);
+    const wtLegs = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.25, 2.2, 6, 1, true), foundryMats.wroughtIron || mats.trim);
     wtLegs.position.set(x - w * 0.2, h + 1.2, z);
     scene.add(wtLegs);
     const wtTank = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 2.6, 12), mats.trunk);
@@ -903,18 +1310,9 @@ neighborSpecs.forEach(([x, y, z, w, h, d], bIdx) => {
     wtRoof.position.set(x - w * 0.2, h + 5.2, z);
     scene.add(wtRoof);
   }
-  for (let wy = 4.6; wy < h - 1.5; wy += 3.1) {
-    for (let wx = -w * 0.32; wx <= w * 0.32; wx += 3.2) {
-      if ((Math.abs(Math.floor(wx + wy + bIdx)) % 3) !== 0) {
-        const win = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.5), mats.windowGlow);
-        win.position.set(x + wx, wy, z + d / 2 + 0.04);
-        scene.add(win);
-      }
-    }
-  }
 });
 
-// --- REAL WYGWYL ISLAND EXTRUDED BUILDINGS & SURVEYED ROADS ---
+// --- REAL WYGWYL ISLAND EXTRUDED BUILDINGS & SURVEYED ROADS (FOUNDRY DRESSED) ---
 const wygwylCityGroup = new THREE.Group();
 scene.add(wygwylCityGroup);
 
@@ -935,28 +1333,103 @@ async function loadWygwylAssets() {
   }
 
   if (wygwylAssets.island && wygwylAssets.island.buildings) {
-    const bMat = neighborMat;
-    const roofMat = mats.trim;
-    wygwylAssets.island.buildings.forEach((b) => {
+    const wallVariants = [
+      foundryMats.brickRed || neighborMat,
+      foundryMats.cantera || neighborMat,
+      foundryMats.limestone || mats.trim,
+      foundryMats.brickAmber || neighborMat,
+    ];
+    const variantNames = ['brickRed', 'cantera', 'limestone', 'brickAmber'];
+    const roofMat = foundryMats.slate || mats.trim;
+    const batchSpecs = [];
+
+    wygwylAssets.island.buildings.forEach((b, idx) => {
       if (!b.pts || b.pts.length < 3) return;
-      if (b.pts.some(([px, pz]) => px > -20 && px < 18 && pz > -18 && pz < 22)) return;
+      if (b.pts.some(([px, pz]) => px > -22 && px < 22 && pz > -20 && pz < 24)) return;
       const shape = new THREE.Shape();
       shape.moveTo(b.pts[0][0], -b.pts[0][1]);
-      for (let i = 1; i < b.pts.length; i++) {
-        shape.lineTo(b.pts[i][0], -b.pts[i][1]);
+      let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+      for (let i = 0; i < b.pts.length; i++) {
+        const [px, pz] = b.pts[i];
+        if (i > 0) shape.lineTo(px, -pz);
+        minX = Math.min(minX, px);
+        maxX = Math.max(maxX, px);
+        minZ = Math.min(minZ, pz);
+        maxZ = Math.max(maxZ, pz);
       }
       shape.closePath();
-      const geo = new THREE.ExtrudeGeometry(shape, { depth: b.h, bevelEnabled: false });
+      const bh = Math.max(6.5, b.h || 11);
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: bh, bevelEnabled: false });
       geo.rotateX(-Math.PI / 2);
-      const mesh = new THREE.Mesh(geo, [roofMat, bMat]);
+      // Scale ExtrudeGeometry world-metre UVs so library.webp brick tiles crisply at ~2.6m
+      const uv = geo.attributes.uv;
+      if (uv) {
+        for (let k = 0; k < uv.count; k++) {
+          uv.setXY(k, uv.getX(k) / 2.6, uv.getY(k) / 2.6);
+        }
+        uv.needsUpdate = true;
+      }
+      const wMat = wallVariants[idx % wallVariants.length];
+      const mesh = new THREE.Mesh(geo, [roofMat, wMat]);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       wygwylCityGroup.add(mesh);
+
+      // Find longest facade edge facing toward Nolli plaza to dress with instanced windows, cornices & fire escapes
+      let bestLen = 0;
+      let bestEdge = null;
+      for (let i = 0; i < b.pts.length; i++) {
+        const [x0, z0] = b.pts[i];
+        const [x1, z1] = b.pts[(i + 1) % b.pts.length];
+        const segLen = Math.hypot(x1 - x0, z1 - z0);
+        if (segLen > bestLen) {
+          bestLen = segLen;
+          bestEdge = [x0, z0, x1, z1];
+        }
+      }
+      const cx = (minX + maxX) * 0.5;
+      const cz = (minZ + maxZ) * 0.5;
+      if (bestEdge && bestLen >= 5.5 && Math.hypot(cx, cz) < 115) {
+        const [x0, z0, x1, z1] = bestEdge;
+        const mx = (x0 + x1) * 0.5;
+        const mz = (z0 + z1) * 0.5;
+        const dx = x1 - x0;
+        const dz = z1 - z0;
+        // Outward normal pointing toward origin (0,0) if possible
+        let nx = -dz;
+        let nz = dx;
+        if (nx * (-mx) + nz * (-mz) < 0) {
+          nx = -nx;
+          nz = -nz;
+        }
+        const rotY = Math.atan2(nx, nz);
+        const depthEst = Math.max(6.0, Math.min(18.0, Math.min(maxX - minX, maxZ - minZ)));
+        batchSpecs.push({
+          x: mx - (nx / (Math.hypot(nx, nz) || 1)) * (depthEst * 0.5),
+          y: 0,
+          z: mz - (nz / (Math.hypot(nx, nz) || 1)) * (depthEst * 0.5),
+          width: Math.min(28, bestLen),
+          height: bh,
+          depth: depthEst,
+          rotY,
+          variant: variantNames[idx % variantNames.length],
+          storefront: idx % 2 === 0 ? 'cyan' : 'amber',
+          fireEscape: idx % 2 === 0,
+        });
+      }
     });
+
+    if (batchSpecs.length > 0 && typeof buildBatchWindowAndTrimSystem === 'function') {
+      const trimBatch = buildBatchWindowAndTrimSystem(batchSpecs, { maxBuildings: 160, allSides: false });
+      if (trimBatch) {
+        stabilizeCityFoundryGlass(trimBatch);
+        wygwylCityGroup.add(trimBatch);
+      }
+    }
   }
 
   if (wygwylAssets.island && wygwylAssets.island.roads) {
-    const roadLineMat = new THREE.LineBasicMaterial({ color: '#586875', transparent: true, opacity: 0.45 });
+    const roadLineMat = new THREE.LineBasicMaterial({ color: '#18b4ff', transparent: true, opacity: 0.28 });
     wygwylAssets.island.roads.forEach((pts) => {
       if (pts.length < 2) return;
       const vecs = pts.map(([rx, rz]) => new THREE.Vector3(rx, 0.05, rz));
@@ -967,66 +1440,108 @@ async function loadWygwylAssets() {
 }
 loadWygwylAssets();
 
-const cutoutMat = new THREE.MeshBasicMaterial({ color: '#1b2228', side: THREE.DoubleSide, transparent: true, opacity: 0.82 });
-for (let i = 0; i < 8; i++) {
-  const ang = (i / 8) * Math.PI * 2;
-  const dist = 62;
-  const flat = new THREE.Mesh(new THREE.PlaneGeometry(26, 22 + (i % 3) * 8), cutoutMat);
-  flat.position.set(Math.cos(ang) * dist, 12, Math.sin(ang) * dist);
-  flat.lookAt(0, 12, 0);
-  scene.add(flat);
+// Distant Horizon Foundry Skyline Blocks (replacing flat untextured silhouette cards)
+{
+  const horizonSpecs = [];
+  const hVariants = ['brickRed', 'cantera', 'limestone', 'brickAmber'];
+  for (let i = 0; i < 10; i++) {
+    const ang = (i / 10) * Math.PI * 2 + 0.22;
+    const dist = 66 + (i % 2) * 8;
+    const hx = Math.cos(ang) * dist;
+    const hz = Math.sin(ang) * dist;
+    // Leave South-West canal vista open
+    if (hz > 34 && Math.abs(hx) < 26) continue;
+    const hw = 16 + (i % 3) * 4;
+    const hh = 15 + (i % 4) * 3.2;
+    const hd = 12;
+    const hRot = Math.atan2(-hx, -hz);
+    const bodyMat = foundryMats[hVariants[i % hVariants.length]] || neighborMat;
+    const bodyGeo = scaleBoxUVsToMetres(new THREE.BoxGeometry(hw, hh, hd), hw, hh, hd, 2.8);
+    const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
+    bodyMesh.position.set(hx, hh * 0.5, hz);
+    bodyMesh.rotation.y = hRot;
+    scene.add(bodyMesh);
+    horizonSpecs.push({
+      x: hx,
+      y: 0,
+      z: hz,
+      width: hw,
+      height: hh,
+      depth: hd,
+      rotY: hRot,
+      variant: hVariants[i % hVariants.length],
+      storefront: i % 2 === 0 ? 'cyan' : 'amber',
+      fireEscape: true,
+    });
+  }
+  if (horizonSpecs.length > 0 && typeof buildBatchWindowAndTrimSystem === 'function') {
+    const skylineTrim = buildBatchWindowAndTrimSystem(horizonSpecs);
+    if (skylineTrim) scene.add(skylineTrim);
+  }
 }
 
-// Streetlamps with volumetric sodium aura sprites
+// Wrought-Iron Streetlamps with Warm Sodium Aura & Wet Puddle Reflections
 const lampLights = [];
 const lampSprites = [];
-const glowTex = makeGlowSpriteTexture('#ffc478');
+const glowTex = makeGlowSpriteTexture('#ff9c42');
 const lampCoords = [
-  [-11, 12], [11, 12], [-18, 22], [2, 22], [18, 22], [-18, -2],
+  [-11.2, 13.8], [11.2, 13.8], [-17.5, 22.0], [1.8, 22.4], [17.5, 22.0], [-17.5, -2.0],
 ];
-lampCoords.forEach(([lx, lz]) => {
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 5.4, 8), mats.trim);
-  pole.position.set(lx, 2.7, lz);
-  pole.castShadow = true;
-  scene.add(pole);
+lampCoords.forEach(([lx, lz], lIdx) => {
+  const lampY = Math.abs(lx) < 14 && lz < 14.3 ? 0.16 : 0.0;
+  let ironLamp = null;
+  try {
+    ironLamp = buildFoundryProp?.('ironStreetLamp', { height: 5.1, seed: lIdx + 1 });
+  } catch {
+    ironLamp = null;
+  }
+  if (ironLamp) {
+    ironLamp.position.set(lx, lampY, lz);
+    ironLamp.rotation.y = Math.atan2(-lx, 16 - lz);
+    scene.add(ironLamp);
+  } else {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.13, 5.1, 10), foundryMats.wroughtIron || mats.trim);
+    pole.position.set(lx, lampY + 2.55, lz);
+    pole.castShadow = true;
+    scene.add(pole);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), mats.windowGlow);
+    bulb.position.set(lx, lampY + 5.2, lz);
+    scene.add(bulb);
+  }
 
-  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), mats.windowGlow);
-  bulb.position.set(lx, 5.45, lz);
-  scene.add(bulb);
-
-  const pl = new THREE.PointLight('#ffbe73', 2.0, 18, 1.6);
-  pl.position.set(lx, 5.2, lz);
+  const pl = new THREE.PointLight('#ff9c42', 26.0, 20, 1.5);
+  pl.position.set(lx, lampY + 4.95, lz);
   scene.add(pl);
   lampLights.push(pl);
 
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({
     map: glowTex,
     transparent: true,
-    opacity: 0.55,
+    opacity: 0.48,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   }));
-  sp.position.set(lx, 5.45, lz);
-  sp.scale.set(3.2, 3.2, 1);
+  sp.position.set(lx, lampY + 5.15, lz);
+  sp.scale.set(2.9, 2.9, 1);
   scene.add(sp);
   lampSprites.push(sp);
 });
 
-// Multi-Branch Layered Urban Trees with Stone Planters
+// Multi-Branch Layered Urban Trees with Carved Limestone Planters
 const treeCoords = [
-  [-12, 22], [12, 22], [15, 6], [15, -4], [-21, 8], [-11, -12], [-17, -20], [10, -16], [11, 25.5], [-19, 25.5],
+  [-12, 22], [12, 22], [15.5, 6], [15.5, -4], [-21, 8], [-11, -12], [-17, -20], [10, -16], [11, 25.5], [-19, 25.5],
 ];
 const foliageDarkMat = mats.foliage.clone();
 treeCoords.forEach(([tx, tz], tIdx) => {
   const g = new THREE.Group();
   g.position.set(tx, 0, tz);
   const scale = 0.85 + (tIdx % 3) * 0.16;
-  const curb = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.22, 1.4), mats.trim);
-  curb.position.y = 0.11;
+  const curb = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.24, 1.5), mats.trim);
+  curb.position.y = 0.12;
   g.add(curb);
 
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14 * scale, 0.26 * scale, 3.2 * scale, 8), mats.trunk);
-  trunk.position.y = 1.6 * scale;
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.13 * scale, 0.24 * scale, 3.3 * scale, 8), mats.trunk);
+  trunk.position.y = 1.65 * scale;
   trunk.castShadow = true;
   g.add(trunk);
 
@@ -1041,18 +1556,18 @@ treeCoords.forEach(([tx, tz], tIdx) => {
     g.add(br);
 
     const leaf = new THREE.Mesh(
-      new THREE.DodecahedronGeometry((1.25 + (bi % 2) * 0.25) * scale, 1),
+      new THREE.DodecahedronGeometry((1.28 + (bi % 2) * 0.22) * scale, 1),
       bi === 1 ? foliageDarkMat : mats.foliage
     );
-    leaf.position.set(Math.cos(ba) * 1.05 * scale, (3.65 + bi * 0.28) * scale, Math.sin(ba) * 1.05 * scale);
-    leaf.scale.set(1.15, 0.82, 1.15);
+    leaf.position.set(Math.cos(ba) * 1.05 * scale, (3.68 + bi * 0.26) * scale, Math.sin(ba) * 1.05 * scale);
+    leaf.scale.set(1.32, 0.56, 1.32);
     leaf.castShadow = true;
     g.add(leaf);
   });
 
-  const crownTop = new THREE.Mesh(new THREE.DodecahedronGeometry(1.48 * scale, 1), mats.foliage);
-  crownTop.position.set(0, 4.45 * scale, 0);
-  crownTop.scale.set(1.1, 0.78, 1.1);
+  const crownTop = new THREE.Mesh(new THREE.DodecahedronGeometry(1.52 * scale, 1), mats.foliage);
+  crownTop.position.set(0, 4.42 * scale, 0);
+  crownTop.scale.set(1.38, 0.52, 1.38);
   crownTop.castShadow = true;
   g.add(crownTop);
 
@@ -1069,12 +1584,119 @@ for (let i = 0; i < partCount; i++) {
   partPos[i * 3 + 2] = (Math.random() - 0.5) * 70;
 }
 partGeo.setAttribute('position', new THREE.BufferAttribute(partPos, 3));
-const partMat = new THREE.PointsMaterial({ color: '#9cd8f0', size: 0.12, transparent: true, opacity: 0.45 });
+const partMat = new THREE.PointsMaterial({ color: '#9cd8f0', size: 0.12, transparent: true, opacity: 0.42 });
 const particles = new THREE.Points(partGeo, partMat);
 scene.add(particles);
 
 // ---------------------------------------------------------------------------
-// 3D Brass Camera Tripod + 3D Portal Thresholds (Canal Quay, East, West, Cinema)
+// Foundry Plaza Props (Maquette Table, Survey Tripod, Cyan Prism) +
+// Live Outdoor Oulipo SCION Cinema Screen + Oulipo/Atlantis Portal Plaque
+// ---------------------------------------------------------------------------
+const foundryPlazaPropsGroup = new THREE.Group();
+scene.add(foundryPlazaPropsGroup);
+
+const plazaMaquetteTable = buildFoundryProp('maquetteTable', { seed: 11 });
+plazaMaquetteTable.position.set(1.45, 0.16, 11.45);
+plazaMaquetteTable.rotation.y = -0.18;
+foundryPlazaPropsGroup.add(plazaMaquetteTable);
+
+const plazaCyanPrism = buildFoundryProp('cyanPrism', { seed: 12 });
+plazaCyanPrism.position.set(-0.48, 0.16, 11.95);
+foundryPlazaPropsGroup.add(plazaCyanPrism);
+
+const plazaSurveyTripod = buildFoundryProp('tripod', { seed: 13 });
+plazaSurveyTripod.position.set(-4.95, 0.16, 12.35);
+plazaSurveyTripod.rotation.y = 0.24;
+foundryPlazaPropsGroup.add(plazaSurveyTripod);
+
+// Outdoor Oulipo SCION Cinema Screen on Wrought-Iron & Brass Plaza Stanchions
+const oulipoPlazaScreen = createOulipoScreeningSurface({
+  width: 4.85,
+  height: 2.85,
+  initialFilmId: 'la-cite-raymond-queneau',
+  autoExcerpt: true,
+  frameStyle: 'brassLinen',
+  bounceLight: true,
+  bounceIntensity: 32,
+});
+const oulipoPlazaStand = new THREE.Group();
+oulipoPlazaStand.position.set(5.45, 0.16, 11.55);
+oulipoPlazaStand.rotation.y = -0.34;
+{
+  const stIron = foundryMats.wroughtIron || mats.gateSolid;
+  const stBrass = foundryMats.brushedBrass || mats.brass;
+  for (const sx of [-2.18, 2.18]) {
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.10, 0.78), stIron);
+    foot.position.set(sx, 0.05, 0);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.085, 3.85, 10), stIron);
+    post.position.set(sx, 1.95, -0.04);
+    post.castShadow = true;
+    const finial = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 8), stBrass);
+    finial.position.set(sx, 3.92, -0.04);
+    oulipoPlazaStand.add(foot, post, finial);
+  }
+  oulipoPlazaScreen.group.position.set(0, 2.68, 0);
+  oulipoPlazaStand.add(oulipoPlazaScreen.group);
+}
+scene.add(oulipoPlazaStand);
+
+// Carved Limestone & Brushed-Brass Oulipo / Atlantis Threshold Doorway Plaque on Left Plaza
+const oulipoAtlantisDoorway = new THREE.Group();
+oulipoAtlantisDoorway.position.set(-8.35, 0.16, 12.25);
+oulipoAtlantisDoorway.rotation.y = 0.38;
+{
+  const limeM = foundryMats.limestone || mats.trim;
+  const brassM = foundryMats.brushedBrass || mats.brass;
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.16, 0.62), limeM);
+  plinth.position.y = 0.08;
+  oulipoAtlantisDoorway.add(plinth);
+  for (const sx of [-0.78, 0.78]) {
+    const pier = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.85, 0.28), limeM);
+    pier.position.set(sx, 1.5, 0);
+    pier.castShadow = true;
+    oulipoAtlantisDoorway.add(pier);
+  }
+  const lintel = new THREE.Mesh(new THREE.BoxGeometry(2.12, 0.28, 0.36), limeM);
+  lintel.position.set(0, 3.02, 0);
+  const keystone = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.36, 0.40), brassM);
+  keystone.position.set(0, 3.06, 0.02);
+  oulipoAtlantisDoorway.add(lintel, keystone);
+
+  // Etched Brass Wayfinding Plaque ("OULIPO SCION / ATLANTIS RINGS")
+  const pCan = document.createElement('canvas');
+  pCan.width = 384;
+  pCan.height = 128;
+  const pCtx = pCan.getContext('2d');
+  pCtx.fillStyle = '#181410';
+  pCtx.fillRect(0, 0, 384, 128);
+  pCtx.strokeStyle = '#d8ab61';
+  pCtx.lineWidth = 4;
+  pCtx.strokeRect(6, 6, 372, 116);
+  pCtx.fillStyle = '#f4eedd';
+  pCtx.font = '700 22px Inter, system-ui, sans-serif';
+  pCtx.fillText('OULIPO SCION CINEMA', 24, 48);
+  pCtx.fillStyle = '#18b4ff';
+  pCtx.font = '600 17px Inter, system-ui, sans-serif';
+  pCtx.fillText('CLICK: /city/oulipo/  |  SHIFT: /city/atlantis/', 24, 88);
+  const pTex = new THREE.CanvasTexture(pCan);
+  pTex.colorSpace = THREE.SRGBColorSpace;
+
+  const veil = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.32, 2.68),
+    new THREE.MeshBasicMaterial({ color: '#18b4ff', transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })
+  );
+  veil.position.set(0, 1.52, 0);
+  const plaque = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.48, 0.48),
+    new THREE.MeshStandardMaterial({ map: pTex, emissive: '#ffffff', emissiveMap: pTex, emissiveIntensity: 0.55, roughness: 0.35 })
+  );
+  plaque.position.set(0, 2.52, 0.16);
+  oulipoAtlantisDoorway.add(veil, plaque);
+}
+scene.add(oulipoAtlantisDoorway);
+
+// ---------------------------------------------------------------------------
+// 3D Brass Camera Tripod + 3D Portal Thresholds (Oulipo, Atlantis, Island, Foundry, Heroes)
 // ---------------------------------------------------------------------------
 const worldRig = createWorldPortalAndTripod({
   THREE,
@@ -1082,9 +1704,10 @@ const worldRig = createWorldPortalAndTripod({
   camera,
   domElement: renderer.domElement,
   suite,
-  tripodPos: { x: 2.2, y: 0.16, z: 12.6, rotY: -2.75 },
+  tripodPos: { x: 2.85, y: 0.16, z: 12.95, rotY: -2.85 },
   portals: [
-    { id: 'atlantis', whisper: 'Canal Quay -> Atlantis', href: './atlantis/', pos: [4.5, 0, 26.6], rotY: Math.PI },
+    { id: 'oulipo', whisper: 'Plaza Cinema Arch -> Oulipo SCION', href: './oulipo/', pos: [-15.6, 0, 10.6], rotY: Math.PI / 2, color: '#ff9c42' },
+    { id: 'atlantis', whisper: 'Canal Quay -> Atlantis Rings & Abyss', href: './atlantis/', pos: [4.5, 0, 26.6], rotY: Math.PI, color: '#18b4ff' },
     { id: 'island', whisper: 'East Street -> Island', href: './island/', pos: [16.5, 0, 12.5], rotY: -Math.PI / 2 },
     { id: 'foundry', whisper: 'West Alley -> Foundry', href: './foundry/', pos: [-16.2, 0, 5.8], rotY: Math.PI / 2 },
     { id: 'heroes', whisper: 'West Alley -> Heroes', href: './heroes/', pos: [-16.2, 0, 1.0], rotY: Math.PI / 2 },
@@ -1104,7 +1727,7 @@ const worldRig = createWorldPortalAndTripod({
     updateCameraLensState();
     const lookObj = ALL_CITY_LOOKS.find((l) => l.id === nextLookId) || ALL_CITY_LOOKS[0];
     worldRig.setWhisper(
-      `8x10 Ground Glass · ${lookObj.name} — click look · shift+click / Space expose`,
+      `8x10 Ground Glass - ${lookObj.name} - click look - shift+click / Space expose`,
       2200,
       entry
     );
@@ -1120,7 +1743,7 @@ function getExactVisualSurfaceY(x, z, floorY) {
   if (floorY > 4.35 && floorY < 4.85) return 4.62;
   if (floorY > 0.25) return floorY;
   if (Math.abs(x) < 8.8 && Math.abs(z) < 6.8) return 0.18;
-  if (Math.abs(x) < 13.0 && z > -9.0 && z < 13.0) return 0.16;
+  if (Math.abs(x) < 14.0 && z > -9.0 && z < 14.2) return 0.16;
   if (x > -20.0 && x < -8.0 && z > -24.0 && z < -4.0) return 0.16;
   return 0.0;
 }
@@ -1563,9 +2186,9 @@ const wingedPortalState = {
 // Player Movement, Lens State & Optical Threshold Rule
 // ---------------------------------------------------------------------------
 const player = {
-  pos: new THREE.Vector3(-5.2, 0, window.innerWidth / Math.max(1, window.innerHeight) < 0.8 ? 26.4 : 25.5),
-  yaw: window.innerWidth / Math.max(1, window.innerHeight) < 0.8 ? -0.105 : -0.15,
-  pitch: 0.06,
+  pos: new THREE.Vector3(-2.6, 0, window.innerWidth / Math.max(1, window.innerHeight) < 0.8 ? 26.8 : 25.0),
+  yaw: window.innerWidth / Math.max(1, window.innerHeight) < 0.8 ? -0.14 : -0.16,
+  pitch: 0.07,
   eyeHeight: 1.65,
   speed: 5.8,
   floorY: 0,
@@ -1708,16 +2331,20 @@ function applyCartridgeAndTime() {
   const cart = CARTRIDGES[ledger.cartridge] || CARTRIDGES.ahiya;
   const tp = TIME_PRESETS[ledger.timeOfDay] || TIME_PRESETS.bluehour;
 
-  mats.masonryExt.color.set(cart.palette.masonry);
-  neighborMat.color.set(cart.palette.masonryDark);
-  mats.trim.color.set(cart.palette.trim);
-  mats.asphalt.color.set(cart.palette.asphalt);
-  mats.sidewalk.color.set(cart.palette.sidewalk);
-  mats.foliage.color.set(cart.palette.foliage);
-  foliageDarkMat.color.set(cart.palette.foliage).multiplyScalar(0.72);
+  // Preserve rich Foundry library.webp brick, pale limestone & wet puddle contrast (subtle submerged shift only)
+  if (cart.palette.submerged) {
+    mats.masonryExt.color.set('#5f7f8c');
+    mats.asphalt.color.set('#5a98b0');
+  } else {
+    mats.masonryExt.color.set('#ffffff');
+    mats.asphalt.color.set('#ffffff');
+  }
+  mats.sidewalk.color.set(cart.palette.submerged ? '#4a6875' : '#7c766d');
+  mats.foliage.color.set('#2c472e');
+  foliageDarkMat.color.set('#1f3422');
   canalMat.color.set(cart.palette.water || '#15394a');
-  mats.cyanActive.color.set(cart.palette.cyan);
-  mats.cyanActive.emissive.set(cart.palette.cyan);
+  mats.cyanActive.color.set(cart.palette.cyan || '#18b4ff');
+  mats.cyanActive.emissive.set(cart.palette.cyan || '#18b4ff');
 
   const elevRad = THREE.MathUtils.degToRad(tp.sunElevation);
   const azRad = THREE.MathUtils.degToRad(tp.sunAzimuth);
@@ -2504,8 +3131,107 @@ registerWorldProp({
   mesh: wingedPortalHit,
   anchorPos: new THREE.Vector3(-8.4, 5.15, 13.0),
   interactRadius: 5.2,
-  getWhisper: () => 'P06-S01 Marble Winged Portal Arch -> Hero Stage — click or walk through',
+  getWhisper: () => 'P06-S01 Marble Winged Portal Arch -> Hero Stage - click or walk through',
   onActivate: () => navigateToHeroStageP06(),
+});
+
+// 9. Foundry Maquette Table, Cyan Prism, Outdoor Oulipo SCION Screen & Oulipo/Atlantis Doorway
+const maquetteTableHit = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.35, 1.55), mats.hitInvisible);
+maquetteTableHit.position.set(1.45, 0.85, 11.45);
+scene.add(maquetteTableHit);
+
+registerWorldProp({
+  mesh: maquetteTableHit,
+  anchorPos: new THREE.Vector3(1.45, 1.75, 11.45),
+  interactRadius: 4.8,
+  getWhisper: () => `Foundry Walnut Maquette Table (${CARTRIDGES[ledger.cartridge]?.name || 'Ahiya'}) - click to evolve cartridge & Poet Hero`,
+  onActivate: () => {
+    const cartKeys = Object.keys(CARTRIDGES);
+    const nextIdx = (cartKeys.indexOf(ledger.cartridge) + 1) % cartKeys.length;
+    ledger.cartridge = cartKeys[nextIdx];
+    applyCartridgeAndTime();
+    cyclePoetHeroWardrobe();
+    setPropWhisper(
+      new THREE.Vector3(1.45, 1.75, 11.45),
+      `Maquette Table -> Cartridge: ${CARTRIDGES[ledger.cartridge].name}`,
+      2400
+    );
+  },
+});
+
+const cyanPrismHit = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.65, 12), mats.hitInvisible);
+cyanPrismHit.position.set(-0.48, 0.98, 11.95);
+scene.add(cyanPrismHit);
+
+registerWorldProp({
+  mesh: cyanPrismHit,
+  anchorPos: new THREE.Vector3(-0.48, 1.85, 11.95),
+  interactRadius: 4.6,
+  getWhisper: () =>
+    camState.xray
+      ? 'Optical Cyan Prism (X-Ray Active) - click to restore solid Foundry brick'
+      : 'Optical Cyan Prism - click to peel Severn into Inverse-Tomology X-Ray',
+  onActivate: () => {
+    toggleXray();
+    setPropWhisper(
+      new THREE.Vector3(-0.48, 1.85, 11.95),
+      camState.xray ? 'Inverse-Tomology X-Ray Active' : 'Solid Foundry Brick Facade Restored',
+      2200
+    );
+  },
+});
+
+const oulipoConstraintCycle = ['excerpt', 'queneau-audio-b', 'palindrome', 'cut-b'];
+let oulipoConstraintIdx = 0;
+const oulipoPlazaHit = new THREE.Mesh(new THREE.BoxGeometry(5.2, 3.4, 0.65), mats.hitInvisible);
+oulipoPlazaHit.position.set(5.45, 2.84, 11.55);
+oulipoPlazaHit.rotation.y = -0.34;
+scene.add(oulipoPlazaHit);
+
+registerWorldProp({
+  mesh: oulipoPlazaHit,
+  anchorPos: new THREE.Vector3(5.45, 4.45, 11.55),
+  interactRadius: 6.5,
+  getWhisper: () => {
+    const st = oulipoPlazaScreen.getState?.() || {};
+    return `Oulipo SCION Screen: ${st.title || 'La Cite Raymond Queneau'} [${st.constraintMode || 'excerpt'}] - click next film | shift+click constraint`;
+  },
+  onActivate: ({ shiftKey = false } = {}) => {
+    if (shiftKey) {
+      oulipoConstraintIdx = (oulipoConstraintIdx + 1) % oulipoConstraintCycle.length;
+      const nextMode = oulipoConstraintCycle[oulipoConstraintIdx];
+      oulipoPlazaScreen.setConstraintMode?.(nextMode);
+      if (nextMode === 'queneau-audio-b') oulipoPlazaScreen.toggleSound?.(true);
+      setPropWhisper(
+        new THREE.Vector3(5.45, 4.45, 11.55),
+        `Oulipo SCION Constraint -> ${nextMode.toUpperCase()}`,
+        2400
+      );
+      return;
+    }
+    const nextSt = oulipoPlazaScreen.nextFilm?.() || oulipoPlazaScreen.getState?.();
+    setPropWhisper(
+      new THREE.Vector3(5.45, 4.45, 11.55),
+      `Oulipo SCION Screening -> ${nextSt?.title || 'Next Film'}`,
+      2400
+    );
+  },
+});
+
+const oulipoDoorwayHit = new THREE.Mesh(new THREE.BoxGeometry(2.1, 3.2, 0.75), mats.hitInvisible);
+oulipoDoorwayHit.position.set(-6.35, 1.76, 12.55);
+oulipoDoorwayHit.rotation.y = 0.28;
+scene.add(oulipoDoorwayHit);
+
+registerWorldProp({
+  mesh: oulipoDoorwayHit,
+  anchorPos: new THREE.Vector3(-6.35, 3.45, 12.55),
+  interactRadius: 5.0,
+  getWhisper: () => 'Oulipo SCION & Atlantis Portal Doorway - click /city/oulipo/ | shift+click /city/atlantis/',
+  onActivate: ({ shiftKey = false } = {}) => {
+    audio.playDoorTransition?.(true);
+    window.location.href = shiftKey ? './atlantis/' : './oulipo/';
+  },
 });
 
 // ---------------------------------------------------------------------------
@@ -2660,7 +3386,7 @@ function activateCityPoint(clientX, clientY, { shiftKey = false, allowTapToWalk 
       if (shiftKey && propEntry === poetHeroPropEntry) {
         cyclePoetHeroWardrobe();
       } else {
-        propEntry.onActivate();
+        propEntry.onActivate({ shiftKey });
       }
       return true;
     }
@@ -3221,7 +3947,8 @@ function animate() {
     }
   }
 
-  // Update 3D Tripod & Portal Thresholds (walk-in travel + world whispers)
+  // Update 3D Tripod, Outdoor Oulipo SCION Screen & Portal Thresholds
+  oulipoPlazaScreen.update?.(dt, elapsed);
   worldRig.update({ x: player.pos.x, y: player.floorY, z: player.pos.z });
   updateWorldOverlays();
 
@@ -3395,6 +4122,7 @@ window.__CITY__ = {
   suite,
   worldRig,
   touchRig,
+  oulipoPlazaScreen,
   get doorOpen() { return doorOpen; },
   setSevernDoor,
   togglePoetHeroEmbodiment,

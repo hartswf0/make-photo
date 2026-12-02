@@ -36,6 +36,16 @@ import {
   raycastWithTouchSlop,
   mountMobileTouchRig,
 } from '../mobile-touch.js';
+import {
+  getFoundryMaterialsSync,
+  loadFoundryLibrary,
+  buildFoundryBlock,
+  dressBuildingMesh,
+  createWetPuddleMaterial,
+  buildFoundryProp,
+} from '../shared-foundry-kit.js';
+import { createOulipoScreeningSurface } from '../oulipo/oulipo-player.js';
+import { KNIGHTS_TOUR_3X4 } from '../oulipo/oulipo-catalogue.js';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('canvas-wrap');
@@ -371,9 +381,20 @@ heroKeyLight.target.position.set(0, 1.25, HERO_STAGE_Z);
 heroKeyLight.castShadow = true;
 scene.add(heroKeyLight, heroKeyLight.target);
 
-const heroCyanRim = new THREE.PointLight('#f2a541', 3.6, 16, 1.4);
-heroCyanRim.position.set(-3.4, 2.6, 1.6);
+const foundryMats = getFoundryMaterialsSync();
+loadFoundryLibrary().catch(() => {});
+
+const heroCyanRim = new THREE.PointLight('#18b4ff', 14.0, 22, 1.4);
+heroCyanRim.position.set(-4.2, 2.8, 2.2);
 scene.add(heroCyanRim);
+
+const heroSodiumFill = new THREE.PointLight('#ff9c42', 12.0, 22, 1.45);
+heroSodiumFill.position.set(4.4, 3.1, 2.8);
+scene.add(heroSodiumFill);
+
+const stageMagentaRim = new THREE.PointLight('#ff3d8a', 11.5, 24, 1.45);
+stageMagentaRim.position.set(5.8, 3.4, -2.5);
+scene.add(stageMagentaRim);
 
 function applyTimePresetToLights(preset) {
   if (!preset) return;
@@ -643,22 +664,36 @@ function rebuildL4SkyAndPlate(shot) {
   backdropUniforms.uOpacity.value = state.l4Variant === 2 ? 0.94 : 0.84;
   darkroomMat.uniforms.tRefPlate.value = getShotPlateTexture(shot.refMeta?.refUrl);
 
-  // Build 6 distant (> 182 m) Palette Horizon Beacons at z = -182 m (191.6 m from camera)
+  // Build 6 distant (> 182 m) L4 Urban Facade Horizon Towers dressed with Foundry masonry, cornices & lit mullions
   clearGroup(l4PaletteBeacons);
+  const variants = ['brickRed', 'limestone', 'cantera', 'brickAmber', 'slate', 'brickRed'];
   for (let i = 0; i < 6; i++) {
     const bx = (i - 2.5) * 26.0;
-    const h = 14 + (i === 2 || i === 3 ? 8 : 0) + (state.l4Variant === 1 ? 12 : 0);
-    const pillar = new THREE.Mesh(
-      new THREE.BoxGeometry(3.2, h, 3.2),
+    const h = 18 + (i === 2 || i === 3 ? 10 : 0) + (state.l4Variant === 1 ? 12 : 0);
+    const baseMat = (foundryMats[variants[i]] || foundryMats.brickRed).clone();
+    baseMat.color.lerp(new THREE.Color(cols[i]), 0.35);
+    const tower = new THREE.Mesh(new THREE.BoxGeometry(11.5, h, 9.5), baseMat);
+    tower.position.set(bx, h * 0.5 - 1.0, -184);
+    dressBuildingMesh(tower, {
+      width: 11.5,
+      height: h,
+      depth: 9.5,
+      variant: variants[i],
+      fireEscape: i % 2 === 0,
+      storefront: i % 2 === 0 ? 'cyan' : 'warm',
+      seed: 400 + i,
+    });
+    const beaconStrip = new THREE.Mesh(
+      new THREE.BoxGeometry(11.9, 0.55, 9.9),
       new THREE.MeshStandardMaterial({
         color: cols[i],
         emissive: cols[i],
-        emissiveIntensity: state.l4Variant === 1 ? 0.85 : 0.42,
-        roughness: 0.35,
+        emissiveIntensity: state.l4Variant === 1 ? 1.15 : 0.65,
+        roughness: 0.3,
       })
     );
-    pillar.position.set(bx, h * 0.5 - 1.0, -182);
-    l4PaletteBeacons.add(pillar);
+    beaconStrip.position.set(bx, h - 0.7, -184);
+    l4PaletteBeacons.add(tower, beaconStrip);
   }
 }
 
@@ -692,19 +727,17 @@ function compassToStageX(dirStr, camHdDeg, fallbackNormX = 0.5, spanM = 68) {
 
 function buildLandmarkMesh(kind, baseColor, trimColor, cyanMat, wireMode) {
   const g = new THREE.Group();
-  const stoneMat = new THREE.MeshStandardMaterial({
-    color: baseColor,
-    roughness: 0.68,
-    metalness: 0.12,
-    wireframe: wireMode,
-  });
-  const accentMat = new THREE.MeshStandardMaterial({
-    color: trimColor,
-    roughness: 0.48,
-    metalness: 0.24,
-    wireframe: wireMode,
-  });
-  const warmWinMat = new THREE.MeshStandardMaterial({
+  const stoneMat = wireMode
+    ? new THREE.MeshStandardMaterial({ color: baseColor, roughness: 0.68, metalness: 0.12, wireframe: true })
+    : (foundryMats.brickRed || new THREE.MeshStandardMaterial({ color: baseColor, roughness: 0.68 })).clone();
+  if (!wireMode) stoneMat.color.lerp(new THREE.Color(baseColor), 0.38);
+
+  const accentMat = wireMode
+    ? new THREE.MeshStandardMaterial({ color: trimColor, roughness: 0.48, metalness: 0.24, wireframe: true })
+    : (foundryMats.limestone || new THREE.MeshStandardMaterial({ color: trimColor, roughness: 0.48 })).clone();
+  if (!wireMode) accentMat.color.lerp(new THREE.Color(trimColor), 0.25);
+
+  const warmWinMat = foundryMats.warmGlass || new THREE.MeshStandardMaterial({
     color: '#ffe3b3',
     emissive: '#ffa844',
     emissiveIntensity: 1.45,
@@ -803,12 +836,17 @@ function rebuildL3GrownWorld(shot) {
   });
 
   // Base L3 ground terrace (z = -46 .. -178 m, i.e., 55.6 .. 187.6 m from camera)
-  const terraceMat = new THREE.MeshStandardMaterial({
-    color: cols[1],
-    roughness: 0.86,
-    metalness: 0.06,
-    wireframe: wireMode,
-  });
+  const terraceMat = wireMode
+    ? new THREE.MeshStandardMaterial({ color: cols[1], roughness: 0.86, metalness: 0.06, wireframe: true })
+    : createWetPuddleMaterial({
+        repeatX: 16,
+        repeatY: 12,
+        baseColor: 0x121926,
+        dryRoughness: 0.88,
+        puddleRoughness: 0.05,
+        cobble: true,
+        seed: 33,
+      });
 
   const ops = shot.grownOps && shot.grownOps.length > 0
     ? shot.grownOps
@@ -877,12 +915,12 @@ function rebuildL3GrownWorld(shot) {
 
     // Carved stone quay seawall & cyan tide-gauge coping at z = -47 m (56.6 m from camera)
     const quayWall = new THREE.Mesh(
-      new THREE.BoxGeometry(basinWidth + 18, 1.35, 3.2),
-      new THREE.MeshStandardMaterial({ color: cols[2], roughness: 0.78 })
+      new THREE.BoxGeometry(basinWidth + 18, 1.45, 3.4),
+      foundryMats.limestone || new THREE.MeshStandardMaterial({ color: cols[2], roughness: 0.78 })
     );
-    quayWall.position.set(basinCenterX, 0.25, -46.5);
+    quayWall.position.set(basinCenterX, 0.28, -46.5);
     const tideStrip = new THREE.Mesh(new THREE.BoxGeometry(basinWidth + 14, 0.14, 0.26), cyanMat);
-    tideStrip.position.set(basinCenterX, 0.82, -44.85);
+    tideStrip.position.set(basinCenterX, 0.88, -44.85);
     levelGroups[3].add(quayWall, tideStrip);
   } else {
     l3WaterUniforms = null;
@@ -893,12 +931,19 @@ function rebuildL3GrownWorld(shot) {
     levelGroups[3].add(dryBasin);
   }
 
-  // If state.l3Variant === 1 ("Before Inverse Sculpt"), place the uncarved obstructing slab that hid the horizon
+  // If state.l3Variant === 1 ("Before Inverse Sculpt"), place the uncarved obstructing Foundry masonry wall
   if (isBeforeBaseline) {
-    const obstructMat = new THREE.MeshStandardMaterial({ color: cols[1], roughness: 0.92 });
-    for (let i = -3; i <= 3; i++) {
-      const blk = new THREE.Mesh(new THREE.BoxGeometry(18, 22 + (Math.abs(i) % 2) * 8, 18), obstructMat);
-      blk.position.set(i * 19.5, 11, -78 - (Math.abs(i) % 3) * 14);
+    for (let i = -2; i <= 2; i++) {
+      const blk = buildFoundryBlock({
+        width: 18,
+        height: 22 + (Math.abs(i) % 2) * 8,
+        depth: 16,
+        variant: i % 2 === 0 ? 'brickRed' : 'cantera',
+        fireEscape: true,
+        storefront: i % 2 === 0 ? 'cyan' : 'warm',
+        seed: 310 + i,
+      });
+      blk.position.set(i * 19.5, 0, -78 - (Math.abs(i) % 3) * 14);
       levelGroups[3].add(blk);
     }
     return;
@@ -922,20 +967,32 @@ function rebuildL3GrownWorld(shot) {
       levelGroups[3].add(lm);
     } else if (op.kind === 'stand_city_block') {
       const blockGroup = new THREE.Group();
-      const targetH = THREE.MathUtils.clamp((op.heightM || 60) * 0.52, 18, 52);
-      const bMat = new THREE.MeshStandardMaterial({ color: cols[2], roughness: 0.72, wireframe: wireMode });
-      const wMat = new THREE.MeshStandardMaterial({ color: '#ffdca8', emissive: '#ff9d3b', emissiveIntensity: 1.1 });
+      const targetH = THREE.MathUtils.clamp((op.heightM || 60) * 0.52, 18, 48);
+      const variants = ['brickRed', 'cantera', 'limestone', 'brickAmber', 'slate'];
       for (let k = -2; k <= 2; k++) {
         if (hasOpenSky && Math.abs(k) === 0) continue;
-        const th = targetH * (0.68 + ((Math.abs(k * 7 + idx) % 5) * 0.1));
-        const tw = 9.5 + (Math.abs(k) % 2) * 3.5;
-        const tower = new THREE.Mesh(new THREE.BoxGeometry(tw, th, 11), bMat);
-        tower.position.set(k * 12.5, th * 0.5 - 0.2, (Math.abs(k) % 2) * -8);
-        blockGroup.add(tower);
-        if (!wireMode) {
-          const beacon = new THREE.Mesh(new THREE.BoxGeometry(tw * 0.55, 0.45, 0.45), k % 2 === 0 ? cyanMat : wMat);
-          beacon.position.set(k * 12.5, th - 0.8, (Math.abs(k) % 2) * -8 + 5.6);
-          blockGroup.add(beacon);
+        const th = targetH * (0.68 + ((Math.abs(k * 7 + idx) % 5) * 0.08));
+        const tw = 10.5 + (Math.abs(k) % 2) * 3.5;
+        if (wireMode) {
+          const tower = new THREE.Mesh(
+            new THREE.BoxGeometry(tw, th, 11),
+            new THREE.MeshStandardMaterial({ color: cols[2], wireframe: true })
+          );
+          tower.position.set(k * 13.5, th * 0.5 - 0.2, (Math.abs(k) % 2) * -8);
+          blockGroup.add(tower);
+        } else {
+          const bldg = buildFoundryBlock({
+            width: tw,
+            height: th,
+            depth: 11,
+            variant: variants[(k + 2 + idx) % variants.length],
+            fireEscape: Math.abs(k) <= 1,
+            storefront: k % 2 === 0 ? 'cyan' : 'warm',
+            awning: k === -1 || k === 1,
+            seed: 350 + idx * 11 + k,
+          });
+          bldg.position.set(k * 13.5, -0.2, (Math.abs(k) % 2) * -8);
+          blockGroup.add(bldg);
         }
       }
       blockGroup.position.set(xPos * 0.65, 0, zPos - 18);
@@ -1088,50 +1145,29 @@ function rebuildL2Architecture() {
   const xrayMode = state.l2Variant === 1;
   l2DoorOpen = state.l2Variant === 2 ? false : (loadPilotState().doorOpen !== false);
 
-  // 1. Wet-Only Puddle Street Apron & Dry Granite Sidewalk (z = +9.5 .. -44 m)
-  const streetPlane = new THREE.Mesh(
-    new THREE.PlaneGeometry(92, 62),
-    new THREE.MeshStandardMaterial({
-      map: l2PuddleTex.map,
-      roughnessMap: l2PuddleTex.roughnessMap,
-      roughness: 0.92,
-      metalness: 0.34,
-    })
-  );
+  // 1. Wet-Only Puddle Courtyard & Street Apron (z = +16 .. -48 m) + Carved Limestone Sidewalks
+  const wetStreetMat = createWetPuddleMaterial({
+    repeatX: 12,
+    repeatY: 12,
+    baseColor: 0x101722,
+    dryRoughness: 0.88,
+    puddleRoughness: 0.04,
+    cobble: true,
+    seed: 22,
+  });
+  const streetPlane = new THREE.Mesh(new THREE.PlaneGeometry(92, 68), wetStreetMat);
   streetPlane.rotation.x = -Math.PI / 2;
-  streetPlane.position.set(0, -0.03, -16);
+  streetPlane.position.set(0, -0.028, -16);
   streetPlane.receiveShadow = true;
   levelGroups[2].add(streetPlane);
 
-  // Mirror-slick street puddles catching warm Severn windows & #18b4ff cyan conduits (14..34 m from camera)
-  const puddleGlowMat = new THREE.MeshStandardMaterial({
-    color: '#163654',
-    emissive: '#18b4ff',
-    emissiveIntensity: 0.28,
-    roughness: 0.05,
-    metalness: 0.88,
-    transparent: true,
-    opacity: 0.78,
-  });
-  for (const [px, pz, sx, sz] of [
-    [-4.8, -8.5, 4.6, 2.8],
-    [3.9, -12.4, 5.2, 3.1],
-    [-1.4, -19.2, 6.4, 3.6],
-  ]) {
-    const puddle = new THREE.Mesh(new THREE.CircleGeometry(1, 24), puddleGlowMat);
-    puddle.rotation.x = -Math.PI / 2;
-    puddle.scale.set(sx * 0.5, sz * 0.5, 1);
-    puddle.position.set(px, -0.018, pz);
-    levelGroups[2].add(puddle);
-  }
-
-  // Dry matte granite curb & stage sidewalk (roughness 0.88 -> strictly non-reflective when dry)
-  const dryGraniteMat = new THREE.MeshStandardMaterial({ color: '#6e685f', roughness: 0.88, metalness: 0.02 });
-  const leftWalk = new THREE.Mesh(new THREE.BoxGeometry(24, 0.16, 46), dryGraniteMat);
-  leftWalk.position.set(-16.5, 0.05, -14);
+  // Carved Limestone Sidewalks & Curbs with #18b4ff Cyan Optical Edge
+  const dryLimestoneMat = foundryMats.limestone || new THREE.MeshStandardMaterial({ color: '#8a8275', roughness: 0.84 });
+  const leftWalk = new THREE.Mesh(new THREE.BoxGeometry(22, 0.16, 52), dryLimestoneMat);
+  leftWalk.position.set(-15.6, 0.05, -14);
   leftWalk.receiveShadow = true;
-  const rightWalk = new THREE.Mesh(new THREE.BoxGeometry(20, 0.16, 46), dryGraniteMat);
-  rightWalk.position.set(17.5, 0.05, -14);
+  const rightWalk = new THREE.Mesh(new THREE.BoxGeometry(22, 0.16, 52), dryLimestoneMat);
+  rightWalk.position.set(15.6, 0.05, -14);
   rightWalk.receiveShadow = true;
   levelGroups[2].add(leftWalk, rightWalk);
 
@@ -1142,11 +1178,33 @@ function rebuildL2Architecture() {
     emissiveIntensity: 1.55,
     roughness: 0.18,
   });
-  const leftConduit = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.05, 42), cyanConduitMat);
-  leftConduit.position.set(-4.65, 0.02, -13);
-  const crossConduit = new THREE.Mesh(new THREE.BoxGeometry(11.2, 0.04, 0.12), cyanConduitMat);
-  crossConduit.position.set(0.8, 0.015, -6.2);
-  levelGroups[2].add(leftConduit, crossConduit);
+  const leftConduit = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.05, 48), cyanConduitMat);
+  leftConduit.position.set(-4.52, 0.025, -12);
+  const rightConduit = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.05, 48), cyanConduitMat);
+  rightConduit.position.set(4.52, 0.025, -12);
+  const crossConduit = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.04, 0.11), cyanConduitMat);
+  crossConduit.position.set(0, 0.018, -5.8);
+  levelGroups[2].add(leftConduit, rightConduit, crossConduit);
+
+  // Left Midground Foundry Brick Facade Wing (frames the left side of the canyon alongside Severn HDL)
+  if (!xrayMode) {
+    const leftFoundryWing = buildFoundryBlock({
+      width: 11.2,
+      height: 14.2,
+      depth: 8.6,
+      variant: 'brickRed',
+      floors: 4,
+      baySpacing: 2.9,
+      fireEscape: true,
+      storefront: 'cyan',
+      awning: true,
+      saltDatum: true,
+      seed: 201 + (shot?.index || 0),
+    });
+    leftFoundryWing.position.set(-9.85, 0.08, -14.2);
+    leftFoundryWing.rotation.y = 0.34;
+    levelGroups[2].add(leftFoundryWing);
+  }
 
   // 2. Compiled Midground Severn HDL Hero Building (z = -15.8 m -> ~25.4 m from camera, L2 = 12..50 m!)
   try {
@@ -1159,7 +1217,7 @@ function rebuildL2Architecture() {
       doorOpen: l2DoorOpen,
     });
     const sevGroup = severnBuiltRef.group || severnBuiltRef;
-    sevGroup.position.set(-13.8, 0.08, -16.5);
+    sevGroup.position.set(-15.4, 0.08, -18.2);
     sevGroup.rotation.y = 0.36;
     setThresholdDoor(severnBuiltRef, l2DoorOpen);
     levelGroups[2].add(sevGroup);
@@ -1179,63 +1237,79 @@ function rebuildL2Architecture() {
     // Fallback carved Severn masonry + lit rooms if HDL model shape differs
   }
 
-  // Explicit Carved Inverse-Tomology Interior Chambers & Warm Window Lamps on Right-Midground Arcade
-  // (x = +11.6 m, z = -17.5 m -> 29 m from camera, framing the right side of the L3 canyon!)
+  // 3. Right-Midground Foundry Structural Hall: Weathered Brick, Carved Limestone Mullions,
+  //    Weathered Timber Ceiling Beams, Wrought-Iron Fire Escape & Cyan/Sodium Volumetric Light Shafts
   const arcadeGroup = new THREE.Group();
-  arcadeGroup.position.set(12.2, 0.08, -17.8);
+  arcadeGroup.position.set(10.6, 0.08, -15.6);
   arcadeGroup.rotation.y = -0.34;
 
-  const brickShellMat = new THREE.MeshStandardMaterial({
-    color: cols[3] || '#9c563f',
-    roughness: 0.82,
-    transparent: xrayMode,
-    opacity: xrayMode ? 0.28 : 1.0,
-  });
-  const roomWallMat = new THREE.MeshStandardMaterial({
-    color: '#d8b48a',
-    emissive: '#ff9d3b',
-    emissiveIntensity: 0.62,
-    roughness: 0.68,
-    side: THREE.BackSide,
-  });
-  const warmLampBulbMat = new THREE.MeshStandardMaterial({
-    color: '#fff2cc',
-    emissive: '#ffaa42',
-    emissiveIntensity: 2.2,
-  });
-
-  // 3 storeys of carved interior rooms visible through deep window reveals
-  for (let floor = 0; floor < 3; floor++) {
-    const fy = 1.9 + floor * 3.6;
-    const roomBox = new THREE.Mesh(new THREE.BoxGeometry(8.4, 2.9, 6.2), roomWallMat);
-    roomBox.position.set(0, fy, 0);
-    arcadeGroup.add(roomBox);
-
-    // Hanging warm tungsten room lamp inside each carved chamber
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), warmLampBulbMat);
-    bulb.position.set(-1.2 + floor * 1.1, fy + 0.95, 0.4);
-    arcadeGroup.add(bulb);
-
-    // Exterior piers around the open glazed room bays
-    for (const px of [-4.4, 0, 4.4]) {
-      const pier = new THREE.Mesh(new THREE.BoxGeometry(0.85, 3.6, 0.9), brickShellMat);
-      pier.position.set(px, fy, 3.15);
-      pier.castShadow = true;
-      arcadeGroup.add(pier);
-    }
-    const lintel = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.68, 1.05), brickShellMat);
-    lintel.position.set(0, fy + 1.62, 3.18);
-    arcadeGroup.add(lintel);
+  if (!xrayMode) {
+    const rightFoundryHall = buildFoundryBlock({
+      width: 11.6,
+      height: 14.6,
+      depth: 8.8,
+      variant: 'brickRed',
+      floors: 4,
+      baySpacing: 3.0,
+      fireEscape: true,
+      storefront: 'warm',
+      awning: true,
+      saltDatum: true,
+      seed: 242 + (shot?.index || 0),
+    });
+    arcadeGroup.add(rightFoundryHall);
   }
 
-  // Vertical #18b4ff cyan riser conduit on the arcade corner
-  const riserPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 11.4, 10), cyanConduitMat);
-  riserPipe.position.set(-4.65, 5.7, 3.55);
+  const brickShellMat = xrayMode
+    ? new THREE.MeshStandardMaterial({ color: cols[3] || '#9c563f', roughness: 0.82, transparent: true, opacity: 0.28 })
+    : foundryMats.brickRed || new THREE.MeshStandardMaterial({ color: '#843b2e', roughness: 0.82 });
+  const limestoneTrimMat = foundryMats.limestone || new THREE.MeshStandardMaterial({ color: '#d8d0c0', roughness: 0.68 });
+  const timberBeamMat = foundryMats.walnut || new THREE.MeshStandardMaterial({ color: '#3b2517', roughness: 0.72 });
+  const roomWallMat = new THREE.MeshStandardMaterial({
+    color: '#c9a074',
+    emissive: '#ff9c42',
+    emissiveIntensity: 0.42,
+    roughness: 0.74,
+    side: THREE.BackSide,
+  });
+
+  // Carved Inverse-Tomology Interior Chambers + Timber Ceiling Beams + Volumetric Light Shafts
+  for (let floor = 0; floor < 3; floor++) {
+    const fy = 2.0 + floor * 3.5;
+    if (xrayMode) {
+      const roomBox = new THREE.Mesh(new THREE.BoxGeometry(8.4, 2.9, 6.2), roomWallMat);
+      roomBox.position.set(0, fy, 0);
+      arcadeGroup.add(roomBox);
+      for (const px of [-4.2, 0, 4.2]) {
+        const pier = new THREE.Mesh(new THREE.BoxGeometry(0.75, 3.4, 0.85), brickShellMat);
+        pier.position.set(px, fy, 3.15);
+        arcadeGroup.add(pier);
+      }
+    }
+
+    // Weathered structural timber ceiling joists projecting at threshold bay
+    for (const bx of [-3.2, 0, 3.2]) {
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.28, 6.4), timberBeamMat);
+      beam.position.set(bx, fy + 1.38, 1.4);
+      arcadeGroup.add(beam);
+    }
+
+    // Carved limestone window sill projecting at threshold bay
+    const sill = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.18, 0.42), limestoneTrimMat);
+    sill.position.set(0, fy - 1.1, 4.55);
+    arcadeGroup.add(sill);
+  }
+
+  // Vertical #18b4ff cyan riser conduit on the hall corner
+  const riserPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 13.8, 10), cyanConduitMat);
+  riserPipe.position.set(-5.85, 6.9, 4.48);
   arcadeGroup.add(riserPipe);
 
-  const warmWindowLight = new THREE.PointLight('#ffaa44', 24.0, 28, 1.5);
-  warmWindowLight.position.set(8.2, 4.8, -13.5);
-  levelGroups[2].add(arcadeGroup, warmWindowLight);
+  const warmWindowLight = new THREE.PointLight('#ff9c42', 24.0, 28, 1.5);
+  warmWindowLight.position.set(7.8, 4.8, -12.5);
+  const cyanStorefrontLight = new THREE.PointLight('#18b4ff', 22.0, 26, 1.5);
+  cyanStorefrontLight.position.set(-7.6, 3.2, -11.8);
+  levelGroups[2].add(arcadeGroup, warmWindowLight, cyanStorefrontLight);
 }
 
 // ---------------------------------------------------------------------------
@@ -1365,17 +1439,24 @@ let plinthRingMat = null;
 
 function buildL1StagePlinth() {
   clearGroup(l1StagePlinthGroup);
-  const stoneMat = new THREE.MeshStandardMaterial({ color: '#4d5058', roughness: 0.76, metalness: 0.08 });
-  const brassInlayMat = new THREE.MeshStandardMaterial({ color: '#e0b46a', roughness: 0.28, metalness: 0.84 });
+  const stoneMat = foundryMats.kintsugi || foundryMats.slate || new THREE.MeshStandardMaterial({ color: '#2b323d', roughness: 0.48, metalness: 0.16 });
+  const limeMat = foundryMats.limestone || new THREE.MeshStandardMaterial({ color: '#d8d0c0', roughness: 0.68 });
+  const brickPierMat = foundryMats.brickRed || new THREE.MeshStandardMaterial({ color: '#843b2e', roughness: 0.8 });
+  const timberBeamMat = foundryMats.walnut || new THREE.MeshStandardMaterial({ color: '#3b2517', roughness: 0.65 });
+  const brassInlayMat = foundryMats.brushedBrass || new THREE.MeshStandardMaterial({ color: '#e0b46a', roughness: 0.28, metalness: 0.84 });
   plinthRingMat = new THREE.MeshStandardMaterial({
     color: '#18b4ff',
     emissive: '#18b4ff',
-    emissiveIntensity: 1.25,
+    emissiveIntensity: 1.35,
     roughness: 0.2,
   });
 
-  // Grounded crosswalk-stone plinth flush at y = 0.0 m so Hero boots stand cleanly at y = 0
-  const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.85, 2.05, 0.08, 32), stoneMat);
+  // Grounded carved limestone + kintsugi stage plinth flush at y = 0.0 m so Hero boots stand cleanly at y = 0
+  const outerCurb = new THREE.Mesh(new THREE.CylinderGeometry(2.12, 2.24, 0.06, 36), limeMat);
+  outerCurb.position.set(0.2, -0.032, HERO_STAGE_Z - 0.3);
+  outerCurb.receiveShadow = true;
+
+  const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.88, 2.02, 0.08, 36), stoneMat);
   pad.position.set(0.2, -0.04, HERO_STAGE_Z - 0.3);
   pad.receiveShadow = true;
 
@@ -1387,7 +1468,30 @@ function buildL1StagePlinth() {
   cyanRing.rotation.x = Math.PI / 2;
   cyanRing.position.set(-0.15, 0.008, HERO_STAGE_Z);
 
-  l1StagePlinthGroup.add(pad, brassRing, cyanRing);
+  l1StagePlinthGroup.add(outerCurb, pad, brassRing, cyanRing);
+
+  // Flanking L1 Studio Room Interior Brick Pilasters & Weathered Timber Portal Beams (wide enough to keep center clear!)
+  for (const sx of [-4.85, 4.85]) {
+    const pilaster = new THREE.Mesh(new THREE.BoxGeometry(0.68, 4.6, 0.72), brickPierMat);
+    pilaster.position.set(sx, 2.3, HERO_STAGE_Z - 1.25);
+    pilaster.castShadow = true;
+    const basePlinth = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.32, 0.88), limeMat);
+    basePlinth.position.set(sx, 0.16, HERO_STAGE_Z - 1.25);
+    const capStone = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.24, 0.9), limeMat);
+    capStone.position.set(sx, 4.62, HERO_STAGE_Z - 1.25);
+    const corbel = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.22, 0.26), timberBeamMat);
+    corbel.position.set(sx - Math.sign(sx) * 0.45, 4.38, HERO_STAGE_Z - 1.25);
+    l1StagePlinthGroup.add(pilaster, basePlinth, capStone, corbel);
+  }
+
+  // Ouarchpo 3x4 Knight's-Tour subtle brass pins inlaid around L1 threshold floor
+  KNIGHTS_TOUR_3X4.slice(0, 6).forEach((addr, idx) => {
+    const r = Math.floor(addr / 10) - 1;
+    const c = (addr % 10) - 1;
+    const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.012, 12), brassInlayMat);
+    pin.position.set((c - 1.5) * 0.92, 0.006, HERO_STAGE_Z + 1.15 + (r - 1) * 0.32 + (idx % 2) * 0.05);
+    l1StagePlinthGroup.add(pin);
+  });
 
   // Generous invisible raycast cylinder around the L1 Hero so clicking the Hero in 3D always triggers next Gen!
   const heroHit = registerInteractive(
@@ -1844,60 +1948,74 @@ function rebuildL0ForegroundFrame() {
   clearGroup(levelGroups[0]);
   if (state.l0Variant === 4) return; // Open lens
 
-  const ironMat = new THREE.MeshStandardMaterial({ color: '#1b2028', roughness: 0.45, metalness: 0.78 });
-  const timberMat = new THREE.MeshStandardMaterial({ color: '#3b2619', roughness: 0.76, metalness: 0.06 });
-  const brassMat = new THREE.MeshStandardMaterial({ color: '#d8aa5e', roughness: 0.28, metalness: 0.84 });
+  const ironMat = foundryMats.wroughtIron || new THREE.MeshStandardMaterial({ color: '#1b2028', roughness: 0.45, metalness: 0.78 });
+  const timberMat = foundryMats.walnut || new THREE.MeshStandardMaterial({ color: '#3b2619', roughness: 0.68, metalness: 0.08 });
+  const limeMat = foundryMats.limestone || new THREE.MeshStandardMaterial({ color: '#d8d0c0', roughness: 0.68 });
+  const brassMat = foundryMats.brushedBrass || new THREE.MeshStandardMaterial({ color: '#d8aa5e', roughness: 0.28, metalness: 0.84 });
   const foliageMat = new THREE.MeshStandardMaterial({ color: '#1f3d2f', roughness: 0.84 });
-  const cyanGlow = new THREE.MeshStandardMaterial({ color: '#18b4ff', emissive: '#18b4ff', emissiveIntensity: 1.2 });
+  const cyanGlow = new THREE.MeshStandardMaterial({ color: '#18b4ff', emissive: '#18b4ff', emissiveIntensity: 1.35 });
 
   if (state.l0Variant === 0) {
-    // Wrought-Iron Fire-Escape Rail & Upper Catwalk Treads (1.65 m in front of lens, outer edges only!)
+    // Wrought-Iron Fire-Escape Rail, Riveted Gussets & Upper Catwalk Treads (1.65 m in front of lens, outer edges only!)
     const railGroup = new THREE.Group();
     railGroup.position.set(0, 0, 7.95);
-    const postL = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 2.8, 10), ironMat);
-    postL.position.set(-1.32, 1.55, 0);
-    const topBar = new THREE.Mesh(new THREE.BoxGeometry(2.85, 0.045, 0.06), ironMat);
-    topBar.position.set(0, 2.42, 0);
-    railGroup.add(postL, topBar);
-    for (let x = -1.25; x <= 1.25; x += 0.25) {
-      if (Math.abs(x) < 0.75) continue; // Keep center sightline completely clear
-      const slat = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.42, 0.022), ironMat);
+    for (const sx of [-1.42, 1.42]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 2.85, 10), ironMat);
+      post.position.set(sx, 1.42, 0);
+      const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.045, 0.26), ironMat);
+      bracket.position.set(sx - Math.sign(sx) * 0.08, 2.38, 0);
+      railGroup.add(post, bracket);
+    }
+    const topBar = new THREE.Mesh(new THREE.BoxGeometry(2.96, 0.048, 0.065), ironMat);
+    topBar.position.set(0, 2.44, 0);
+    railGroup.add(topBar);
+    for (let x = -1.35; x <= 1.35; x += 0.22) {
+      if (Math.abs(x) < 0.82) continue; // Keep center sightline completely clear
+      const slat = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.44, 0.024), ironMat);
       slat.position.set(x, 2.22, 0);
       railGroup.add(slat);
     }
     levelGroups[0].add(railGroup);
   } else if (state.l0Variant === 1) {
-    // Weathered Severn Timber Doorjamb & Brass Latch (z = 8.05 m -> 1.55 m from camera)
-    const jambL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 3.1, 0.26), timberMat);
-    jambL.position.set(-1.36, 1.5, 8.05);
-    const jambR = new THREE.Mesh(new THREE.BoxGeometry(0.22, 3.1, 0.26), timberMat);
-    jambR.position.set(1.36, 1.5, 8.05);
-    const header = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.24, 0.28), timberMat);
-    header.position.set(0, 2.46, 8.05);
-    const latch = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.18, 0.08), brassMat);
-    latch.position.set(-1.24, 1.38, 8.05);
-    levelGroups[0].add(jambL, jambR, header, latch);
+    // Weathered Severn Timber & Carved Limestone Doorjamb + Brushed Brass Mortise Latch (z = 8.05 m)
+    for (const sx of [-1.42, 1.42]) {
+      const stoneSurround = new THREE.Mesh(new THREE.BoxGeometry(0.14, 3.18, 0.32), limeMat);
+      stoneSurround.position.set(sx + Math.sign(sx) * 0.12, 1.54, 8.05);
+      const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.20, 3.12, 0.26), timberMat);
+      jamb.position.set(sx, 1.52, 8.05);
+      levelGroups[0].add(stoneSurround, jamb);
+    }
+    const header = new THREE.Mesh(new THREE.BoxGeometry(3.15, 0.24, 0.28), timberMat);
+    header.position.set(0, 2.48, 8.05);
+    const keystone = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.30, 0.34), limeMat);
+    keystone.position.set(0, 2.52, 8.05);
+    const latch = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.20, 0.09), brassMat);
+    latch.position.set(-1.28, 1.38, 8.05);
+    levelGroups[0].add(header, keystone, latch);
   } else if (state.l0Variant === 2) {
-    // Overhanging Shore Pine Boughs & Coastal Reeds (z = 7.85 m -> 1.75 m from camera)
+    // Overhanging Maritime Pine Boughs & Limestone Planter Curb (z = 7.85 m)
     for (let i = 0; i < 7; i++) {
-      const bough = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.78, 6), foliageMat);
+      const bough = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.82, 7), foliageMat);
       bough.rotation.z = (i < 4 ? -1 : 1) * 1.15;
-      bough.position.set(i < 4 ? -1.25 + i * 0.14 : 1.25 - (i - 4) * 0.14, 2.26 - (i % 2) * 0.14, 7.85);
+      bough.position.set(i < 4 ? -1.32 + i * 0.14 : 1.32 - (i - 4) * 0.14, 2.28 - (i % 2) * 0.14, 7.85);
       levelGroups[0].add(bough);
     }
+    for (const sx of [-1.48, 1.48]) {
+      const curb = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.18, 0.48), limeMat);
+      curb.position.set(sx, 0.09, 7.75);
+      levelGroups[0].add(curb);
+    }
   } else if (state.l0Variant === 3) {
-    // Grounded Curbside Rain Puddle Mirror & Flanking Iron Drain Grates (z = 7.45 m -> 2.15 m from camera, y = 0.015 m)
+    // Grounded Curbside Wet Puddle Sill & Flanking Wrought-Iron Drain Grates (z = 7.45 m)
+    const puddleMat = createWetPuddleMaterial({ repeatX: 2, repeatY: 2, puddleRoughness: 0.03, cobble: true, seed: 9 });
     for (const sx of [-1.42, 1.42]) {
-      const puddle = new THREE.Mesh(
-        new THREE.CircleGeometry(0.62, 20),
-        new THREE.MeshStandardMaterial({ color: '#16283d', roughness: 0.05, metalness: 0.88 })
-      );
+      const puddle = new THREE.Mesh(new THREE.CircleGeometry(0.66, 22), puddleMat);
       puddle.rotation.x = -Math.PI / 2;
       puddle.position.set(sx, 0.012, 7.45);
-      const grate = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.03, 0.32), ironMat);
+      const grate = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.035, 0.34), ironMat);
       grate.position.set(sx, 0.018, 7.75);
-      const cyanSlit = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.02, 0.03), cyanGlow);
-      cyanSlit.position.set(sx, 0.032, 7.75);
+      const cyanSlit = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.022, 0.035), cyanGlow);
+      cyanSlit.position.set(sx, 0.034, 7.75);
       levelGroups[0].add(puddle, grate, cyanSlit);
     }
   }
@@ -2247,7 +2365,59 @@ function buildDiegeticApparatuses() {
   prismRoot.add(prismHit);
 }
 
-// 4. Shared 8x10 Brass Tripod (23 GPU Shaders + Expose Plate) & Stone Portals
+// 4. Foundry Walnut Maquette Table, 35mm Projector & Live Oulipo SCION Shot-Pool Monitor
+let invCutModeB = true;
+const oulipoShotMonitor = createOulipoScreeningSurface({
+  width: 2.95,
+  height: 1.72,
+  initialFilmId: 'la-machine-a-tuer-le-temps',
+  autoExcerpt: true,
+  frameStyle: 'brassLinen',
+  bounceLight: true,
+  beam: false,
+});
+if (oulipoShotMonitor?.beamMesh) oulipoShotMonitor.beamMesh.visible = false;
+if (oulipoShotMonitor?.group) {
+  oulipoShotMonitor.setConstraintMode?.('cut-b');
+  oulipoShotMonitor.group.position.set(3.58, 2.38, 1.55);
+  oulipoShotMonitor.group.rotation.y = -0.36;
+  diegeticGroup.add(oulipoShotMonitor.group);
+
+  const monHit = registerInteractive(
+    new THREE.Mesh(new THREE.BoxGeometry(3.15, 1.95, 0.36), hitInvisibleMat),
+    {
+      kind: 'oulipo-monitor',
+      anchor: new THREE.Vector3(3.58, 3.35, 1.55),
+      getWhisper: () => {
+        const st = oulipoShotMonitor.getState ? oulipoShotMonitor.getState() : null;
+        return `Oulipo Shot-Pool Monitor · ${st?.title || 'La Machine a tuer le temps'} (${invCutModeB ? 'Cut B Reordered' : 'Cut A Excerpt'}) — tap: toggle Cut A/B · shift+tap: next film`;
+      },
+    }
+  );
+  oulipoShotMonitor.group.add(monHit);
+}
+
+const invMaquetteTable = buildFoundryProp('maquetteTable');
+if (invMaquetteTable) {
+  invMaquetteTable.position.set(-3.75, 0, 2.35);
+  invMaquetteTable.rotation.y = 0.42;
+  invMaquetteTable.scale.setScalar(0.78);
+  diegeticGroup.add(invMaquetteTable);
+}
+
+const invProjector = buildFoundryProp('projector35mm');
+if (invProjector) {
+  invProjector.traverse((ch) => {
+    if (ch.isMesh && ch.material?.transparent && ch.geometry?.type?.includes('Cone')) {
+      ch.visible = false;
+    }
+  });
+  invProjector.position.set(-3.55, 0, 4.35);
+  invProjector.rotation.y = 0.68;
+  diegeticGroup.add(invProjector);
+}
+
+// 5. Shared 8x10 Brass Tripod (23 GPU Shaders + Expose Plate) & Stone Portals
 const portalRig = createWorldPortalAndTripod({
   THREE,
   scene,
@@ -2257,7 +2427,7 @@ const portalRig = createWorldPortalAndTripod({
   tripodPos: { x: 3.65, y: 0, z: 4.65, rotY: -0.62 },
   portals: [
     { id: 'foundry', label: 'Foundry + Inverse Tomology', href: '../foundry/', pos: { x: -9.2, y: 0, z: 5.2 }, rotY: 1.15 },
-    { id: 'stage', label: 'P06-S01 Atlantis Stage', href: '../stage/', pos: { x: 9.2, y: 0, z: 5.2 }, rotY: -1.15 },
+    { id: 'oulipo', label: 'Oulipo SCION Courtyard', href: '../oulipo/', pos: { x: 9.2, y: 0, z: 5.2 }, rotY: -1.15 },
   ],
 });
 
@@ -2487,6 +2657,20 @@ function activateInverseTarget(target, shiftKey = false) {
     advanceHeroGeneration(true);
   } else if (target.kind === 'l2-threshold') {
     handleDepthStakeClick(2, false);
+  } else if (target.kind === 'oulipo-monitor') {
+    if (oulipoShotMonitor) {
+      if (shiftKey) {
+        oulipoShotMonitor.nextFilm?.();
+      } else {
+        invCutModeB = !invCutModeB;
+        oulipoShotMonitor.setConstraintMode?.(invCutModeB ? 'cut-b' : 'excerpt');
+      }
+      const st = oulipoShotMonitor.getState ? oulipoShotMonitor.getState() : null;
+      showTransientWhisper(
+        new THREE.Vector3(3.58, 3.35, 1.55),
+        `Oulipo Shot-Pool: ${st?.title || 'La Machine a tuer le temps'} · ${invCutModeB ? 'Cut B Slot-Pool' : 'Cut A Excerpt'}`
+      );
+    }
   }
   return true;
 }
@@ -2935,6 +3119,9 @@ function animate(now) {
   });
 
   portalRig.update(camera.position);
+  if (oulipoShotMonitor && typeof oulipoShotMonitor.update === 'function') {
+    oulipoShotMonitor.update(dt, tSec);
+  }
 
   // Project 1-line unboxed world whisper ONLY on hover or transient click action
   let whAnchor = null;

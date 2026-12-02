@@ -41,6 +41,17 @@ import {
   raycastWithTouchSlop,
   mountMobileTouchRig,
 } from '../mobile-touch.js';
+import {
+  getFoundryMaterialsSync,
+  loadFoundryLibrary,
+  buildFoundryBlock,
+  dressBuildingMesh,
+  createWetPuddleMaterial,
+  buildFoundryProp,
+} from '../shared-foundry-kit.js';
+
+const foundryMats = getFoundryMaterialsSync();
+loadFoundryLibrary().catch(() => {});
 
 const $ = (id) => document.getElementById(id);
 const gltfLoader = new GLTFLoader();
@@ -138,143 +149,239 @@ function registerTarget(mesh, data) {
 }
 
 // ---------------------------------------------------------------------------
-// Continuous Waterfront Street, Matte Granite Sidewalk, Quay Seawall & Harbor Slip
-// (Restricts wet reflection strictly to wet street asphalt & harbor water per Brief 4)
+// Continuous Wet Cobblestone Foundry Plaza, Stone Sidewalk Curb, Cyan Conduit,
+// Foundry Props & Urban Canyon Context (matching 06_foundry_portrait.jpg bar!)
 // ---------------------------------------------------------------------------
+const foundryLampEntries = [];
+const xrayEnvelopeGroup = new THREE.Group();
+xrayEnvelopeGroup.visible = false;
+
 function buildPromenadeEnvironment() {
   const env = new THREE.Group();
-  const sz = 512;
-  const col = document.createElement('canvas');
-  col.width = col.height = sz;
-  const c = col.getContext('2d');
-  c.fillStyle = '#232931';
-  c.fillRect(0, 0, sz, sz);
-  for (let i = 0; i < 4000; i++) {
-    const v = 30 + ((i * 17) % 22);
-    c.fillStyle = `rgb(${v},${v + 2},${v + 5})`;
-    c.fillRect((i * 83) % sz, (i * 149) % sz, 2, 2);
-  }
-  const rgh = document.createElement('canvas');
-  rgh.width = rgh.height = sz;
-  const r = rgh.getContext('2d');
-  r.fillStyle = '#c4c4c4';
-  r.fillRect(0, 0, sz, sz);
-  for (let i = 0; i < 16; i++) {
-    const px = ((i * 103 + 48) % (sz - 96)) + 48;
-    const py = ((i * 157 + 48) % (sz - 96)) + 48;
-    const rad = 32 + (i % 4) * 18;
-    const grd = r.createRadialGradient(px, py, 2, px, py, rad);
-    grd.addColorStop(0, 'rgba(14,14,14,0.95)');
-    grd.addColorStop(0.7, 'rgba(68,68,68,0.5)');
-    grd.addColorStop(1, 'rgba(196,196,196,0)');
-    r.fillStyle = grd;
-    r.beginPath();
-    r.arc(px, py, rad, 0, Math.PI * 2);
-    r.fill();
-  }
-  const roadMap = new THREE.CanvasTexture(col);
-  roadMap.wrapS = roadMap.wrapT = THREE.RepeatWrapping;
-  roadMap.repeat.set(16, 4);
-  roadMap.colorSpace = THREE.SRGBColorSpace;
-  const roughnessMap = new THREE.CanvasTexture(rgh);
-  roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping;
-  roughnessMap.repeat.set(16, 4);
+  env.add(xrayEnvelopeGroup);
 
-  const graniteMat = new THREE.MeshStandardMaterial({ color: '#787166', roughness: 0.90, metalness: 0.01 });
-  const curbMat = new THREE.MeshStandardMaterial({ color: '#9e9688', roughness: 0.84, metalness: 0.02 });
-  const seawallMat = new THREE.MeshStandardMaterial({ color: '#5c5852', roughness: 0.88, metalness: 0.03 });
-  const timberMat = new THREE.MeshStandardMaterial({ color: '#6b4d35', roughness: 0.76, metalness: 0.02 });
-  const ironMat = new THREE.MeshStandardMaterial({ color: '#1f252c', roughness: 0.45, metalness: 0.72 });
+  const wetPlazaMat = createWetPuddleMaterial({
+    repeatX: 22,
+    repeatY: 6,
+    baseColor: 0x0b1018,
+    dryRoughness: 0.90,
+    puddleRoughness: 0.035,
+    cobble: true,
+    seed: 7,
+  });
 
-  // 1. Open Harbor Water (South of Quay z < -15.4 AND East Pier Slip x > 36.2 directly beneath The Pier Cafe!)
+  // Matte stone sidewalk apron (keeps wet reflection strictly on wet cobblestone plaza & harbor water!)
+  const sidewalkMat = foundryMats.slate
+    ? foundryMats.slate.clone()
+    : new THREE.MeshStandardMaterial({ color: '#465260', roughness: 0.88, metalness: 0.02 });
+  if (sidewalkMat.map) {
+    sidewalkMat.map = sidewalkMat.map.clone();
+    sidewalkMat.map.repeat.set(22, 12);
+    sidewalkMat.map.needsUpdate = true;
+  }
+  if (sidewalkMat.bumpMap) {
+    sidewalkMat.bumpMap = sidewalkMat.bumpMap.clone();
+    sidewalkMat.bumpMap.repeat.set(22, 12);
+    sidewalkMat.bumpMap.needsUpdate = true;
+  }
+  sidewalkMat.roughness = 0.88;
+  sidewalkMat.metalness = 0.02;
+
+  const curbMat = foundryMats.limestone || new THREE.MeshStandardMaterial({ color: '#c8bea8', roughness: 0.78, metalness: 0.02 });
+  const seawallMat = foundryMats.cantera || new THREE.MeshStandardMaterial({ color: '#5c5852', roughness: 0.86, metalness: 0.03 });
+  const timberMat = foundryMats.walnut || new THREE.MeshStandardMaterial({ color: '#6b4d35', roughness: 0.72, metalness: 0.02 });
+  const ironMat = foundryMats.wroughtIron || new THREE.MeshStandardMaterial({ color: '#1b2028', roughness: 0.45, metalness: 0.78 });
+
+  // 1. Open Harbor Water (South of Seawall z < -24.2 AND East Pier Slip x > 36.2 directly beneath The Pier Cafe!)
   const harborWater = new THREE.Mesh(
     new THREE.PlaneGeometry(360, 320),
     new THREE.MeshStandardMaterial({
-      color: '#134664',
-      roughness: 0.08,
-      metalness: 0.42,
+      color: '#0e3a56',
+      roughness: 0.06,
+      metalness: 0.46,
     })
   );
   harborWater.rotation.x = -Math.PI / 2;
-  harborWater.position.set(12, -0.68, -24);
+  harborWater.position.set(12, -0.68, -28);
   harborWater.receiveShadow = true;
   env.add(harborWater);
 
-  // 2. North Matte Granite Sidewalk & Urban Building Pad (x: -44 .. +36.2, z: -4.2 .. +38.0)
-  const northPad = new THREE.Mesh(new THREE.BoxGeometry(80.2, 0.92, 42.2), graniteMat);
-  northPad.position.set(-3.9, -0.47, 16.9);
+  // 2. North Matte Stone Sidewalk & Urban Building Pad (x: -46.0 .. +36.2, z: -7.8 .. +38.0)
+  const northPad = new THREE.Mesh(new THREE.BoxGeometry(82.2, 0.92, 45.8), sidewalkMat);
+  northPad.position.set(-4.9, -0.46, 15.1);
   northPad.receiveShadow = true;
   env.add(northPad);
 
-  const northCurb = new THREE.Mesh(new THREE.BoxGeometry(80.2, 0.16, 0.30), curbMat);
-  northCurb.position.set(-3.9, 0.01, -4.15);
+  const northCurb = new THREE.Mesh(new THREE.BoxGeometry(82.4, 0.18, 0.34), curbMat);
+  northCurb.position.set(-4.9, 0.03, -7.80);
+  northCurb.castShadow = true;
   northCurb.receiveShadow = true;
   env.add(northCurb);
 
-  // Cyan municipal conduit line along North curb
-  const cyanStrip = new THREE.Mesh(
-    new THREE.BoxGeometry(80.0, 0.028, 0.095),
-    new THREE.MeshStandardMaterial({ color: '#18b4ff', emissive: '#18b4ff', emissiveIntensity: 1.3, roughness: 0.2 })
-  );
-  cyanStrip.position.set(-3.9, 0.03, -3.88);
+  // Glowing #18b4ff cyan optical conduit line along sidewalk curb (exact 06_foundry_portrait.jpg datum!)
+  const cyanLineMat = new THREE.MeshStandardMaterial({
+    color: '#18b4ff',
+    emissive: '#18b4ff',
+    emissiveIntensity: 1.55,
+    roughness: 0.18,
+  });
+  const cyanStrip = new THREE.Mesh(new THREE.BoxGeometry(82.0, 0.032, 0.115), cyanLineMat);
+  cyanStrip.position.set(-4.9, 0.04, -7.46);
   env.add(cyanStrip);
 
-  // 3. Wet Waterfront Street Asphalt (x: -44 .. +36.2, z: -12.2 .. -4.2)
-  const roadFoundation = new THREE.Mesh(new THREE.BoxGeometry(80.2, 0.86, 8.0), seawallMat);
-  roadFoundation.position.set(-3.9, -0.48, -8.2);
-  env.add(roadFoundation);
+  // 3. Continuous Wet Cobblestone Foundry Courtyard Plaza (x: -46.0 .. +36.2, z: -24.2 .. -7.8)
+  const plazaFoundation = new THREE.Mesh(new THREE.BoxGeometry(82.2, 0.88, 16.4), seawallMat);
+  plazaFoundation.position.set(-4.9, -0.47, -16.0);
+  env.add(plazaFoundation);
 
-  const wetRoad = new THREE.Mesh(
-    new THREE.PlaneGeometry(80.2, 8.0),
-    new THREE.MeshStandardMaterial({
-      map: roadMap,
-      roughnessMap,
-      roughness: 0.27,
-      metalness: 0.25,
-    })
-  );
-  wetRoad.rotation.x = -Math.PI / 2;
-  wetRoad.position.set(-3.9, -0.04, -8.2);
-  wetRoad.receiveShadow = true;
-  env.add(wetRoad);
+  const wetPlaza = new THREE.Mesh(new THREE.PlaneGeometry(82.2, 16.4), wetPlazaMat);
+  wetPlaza.rotation.x = -Math.PI / 2;
+  wetPlaza.position.set(-4.9, -0.02, -16.0);
+  wetPlaza.receiveShadow = true;
+  env.add(wetPlaza);
 
-  // 4. South Harbor Quay Promenade & West Stone Belvedere Pier
-  const southQuay = new THREE.Mesh(new THREE.BoxGeometry(80.2, 0.96, 3.4), graniteMat);
-  southQuay.position.set(-3.9, -0.46, -13.9);
-  southQuay.receiveShadow = true;
-  env.add(southQuay);
-
-  const southCoping = new THREE.Mesh(new THREE.BoxGeometry(80.4, 0.18, 0.36), curbMat);
-  southCoping.position.set(-3.9, 0.04, -15.45);
+  // 4. South Harbor Quay Seawall Coping & Cast-Iron Bollards (z = -24.2)
+  const southCoping = new THREE.Mesh(new THREE.BoxGeometry(82.4, 0.20, 0.42), curbMat);
+  southCoping.position.set(-4.9, 0.05, -24.15);
   env.add(southCoping);
 
-  const eastSeawallCoping = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.18, 53.6), curbMat);
-  eastSeawallCoping.position.set(36.1, 0.04, 11.2);
+  const eastSeawallCoping = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.20, 62.2), curbMat);
+  eastSeawallCoping.position.set(36.1, 0.05, 6.9);
   env.add(eastSeawallCoping);
 
-  // West Quay Stone Belvedere (walkable harbor overlook framing all 6 Hero Buildings!)
-  const belvedere = new THREE.Mesh(new THREE.BoxGeometry(15.5, 0.96, 7.2), graniteMat);
-  belvedere.position.set(-32.2, -0.46, -19.0);
-  belvedere.receiveShadow = true;
-  env.add(belvedere);
-
-  const belvedereCoping = new THREE.Mesh(new THREE.BoxGeometry(15.8, 0.18, 0.36), curbMat);
-  belvedereCoping.position.set(-32.2, 0.04, -22.5);
-  env.add(belvedereCoping);
-
-  // Cast-iron harbor bollards along the Quay seawall
-  for (const bx of [-38, -32, -26, -18, -10, -2, 6, 14, 22, 30, 35.5]) {
-    const bz = bx <= -25 ? -22.2 : -15.25;
+  for (const bx of [-42, -34, -26, -18, -10, -2, 6, 14, 22, 30, 35.5]) {
     const bollard = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.58, 10), ironMat);
-    bollard.position.set(bx, 0.31, bz);
+    bollard.position.set(bx, 0.28, -23.85);
     bollard.castShadow = true;
     env.add(bollard);
     const cap = new THREE.Mesh(new THREE.SphereGeometry(0.125, 10, 8), ironMat);
-    cap.position.set(bx, 0.60, bz);
+    cap.position.set(bx, 0.57, -23.85);
     env.add(cap);
   }
 
-  // 5. Timber Pier Boardwalk Gangway connecting North Sidewalk (x=35.5) over Harbor Water to The Pier Cafe Terrace (x=38.5..52.5)
+  // 5. Wrought-Iron Streetlamps along the Promenade Curb (casting warm #ff9c42 sodium pools onto wet cobblestones)
+  for (const lx of [-33.4, -18.2, -7.8, 5.2, 18.2, 33.8]) {
+    const lamp = buildFoundryProp('ironStreetLamp', { height: 4.5, lanternColor: 0xffa84c });
+    lamp.position.set(lx, 0.0, -7.15);
+    env.add(lamp);
+    foundryLampEntries.push({ x: lx, y: 4.15, z: -7.15, group: lamp });
+  }
+
+  // 6. Grounded Stone Curb Planter Trees flanking The Severn Courtyard
+  const soilMat = new THREE.MeshStandardMaterial({ color: '#34271d', roughness: 0.95 });
+  const trunkMat = new THREE.MeshStandardMaterial({ color: '#4a3626', roughness: 0.88 });
+  const leafMat = new THREE.MeshStandardMaterial({ color: '#2f523a', roughness: 0.82 });
+  for (const tx of [-35.2, -10.8]) {
+    const pit = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.24, 1.48), curbMat);
+    pit.position.set(tx, 0.11, -5.2);
+    env.add(pit);
+    const soil = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.26, 1.22), soilMat);
+    soil.position.set(tx, 0.12, -5.2);
+    env.add(soil);
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 3.25, 8), trunkMat);
+    trunk.position.set(tx, 1.68, -5.2);
+    trunk.castShadow = true;
+    env.add(trunk);
+    for (const [ox, oy, oz, r] of [[0, 3.65, 0, 1.25], [-0.54, 3.22, 0.34, 0.92], [0.56, 3.30, -0.28, 0.95]]) {
+      const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), leafMat);
+      crown.position.set(tx + ox, oy, -5.2 + oz);
+      crown.castShadow = true;
+      env.add(crown);
+    }
+  }
+
+  // 7. Flanking Foundry Masonry Street-Canyon Context Blocks (eliminating empty voids West & North of Promenade)
+  const westCanyonBlock = buildFoundryBlock({
+    width: 11.2,
+    height: 13.2,
+    depth: 11.6,
+    variant: 'cantera',
+    floors: 4,
+    baySpacing: 3.1,
+    storefront: 'amber',
+    fireEscape: true,
+    seed: 19,
+  });
+  westCanyonBlock.position.set(-40.2, 0.0, 5.9);
+  westCanyonBlock.rotation.y = Math.PI;
+  env.add(westCanyonBlock);
+
+  const rearBackdropSpecs = [
+    { x: -29.5, z: 24.5, w: 18.0, h: 17.8, d: 11.0, variant: 'brickRed', sf: 'cyan', seed: 31 },
+    { x: -9.0, z: 25.0, w: 16.5, h: 15.4, d: 11.0, variant: 'brickAmber', sf: 'amber', seed: 37 },
+    { x: 11.5, z: 25.5, w: 17.0, h: 16.6, d: 11.0, variant: 'limestone', sf: 'cyan', seed: 43 },
+    { x: 29.0, z: 24.8, w: 14.5, h: 14.2, d: 10.5, variant: 'brickRed', sf: 'amber', seed: 53 },
+  ];
+  for (const rb of rearBackdropSpecs) {
+    const blk = buildFoundryBlock({
+      width: rb.w,
+      height: rb.h,
+      depth: rb.d,
+      variant: rb.variant,
+      storefront: rb.sf,
+      fireEscape: true,
+      seed: rb.seed,
+    });
+    blk.position.set(rb.x, 0.0, rb.z);
+    blk.rotation.y = Math.PI;
+    env.add(blk);
+  }
+
+  // 8. Interactive Foundry Courtyard Props at The Severn Inspection Apron (maquetteTable, cyanPrism, tripod)
+  const maquetteTable = buildFoundryProp('maquetteTable', { seed: 5 });
+  maquetteTable.position.set(-25.8, 0.0, -5.55);
+  env.add(maquetteTable);
+  const maquetteHit = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.35, 1.45), hitInvisibleMat);
+  maquetteHit.position.set(0, 0.68, 0);
+  registerTarget(maquetteHit, {
+    action: 'cutaway-lever',
+    heroIdx: 0,
+    isMaster: true,
+    anchor: new THREE.Vector3(0, 1.42, 0),
+    isLocalAnchor: true,
+    getWhisper: () => 'Foundry Architectural Maquette Table - click to slice Hero storeys & facade',
+  });
+  maquetteTable.add(maquetteHit);
+
+  const cyanPrism = buildFoundryProp('cyanPrism');
+  cyanPrism.position.set(-23.4, 0.0, -5.45);
+  env.add(cyanPrism);
+  const prismHit = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 1.65, 12), hitInvisibleMat);
+  prismHit.position.set(0, 0.82, 0);
+  registerTarget(prismHit, {
+    action: 'toggle-prism-xray',
+    anchor: new THREE.Vector3(0, 1.62, 0),
+    isLocalAnchor: true,
+    getWhisper: () => 'Inverse Tomology Cyan Dispersion Prism - click to toggle X-Ray Masonry Envelope',
+  });
+  cyanPrism.add(prismHit);
+
+  const foundryTripod = buildFoundryProp('tripod');
+  foundryTripod.position.set(-19.2, 0.0, -5.75);
+  foundryTripod.rotation.y = Math.PI + 0.14;
+  env.add(foundryTripod);
+  const tripodHit = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 1.85, 12), hitInvisibleMat);
+  tripodHit.position.set(0, 0.92, 0);
+  registerTarget(tripodHit, {
+    action: 'cycle-shader-look',
+    anchor: new THREE.Vector3(0, 1.82, 0),
+    isLocalAnchor: true,
+    getWhisper: () => '8x10 Brass Survey Field Camera - click to cycle WEAVE optical shader look',
+  });
+  foundryTripod.add(tripodHit);
+
+  // Recorded 20 x 12 x 16.4m Severn masonry envelope outline in cyan (toggled by cyanPrism)
+  {
+    const envGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(20.0, 16.4, 12.0));
+    const envWire = new THREE.LineSegments(
+      envGeo,
+      new THREE.LineBasicMaterial({ color: 0x18b4ff, transparent: true, opacity: 0.78 })
+    );
+    envWire.position.set(-22.0, 8.2, 6.0);
+    xrayEnvelopeGroup.add(envWire);
+  }
+
+  // 9. Timber Pier Boardwalk Gangway connecting North Sidewalk (x=35.5) over Harbor Water to The Pier Cafe Terrace (x=38.5..52.5)
   const gangway = new THREE.Group();
   const deck = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.16, 4.2), timberMat);
   deck.position.set(37.4, 0.18, -0.6);
@@ -307,9 +414,12 @@ function buildPromenadeEnvironment() {
   );
   dish.rotation.x = -Math.PI * 0.62;
   dishGroup.add(dish);
+  const feed = new THREE.Mesh(new THREE.SphereGeometry(0.45, 12, 10), cyanLineMat);
+  feed.position.set(0, 2.2, -5.2);
+  dishGroup.add(feed);
   env.add(dishGroup);
 
-  return { env, harborWater };
+  return { env, harborWater, cyanPrism };
 }
 const promenadeEnv = buildPromenadeEnvironment();
 scene.add(promenadeEnv.env);
@@ -627,10 +737,10 @@ const promenadePoetHero = createPromenadeResident({
     return `Poet Hero V9 (Wings: ${wMode}, Glasses: ${String(gState)}) - click or G to evolve phenotype`;
   },
 });
-promenadePoetHero.groundY = 0.02;
-promenadePoetHero.baseRotY = -2.28;
-promenadePoetHero.root.position.set(-32.2, 0.02, -14.8);
-promenadePoetHero.root.rotation.y = -2.28;
+promenadePoetHero.groundY = 0.0;
+promenadePoetHero.baseRotY = -2.42;
+promenadePoetHero.root.position.set(-28.2, 0.0, -5.65);
+promenadePoetHero.root.rotation.y = -2.42;
 
 // Toggleable True-Scale (1.72m) 31-Part Brass-Pivot Cutout Hero Stage Plinth
 // Positioned beside The Chapel (x: 7.5..16.5) & The NEW SINGLE Marquee (x: 19.0..35.0)!
@@ -813,10 +923,10 @@ function buildBrassSundialLampPost(x, y, z) {
   return postEntry;
 }
 
-// Place 3 Brass Sundial Lamp Posts along the Promenade (West Quay foreground, Clock Tower Square, East Pier Slip)
-buildBrassSundialLampPost(-30.8, 0.02, -15.2);
-buildBrassSundialLampPost(1.5, 0.0, -3.55);
-buildBrassSundialLampPost(35.2, 0.0, -3.55);
+// Place 3 Brass Sundial Lamp Posts along the Promenade Curb (Severn Courtyard, Clock Tower Square, East Pier Slip)
+buildBrassSundialLampPost(-29.8, 0.0, -6.85);
+buildBrassSundialLampPost(1.5, 0.0, -6.85);
+buildBrassSundialLampPost(35.2, 0.0, -6.85);
 
 const cutawayLevers = [];
 function buildCutawaySwitchstand({ x, y, z, heroIdx, isMaster = false }) {
@@ -897,8 +1007,8 @@ function buildCutawaySwitchstand({ x, y, z, heroIdx, isMaster = false }) {
   return entry;
 }
 
-// Foreground Master Section Switchstand on West Quay + Individual Switchstand beside every Hero Building!
-buildCutawaySwitchstand({ x: -28.8, y: 0.02, z: -15.6, heroIdx: severnIdx, isMaster: true });
+// Foreground Master Section Switchstand on Severn Sidewalk Apron + Individual Switchstand beside every Hero Building!
+buildCutawaySwitchstand({ x: -27.2, y: 0.0, z: -6.35, heroIdx: severnIdx, isMaster: true });
 HD.heroes.forEach((h, idx) => {
   const site = HERO_SITING[h.id];
   const lx = h.id === 'cafe' ? 37.8 : site.ox - 0.85;
@@ -960,27 +1070,34 @@ const suite = mountWebGLShaderSuite({
   },
 });
 
-// Spawn Physical 3D 8x10 Brass Camera Tripod on the West Quay Belvedere + Stone Portals
+// Spawn Physical 3D 8x10 Brass Camera Tripod on the Promenade Apron + Stone Portals
 const worldRig = createWorldPortalAndTripod({
   THREE,
   scene,
   camera,
   domElement: renderer.domElement,
   suite,
-  tripodPos: { x: -26.8, y: 0.02, z: -16.2, rotY: Math.PI + 0.72 },
+  tripodPos: { x: 2.8, y: 0.0, z: -6.15, rotY: Math.PI + 0.28 },
   portals: [
     {
       id: 'foundry',
       label: 'Foundry & Inverse Tomology',
       href: '../foundry/',
-      pos: [-36.8, 0, -2.2],
+      pos: [-42.5, 0, -3.4],
+      rotY: Math.PI / 2,
+    },
+    {
+      id: 'oulipo',
+      label: 'Oulipo SCION Courtyard Cinema',
+      href: '../oulipo/',
+      pos: [-42.5, 0, -10.8],
       rotY: Math.PI / 2,
     },
     {
       id: 'island',
       label: 'Make-Photo Harbor Island',
       href: '../island/',
-      pos: [34.2, 0, -13.8],
+      pos: [34.4, 0, -12.4],
       rotY: -Math.PI / 2,
     },
   ],
@@ -1017,6 +1134,51 @@ function compileAllHeroes() {
     const [W, D] = h.footprint;
     const doorX = getDoorX(h);
     const baseZ = h.levels[0]?.z || 0;
+
+    // Enrich hero front cornice & storefront trim with carved pale limestone dentils & keystones (attached to built.ext so Cutaway lifts it cleanly!)
+    if (built.ext && (isSevern || h.id === 'rowhouse' || h.id === 'marquee')) {
+      const limeTrimMat = foundryMats.limestone || new THREE.MeshStandardMaterial({ color: '#d8ceb8', roughness: 0.72 });
+      const topY = built.top;
+      const corniceBar = new THREE.Mesh(new THREE.BoxGeometry(W + 0.56, 0.26, 0.44), limeTrimMat);
+      corniceBar.position.set(W * 0.5, topY - 0.08, -0.18);
+      corniceBar.castShadow = true;
+      built.ext.add(corniceBar);
+
+      const nDent = Math.max(6, Math.floor(W / 0.58));
+      for (let dIdx = 0; dIdx <= nDent; dIdx++) {
+        const dx = 0.28 + (dIdx * (W - 0.56)) / nDent;
+        const dentil = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.14, 0.22), limeTrimMat);
+        dentil.position.set(dx, topY - 0.27, -0.14);
+        built.ext.add(dentil);
+      }
+
+      if (isSevern) {
+        // Carved limestone portal keystone over Severn threshold + glowing #18b4ff cyan corner-shop fascia accent
+        const portalKeystone = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.44, 0.26), limeTrimMat);
+        portalKeystone.position.set(doorX, 2.86, -0.14);
+        built.ext.add(portalKeystone);
+
+        const cyanFasciaMat = new THREE.MeshStandardMaterial({
+          color: '#18b4ff',
+          emissive: '#18b4ff',
+          emissiveIntensity: 1.45,
+          roughness: 0.22,
+        });
+        const shopFascia = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.075, 0.09), cyanFasciaMat);
+        shopFascia.position.set(4.0, 3.12, -0.16);
+        built.ext.add(shopFascia);
+
+        const magentaSignMat = new THREE.MeshStandardMaterial({
+          color: '#ff3d8a',
+          emissive: '#ff3d8a',
+          emissiveIntensity: 1.35,
+          roughness: 0.24,
+        });
+        const laundryNeon = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.065, 0.08), magentaSignMat);
+        laundryNeon.position.set(16.0, 2.96, -0.18);
+        built.ext.add(laundryNeon);
+      }
+    }
 
     // Position clothed 1.72m V9 threshold resident with exact ground-pinned elevation
     const res = residentByHeroIdx[idx];
@@ -1137,34 +1299,55 @@ function syncPromenadeLights() {
   heroLights = [];
   if (!heroPlacements.length) return;
 
+  // Dual-temperature #18b4ff cyan + #ff9c42 sodium + #ff3d8a magenta architectural signatures
   const auraSignatures = {
-    severn: [0xff3848, 15, 0.35, 3.8, -0.9],
-    rowhouse: [0xffcb88, 10, 3.5, 2.6, -0.8],
-    clocktower: [0xffe0a0, 14, 3.5, 13.5, -1.2],
-    chapel: [0x9c78ff, 12, 4.5, 4.2, -0.8],
-    marquee: [0xffb858, 18, 8.0, 4.2, -1.5],
-    cafe: [0xffc880, 14, 7.0, 2.8, -1.6],
+    severn: [
+      [0x18b4ff, 18, 3.8, 2.35, -1.6, 18],
+      [0xff3d8a, 13, 16.0, 2.85, -1.8, 16],
+      [0xff9c42, 14, 10.0, 4.4, -1.4, 16],
+    ],
+    rowhouse: [[0xff9c42, 12, 3.5, 2.6, -1.2, 14]],
+    clocktower: [[0xffb85c, 15, 3.5, 13.5, -1.4, 18]],
+    chapel: [[0xff3d8a, 13, 4.5, 4.2, -1.2, 15]],
+    marquee: [
+      [0xff9c42, 18, 8.0, 4.2, -1.8, 18],
+      [0x18b4ff, 12, 3.2, 2.5, -1.6, 15],
+    ],
+    cafe: [[0xffa84c, 14, 7.0, 2.8, -1.6, 15]],
   };
 
   for (const p of heroPlacements) {
     // 1. Warm interior / threshold spill light
-    const spillInten = rawDaylight ? 1.5 : p.doorOpen ? 15 : 5;
-    const spill = new THREE.PointLight(0xffcb88, spillInten, 13, 1.5);
+    const spillInten = rawDaylight ? 1.5 : p.doorOpen ? 16 : 5;
+    const spill = new THREE.PointLight(0xffcb88, spillInten, 14, 1.5);
     spill.position.set(p.ox + p.doorX, p.baseZ + 2.35, p.oz + 1.2);
     scene.add(spill);
     heroLights.push(spill);
 
-    // 2. Fixture-bound exterior signature light (disabled in Raw Neutral Daylight audit per Brief 4!)
+    // 2. Fixture-bound exterior signature lights (disabled in Raw Neutral Daylight audit per Brief 4!)
     if (!rawDaylight) {
-      const sig = auraSignatures[p.hero.id];
-      if (sig) {
-        const [col, inten, lx, ly, lz] = sig;
-        const pl = new THREE.PointLight(col, inten, 15, 1.6);
+      const sigs = auraSignatures[p.hero.id] || [];
+      for (const [col, inten, lx, ly, lz, dist] of sigs) {
+        const pl = new THREE.PointLight(col, inten, dist, 1.55);
         pl.position.set(p.ox + lx, ly, p.oz + lz);
         scene.add(pl);
         heroLights.push(pl);
       }
     }
+  }
+
+  // 3. Wrought-iron streetlamp warm #ff9c42 sodium pools + #18b4ff cyan prism/curb bounce onto wet cobblestones
+  if (!rawDaylight) {
+    for (const lamp of foundryLampEntries) {
+      const sodium = new THREE.PointLight(0xff9c42, 13.5, 19, 1.55);
+      sodium.position.set(lamp.x, lamp.y, lamp.z - 0.6);
+      scene.add(sodium);
+      heroLights.push(sodium);
+    }
+    const prismCyan = new THREE.PointLight(0x18b4ff, 9.5, 14, 1.6);
+    prismCyan.position.set(-23.4, 1.45, -6.4);
+    scene.add(prismCyan);
+    heroLights.push(prismCyan);
   }
 }
 
@@ -1220,24 +1403,24 @@ function applyLightingPass() {
 // ---------------------------------------------------------------------------
 // Walkable Multi-Building Promenade State, Collision & Smooth Glides
 // ---------------------------------------------------------------------------
-// Default opening vista on the West Quay Stone Belvedere framing ALL 6 Hero Buildings + Harbor Water!
+// Default opening vista across the Wet Cobblestone Foundry Plaza framing The Severn, Foundry Props & All 6 Hero Buildings!
 function getPromenadeVistaPose() {
   const aspect = window.innerWidth / Math.max(1, window.innerHeight);
   if (aspect < 0.85) {
     return {
-      wx: -37.2,
-      wz: -21.6,
-      z: 0.02,
-      yaw: Math.PI + 0.82,
-      pitch: 0.07,
+      wx: -24.6,
+      wz: -20.2,
+      z: -0.02,
+      yaw: Math.PI + 0.16,
+      pitch: 0.06,
     };
   }
   return {
-    wx: -35.4,
-    wz: -20.6,
-    z: 0.02,
-    yaw: Math.PI + 0.78,
-    pitch: 0.09,
+    wx: -27.4,
+    wz: -18.6,
+    z: -0.02,
+    yaw: Math.PI + 0.34,
+    pitch: 0.08,
   };
 }
 
@@ -1305,17 +1488,14 @@ function worldFloorAt(wx, wz, curZ) {
     const t = Math.max(0, Math.min(1, (wx - 35.2) / 3.3));
     return t * 0.40;
   }
-  // West Quay Belvedere & South Quay
-  if (wz < -12.2) return 0.02;
-  // Wet street bed
-  if (wz < -4.2) return -0.04;
+  // Wet cobblestone foundry plaza bed (z: -24.2 .. -7.8)
+  if (wz < -7.8) return -0.02;
   return 0.0;
 }
 
 function worldIsBlocked(wx0, wz0, wx1, wz1, curZ) {
-  // Seawall water boundaries (keep walker on dry land, quay, belvedere, gangway, or Pier Cafe!)
-  const onBelvedere = wx1 >= -39.4 && wx1 <= -24.8 && wz1 >= -22.2 && wz1 <= -15.0;
-  const onQuayOrRoadOrPad = wx1 >= -43.5 && wx1 <= 36.0 && wz1 >= -15.1 && wz1 <= 37.5;
+  // Seawall water boundaries (keep walker on dry sidewalk, wet cobblestone plaza, gangway, or Pier Cafe!)
+  const onPlazaOrPad = wx1 >= -45.2 && wx1 <= 36.0 && wz1 >= -23.6 && wz1 <= 37.5;
   const onGangway = wx1 >= 34.8 && wx1 <= 39.0 && wz1 >= -3.0 && wz1 <= 2.2;
   const cafeP = heroPlacements.find((p) => p.hero.id === 'cafe');
   const onPierCafe =
@@ -1325,7 +1505,7 @@ function worldIsBlocked(wx0, wz0, wx1, wz1, curZ) {
     wz1 >= cafeP.oz - 3.9 &&
     wz1 <= cafeP.oz + cafeP.d + 0.2;
 
-  if (!onBelvedere && !onQuayOrRoadOrPad && !onGangway && !onPierCafe) {
+  if (!onPlazaOrPad && !onGangway && !onPierCafe) {
     return true;
   }
 
@@ -1364,7 +1544,7 @@ function setActiveHeroMeta(idx) {
   if (p) applyHeroCutaway(p);
 }
 
-function applyHeroCameraStation(idx, station) {
+function applyHeroCameraStation(idx, station, instant = false) {
   const p = heroPlacements[idx];
   if (!p) return;
   setActiveHeroMeta(idx);
@@ -1374,7 +1554,16 @@ function applyHeroCameraStation(idx, station) {
   if (station === 'promenade') {
     heroPlayerWalked = false;
     const pv = getPromenadeVistaPose();
-    glidePlayerTo(pv.wx, pv.wz, pv.z, pv.yaw, pv.pitch);
+    if (instant) {
+      walkState.wx = pv.wx;
+      walkState.wz = pv.wz;
+      walkState.z = pv.z;
+      walkState.yaw = pv.yaw;
+      walkState.pitch = pv.pitch;
+      glideAnim = null;
+    } else {
+      glidePlayerTo(pv.wx, pv.wz, pv.z, pv.yaw, pv.pitch);
+    }
     showActionWhisper('Waterfront Promenade Vista (All 6 HDL Heroes)', new THREE.Vector3(-12, 5.5, 0));
     return;
   }
@@ -1388,11 +1577,25 @@ function applyHeroCameraStation(idx, station) {
     targetLv.rooms[0];
 
   if (station === 'threshold') {
-    const tz = p.hero.id === 'cafe' ? p.oz - 3.4 : p.oz - 4.4;
-    const fz = worldFloorAt(p.ox + p.doorX - 0.25, tz, p.baseZ);
-    glidePlayerTo(p.ox + p.doorX - 0.25, tz, fz, Math.PI, 0.05);
+    const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+    const isCafe = p.hero.id === 'cafe';
+    const tx = isCafe ? p.ox + p.doorX - 1.2 : p.ox + p.w * 0.46;
+    const tz = isCafe ? p.oz - 8.4 : p.oz - (aspect < 0.85 ? 18.4 : 15.2);
+    const tyaw = isCafe ? Math.PI + 0.14 : Math.PI - 0.02;
+    const tpitch = aspect < 0.85 ? 0.06 : 0.09;
+    const fz = worldFloorAt(tx, tz, p.baseZ);
+    if (instant) {
+      walkState.wx = tx;
+      walkState.wz = tz;
+      walkState.z = fz;
+      walkState.yaw = tyaw;
+      walkState.pitch = tpitch;
+      glideAnim = null;
+    } else {
+      glidePlayerTo(tx, tz, fz, tyaw, tpitch);
+    }
     showActionWhisper(
-      `${p.hero.name} Threshold (1.65m Eye Height) - click again to step inside`,
+      `${p.hero.name} Courtyard Inspection (1.68m Eye Height) - click facade again to step inside`,
       new THREE.Vector3(p.ox + p.doorX, p.baseZ + 2.5, p.oz)
     );
   } else if (station === 'standing' && occRoom) {
@@ -1428,7 +1631,7 @@ function onHeroDoorClicked(idx) {
   const p = heroPlacements[idx];
   if (!p) return;
   const dist = Math.hypot(walkState.wx - (p.ox + p.doorX), walkState.wz - p.oz);
-  if (dist > 8.5) {
+  if (dist > 20.5) {
     p.stationCycle = 1;
     applyHeroCameraStation(idx, 'threshold');
     return;
@@ -1459,8 +1662,8 @@ function toggleHeroDoor(idx = activeHeroIdx) {
 function onHeroFacadeClicked(idx) {
   const p = heroPlacements[idx];
   if (!p) return;
-  const distToDoor = Math.hypot(walkState.wx - (p.ox + p.doorX), walkState.wz - (p.oz - 3.5));
-  if (activeHeroIdx !== idx && distToDoor > 9.0) {
+  const distToDoor = Math.hypot(walkState.wx - (p.ox + p.doorX), walkState.wz - (p.oz - 12.0));
+  if (activeHeroIdx !== idx && distToDoor > 14.0) {
     p.stationCycle = 1;
     applyHeroCameraStation(idx, 'threshold');
     return;
@@ -1966,6 +2169,24 @@ function handlePromenadeTargetHit(hit) {
     evolvePromenadePoetHero();
   } else if (td.action === 'toggle-cutout-hero') {
     cyclePromenadeCutoutMode();
+  } else if (td.action === 'toggle-prism-xray') {
+    xrayEnvelopeGroup.visible = !xrayEnvelopeGroup.visible;
+    suite.audio?.playDoorTransition?.(xrayEnvelopeGroup.visible);
+    showActionWhisper(
+      xrayEnvelopeGroup.visible
+        ? 'Inverse Tomology Envelope Active (20x12x16.4m Cyan Wireframe)'
+        : 'Inverse Tomology Envelope Hidden',
+      worldPt.add(new THREE.Vector3(0, 0.7, 0)),
+      2600
+    );
+  } else if (td.action === 'cycle-shader-look') {
+    const looks = ['weave', 'inkwash', 'cyanotype', 'natural'];
+    const cur = suite.getState()?.lookId || 'weave';
+    const nextLook = looks[(looks.indexOf(cur) + 1) % looks.length];
+    rawDaylight = false;
+    savedLookBeforeRaw = nextLook;
+    suite.setLook(nextLook, false, true);
+    showActionWhisper(`Field Camera Optical Look: ${nextLook.toUpperCase()}`, worldPt.add(new THREE.Vector3(0, 0.8, 0)), 2400);
   } else if (td.action === 'resident') {
     onResidentClicked(td);
   }
@@ -2085,7 +2306,7 @@ window.addEventListener('resize', () => {
 renderRoster();
 compileAllHeroes();
 if (explicitHeroParam) {
-  applyHeroCameraStation(activeHeroIdx, 'threshold');
+  applyHeroCameraStation(activeHeroIdx, 'threshold', true);
 } else {
   setActiveHeroMeta(activeHeroIdx);
 }

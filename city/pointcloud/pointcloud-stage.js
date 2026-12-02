@@ -9,6 +9,15 @@ import {
   raycastWithTouchSlop,
   mountMobileTouchRig,
 } from '../mobile-touch.js';
+import {
+  getFoundryMaterialsSync,
+  loadFoundryLibrary,
+  buildFoundryBlock,
+  createWetPuddleMaterial,
+  buildFoundryProp,
+} from '../shared-foundry-kit.js';
+import { createOulipoScreeningSurface } from '../oulipo/oulipo-player.js';
+import { KNIGHTS_TOUR_3X4 } from '../oulipo/oulipo-catalogue.js';
 
 // Zero-dependency damped spherical Orbit + Pan + Dolly controller
 class StageOrbitControls {
@@ -238,13 +247,19 @@ function buildStoneFloorTex() {
   return tex;
 }
 
+const foundryMats = getFoundryMaterialsSync();
+loadFoundryLibrary().catch(() => {});
+
 const nolliFloor = new THREE.Mesh(
-  new THREE.PlaneGeometry(64, 64),
-  new THREE.MeshStandardMaterial({
-    color: '#2d3540',
-    map: buildStoneFloorTex(),
-    roughness: 0.72,
-    metalness: 0.14,
+  new THREE.PlaneGeometry(72, 72),
+  createWetPuddleMaterial({
+    repeatX: 14,
+    repeatY: 14,
+    baseColor: 0x0f1622,
+    dryRoughness: 0.88,
+    puddleRoughness: 0.04,
+    cobble: true,
+    seed: 11,
   })
 );
 nolliFloor.rotation.x = -Math.PI / 2;
@@ -252,33 +267,118 @@ nolliFloor.position.set(0, 0, -14);
 nolliFloor.receiveShadow = true;
 scene.add(nolliFloor);
 
-// Wet Cyan Reflection Puddle on Nolli Stage
-const stagePuddle = new THREE.Mesh(
-  new THREE.CircleGeometry(1.5, 28),
-  new THREE.MeshStandardMaterial({
-    color: '#123a50',
-    emissive: '#18b4ff',
-    emissiveIntensity: 0.85,
-    roughness: 0.10,
-    metalness: 0.38,
-    transparent: true,
-    opacity: 0.68,
-  })
-);
-stagePuddle.rotation.x = -Math.PI / 2;
-stagePuddle.position.set(-1.1, 0.012, -6.2);
-scene.add(stagePuddle);
+// Atmospheric 06_foundry_portrait Masonry Courtyard Workshop (always visible across Splats, Mesh & Diorama!)
+const workshopCourtyardGroup = new THREE.Group();
+workshopCourtyardGroup.name = 'pointcloud-foundry-workshop';
+{
+  const limeMat = foundryMats.limestone || new THREE.MeshStandardMaterial({ color: '#d8d0c0', roughness: 0.68 });
+  const brickPierMat = foundryMats.brickRed || new THREE.MeshStandardMaterial({ color: '#82392c', roughness: 0.8 });
+  const ironCatMat = foundryMats.wroughtIron || new THREE.MeshStandardMaterial({ color: '#181d25', roughness: 0.46, metalness: 0.78 });
+  const optBrassMat = foundryMats.brushedBrass || new THREE.MeshStandardMaterial({ color: '#d4ac63', roughness: 0.28, metalness: 0.84 });
+  const cyanEdgeMat = new THREE.MeshStandardMaterial({ color: '#18b4ff', emissive: '#18b4ff', emissiveIntensity: 1.55, roughness: 0.18 });
+
+  // Carved Limestone Workshop Curb + #18b4ff Cyan Optical Edge across foreground apron
+  const workshopCurb = new THREE.Mesh(new THREE.BoxGeometry(18.8, 0.11, 0.28), limeMat);
+  workshopCurb.position.set(0, 0.055, -3.18);
+  workshopCurb.receiveShadow = true;
+  workshopCurb.castShadow = true;
+  workshopCourtyardGroup.add(workshopCurb);
+
+  const cyanEdge = new THREE.Mesh(new THREE.BoxGeometry(18.2, 0.032, 0.095), cyanEdgeMat);
+  cyanEdge.position.set(0, 0.088, -3.02);
+  workshopCourtyardGroup.add(cyanEdge);
+
+  // Flanking Red-Brick & Carved-Limestone Workshop Walls with Wrought-Iron Fire Escapes
+  const leftWorkshopWall = buildFoundryBlock({
+    width: 15.2,
+    height: 14.4,
+    depth: 4.8,
+    variant: 'brickRed',
+    floors: 4,
+    baySpacing: 3.1,
+    fireEscape: true,
+    storefront: 'cyan',
+    awning: true,
+    saltDatum: true,
+    seed: 801,
+  });
+  leftWorkshopWall.position.set(-8.6, 0, -9.6);
+  leftWorkshopWall.rotation.y = 1.12;
+  workshopCourtyardGroup.add(leftWorkshopWall);
+
+  const rightWorkshopWall = buildFoundryBlock({
+    width: 15.2,
+    height: 14.4,
+    depth: 4.8,
+    variant: 'brickRed',
+    floors: 4,
+    baySpacing: 3.1,
+    fireEscape: true,
+    storefront: 'warm',
+    awning: true,
+    saltDatum: true,
+    seed: 802,
+  });
+  rightWorkshopWall.position.set(8.6, 0, -9.6);
+  rightWorkshopWall.rotation.y = -1.12;
+  workshopCourtyardGroup.add(rightWorkshopWall);
+
+  const rearWorkshopWall = buildFoundryBlock({
+    width: 24.0,
+    height: 17.5,
+    depth: 6.5,
+    variant: 'brickAmber',
+    floors: 5,
+    baySpacing: 3.2,
+    fireEscape: true,
+    storefront: 'cyan',
+    awning: false,
+    seed: 803,
+  });
+  rearWorkshopWall.position.set(0, 0, -34.5);
+  workshopCourtyardGroup.add(rearWorkshopWall);
+
+  // Flanking Mid-Courtyard Workshop Brick Piers with Limestone Caps (open sky overhead so zero beam crosses portrait!)
+  for (const sx of [-5.85, 5.85]) {
+    const pier = new THREE.Mesh(new THREE.BoxGeometry(0.76, 10.6, 0.80), brickPierMat);
+    pier.position.set(sx, 5.3, -6.85);
+    pier.castShadow = true;
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.34, 0.94), limeMat);
+    plinth.position.set(sx, 0.17, -6.85);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.26, 0.98), limeMat);
+    cap.position.set(sx, 10.64, -6.85);
+    workshopCourtyardGroup.add(pier, plinth, cap);
+  }
+
+  // Dual-temperature cyan, warm sodium & magenta bounce lights reflecting in wet workshop cobblestones
+  const cyanApronLight = new THREE.PointLight('#18b4ff', 18.0, 18, 1.45);
+  cyanApronLight.position.set(-3.8, 2.3, -3.9);
+  const warmSodiumLight = new THREE.PointLight('#ff9c42', 16.0, 18, 1.45);
+  warmSodiumLight.position.set(2.8, 2.5, -4.4);
+  const magentaRimLight = new THREE.PointLight('#ff3d8a', 14.5, 20, 1.45);
+  magentaRimLight.position.set(5.4, 2.8, -5.0);
+  workshopCourtyardGroup.add(cyanApronLight, warmSodiumLight, magentaRimLight);
+
+  // Ouarchpo 3x4 Knight's-Tour brass survey pins inlaid in foreground curb stone
+  KNIGHTS_TOUR_3X4.slice(0, 6).forEach((addr, idx) => {
+    const c = (addr % 10) - 1;
+    const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.012, 12), optBrassMat);
+    pin.position.set((c - 1.5) * 1.4, 0.008, -2.45 - (idx % 2) * 0.35);
+    workshopCourtyardGroup.add(pin);
+  });
+}
+scene.add(workshopCourtyardGroup);
 
 // Hybrid 3D Severn Threshold Set (Solid Doorway, Steps, Handrail & Parcel Table where bodies cross)
 const severnSet = new THREE.Group();
 severnSet.position.set(1.55, 0, -7.4);
 dioramaGroup.add(severnSet);
 
-const stoneMat = new THREE.MeshStandardMaterial({ color: '#78695a', roughness: 0.86 });
-const brickMat = new THREE.MeshStandardMaterial({ color: '#7c3e33', roughness: 0.82 });
-const tealMat = new THREE.MeshStandardMaterial({ color: '#275963', roughness: 0.54, metalness: 0.16 });
-const brassMat = new THREE.MeshStandardMaterial({ color: '#caa974', roughness: 0.32, metalness: 0.72 });
-const doorWoodMat = new THREE.MeshStandardMaterial({ color: '#3b2820', roughness: 0.58 });
+const stoneMat = foundryMats.limestone || new THREE.MeshStandardMaterial({ color: '#cec5b4', roughness: 0.72 });
+const brickMat = foundryMats.brickRed || new THREE.MeshStandardMaterial({ color: '#7c3e33', roughness: 0.82 });
+const tealMat = foundryMats.cantera || new THREE.MeshStandardMaterial({ color: '#9e8f7b', roughness: 0.62, metalness: 0.08 });
+const brassMat = foundryMats.brushedBrass || new THREE.MeshStandardMaterial({ color: '#caa974', roughness: 0.32, metalness: 0.78 });
+const doorWoodMat = foundryMats.walnut || new THREE.MeshStandardMaterial({ color: '#3b2820', roughness: 0.58 });
 
 const stepA = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.16, 1.3), stoneMat);
 stepA.position.set(0, 0.08, 0.4);
@@ -1020,16 +1120,17 @@ function syncSplatCameraUniforms() {
 }
 
 function computeEffectiveSplatSourceCamera() {
-  const fit = fitCameraForViewport(camera, Math.max(46, sourceCam.vFovDeg), 76, renderer.domElement);
+  const fit = fitCameraForViewport(camera, Math.max(46, sourceCam.vFovDeg), 78, renderer.domElement);
   const halfHorzTan = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)) * Math.max(0.35, fit.aspect);
-  // Ensure 3D Shot Portal Frames (x = +-3.28 at z = -5.85) + Mode Prism (x = +1.48 at z = -4.15) fit in portrait & landscape
+  // Ensure Anemic Cinema Oulipo Screen, 82k relief figures, Shot Portal Frames & Foundry Brick Courtyard fit cleanly in portrait & landscape
   if (fit.aspect < 0.85) {
-    const neededDz = 3.56 / Math.max(0.18, halfHorzTan);
-    const camZ = Math.max(sourceCam.pos.z, -5.85 + neededDz);
+    const neededDz = 4.35 / Math.max(0.18, halfHorzTan);
+    const camZ = Math.max(sourceCam.pos.z, -6.35 + neededDz);
     const pull = camZ - sourceCam.pos.z;
     const viewRay = sourceCam.pos.clone().sub(sourceCam.target).normalize();
     effectiveSourcePos.copy(sourceCam.pos).addScaledVector(viewRay, pull);
-    effectiveSourcePos.y = Math.max(sourceCam.pos.y, sourceCam.pos.y + pull * 0.04);
+    effectiveSourcePos.x = -0.18;
+    effectiveSourcePos.y = Math.max(sourceCam.pos.y, sourceCam.pos.y + pull * 0.035);
   } else {
     effectiveSourcePos.copy(sourceCam.pos);
   }
@@ -1646,6 +1747,79 @@ assembleLensPrismPedestal(originLensPrism, { isOrigin: true });
 scene.add(originLensPrism);
 buildPerimeterPortalFrames();
 
+// Foundry Props ('cyanPrism' + 'tripod') & Live Oulipo SCION 'anemic-cinema' Rotary-Relief Screen
+const foundryCyanPrism = buildFoundryProp('cyanPrism');
+if (foundryCyanPrism) {
+  foundryCyanPrism.position.set(-2.05, 0, -3.55);
+  foundryCyanPrism.rotation.y = 0.34;
+  scene.add(foundryCyanPrism);
+  const fPrismHit = new THREE.Mesh(
+    new THREE.BoxGeometry(0.62, 1.58, 0.62),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  fPrismHit.position.y = 0.79;
+  foundryCyanPrism.add(fPrismHit);
+  registerSplatPick(fPrismHit, {
+    kind: 'prism-mode',
+    anchorObj: foundryCyanPrism,
+    anchorOffset: new THREE.Vector3(0, 1.52, 0),
+    getWhisper: () =>
+      `Foundry Cyan Dispersion Prism (${getReconModeLabel()}) — Click to Cycle Splats / Tear-Guard Mesh / Diorama`,
+  });
+}
+
+const foundryWorkshopTripod = buildFoundryProp('tripod');
+if (foundryWorkshopTripod) {
+  foundryWorkshopTripod.position.set(2.42, 0, -3.62);
+  foundryWorkshopTripod.rotation.y = -0.36;
+  scene.add(foundryWorkshopTripod);
+  const fTripodHit = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.42, 0.5, 1.72, 12),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  fTripodHit.position.y = 0.86;
+  foundryWorkshopTripod.add(fTripodHit);
+  registerSplatPick(fTripodHit, {
+    kind: 'collar-shader',
+    anchorObj: foundryWorkshopTripod,
+    anchorOffset: new THREE.Vector3(0, 1.66, 0),
+    getWhisper: () => 'Foundry Brass 8x10 Tripod — Click to Cycle 23 GPU Shaders · Shift+Click Expose Plate',
+  });
+}
+
+const OULIPO_RELIEF_MODES = ['excerpt', 'palindrome', 'cut-b', 'queneau-audio-b'];
+let reliefModeIdx = 0;
+const oulipoReliefScreen = createOulipoScreeningSurface({
+  width: 2.65,
+  height: 1.56,
+  initialFilmId: 'anemic-cinema',
+  autoExcerpt: true,
+  frameStyle: 'brassLinen',
+  bounceLight: true,
+  beam: false,
+});
+if (oulipoReliefScreen?.beamMesh) oulipoReliefScreen.beamMesh.visible = false;
+if (oulipoReliefScreen?.group) {
+  oulipoReliefScreen.group.position.set(-2.35, 3.92, -6.45);
+  oulipoReliefScreen.group.rotation.y = 0.28;
+  scene.add(oulipoReliefScreen.group);
+
+  const relHit = new THREE.Mesh(
+    new THREE.BoxGeometry(2.95, 1.85, 0.36),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  oulipoReliefScreen.group.add(relHit);
+  registerSplatPick(relHit, {
+    kind: 'oulipo-relief',
+    anchorObj: oulipoReliefScreen.group,
+    anchorOffset: new THREE.Vector3(0, 0.95, 0),
+    getWhisper: () => {
+      const st = oulipoReliefScreen.getState ? oulipoReliefScreen.getState() : null;
+      return `Oulipo Rotary Relief Screen · ${st?.title || 'Anemic Cinema'} — Click Next Film · Shift+Click Constraint Mode`;
+    },
+  });
+}
+
 // Register 3D Hit Volumes on 1.70m Anny V8 Human & Severn Threshold Doorway
 const humanHit = new THREE.Mesh(
   new THREE.CylinderGeometry(0.36, 0.38, 1.78, 10),
@@ -1792,6 +1966,19 @@ async function activateSplatPickedMeta(picked, shiftKey = false) {
       const nextOpen = !pilot.doorOpen;
       savePilotState({ doorOpen: nextOpen });
       showToast(nextOpen ? 'Severn threshold door opened' : 'Severn threshold door closed');
+      break;
+    }
+    case 'oulipo-relief': {
+      if (oulipoReliefScreen) {
+        if (shiftKey) {
+          reliefModeIdx = (reliefModeIdx + 1) % OULIPO_RELIEF_MODES.length;
+          oulipoReliefScreen.setConstraintMode?.(OULIPO_RELIEF_MODES[reliefModeIdx]);
+        } else {
+          oulipoReliefScreen.nextFilm?.();
+        }
+        const st = oulipoReliefScreen.getState ? oulipoReliefScreen.getState() : null;
+        showToast(`Oulipo Relief Screen -> ${st?.title || 'Anemic Cinema'}`);
+      }
       break;
     }
   }
@@ -1997,6 +2184,9 @@ function renderTick(nowSec) {
     }
   }
   coneLinesGroup.visible = coneDeg > sourceCam.maxConeDeg || reconState.mode === 'diorama';
+  if (oulipoReliefScreen && typeof oulipoReliefScreen.update === 'function') {
+    oulipoReliefScreen.update(dt, nowSec);
+  }
 
   if (pilot.rawDaylight) {
     suite.pipeline.render(scene, camera, {
@@ -2024,6 +2214,7 @@ window.__POINTCLOUD__ = {
   humanActor,
   portalSlots,
   reconState,
+  oulipoReliefScreen,
   recoverSourceCamera,
   cycleReconModeInWorld,
 };
@@ -2058,12 +2249,13 @@ window.__POINTCLOUD__ = {
   syncPrismColors();
 
   syncToPilotState(pilot);
+  recoverSourceCamera();
+  renderCatalogList();
+  animate();
   const heroShot =
     catalogData.shots.find((s) => s.id === 'bdc7d6ec-1d4e-4f99-ad7e-9917394c542a_2') ||
     catalogData.shots[0];
   if (heroShot) {
     await selectShot(heroShot);
   }
-  renderCatalogList();
-  animate();
 })();

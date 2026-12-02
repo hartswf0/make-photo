@@ -58,7 +58,8 @@ export const SUITE_DESTINATIONS = [
   { id: 'maps', label: 'City/Movie/Mood Maps', verb: 'Navigate City3D, MovieMap & mood', rel: './maps/' },
   { id: 'weave', label: 'WEAVE + Spine', verb: 'Stage multiplane depth & score', rel: './weave/' },
   { id: 'pointcloud', label: '3D Splats', verb: 'Reconstruct metric depth & mesh', rel: './pointcloud/' },
-  { id: 'atlantis', label: 'Atlantis -> Oulipo', verb: 'Read rings, dive & screen poems', rel: './atlantis/' },
+  { id: 'atlantis', label: 'Atlantis -> Oulipo', verb: 'Walk canal rings, dive & screen SCION', rel: './atlantis/' },
+  { id: 'oulipo', label: 'Oulipo SCION', verb: 'Screen 25 films, 17 Ouxpo & Knight Tour', rel: './oulipo/' },
   { id: 'worldtext', label: 'Worldtext + Studio', verb: 'Compile accounts, rules & studio', rel: './worldtext/' },
 ];
 
@@ -2066,6 +2067,7 @@ function resolveSuitePortalPath(rawHref, fallbackId = '') {
     'weave',
     'pointcloud',
     'atlantis',
+    'oulipo',
     'worldtext',
   ]);
 
@@ -2085,7 +2087,7 @@ function resolveSuitePortalPath(rawHref, fallbackId = '') {
     return cityRootPath;
   }
 
-  const slugMatch = noHash.match(/^(?:\.\.\/|\.\/)?(design-room|stage|inverse-forge|foundry|heroes|island|maps|weave|pointcloud|atlantis|worldtext)\/?$/i);
+  const slugMatch = noHash.match(/^(?:\.\.\/|\.\/)?(design-room|stage|inverse-forge|foundry|heroes|island|maps|weave|pointcloud|atlantis|oulipo|worldtext)\/?$/i);
   if (slugMatch) {
     return `${cityRootPath}${slugMatch[1].toLowerCase()}/`;
   }

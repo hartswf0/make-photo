@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <script type="importmap">{"imports":{"three":"../../highland-exposure/motion-lab/vendor/three/three.module.js","three/addons/":"../../highland-exposure/motion-lab/vendor/three/addons/"}}</script>
+  <link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+  <link rel="stylesheet" href="../suite-nav.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=JetBrains+Mono:wght@400;600;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap">
+  <title>MAKE-PHOTO CITY - Oulipo SCION Screening Courtyard</title>
+  <style>
+    :root {
+      --bg: #0c1f38;
+      --paper: #f3ede0;
+      --paper-card: #ebe2cf;
+      --ink: #14171d;
+      --ink-muted: #4b4f58;
+      --rule: rgba(20, 23, 29, 0.22);
+      --stamp: #b82824;
+      --teal: #0d7a6f;
+      --amber: #a86b14;
+      --cyan: #18b4ff;
+      --brass: #d4b276;
+      --display: "Big Shoulders Display", Impact, "Arial Narrow", sans-serif;
+      --serif: "Literata", Georgia, "Times New Roman", serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      max-width: 100vw;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--paper);
+      font-family: var(--serif);
+      touch-action: none;
+      overscroll-behavior: none;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    button, input, select { font: inherit; }
+    button:focus-visible, input:focus-visible, a:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+    }
+
+    #canvas-wrap {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      z-index: 1;
+      touch-action: none;
+    }
+    #canvas-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Pure unboxed 1-line world-projected diegetic whisper (shown ONLY on 3D hover/tap) */
+    #world-whisper {
+      position: fixed;
+      z-index: 14;
+      pointer-events: none;
+      display: none;
+      transform: translate(-50%, -135%);
+      color: #f7f2e7;
+      font: 500 13px/1.35 var(--serif);
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      max-width: calc(100vw - 24px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-shadow: 0 1px 4px rgba(4, 10, 18, 0.98), 0 0 14px rgba(4, 10, 18, 0.9);
+    }
+
+    /* Pure Diegetic Default: SCION Operator & Screening Room sheet hidden on initial load;
+       revealed ONLY when Tab toggles body.mp-tab-open or 2-finger tap toggles .open */
+    body:not(.mp-tab-open) #scion-sheet:not(.open),
+    #scion-sheet.yield-to-suite {
+      display: none !important;
+    }
+
+    #scion-sheet {
+      position: fixed;
+      top: max(54px, env(safe-area-inset-top, 12px));
+      right: max(12px, env(safe-area-inset-right, 12px));
+      bottom: max(106px, env(safe-area-inset-bottom, 16px));
+      width: min(760px, calc(100vw - 24px));
+      z-index: 200000;
+      isolation: isolate;
+      display: flex;
+      flex-direction: column;
+      background: var(--paper);
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      box-shadow: 0 20px 56px rgba(4, 10, 20, 0.78);
+      overflow: hidden;
+      pointer-events: auto;
+      -webkit-user-select: text;
+      user-select: text;
+    }
+
+    .scion-head {
+      padding: 14px 18px 12px;
+      background: var(--paper-card);
+      border-bottom: 2px solid var(--ink);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .scion-toprow {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .scion-kicker {
+      font: 700 11px/1.2 var(--mono);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--stamp);
+    }
+    .scion-title {
+      margin: 2px 0 0;
+      font: 900 clamp(24px, 3.6vw, 36px)/0.94 var(--display);
+      letter-spacing: 0.01em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+    .scion-sub {
+      margin: 0;
+      font: 400 13px/1.42 var(--serif);
+      color: var(--ink-muted);
+    }
+
+    .scion-nowbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px solid var(--rule);
+    }
+    .scion-now-label {
+      font: 600 11.5px/1.3 var(--mono);
+      color: var(--ink);
+    }
+    .scion-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .s-btn {
+      appearance: none;
+      border: 1.5px solid var(--ink);
+      background: var(--paper);
+      color: var(--ink);
+      padding: 4px 9px;
+      font: 600 11px/1.2 var(--mono);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .s-btn:hover {
+      background: #e2d6be;
+    }
+    .s-btn.active,
+    .s-btn[aria-pressed="true"] {
+      background: var(--ink);
+      color: var(--paper);
+    }
+    .s-btn.stamp {
+      border-color: var(--stamp);
+      color: var(--stamp);
+    }
+    .s-btn.stamp.active {
+      background: var(--stamp);
+      color: var(--paper);
+    }
+
+    .scion-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 9px 18px;
+      background: #e5dac4;
+      border-bottom: 1.5px solid var(--ink);
+    }
+
+    .scion-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 18px;
+      border-bottom: 1px solid var(--rule);
+      background: var(--paper);
+    }
+    .scion-search {
+      flex: 1 1 180px;
+      min-width: 140px;
+      border: 1.5px solid var(--ink);
+      background: #faf6ec;
+      color: var(--ink);
+      padding: 5px 9px;
+      font: 400 12px/1.2 var(--mono);
+    }
+
+    .scion-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 18px 20px;
+      touch-action: pan-y;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .scion-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+      gap: 12px;
+    }
+    .s-card {
+      border: 1.5px solid var(--ink);
+      background: #faf6ec;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform 90ms ease, background 90ms ease;
+    }
+    .s-card:hover {
+      background: #fffdf7;
+      transform: translateY(-1px);
+    }
+    .s-card.selected {
+      border-width: 2.5px;
+      border-color: #0b6fa4;
+      background: #eef7fc;
+    }
+    .s-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font: 600 10.5px/1.2 var(--mono);
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+    .s-badge {
+      padding: 1px 6px;
+      border: 1.5px solid currentColor;
+      font: 700 10px/1.2 var(--mono);
+      letter-spacing: 0.05em;
+    }
+    .s-badge.passed { color: var(--teal); }
+    .s-badge.near { color: var(--amber); }
+    .s-badge.open { color: var(--stamp); }
+    .s-badge.earlier { color: var(--ink-muted); }
+
+    .s-card h3 {
+      margin: 0;
+      font: 800 22px/0.98 var(--display);
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+    .s-rule {
+      margin: 0;
+      font: 600 13px/1.38 var(--serif);
+      color: var(--ink);
+    }
+    .s-detail {
+      margin: 0;
+      font: 400 12px/1.42 var(--serif);
+      color: var(--ink-muted);
+    }
+    .s-foot {
+      margin-top: auto;
+      padding-top: 5px;
+      border-top: 1px solid var(--rule);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font: 600 10.5px/1.2 var(--mono);
+      color: var(--ink-muted);
+    }
+    .s-foot a {
+      color: var(--stamp);
+      text-decoration: none;
+    }
+    .s-foot a:hover { text-decoration: underline; }
+
+    .tour-board {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .tour-cell {
+      border: 1.5px solid var(--ink);
+      background: #faf6ec;
+      padding: 9px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      cursor: pointer;
+      text-align: left;
+    }
+    .tour-cell.visited {
+      background: #d8f1ff;
+      border-color: #0b6fa4;
+    }
+    .tour-cell.current {
+      background: #14171d;
+      color: var(--paper);
+    }
+    .tour-cell.illegal {
+      background: #ffd8d6;
+      border-color: var(--stamp);
+      color: var(--stamp);
+    }
+
+    @media (max-width: 960px), (max-height: 500px), (pointer: coarse) {
+      #scion-sheet {
+        top: max(8px, env(safe-area-inset-top, 8px));
+        left: max(8px, env(safe-area-inset-left, 8px));
+        right: max(8px, env(safe-area-inset-right, 8px));
+        bottom: max(8px, env(safe-area-inset-bottom, 8px));
+        width: auto;
+        z-index: 200000;
+      }
+      .scion-head { padding: 9px 11px 8px; gap: 5px; }
+      .scion-title { font-size: clamp(20px, 5.6vw, 26px); }
+      .scion-sub { font-size: 11.5px; line-height: 1.32; }
+      .scion-tabs, .scion-toolbar { padding: 6px 11px; gap: 5px; }
+      .scion-body { padding: 10px 11px 14px; -webkit-overflow-scrolling: touch; }
+      .s-btn { padding: 4px 7px; font-size: 10.5px; }
+      .tour-board { gap: 5px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-wrap" aria-label="Oulipo SCION 3D Screening Courtyard"></div>
+  <div id="world-whisper" aria-live="polite"></div>
+
+  <aside id="scion-sheet" role="dialog" aria-label="PAELEO Oulipo SCION Operator and Screening Room">
+    <header class="scion-head">
+      <div class="scion-toprow">
+        <div>
+          <div class="scion-kicker">PAELEO - SCION - Oulipo Screening Room &amp; Courtyard</div>
+          <h1 class="scion-title">A rule you can see is a direction a machine can be held to.</h1>
+        </div>
+        <div class="scion-actions">
+          <button class="s-btn" id="btn-suite-dock" type="button">Shaders &amp; Routes</button>
+          <button class="s-btn stamp" id="btn-close-sheet" type="button">Close (Tab)</button>
+        </div>
+      </div>
+      <p class="scion-sub">Foraged or handmade, never faked. Select any film, Ouxpo workshop, or SCION rule to project live onto the 3D courtyard linen screen.</p>
+      <div class="scion-nowbar">
+        <span class="scion-now-label" id="now-screening-label">SCREENING: Boucle-la ! (Oubapo) - EXCERPT</span>
+        <div class="scion-actions">
+          <button class="s-btn" id="btn-sound-toggle" type="button">Sound: Muted Excerpt</button>
+          <button class="s-btn active" data-cmode="excerpt" type="button">Cut A / Excerpt</button>
+          <button class="s-btn" data-cmode="cut-b" type="button">Cut B (Pool)</button>
+          <button class="s-btn" data-cmode="palindrome" type="button">Palindrome Hinge</button>
+          <button class="s-btn" data-cmode="queneau-audio-b" type="button">Soundtrack B</button>
+        </div>
+      </div>
+    </header>
+
+    <nav class="scion-tabs" role="tablist" aria-label="SCION Catalogue Views">
+      <button class="s-btn active" data-view="films" type="button">All 25 Films</button>
+      <button class="s-btn" data-view="workshops" type="button">17 Ouxpo Workshops</button>
+      <button class="s-btn" data-view="prompts" type="button">43 SCION Prompts</button>
+      <button class="s-btn" data-view="ouarchpo" type="button">3x4 Knight's Tour</button>
+    </nav>
+
+    <div class="scion-toolbar" id="scion-toolbar">
+      <div class="scion-actions" id="scion-subfilters"></div>
+      <input class="scion-search" id="scion-search" type="search" placeholder="Filter by title, workshop, rule, poem..." aria-label="Filter SCION entries">
+    </div>
+
+    <div class="scion-body" id="scion-body"></div>
+  </aside>
+
+  <script src="../../motion-pipeline/mesh2motion/m2m-retarget.js"></script>
+  <script src="../../motion-pipeline/anny-human-v7.js?v=5"></script>
+  <script type="module" src="./oulipo-world.js"></script>
+</body>
+</html>

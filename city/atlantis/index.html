@@ -2,18 +2,18 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
   <script type="importmap">{"imports":{"three":"../../highland-exposure/motion-lab/vendor/three/three.module.js","three/addons/":"../../highland-exposure/motion-lab/vendor/three/addons/"}}</script>
   <link rel="icon" type="image/svg+xml" href="../../favicon.svg">
   <link rel="stylesheet" href="../suite-nav.css">
-  <title>MAKE-PHOTO CITY | Atlantis Rings, Nautilus Dive &amp; Oulipo Courtyard</title>
+  <title>MAKE-PHOTO CITY | World of Atlantis, Ouarchpo Palace &amp; Oulipo SCION Cathedral</title>
   <style>
     :root {
-      --bg: #081526;
+      --bg: #08182d;
       --paper: #f4eedd;
       --muted: rgba(244, 238, 221, 0.78);
       --brass: #e0b46a;
-      --amber: #f2a541;
+      --amber: #ff9c42;
       --cyan: #18b4ff;
       --aqua: #7ce8ff;
       --rule: rgba(244, 238, 221, 0.18);
@@ -28,6 +28,7 @@
       width: 100%;
       height: 100%;
       height: 100dvh;
+      max-width: 100vw;
       overflow: hidden;
       background: var(--bg);
       color: var(--paper);
@@ -56,7 +57,7 @@
       touch-action: none;
     }
 
-    /* Unboxed 1-line world-projected whisper (ONLY shown when raycast-hovering a 3D object) */
+    /* Unboxed 1-line world-projected whisper (ONLY shown on 3D raycast hover/tap) */
     #world-whisper {
       position: fixed;
       left: 0;
@@ -68,8 +69,8 @@
       max-width: calc(100vw - 24px);
       overflow: hidden;
       text-overflow: ellipsis;
-      font: 500 14.5px/1.28 var(--serif);
-      letter-spacing: 0.015em;
+      font: 500 14px/1.28 var(--serif);
+      letter-spacing: 0.012em;
       color: #faf6eb;
       white-space: nowrap;
       text-shadow:
@@ -79,13 +80,13 @@
     }
     #world-whisper .wh-meta {
       font: 600 10.5px/1.2 var(--mono);
-      letter-spacing: 0.08em;
+      letter-spacing: 0.07em;
       text-transform: uppercase;
       color: var(--aqua);
       margin-left: 8px;
     }
 
-    /* Unboxed floating 3D lyric above speaking Anny V8 chorus figure */
+    /* Unboxed floating 3D lyric above speaking Anny V9 chorus figure */
     #world-speaker-lyric {
       position: fixed;
       left: 0;
@@ -96,7 +97,7 @@
       transform: translate(-50%, -115%);
       max-width: min(440px, 84vw);
       text-align: center;
-      font: italic 17px/1.36 var(--serif);
+      font: italic 16.5px/1.35 var(--serif);
       color: #faf6eb;
       text-shadow:
         0 2px 6px rgba(3, 8, 16, 0.98),
@@ -123,43 +124,30 @@
       transition: opacity 280ms ease-out;
     }
 
-    /* Optional raw field notes sheet — 100% hidden on load; summoned ONLY on explicit Tab */
+    /* Diagnostic & Atlas Sheet - 100% hidden on load; summoned ONLY via Tab or 2-finger tap */
     #raw-notes-sheet {
       position: fixed;
       right: max(12px, env(safe-area-inset-right));
       top: max(12px, env(safe-area-inset-top));
       z-index: 40;
-      display: none;
-      width: min(380px, calc(100vw - 24px));
-      max-height: min(44dvh, calc(100dvh - 24px));
+      display: none !important;
+      width: min(410px, calc(100vw - 24px));
+      max-height: min(46dvh, calc(100dvh - 24px));
       overflow-y: auto;
+      overflow-x: hidden;
       touch-action: pan-y;
       -webkit-overflow-scrolling: touch;
       padding: 12px 14px;
-      background: rgba(7, 16, 28, 0.86);
+      background: rgba(7, 16, 28, 0.92);
       border: 1px solid var(--rule);
       border-radius: 8px;
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       color: var(--paper);
-      font: 400 11.5px/1.45 var(--mono);
-    }
-    @media (max-width: 640px), (max-height: 480px) {
-      #world-whisper {
-        font-size: 12.5px;
-      }
-      #world-speaker-lyric {
-        font-size: 14.5px;
-        max-width: calc(100vw - 24px);
-      }
-      #raw-notes-sheet {
-        max-height: 36dvh;
-        font-size: 10.5px;
-        padding: 9px 11px;
-      }
+      font: 400 11.5px/1.42 var(--mono);
     }
     body.mp-tab-open #raw-notes-sheet {
-      display: block;
+      display: block !important;
     }
     #raw-notes-sheet h2 {
       margin: 0 0 6px;
@@ -170,6 +158,48 @@
       margin: 4px 0;
       color: var(--muted);
     }
+    .atl-btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 7px 0;
+    }
+    .atl-pill {
+      appearance: none;
+      border: 1px solid rgba(24, 180, 255, 0.42);
+      background: rgba(15, 34, 56, 0.85);
+      color: var(--paper);
+      border-radius: 5px;
+      padding: 5px 8px;
+      min-height: 32px;
+      font: 600 10.5px/1.1 var(--mono);
+      cursor: pointer;
+    }
+    .atl-pill:hover, .atl-pill.active {
+      border-color: var(--cyan);
+      background: rgba(24, 180, 255, 0.24);
+      color: #ffffff;
+    }
+    .atl-select {
+      width: 100%;
+      margin: 4px 0;
+      padding: 6px 8px;
+      min-height: 34px;
+      background: rgba(10, 22, 38, 0.95);
+      color: var(--paper);
+      border: 1px solid var(--rule);
+      border-radius: 5px;
+      font: 500 11px/1.2 var(--mono);
+    }
+    @media (max-width: 640px), (max-height: 480px) {
+      #world-whisper { font-size: 12px; }
+      #world-speaker-lyric { font-size: 14px; max-width: calc(100vw - 24px); }
+      #raw-notes-sheet {
+        max-height: 34dvh;
+        font-size: 10.5px;
+        padding: 8px 10px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -179,12 +209,30 @@
   <div id="world-speaker-lyric" aria-live="polite"></div>
   <div id="shutter-flash"></div>
 
-  <aside id="raw-notes-sheet" aria-label="Atlantis field notes">
-    <h2>Atlantis In-World Controls (Tab to close)</h2>
-    <p id="notes-depth-line">Depth: +14.0 m Surface Ring Plan</p>
-    <p id="notes-pilot-line">Severn Door: Open | Poem: 06 | Cut: Pool Order</p>
-    <p>Surface: Hover any 3D block or ring to read; click or scroll down to dive past +4.00 m flood line and Verne's Nautilus to -38.0 m.</p>
-    <p>Courtyard (-38.0 m): WASD walk, drag look. Click Screen or 35mm Projector to cycle Oulipo cuts; click Chorus figures for 2-voice Codex Duet; click Severn Door to open/close; click Stair or Glass Lightwell to ascend; click Brass Tripod for 23 shaders / plates; click Stone Canal Bridge Arch for Nolli Block.</p>
+  <aside id="raw-notes-sheet" aria-label="Atlantis &amp; Oulipo SCION Atlas">
+    <h2>World of Atlantis &amp; Oulipo SCION Atlas (Tab / 2-Finger Close)</h2>
+    <p id="notes-depth-line">Mode 1: Grand Canal Quay &amp; Citadel Walk (+5.4 m)</p>
+    <p id="notes-pilot-line">Citadel Gate: Open | Poem: 06 | Knight Room: r1c1 (11)</p>
+    <div class="atl-btn-row">
+      <button type="button" class="atl-pill active" data-atl-mode="walk">1. Quay &amp; Ring Walk</button>
+      <button type="button" class="atl-pill" data-atl-mode="overview">2. Plato 4-Ring Overview</button>
+      <button type="button" class="atl-pill" data-atl-mode="abyss">3. -38m Oulipo Cathedral</button>
+    </div>
+    <p id="notes-knight-line">Ouarchpo 3x4 Tour: 11 -&gt; 23 -&gt; 31 -&gt; 12 -&gt; 24 -&gt; 32 -&gt; 13 -&gt; 21 -&gt; 33 -&gt; 14 -&gt; 22 -&gt; 34</p>
+    <div class="atl-btn-row">
+      <button type="button" class="atl-pill" id="btn-knight-step">Advance Legal Knight Step</button>
+      <button type="button" class="atl-pill" id="btn-knight-illegal">Test Illegal Adjacent Step</button>
+    </div>
+    <label for="sel-oulipo-film">25 Real Oulipo SCION Films (17 Workshops / 43 Prompts):</label>
+    <select id="sel-oulipo-film" class="atl-select"></select>
+    <div class="atl-btn-row">
+      <button type="button" class="atl-pill" data-oulipo-mode="excerpt">Excerpt</button>
+      <button type="button" class="atl-pill" data-oulipo-mode="cut-a">Cut A</button>
+      <button type="button" class="atl-pill" data-oulipo-mode="cut-b">Cut B</button>
+      <button type="button" class="atl-pill" data-oulipo-mode="palindrome">Palindrome</button>
+      <button type="button" class="atl-pill" data-oulipo-mode="queneau-audio-b">Audio B</button>
+      <button type="button" class="atl-pill" id="btn-oulipo-sound">Toggle Sound</button>
+    </div>
   </aside>
 
   <script src="../../motion-pipeline/mesh2motion/m2m-retarget.js"></script>

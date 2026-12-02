@@ -12,6 +12,14 @@ import {
   mountMobileTouchRig,
 } from '../mobile-touch.js';
 import {
+  getFoundryMaterialsSync,
+  loadFoundryLibrary,
+  buildFoundryBlock,
+  createWetPuddleMaterial,
+  buildFoundryProp,
+} from '../shared-foundry-kit.js';
+import { createOulipoScreeningSurface } from '../oulipo/oulipo-player.js';
+import {
   loadPilotState,
   savePilotState,
   subscribePilotState,
@@ -149,6 +157,17 @@ const TOOL_DIRECTORY = [
     alt: 'Registered Nolli voice rings and submerged architectural ruin route.',
     desc: 'Align word-duration frontage with Verne chapter 32 ruins and follow a six-shot SCION route where the same stair, doorway, and bridge survive.',
     carries: ['poem', 'account', 'shot', 'era', 'tidePhase', 'doorOpen'],
+  },
+  {
+    id: 'tool-oulipo',
+    group: 'Read & score through time',
+    verb: 'Screen constrained cinema and Knight-Tour architecture',
+    toolName: 'Oulipo SCION Courtyard',
+    href: '../oulipo/',
+    thumb: './cortex/thumb_arcade.webp',
+    alt: 'Foundry brick courtyard screening 25 Oulipo SCION films over a 3x4 Ouarchpo mosaic.',
+    desc: 'Project all 25 Oulipo SCION films, audit Cut A vs Cut B and palindrome hinges, and walk the 12-slab Ouarchpo Knight-Tour courtyard.',
+    carries: ['poem', 'account', 'shot', 'shader', 'doorOpen', 'worldTime'],
   },
   {
     id: 'tool-design-room',
@@ -672,8 +691,37 @@ class HeroMultiplaneStage {
 
   _syncCameraFraming() {
     if (!this.camera) return;
-    const fit = fitCameraForViewport(this.camera, 34, 30.2, this.canvas);
+    const fit = fitCameraForViewport(this.camera, 34, 38, this.canvas);
     this.isPortrait = fit.isPortrait;
+    this._syncAtelierLayout();
+  }
+
+  _syncAtelierLayout() {
+    const p = Boolean(this.isPortrait);
+    if (this.leftLoftWing) {
+      this.leftLoftWing.position.set(p ? -3.55 : -5.05, -2.15, p ? 1.85 : 2.25);
+      this.leftLoftWing.rotation.y = p ? 0.82 : 0.64;
+    }
+    if (this.rightLoftWing) {
+      this.rightLoftWing.position.set(p ? 3.55 : 5.05, -2.15, p ? 1.65 : 1.95);
+      this.rightLoftWing.rotation.y = p ? -0.82 : -0.62;
+    }
+    if (this.atelierMaquette) {
+      this.atelierMaquette.position.set(p ? 2.15 : 2.98, -2.15, p ? 3.15 : 3.65);
+    }
+    if (this.atelierProjector) {
+      this.atelierProjector.position.set(p ? -2.35 : -3.18, -2.15, p ? 3.25 : 3.95);
+    }
+    if (this.oulipoAtelierScreen?.group) {
+      this.oulipoAtelierScreen.group.position.set(p ? 2.28 : 3.48, p ? 0.05 : 0.08, p ? 1.38 : 1.48);
+      this.oulipoAtelierScreen.group.rotation.y = p ? -0.42 : -0.48;
+      this.oulipoAtelierScreen.group.scale.setScalar(p ? 0.82 : 1.0);
+    }
+    if (this.planeMeshes && this.planeMeshes[0]?.mesh) {
+      // Extend the rear sky cortex plane vertically on tall portrait viewports so no sky seam appears above y=+2.1m
+      this.planeMeshes[0].mesh.scale.y = p ? 1.85 : 1.0;
+      this.planeMeshes[0].mesh.position.y = p ? (this.planeMeshes[0].baseY + 2.4) : this.planeMeshes[0].baseY;
+    }
   }
 
   async init() {
@@ -689,6 +737,13 @@ class HeroMultiplaneStage {
     });
     this.renderer.setPixelRatio(getMobilePixelRatio(2, 1.5));
     this.renderer.setSize(w, h, false);
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.12;
+
+    this.foundryMats = getFoundryMaterialsSync();
+    loadFoundryLibrary().catch(() => {});
 
     this.pipeline = new CityShaderPipeline(this.renderer, w, h);
     this.pipeline.setSize(w, h);
@@ -697,13 +752,14 @@ class HeroMultiplaneStage {
     this.scene.background = new THREE.Color('#08111f');
     this.camera = new THREE.PerspectiveCamera(34, w / h, 0.25, 110);
     this._syncCameraFraming();
-    this.camera.position.set(0, 0.35, this.isPortrait ? 14.3 : 12.0);
+    this.camera.position.set(0, 0.35, this.isPortrait ? 16.4 : 12.0);
     this.camera.lookAt(0, 0.15, 0);
 
     this._buildSkyBackdrop();
     await this._loadCortexPlanes();
     this._buildRelayDishSilhouette();
     this._buildSevernThresholdAndCast();
+    this._buildFoundryAtelierArchitecture();
     this._buildWetStreetReflection();
     this._buildDiegeticStreetRoutes();
 
@@ -826,6 +882,7 @@ class HeroMultiplaneStage {
         this.reflectionPlanes.push({ mesh: refMesh, baseZ: p.z + 0.05 });
       }
     });
+    this._syncAtelierLayout();
   }
 
   _buildRelayDishSilhouette() {
@@ -892,29 +949,51 @@ class HeroMultiplaneStage {
     const root = new THREE.Group();
     root.position.set(2.55, -2.15, -2.35);
 
-    const stoneMat = new THREE.MeshStandardMaterial({ color: 0x2a2726, roughness: 0.88 });
-    const brickMat = new THREE.MeshStandardMaterial({ color: 0x4b302b, roughness: 0.82 });
+    const fm = this.foundryMats || getFoundryMaterialsSync();
+    const stoneMat = fm.limestone || new THREE.MeshStandardMaterial({ color: 0xcfc7b6, roughness: 0.72 });
+    const brickMat = fm.brickRed || new THREE.MeshStandardMaterial({ color: 0x7e392d, roughness: 0.82 });
+    const ironMat = fm.wroughtIron || new THREE.MeshStandardMaterial({ color: 0x1a1f26, roughness: 0.48, metalness: 0.76 });
+    const doorWoodMat = fm.walnut || new THREE.MeshStandardMaterial({ color: 0x3b2820, roughness: 0.58 });
     const vestibuleMat = new THREE.MeshBasicMaterial({ color: 0xf2a541 });
 
-    // Stoop & doorway surround
-    const stoop = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.20, 1.25), stoneMat);
+    // Carved Limestone Stoop & Severn Red-Brick Doorway Surround + Keystone
+    const stoop = new THREE.Mesh(new THREE.BoxGeometry(2.25, 0.20, 1.32), stoneMat);
     stoop.position.set(0, 0.10, 0.35);
+    stoop.receiveShadow = true;
     root.add(stoop);
 
-    const wallLeft = new THREE.Mesh(new THREE.BoxGeometry(0.55, 2.35, 0.38), brickMat);
-    wallLeft.position.set(-0.72, 1.27, 0);
+    const wallLeft = new THREE.Mesh(new THREE.BoxGeometry(0.58, 2.52, 0.42), brickMat);
+    wallLeft.position.set(-0.74, 1.28, 0);
+    wallLeft.castShadow = true;
     root.add(wallLeft);
 
-    const wallRight = new THREE.Mesh(new THREE.BoxGeometry(0.65, 2.35, 0.38), brickMat);
-    wallRight.position.set(0.76, 1.27, 0);
+    const wallRight = new THREE.Mesh(new THREE.BoxGeometry(0.68, 2.52, 0.42), brickMat);
+    wallRight.position.set(0.78, 1.28, 0);
+    wallRight.castShadow = true;
     root.add(wallRight);
 
-    const lintel = new THREE.Mesh(new THREE.BoxGeometry(2.12, 0.42, 0.42), stoneMat);
-    lintel.position.set(0.02, 2.46, 0);
-    root.add(lintel);
+    // Carved limestone jambs, dentil lintel & keystone
+    for (const jx of [-0.48, 0.48]) {
+      const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.11, 2.38, 0.46), stoneMat);
+      jamb.position.set(jx, 1.26, 0.02);
+      root.add(jamb);
+    }
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(2.24, 0.34, 0.48), stoneMat);
+    lintel.position.set(0.02, 2.56, 0.02);
+    const keystone = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.42, 0.52), stoneMat);
+    keystone.position.set(0.02, 2.60, 0.03);
+    root.add(lintel, keystone);
+
+    // Wrought-iron stoop handrail
+    const railPost = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.88, 8), ironMat);
+    railPost.position.set(-0.98, 0.54, 0.82);
+    const railTop = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.82, 8), ironMat);
+    railTop.position.set(-0.98, 0.96, 0.46);
+    railTop.rotation.x = Math.PI * 0.42;
+    root.add(railPost, railTop);
 
     // Warm interior vestibule portal
-    this.vestibulePortal = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 2.05), vestibuleMat);
+    this.vestibulePortal = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 2.08), vestibuleMat);
     this.vestibulePortal.position.set(0, 1.22, -0.12);
     root.add(this.vestibulePortal);
 
@@ -923,7 +1002,7 @@ class HeroMultiplaneStage {
       new THREE.BoxGeometry(0.24, 0.09, 0.12),
       new THREE.MeshBasicMaterial({ color: 0xd9483b })
     );
-    redLamp.position.set(0, 2.34, 0.24);
+    redLamp.position.set(0, 2.36, 0.28);
     root.add(redLamp);
 
     this.cisternGlow = new THREE.Mesh(
@@ -941,11 +1020,8 @@ class HeroMultiplaneStage {
     // Operable Severn Door hinged at x = -0.45
     this.doorPivot = new THREE.Group();
     this.doorPivot.position.set(-0.45, 0.20, 0.05);
-    const doorLeaf = new THREE.Mesh(
-      new THREE.BoxGeometry(0.90, 2.02, 0.06),
-      new THREE.MeshStandardMaterial({ color: 0x3b2820, roughness: 0.68 })
-    );
-    doorLeaf.position.set(0.45, 1.01, 0);
+    const doorLeaf = new THREE.Mesh(new THREE.BoxGeometry(0.90, 2.04, 0.06), doorWoodMat);
+    doorLeaf.position.set(0.45, 1.02, 0);
     this.doorPivot.add(doorLeaf);
     root.add(this.doorPivot);
 
@@ -963,12 +1039,12 @@ class HeroMultiplaneStage {
     this.doorSpillMesh.position.set(-0.08, 0.02, 1.45);
     root.add(this.doorSpillMesh);
 
-    this.doorWarmLight = new THREE.PointLight(0xf2a541, 2.2, 7.5);
-    this.doorWarmLight.position.set(0, 1.5, 0.6);
+    this.doorWarmLight = new THREE.PointLight(0xff9c42, 4.2, 9.5);
+    this.doorWarmLight.position.set(0, 1.6, 0.75);
     root.add(this.doorWarmLight);
 
     // Grounded silhouette actors (Courier on curb, Bekele at threshold) + Parcel prop
-    const figMat = new THREE.MeshStandardMaterial({ color: 0x121722, roughness: 0.85 });
+    const figMat = new THREE.MeshStandardMaterial({ color: 0x161d2a, roughness: 0.65, metalness: 0.22 });
     const makeFigure = (x, yFoot, z) => {
       const g = new THREE.Group();
       g.position.set(x, yFoot, z);
@@ -1000,8 +1076,151 @@ class HeroMultiplaneStage {
     this.scene.add(root);
   }
 
+  _buildFoundryAtelierArchitecture() {
+    // Dress the Design Room's surrounding Severn Pilot Atelier with exposed library.webp red-brick walls,
+    // tall mullioned loft windows with limestone sills & cyan/sodium city glow, walnut maquetteTable,
+    // 35mm projector, and a live Oulipo SCION 'un-homme-qui-dort' screening frame (keeping upper-left sky quiet!).
+    const fm = this.foundryMats || getFoundryMaterialsSync();
+    const brickMat = fm.brickRed || new THREE.MeshStandardMaterial({ color: 0x82392c, roughness: 0.8 });
+    const limeMat = fm.limestone || new THREE.MeshStandardMaterial({ color: 0xd8d0c0, roughness: 0.68 });
+    const ironMat = fm.wroughtIron || new THREE.MeshStandardMaterial({ color: 0x181d25, roughness: 0.46, metalness: 0.78 });
+    const cyanWinMat = fm.cyanGlass || new THREE.MeshStandardMaterial({ color: 0x18b4ff, emissive: 0x18b4ff, emissiveIntensity: 1.35, roughness: 0.15 });
+    const warmWinMat = fm.warmGlass || new THREE.MeshStandardMaterial({ color: 0xff9c42, emissive: 0xff9c42, emissiveIntensity: 1.25, roughness: 0.18 });
+
+    const atelierGroup = new THREE.Group();
+    atelierGroup.name = 'design-room-foundry-atelier';
+
+    const buildLoftWallWing = ({ sideSign, height, zPos, rotY, glassMat }) => {
+      const wing = new THREE.Group();
+      wing.position.set(sideSign * 5.05, -2.15, zPos);
+      wing.rotation.y = rotY;
+
+      // Exposed red-brick studio wall body + carved limestone plinth & dentil cornice
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(3.85, height, 0.46), brickMat);
+      wall.position.y = height * 0.5;
+      wall.castShadow = true;
+      wall.receiveShadow = true;
+      wing.add(wall);
+
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(3.96, 0.34, 0.54), limeMat);
+      plinth.position.y = 0.17;
+      const cornice = new THREE.Mesh(new THREE.BoxGeometry(4.05, 0.24, 0.58), limeMat);
+      cornice.position.y = height + 0.08;
+      wing.add(plinth, cornice);
+
+      // Two tall recessed mullioned loft windows with carved limestone sills, lintels & keystones
+      const winH = Math.min(2.65, height - 1.25);
+      const winY = 0.65 + winH * 0.5;
+      for (const wx of [-0.95, 0.95]) {
+        const pane = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.12, winH),
+          wx < 0 ? cyanWinMat : glassMat
+        );
+        pane.position.set(wx, winY, 0.24);
+        wing.add(pane);
+
+        const sill = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.14, 0.22), limeMat);
+        sill.position.set(wx, winY - winH * 0.5 - 0.06, 0.26);
+        const lintel = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.18, 0.22), limeMat);
+        lintel.position.set(wx, winY + winH * 0.5 + 0.08, 0.26);
+        const keystone = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.26, 0.26), limeMat);
+        keystone.position.set(wx, winY + winH * 0.5 + 0.11, 0.27);
+        wing.add(sill, lintel, keystone);
+
+        for (const jx of [-0.61, 0.61]) {
+          const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.11, winH + 0.06, 0.18), limeMat);
+          jamb.position.set(wx + jx, winY, 0.25);
+          wing.add(jamb);
+        }
+
+        // Black wrought-iron loft muntin mullions
+        const vMull = new THREE.Mesh(new THREE.BoxGeometry(0.04, winH, 0.06), ironMat);
+        vMull.position.set(wx, winY, 0.26);
+        wing.add(vMull);
+        for (const hy of [-0.32, 0.0, 0.32]) {
+          const hMull = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.036, 0.06), ironMat);
+          hMull.position.set(wx, winY + winH * hy, 0.26);
+          wing.add(hMull);
+        }
+      }
+
+      // Wrought-iron balcony railing across lower loft window reveal
+      const balBar = new THREE.Mesh(new THREE.BoxGeometry(3.35, 0.045, 0.05), ironMat);
+      balBar.position.set(0, 1.38, 0.42);
+      wing.add(balBar);
+      for (let bx = -1.55; bx <= 1.55; bx += 0.31) {
+        const picket = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.68, 0.022), ironMat);
+        picket.position.set(bx, 1.04, 0.42);
+        wing.add(picket);
+      }
+      return wing;
+    };
+
+    // Left loft wall stays low enough (height 3.1m -> top y = +0.95m) so upper-left sky opening for "A city you can enter." stays 100% clear!
+    this.leftLoftWing = buildLoftWallWing({ sideSign: -1, height: 3.1, zPos: 2.25, rotY: 0.64, glassMat: warmWinMat });
+    atelierGroup.add(this.leftLoftWing);
+    // Right loft wall rises to full studio loft height (5.4m) with cyan/sodium glow
+    this.rightLoftWing = buildLoftWallWing({ sideSign: 1, height: 5.4, zPos: 1.95, rotY: -0.62, glassMat: warmWinMat });
+    atelierGroup.add(this.rightLoftWing);
+
+    // Foundry Props: Walnut Architectural Maquette Table & 35mm Studio Projector
+    const maquette = buildFoundryProp('maquetteTable');
+    this.atelierMaquette = maquette;
+    if (maquette) {
+      maquette.position.set(2.98, -2.15, 3.65);
+      maquette.rotation.y = -0.48;
+      maquette.scale.setScalar(0.68);
+      atelierGroup.add(maquette);
+    }
+
+    const projector = buildFoundryProp('projector35mm');
+    this.atelierProjector = projector;
+    if (projector) {
+      projector.traverse((ch) => {
+        if (ch.isMesh && ch.material?.transparent && ch.geometry?.type?.includes('Cone')) {
+          ch.visible = false;
+        }
+      });
+      projector.position.set(-3.18, -2.15, 3.95);
+      projector.rotation.y = 0.52;
+      projector.scale.setScalar(0.84);
+      atelierGroup.add(projector);
+    }
+
+    // Live Oulipo SCION Screening Surface ('un-homme-qui-dort') mounted in Right Studio Atelier Wing
+    this.oulipoAtelierScreen = createOulipoScreeningSurface({
+      width: 2.25,
+      height: 1.35,
+      initialFilmId: 'un-homme-qui-dort',
+      autoExcerpt: true,
+      frameStyle: 'brassLinen',
+      bounceLight: true,
+      beam: false,
+    });
+    if (this.oulipoAtelierScreen?.beamMesh) this.oulipoAtelierScreen.beamMesh.visible = false;
+    if (this.oulipoAtelierScreen?.group) {
+      this.oulipoAtelierScreen.group.position.set(3.48, 0.08, 1.48);
+      this.oulipoAtelierScreen.group.rotation.y = -0.48;
+      atelierGroup.add(this.oulipoAtelierScreen.group);
+    }
+
+    // Dual-temperature cyan, warm sodium & subtle magenta studio bounce lights
+    const cyanLoftBounce = new THREE.PointLight(0x18b4ff, 5.2, 13);
+    cyanLoftBounce.position.set(-3.6, -0.2, 2.2);
+    const warmLoftBounce = new THREE.PointLight(0xff9c42, 4.8, 13);
+    warmLoftBounce.position.set(3.6, 0.4, 2.1);
+    const magentaRim = new THREE.PointLight(0xff3d8a, 3.8, 11);
+    magentaRim.position.set(4.2, 0.2, 1.0);
+    atelierGroup.add(cyanLoftBounce, warmLoftBounce, magentaRim);
+
+    this.atelierGroup = atelierGroup;
+    this.scene.add(atelierGroup);
+    this._syncAtelierLayout();
+  }
+
   _buildWetStreetReflection() {
-    // Damp stone street plane at ground contact y = -2.15 with animated water ripples restricted to wet stone
+    // Polished wet-sheen slate/cobblestone street + dark walnut studio apron + limestone curb & cyan optical edge
+    const fm = this.foundryMats || getFoundryMaterialsSync();
     this.waterApronMat = new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
@@ -1027,25 +1246,57 @@ class HeroMultiplaneStage {
         void main() {
           float ripple = sin(vUv.y * 52.0 - uTime * 2.1 + sin(vUv.x * 19.0 + uTime)) * 0.5 + 0.5;
           float puddleMask = smoothstep(0.08, 0.65, vUv.y) * (0.45 + 0.45 * uTide);
-          // Warm Severn doorway reflection column around x ~ 0.62
           float doorGlow = exp(-pow((vUv.x - 0.62) * 5.8, 2.0)) * uDoorOpen * (0.55 + 0.45 * ripple);
-          // Cyan relay dish & cistern reflection streak around x ~ 0.68..0.76
-          float cyanGlow = exp(-pow((vUv.x - 0.70) * 8.5, 2.0)) * (0.28 + 0.45 * uWet) * ripple;
-          vec3 baseStone = vec3(0.05, 0.08, 0.13);
-          vec3 col = baseStone + vec3(0.95, 0.62, 0.24) * doorGlow * 0.55 + vec3(0.10, 0.72, 1.0) * cyanGlow * 0.48;
-          float alpha = clamp(puddleMask * (0.34 + 0.22 * doorGlow + 0.18 * cyanGlow), 0.0, 0.62);
+          float cyanGlow = exp(-pow((vUv.x - 0.34) * 7.2, 2.0)) * (0.38 + 0.45 * uWet) * ripple;
+          vec3 baseStone = vec3(0.04, 0.07, 0.12);
+          vec3 col = baseStone + vec3(0.98, 0.62, 0.24) * doorGlow * 0.58 + vec3(0.10, 0.72, 1.0) * cyanGlow * 0.52;
+          float alpha = clamp(puddleMask * (0.26 + 0.22 * doorGlow + 0.20 * cyanGlow), 0.0, 0.52);
           gl_FragColor = vec4(col, alpha);
         }
       `,
     });
+
     const streetBed = new THREE.Mesh(
       new THREE.PlaneGeometry(36, 26),
-      new THREE.MeshBasicMaterial({ color: 0x09101c })
+      createWetPuddleMaterial({
+        repeatX: 10,
+        repeatY: 8,
+        baseColor: 0x0e1520,
+        dryRoughness: 0.84,
+        puddleRoughness: 0.04,
+        cobble: true,
+        seed: 12,
+      })
     );
     streetBed.rotation.x = -Math.PI / 2;
-    streetBed.position.set(0, -2.18, 4.2);
+    streetBed.position.set(0, -2.165, 3.6);
+    streetBed.receiveShadow = true;
     streetBed.renderOrder = 0;
     this.scene.add(streetBed);
+
+    // Polished Wet-Sheen Walnut Studio Atelier Foreground Deck + Carved Limestone Curb + #18b4ff Cyan Edge
+    const studioTimberMat = (fm.walnut || new THREE.MeshStandardMaterial({ color: 0x2c1c12 })).clone();
+    studioTimberMat.roughness = 0.28;
+    studioTimberMat.metalness = 0.18;
+    const studioDeck = new THREE.Mesh(new THREE.BoxGeometry(24, 0.08, 12.6), studioTimberMat);
+    studioDeck.position.set(0, -2.17, 11.05);
+    studioDeck.receiveShadow = true;
+    this.scene.add(studioDeck);
+
+    const studioCurb = new THREE.Mesh(
+      new THREE.BoxGeometry(18.5, 0.10, 0.26),
+      fm.limestone || new THREE.MeshStandardMaterial({ color: 0xd8d0c0, roughness: 0.68 })
+    );
+    studioCurb.position.set(0, -2.11, 4.72);
+    studioCurb.receiveShadow = true;
+    this.scene.add(studioCurb);
+
+    const cyanCurbLine = new THREE.Mesh(
+      new THREE.BoxGeometry(18.0, 0.028, 0.085),
+      new THREE.MeshStandardMaterial({ color: 0x18b4ff, emissive: 0x18b4ff, emissiveIntensity: 1.5, roughness: 0.18 })
+    );
+    cyanCurbLine.position.set(0, -2.075, 4.86);
+    this.scene.add(cyanCurbLine);
 
     const apron = new THREE.Mesh(new THREE.PlaneGeometry(26, 15), this.waterApronMat);
     apron.rotation.x = -Math.PI / 2;
@@ -1255,6 +1506,22 @@ class HeroMultiplaneStage {
       anchorOffset: new THREE.Vector3(0, 1.85, 0.2),
       whisper: 'Distant Street Skyline — Enter Island City',
     });
+
+    // 5. STUDIO OULIPO SCREENING FRAME ('un-homme-qui-dort') -> Click Next Film / Shift+Click Enter ../oulipo/
+    if (this.oulipoAtelierScreen?.group) {
+      const oulipoHit = new THREE.Mesh(
+        new THREE.BoxGeometry(2.45, 1.55, 0.35),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      this.oulipoAtelierScreen.group.add(oulipoHit);
+      addPick(oulipoHit, {
+        id: 'oulipo-atelier-screen',
+        href: '../oulipo/',
+        anchorObj: this.oulipoAtelierScreen.group,
+        anchorOffset: new THREE.Vector3(0, 0.85, 0),
+        whisper: 'Oulipo Atelier Screen (Un homme qui dort) — Click Next Film · Shift+Click Oulipo Courtyard',
+      });
+    }
   }
 
   _bindRouteRaycaster() {
@@ -1298,6 +1565,13 @@ class HeroMultiplaneStage {
       if (picked.id === 'severn-doorway' && shiftKey) {
         const cur = loadPilotState();
         savePilotState({ doorOpen: !cur.doorOpen });
+        return true;
+      }
+      if (picked.id === 'oulipo-atelier-screen' && !shiftKey && this.oulipoAtelierScreen) {
+        this.oulipoAtelierScreen.nextFilm?.();
+        const st = this.oulipoAtelierScreen.getState ? this.oulipoAtelierScreen.getState() : null;
+        picked.whisper = `Oulipo Atelier Screen (${st?.title || 'Un homme qui dort'}) — Click Next Film · Shift+Click Oulipo Courtyard`;
+        this._syncRouteWhisper();
         return true;
       }
       window.location.assign(destinationWithHash(picked.href, loadPilotState()));
@@ -1539,7 +1813,7 @@ class HeroMultiplaneStage {
 
       // Camera preset overrides from Brief 7 depth inspection
       let presetX = 0;
-      let presetZ = this.isPortrait ? 14.3 : 12.0;
+      let presetZ = this.isPortrait ? 16.4 : 12.0;
       if (this.pilot.camera?.preset === 'lateral-curb') {
         presetX = 0.28;
       } else if (this.pilot.camera?.preset === 'vestibule-threshold') {
@@ -1587,6 +1861,9 @@ class HeroMultiplaneStage {
       }
       if (this.waterApronMat) {
         this.waterApronMat.uniforms.uTime.value = t;
+      }
+      if (this.oulipoAtelierScreen && typeof this.oulipoAtelierScreen.update === 'function') {
+        this.oulipoAtelierScreen.update(dt, t);
       }
       if (this._syncRouteWhisper && this.hoveredRouteMeta) {
         this._syncRouteWhisper();
