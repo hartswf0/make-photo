@@ -15,11 +15,16 @@ canvas{display:block;touch-action:none}
 #stick{position:fixed;left:24px;bottom:24px;width:112px;height:112px;border-radius:50%;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.35);pointer-events:none}
 #stick i{position:absolute;left:36px;top:36px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.55)}
 #load{position:fixed;inset:0;display:grid;place-items:center;color:#fff;font:600 16px system-ui;background:#1c468c;transition:opacity .6s}
+#rail-board{width:min(25rem,88vw);box-sizing:border-box;border:0;border-radius:14px;padding:18px;background:#f4f1e8;color:#10202a}
+#rail-board::backdrop{background:rgba(6,24,34,.65)}#rail-board h2{margin:0 0 12px;font-size:21px}
+#rail-board nav{display:grid;gap:6px}#rail-board a{display:block;background:#1c468c;color:white;border-radius:8px;padding:10px 12px}
+#rail-board button{margin-top:12px;padding:7px 12px}
 </style></head><body>
 <div id="where"><b>THE ARCHIPELAGO</b><span></span></div>
 <a id="mini" href="./index.html" title="Map"><img src="./archipelago-small.jpg" alt=""><i></i></a>
 <div id="modes"><button data-m="walk">Walk</button><button data-m="ride">Ride</button><button data-m="drive">Drive</button><button data-m="fly">Fly</button><button data-m="boat">Boat</button></div>
 <a id="enter" href="#"></a>
+<dialog id="rail-board" aria-labelledby="halt-title"><h2 id="halt-title"></h2><nav aria-label="Board at this halt"></nav><form method="dialog"><button>Stay at the halt</button></form></dialog>
 <div id="stick"><i></i></div>
 <div id="load">Streaming the archipelago…</div>
 <script src="../night-post/rain/carry.js?v=2"></script>
@@ -33,12 +38,31 @@ canvas{display:block;touch-action:none}
 <script src="../donkey/vehicles.js?v=1"></script>
 <script src="./glass-games.js?v=2"></script>
 <script src="./regions.js?v=17"></script>
+<script src="./trough-gate.js"></script>
 <script>
 (async () => {
+const { levelDoors, railModes, railEntry } = await import('./level-doors.js');
 const T = THREE, QS = new URLSearchParams(location.search), $ = id => document.getElementById(id);
 const OW = await (await fetch('./ow/world.json?v=6')).json(), TS = OW.tile * OW.mpp;          // a tile is 2 km
-// The Sealed Line: each halt in train/line.json is a place whose door boards the train (train/index.html); getting off there carries you back here.
-try { const SL = await (await fetch('../train/line.json?v=1')).json(); for (const h of SL.stations) OW.places.push({ name: h.name, island: h.island, world: 'the Sealed Line', entry: '../train/index.html?from=' + h.id, x: h.x, z: h.z, station: h.id }); } catch { }
+const editionDoors = await levelDoors(OW.places);
+OW.places.push(...editionDoors);
+function boardAt(station) {
+  const stop = editionDoors.find(p => p.station === station);
+  if (!stop) return;
+  const dialog = $('rail-board'), choices = dialog.querySelector('nav');
+  $('halt-title').textContent = stop.name;
+  choices.replaceChildren();
+  for (const mode of railModes) {
+    const a = document.createElement('a');
+    a.href = railEntry(mode, station); a.textContent = mode.name;
+    a.onclick = event => {
+      if (!window.DW || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault(); dialog.close(); window.DW.go(a.href, { mode: 'walk', door: true });
+    };
+    choices.append(a);
+  }
+  if (!dialog.open) dialog.showModal();
+}
 // ---------- renderer, sky, light ----------
 const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); /* the rain glass refracts this canvas */ renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); renderer.setSize(innerWidth, innerHeight); document.body.prepend(renderer.domElement);
 renderer.outputColorSpace = T.SRGBColorSpace; renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;   /* light@1: shadows, as the levels have them */
@@ -402,7 +426,11 @@ for (const c of CROSS) { c.beam = beam(c.x, c.y - 2, c.z, COL[c.kind], 50, .42);
 const MOORED = CROSS.filter(c => c.kind === 'ferry').map(c => { const pr = c.pier, e = pr[pr.length - 1], q = pr[Math.max(0, pr.length - 2)], a = Math.atan2(e[0] - q[0], e[2] - q[2]), x = e[0] + Math.cos(a) * 5, z = e[2] - Math.sin(a) * 5, b = makeBoat('#d9d2bf', .8); b.position.set(x, .25, z); b.rotation.y = a; scene.add(b); return { x, z, yaw: a, boat: b }; });
 // every way into a level is a ring of light on the ground, so a door is a place, not a menu
 const DOORS = OW.places.map(p => { const ring = new T.Mesh(new T.RingGeometry(5.2, 6.4, 40), new T.MeshBasicMaterial({ color: '#f4f1e8', transparent: true, opacity: .8, side: T.DoubleSide, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.visible = false; scene.add(ring);
-  const b = beam(p.x, 0, p.z, '#f4f1e8', 40, .22); b.scale.set(5.8, 40, 5.8); b.visible = false; return { p, ring, beam: b }; });
+  const b = beam(p.x, 0, p.z, p.levelId ? '#38f2ff' : '#f4f1e8', 40, .22); b.scale.set(5.8, 40, 5.8); b.visible = false;
+  const gate = p.levelId && !p.station && window.TroughGate ? window.TroughGate.build(T) : null;
+  if (gate) { gate.visible = false; gate.userData.beam.visible = false; scene.add(gate); }
+  return { p, ring, beam: b, gate }; });
+function doorAvailable(p) { return !!p.levelId || !(REG && REG.live.has(p.island)); }
 // the arrow on the ground: always toward the next way across, or the place you chose on the map
 let TARGET = null;
 const guide = new T.Group(); { const sh = new T.Shape(); sh.moveTo(0, 1.5); sh.lineTo(1.25, -.5); sh.lineTo(0, .05); sh.lineTo(-1.25, -.5); sh.closePath(); const g = new T.ShapeGeometry(sh); g.rotateX(Math.PI / 2);
@@ -431,7 +459,8 @@ const placeDk = (x, z, h, f) => { donkey.place(x, z, h, f); try { donkey.update(
 { const isl = OW.islands.find(i => i.id === QS.get('island')), x = parseFloat(QS.get('x')), z = parseFloat(QS.get('z')); let sx, sz;
   if (isl && isl.frame && Number.isFinite(x) && Number.isFinite(z)) { const f = isl.frame, F = isl.full || isl; sx = F.center[0] - F.size[0] / 2 + (x - f.x0) / f.w * F.size[0]; sz = F.center[1] - F.size[1] / 2 + (z - f.z0) / f.h * F.size[1]; }   /* the level's frame is the uncropped island */
   else if (Number.isFinite(parseFloat(QS.get('mx')))) { sx = parseFloat(QS.get('mx')); sz = parseFloat(QS.get('mz')); }
-  else if (isl) { const p = OW.places.find(p => p.island === isl.id) || { x: isl.center[0], z: isl.center[1] }; sx = p.x; sz = p.z; }
+  else if (isl) { const p = editionDoors.find(p => !p.station && p.island === isl.id && p.levelId === QS.get('from')) ||
+      OW.places.find(p => p.island === isl.id) || { x: isl.center[0], z: isl.center[1] }; sx = p.x; sz = p.z; }
   else { const c = CROSS.find(c => c.kind === 'bridge' && c.from === 'teton' && c.to === 'corridor'), a = Math.atan2(c.far[0] - c.x, c.far[1] - c.z); sx = c.x - Math.sin(a) * 70; sz = c.z - Math.cos(a) * 70; P.yaw = a; P.startYaw = a; }
   P.x = sx; P.z = sz; if (P.startYaw === undefined) P.yaw = Math.PI;
   PARK.x = P.x + Math.cos(P.yaw) * 3.4 + Math.sin(P.yaw) * 9; PARK.z = P.z - Math.sin(P.yaw) * 3.4 + Math.cos(P.yaw) * 9; PARK.yaw = P.yaw; }   // the wagon waits beside you
@@ -574,7 +603,8 @@ function frame(now) { const dt = Math.min(.05, (now - last) / 1000); last = now;
   const farSide = c => Math.hypot(c.far[0] - P.x, c.far[1] - P.z) < Math.hypot(c.x - P.x, c.z - P.z);   // the other end of a crossing is not where you start it
   let shown = 0; ranked.forEach(([d, c]) => { const w = Math.max(1.5, d / 260); c.beam.scale.set(w, c.beam.userData.h * Math.max(1, d / 2500), w); c.beam.material.opacity = .42 * Math.max(0, Math.min(1, (d - 400) / 900)); c.beam.visible = d > 400;
     c.tag.visible = !farSide(c) && shown < 3 && d > 40 && d < 9000 && P.mode !== 'ferry'; if (c.tag.visible) shown++; if (c.tag.visible) { const sc = .042; c.tag.scale.set(sc * c.tag.userData.k, sc, 1); c.tag.position.y = c.y + 26 + d / 40; } });
-  for (const D of DOORS) { const d = Math.hypot(D.p.x - P.x, D.p.z - P.z), on = d < 1600 && P.mode !== 'fly' && !(REG && REG.live.has(D.p.island)); D.ring.visible = on; D.beam.visible = on && d > 45; if (on) { const gy = groundAt(D.p.x, D.p.z); D.ring.position.set(D.p.x, gy + .25, D.p.z); D.beam.position.y = gy; D.beam.material.opacity = .22 * Math.min(1, (d - 45) / 300); D.ring.material.opacity = d < 30 ? .95 : .55 + Math.sin(now / 500) * .15; } }
+  for (const D of DOORS) { const d = Math.hypot(D.p.x - P.x, D.p.z - P.z), on = d < 1600 && P.mode !== 'fly' && doorAvailable(D.p); D.ring.visible = on; D.beam.visible = on && d > 45; if (D.gate) D.gate.visible = on && d < 250;
+    if (on) { const gy = groundAt(D.p.x, D.p.z); D.ring.position.set(D.p.x, gy + .25, D.p.z); if (D.gate?.visible) D.gate.position.set(D.p.x, gy, D.p.z); D.beam.position.y = gy; D.beam.material.opacity = .22 * Math.min(1, (d - 45) / 300); D.ring.material.opacity = d < 30 ? .95 : .55 + Math.sin(now / 500) * .15; } }
   WAY = nextWay(); const wd = WAY ? Math.hypot(WAY.x - P.x, WAY.z - P.z) : 0; guide.visible = !!WAY && wd > 30 && m !== 'ferry';
   if (guide.visible) { const br = Math.atan2(WAY.x - P.x, WAY.z - P.z), sc = m === 'fly' ? 4 : m === 'drive' ? 1.6 : m === 'boat' ? 1.4 : 1, gx = P.x + Math.sin(br) * 4 * sc, gz = P.z + Math.cos(br) * 4 * sc;
     guide.position.set(gx, m === 'fly' ? P.y - 6 : Math.max(groundAt(gx, gz, P.y), m === 'boat' ? .4 : -1) + .35, gz); guide.rotation.y = br; guide.scale.setScalar(sc);
@@ -686,7 +716,8 @@ function hud() { let isl = OW.islands.find(i => Math.abs(P.x - i.center[0]) < i.
   $('where').querySelector('b').textContent = onBridge && P.mode !== 'fly' ? 'BRIDGE' : isl ? isl.name : 'OPEN SEA';
   $('where').querySelector('span').textContent = near ? `${near.name} · ${nd < 1000 ? Math.round(nd) + ' m' : (nd / 1000).toFixed(1) + ' km'}` : '';
   const pier = nearPier(); if (pier && (P.mode === 'walk' || P.mode === 'ride')) { const en = $('enter'); en.style.display = 'block'; en.textContent = `Ferry to ${OW.islands.find(i => i.id === pier.to).name} ›`; en.href = '#'; en.onclick = e => { e.preventDefault(); board(pier); }; } else
-  { const en = $('enter'); en.onclick = null; if (near && nd < 30 && P.mode !== 'fly') { en.style.display = 'block'; en.textContent = `Enter ${near.world} ›`; en.href = near.entry; } else en.style.display = 'none'; }
+  { const en = $('enter'); en.onclick = null; if (near && nd < 30 && P.mode !== 'fly') { en.style.display = 'block'; en.textContent = near.station ? 'Board at ' + near.name : `Enter ${near.world} ›`; en.href = near.entry;
+    if (near.station) en.onclick = e => { e.preventDefault(); boardAt(near.station); }; } else en.style.display = 'none'; }
   const mi = $('mini'), a = mi.querySelector('i'); a.style.left = (P.x / W * 116 - 5) + 'px'; a.style.top = (P.z / H * 99 - 8) + 'px'; a.style.transform = `rotate(${-P.yaw + Math.PI}rad)`;
   mi.href = `./index.html?island=${isl ? isl.id : ''}`; }
 function nearPier() { for (const fe of ferries) for (const [k, pr] of fe.f.piers.entries()) if (Math.hypot(P.x - pr[0][0], P.z - pr[0][2]) < 45) return { fe, dir: k === 0 ? 1 : -1, to: k === 0 ? fe.f.b : fe.f.a }; return null; }
@@ -698,9 +729,15 @@ const V3 = new T.Vector3(), proj = (x, y, z) => { V3.set(x, y, z).project(camera
 const scaleAt = (x, y, z) => { const a = proj(x, y, z), b = proj(x, y + 1, z); return Math.abs(a.y - b.y); };
 function nearest(list) { let best = null, bd = 1e9; for (const p of list) { const d = Math.hypot(P.x - p.x, P.z - p.z); if (d < bd) { bd = d; best = p; } } return best ? { p: best, d: bd } : null; }
 const AHEAD = { 'Donkey Water': ['../night-post/index.html', '../night-post/night-post.js', '../donkey/characters.js'], 'Ethiopia Highlands': ['../ethiopia-highlands/ethiopia-world.js', '../ethiopia-highlands/ethiopia-terrain.js'], 'zones': ['../zones/zones.js', '../MONOLITH-3.html'], 'MONOLITH-3': ['../MONOLITH-3.html'] };
+function enterAction(p) {
+  const sp = proj(p.x, P.y + 2, p.z);
+  return { kind: 'enter', id: 'enter', label: p.station ? 'Board at ' + p.name : 'Enter ' + p.world,
+    x: sp.x, y: sp.y, station: p.station, entry: p.entry, person: p.world };
+}
 setInterval(() => { const n = nearest(OW.places); if (n && n.d < 500 && window.DW) window.DW.prefetch([n.p.entry.split('?')[0], ...(AHEAD[n.p.world] || [])]); }, 1500);   // a level is fetched before you reach it
 function liveAct() { if (P.mode === 'ferry' || P.mode === 'fly') return null;
   if (DIVE.on) return null; if (P.swim && P.mode === 'walk' && deepHere() && abyss() && abyss().ready) { const sp = proj(P.x, P.y + 1.2, P.z); return { kind: 'dive', id: 'dive', label: 'Dive', x: sp.x, y: sp.y }; }
+  const gate = nearest(editionDoors); if (gate && gate.d < 12) return enterAction(gate.p);
   const pier = nearPier(); if (pier) { const pr = pier.fe.f.piers[pier.dir > 0 ? 0 : 1][0], sp = proj(pr[0], pr[1] + 2, pr[2]); return { kind: 'sail', id: 'sail', label: 'Ferry to ' + OW.islands.find(i => i.id === pier.to).name, x: sp.x, y: sp.y, pier }; }
   for (const sw of SWITCHES) if (Math.hypot(sw.x - P.x, sw.z - P.z) < (sw.r || 4.5) && (!sw.when || sw.when())) { const sp = proj(sw.x, P.y + 1.4, sw.z); return { kind: 'switch', id: 'switch', label: sw.label(), x: sp.x, y: sp.y, sw }; }
   { const pp = nearest(PEOPLE); if (pp && pp.d < 4.5 && OWS.liters >= 5) { const sp = proj(pp.p.x, pp.p.y + 1.6, pp.p.z); return { kind: 'give', id: 'share', label: 'Give 5 L', person: pp.p.name, delta: -5, x: sp.x, y: sp.y, who: pp.p }; } }
@@ -709,7 +746,7 @@ function liveAct() { if (P.mode === 'ferry' || P.mode === 'fly') return null;
   const w = nearest(WELLS); if (w && w.d < 30 && OWS.liters < 19.9) { const sp = proj(w.p.x, P.y + 1.5, w.p.z); return { kind: 'draw', id: 'draw', label: 'Draw', delta: 20 - OWS.liters, x: sp.x, y: sp.y }; }
   if (P.mode === 'walk' && Math.hypot(PARK.x - P.x, PARK.z - P.z) < 7) { const sp = proj(PARK.x, P.y + 1.5, PARK.z); return { kind: 'drive', id: 'drive', label: 'Drive', x: sp.x, y: sp.y }; }
   for (const mb of MOORED) if (P.mode === 'walk' && Math.hypot(mb.x - P.x, mb.z - P.z) < 16) { const sp = proj(mb.x, 1.5, mb.z); return { kind: 'boat', id: 'boat', label: 'Take the boat', x: sp.x, y: sp.y, mb }; }
-  const n = nearest(OW.places.filter(q => !(REG && REG.live.has(q.island)))); if (n && n.d < 30) {   /* a level poured into the world has no door: you are already there */ const sp = proj(n.p.x, P.y + 2, n.p.z); return { kind: 'enter', id: 'enter', label: 'Enter ' + n.p.world, x: sp.x, y: sp.y, entry: n.p.entry, person: n.p.world }; }
+  const n = nearest(OW.places.filter(doorAvailable)); if (n && n.d < 30) return enterAction(n.p);
   return null; }
 const MODE_OUT = { ride: 'Get down', drive: 'Park', fly: 'Land', boat: 'Ashore' };
 window.AhiyaBridge = { version: 1, get canvas() { const A = DIVE.on && abyss(); return A && A.canvas ? A.canvas : renderer.domElement; },
@@ -727,7 +764,7 @@ window.AhiyaBridge = { version: 1, get canvas() { const A = DIVE.on && abyss(); 
         source: w ? { ...proj(w.p.x, P.y + 1, w.p.z), s: scaleAt(w.p.x, P.y, w.p.z), dist: w.d, wx: w.p.x, wz: w.p.z } : null, people: PEOPLE.map(q => ({ id: q.id, name: q.name, ...proj(q.x, q.y + 1.9, q.z), dist: Math.hypot(q.x - P.x, q.z - P.z), wx: q.x, wz: q.z })).filter(q => q.dist < 40), next: WAY ? { ...proj(WAY.x, (WAY.y || P.y) + 8, WAY.z), s: 1, dist: Math.hypot(WAY.x - P.x, WAY.z - P.z), name: WAY.label } : null, wagon: null },
       pos: { x: P.x, z: P.z, yaw: P.yaw }, atlas: { mx: P.x, mz: P.z }, sound: { voices: false, tape: false, radio: false } }; },
   act: {
-    live() { const L = liveAct(); if (!L) return false; if (L.kind === 'enter') { if (window.DW) window.DW.go(L.entry, { mode: 'walk', door: true }); else location.href = L.entry; } else if (L.kind === 'sail') board(L.pier); else if (L.kind === 'drive') setMode('drive'); else if (L.kind === 'boat') { L.mb.boat.visible = false; P.x = L.mb.x; P.z = L.mb.z; P.yaw = L.mb.yaw; P.mode = 'walk'; setMode('boat'); } else if (L.kind === 'draw') { const a = 20 - OWS.liters; OWS.liters = 20; if (L.src && L.src.onDraw) L.src.onDraw(a); } else if (L.kind === 'dive') return dive(); else if (L.kind === 'dry') return false; else if (L.kind === 'switch') L.sw.run(); else if (L.kind === 'give') { OWS.liters -= 5; L.who.onGive(5); } return true; },
+    live() { const L = liveAct(); if (!L) return false; if (L.kind === 'enter') { if (L.station) boardAt(L.station); else if (window.DW) window.DW.go(L.entry, { mode: 'walk', door: true }); else location.href = L.entry; } else if (L.kind === 'sail') board(L.pier); else if (L.kind === 'drive') setMode('drive'); else if (L.kind === 'boat') { L.mb.boat.visible = false; P.x = L.mb.x; P.z = L.mb.z; P.yaw = L.mb.yaw; P.mode = 'walk'; setMode('boat'); } else if (L.kind === 'draw') { const a = 20 - OWS.liters; OWS.liters = 20; if (L.src && L.src.onDraw) L.src.onDraw(a); } else if (L.kind === 'dive') return dive(); else if (L.kind === 'dry') return false; else if (L.kind === 'switch') L.sw.run(); else if (L.kind === 'give') { OWS.liters -= 5; L.who.onGive(5); } return true; },
     exit() { if (DIVE.on) return surfaceUp(); setMode('walk'); }, steer(x, y, active) { if (DIVE.on) { const A = abyss(); if (A) A.steer(x, y, active); EXT.x = EXT.y = 0; return; } EXT.x = active ? x : 0; EXT.y = active ? y : 0; }, look(dx, dy) { if (DIVE.on) { const A = abyss(); if (A) A.look(dx, dy); return; } camYaw -= dx * .006; camPitch = Math.max(-.2, Math.min(1.2, camPitch + dy * .004)); },
     jump() { if (DIVE.on) { const A = abyss(); if (A) A.lift(); DIVE.lift = 1.2; return; } if (P.mode === 'walk' && (P.ground || P.swim)) { P.vy = P.swim ? 3.2 : 4.6; P.ground = false; } }, say() { }, focus() { }, set(key, v) { if (key === 'filter') { const n = lensLooks().filters; const id = ATM.top; ATM.choice[id] = v > 0 ? n[v % n.length] : null; ATM.t = 0; } }, lang() { }, expose() { }, lastPlate() { return null; }, begin() { },
     lean(kind, litres) { if (kind === 'draw') { const cs = nearest(CAN_SOURCES.filter(c => c.flowing)), w = cs && cs.d < 14 ? cs : nearest(WELLS); if (!w || w.d > 30) return 0; const a = Math.min(litres, 20 - OWS.liters); OWS.liters += a; if (w.p.onDraw) w.p.onDraw(a); return a; }
@@ -760,7 +797,8 @@ async function settle(keepYaw) { const ks = new Set(); for (let dj = -1; dj <= 1
 { const k = Math.floor(P.x / TS) + '_' + Math.floor(P.z / TS); await fetchTile(k); P.y = groundAt(P.x, P.z); if (donkey) placeDk(P.x + Math.sin(P.yaw) * 2 - Math.cos(P.yaw) * 1.8, P.z + Math.cos(P.yaw) * 2 + Math.sin(P.yaw) * 1.8, P.yaw, (x, z) => groundAt(x, z)); }
 await loadLooks('./looks.json?v=5'); await loadLooks('./look-catalog.json?v=3');
 for (const o of [walker, car, glider, skiff, ...(donkey ? [donkey.group] : []), ...(parked ? [parked.group] : []), ...MOORED.map(m => m.boat), ...ferries.map(f => f.boat)]) shade(o);
-if (CAR && CAR.station) { const h = OW.places.find(p => p.station === CAR.station); if (h) await goTo(h.x + 9, h.z + 9, undefined, true); }   /* arriving by train: step down at that halt */
+const arrivalStation = QS.get('station') || (!QS.has('island') && !QS.has('mx') && CAR?.station);
+if (arrivalStation) { const h = editionDoors.find(p => p.station === arrivalStation); if (h) await goTo(h.x + 5, h.z + 5, undefined, true); }
 camera.position.set(P.x, P.y + 40, P.z + 60); requestAnimationFrame(frame);
 async function goTo(x, z, yaw, settleIt) { const k = Math.floor(x / TS) + '_' + Math.floor(z / TS); await fetchTile(k); if (P.mode === 'ferry') { P.ferry = null; P.mode = 'walk'; } if (P.mode === 'boat' && !wet(x, z)) setMode('walk'); P.x = x; P.z = z; P.y = groundAt(x, z); if (Number.isFinite(yaw)) P.yaw = yaw; if (P.mode === 'fly') P.alt = Math.max(P.y, 0) + 60; P.speed = 0;
   if (donkey) placeDk(P.x - Math.sin(P.yaw) * 3, P.z - Math.cos(P.yaw) * 3, P.yaw, (x, z) => groundAt(x, z)); if (settleIt && P.mode === 'walk') { TARGET = null; await settle(Number.isFinite(yaw)); if (donkey) placeDk(P.x - Math.sin(P.yaw) * 3, P.z - Math.cos(P.yaw) * 3, P.yaw, (x, z) => groundAt(x, z)); }   /* from the map: land somewhere you can stand, facing somewhere to go */

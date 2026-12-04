@@ -37,6 +37,7 @@
 a.back{position:fixed;z-index:6;left:12px;bottom:calc(10px + var(--sab));font:800 10px/1 Arial;letter-spacing:.14em;color:#fff;opacity:.7;text-decoration:none}body.racing #map{top:calc(126px + var(--sat));right:10px;width:96px;height:96px;background:rgba(11,13,24,.4);border-radius:12px;pointer-events:none}
 #table{list-style:none;padding:0;margin:0 0 18px;font:800 16px/1.5 Arial;letter-spacing:.08em}#table .me{color:var(--yel)}
 a.back{display:none}
+a.halt-return:not([hidden]){display:block;left:50%;transform:translateX(-50%);padding:8px 12px;background:#0b0d18e6;opacity:1;border-radius:8px}
 </style>
 </head>
 <body data-mode="solo">
@@ -59,8 +60,10 @@ a.back{display:none}
 </div></div>
 <div id="result" class="sheet" hidden><div><div id="place">1ST</div><div id="time"></div><ol id="table"></ol><button id="again" class="big">AGAIN</button></div></div>
 <a class="back" href="./index.html">← THE TRAIN</a>
+<a class="back halt-return" href="../atlas/overworld.html" data-halt-link="station" hidden>Return to boarding halt</a>
 
 <script type="importmap">{"imports":{"three":"../highland-exposure/motion-lab/vendor/three/three.module.js","three/addons/":"../highland-exposure/motion-lab/vendor/three/addons/"}}</script>
+<script type="module" src="./halt-links.js"></script>
 <script type="module" src="./js/racers.js?v=1"></script>
 </body>
 </html>

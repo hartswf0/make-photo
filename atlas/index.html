@@ -14,15 +14,21 @@ canvas{position:fixed;inset:0;display:block;touch-action:none}
 #legend{position:fixed;left:12px;bottom:40px;z-index:2;display:flex;gap:10px;font:600 11px system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);pointer-events:none}#legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:-1px}
 #me{position:fixed;right:12px;bottom:78px;z-index:2;width:40px;height:40px;border-radius:50%;border:0;background:#f4f1e8;color:#1c468c;font:700 18px system-ui;display:none;box-shadow:0 2px 8px rgba(0,0,0,.3)}
 #back{position:fixed;right:12px;top:12px;z-index:2;border:0;background:#f4f1e8;color:#1c468c;font-weight:700;padding:9px 14px;border-radius:8px;display:none}
+#level-picker{position:fixed;left:12px;top:68px;z-index:2;max-width:calc(100vw - 24px);font:600 14px system-ui;color:#183765;background:#f4f1e8;border:1px solid #8499a8;border-radius:8px;padding:8px}
+#rail-links{display:flex;flex-wrap:wrap;gap:6px}#rail-links:not(:empty){margin-top:8px}
+#card{overflow:auto;max-height:calc(100dvh - 36px)}#card:where(:not(.on)){visibility:hidden}
+@media(max-width:600px){#level-picker{top:70px;max-width:64vw}#gps{top:118px!important}#back{top:auto;bottom:8px;right:8px}#card{bottom:6px}}
 #gps{position:fixed;left:50%;top:58px;transform:translateX(-50%);background:rgba(6,24,34,.72);color:#eafcff;border:1px solid rgba(120,240,255,.5);border-radius:16px;padding:8px 14px;font:13px/1.3 system-ui,sans-serif;text-align:center;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 0 18px rgba(56,242,255,.25);pointer-events:none;max-width:80vw}#gps b{display:block;color:#38f2ff;font-size:14px}#gps em{display:block;font-style:normal;opacity:.8;font-size:12px}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="title"><b>THE ARCHIPELAGO</b><span>every level's real ground at true scale · only the sea is invented</span></div>
 <button id="back">‹ Back to the world</button>
+<select id="level-picker" aria-label="Find a level or train halt" disabled><option value="">Find a level…</option></select>
 <div id="legend"><span><i style="background:#ffcf5a"></i>road</span><span><i style="background:#e8c9a0"></i>trail</span><span><i style="background:#ff9a3c"></i>bridge</span><span><i style="background:#7ff3ff"></i>ferry</span><span><i style="background:#38f2ff"></i>your way</span><span><i style="background:#ff6ad5"></i>walked</span></div><div id="gps" hidden></div>
 <button id="me" aria-label="Back to me">◎</button>
-<div id="card" role="dialog" aria-live="polite"><button class="x" aria-label="Close">×</button><div class="k"></div><h2></h2><p></p><div class="row"><a href="#" id="route">Lead me there</a><a href="#" id="travel" class="b">Go there</a><a href="#" id="go" class="q">Enter level</a></div></div>
-<script>
+<div id="card" role="dialog" aria-labelledby="place-title" aria-live="polite"><button class="x" aria-label="Close">×</button><div class="k"></div><h2 id="place-title"></h2><p></p><div class="row"><a href="#" id="route">Lead me there</a><a href="#" id="travel" class="b">Go there</a><a href="#" id="go" class="q">Enter level</a></div><div id="rail-links"></div></div>
+<script type="module">
+import { levelDoors, railModes, railEntry } from './level-doors.js';
 (async () => {
 const cv = document.getElementById('c'), g = cv.getContext('2d'), card = document.getElementById('card'), QS = new URLSearchParams(location.search), EMBED = QS.has('embed');
 if (EMBED) {   /* on the glass: the world shows through the map, and the map has no hard edge */
@@ -31,6 +37,13 @@ if (EMBED) {   /* on the glass: the world shows through the map, and the map has
 const A = await (await fetch('./archipelago.json?v=5')).json();
 const OWJ = await fetch('./ow/world.json?v=5').then(r => r.json()).catch(() => null), km = p => [p[0] / 1000, p[2] / 1000];
 const title = s => s.toLowerCase().replace(/(^|[\s–-])\p{L}/gu, c => c.toUpperCase()), ISL = id => A.islands.find(i => i.id === id);
+const placesInMetres = OWJ?.places || A.islands.flatMap(il => il.places.map(p => ({ ...p, island: il.id, x: p.at[0] * 1000, z: p.at[1] * 1000 })));
+const doors = await levelDoors(placesInMetres);
+for (const door of doors) {
+  door.at = [door.x / 1000, door.z / 1000];
+  ISL(door.island).places.push(door);
+}
+const halts = doors.filter(p => p.station);
 const BR = OWJ ? OWJ.bridges.map(b => ({ b, line: b.pts.map(km) })) : [], FE = OWJ ? OWJ.ferries.map(f => ({ f, lane: f.lane.map(km), piers: f.piers.map(pr => pr.map(km)) })) : [];
 const HEADS = [];   // every end of every crossing, as you would walk up to it
 for (const { b, line } of BR) { const e = [line[0], line[line.length - 1]], c = ISL(b.a).center, near0 = Math.hypot(e[0][0] - c[0], e[0][1] - c[1]) < Math.hypot(e[1][0] - c[0], e[1][1] - c[1]), [ea, eb] = near0 ? e : [e[1], e[0]];
@@ -80,7 +93,7 @@ function draw() {
   if (k > 14) for (const h of HEADS) { if (h.kind === 'ferry' && h.from > h.to) continue; if (h.kind === 'bridge' && h.from > h.to) continue; const mx = (h.at[0] + h.far[0]) / 2, my = (h.at[1] + h.far[1]) / 2, [x, y] = P(mx, my);
     labels.push([(h.kind === 'bridge' ? 'bridge ' : 'ferry ') + (h.len / 1000).toFixed(1) + ' km', x + 8, y - 6, 11, 700, h.kind === 'bridge' ? '#5a3c00' : '#063f47', h.kind === 'bridge' ? 'rgba(255,226,160,.95)' : 'rgba(205,250,255,.95)']); }
   for (const il of A.islands) for (const p of il.places) { const [x, y] = P(p.at[0], p.at[1]); p.hit = [x, y]; const show = zoomed && (!il.small || k > 160);
-    if (!show) continue; g.fillStyle = '#fff'; g.strokeStyle = '#1b2a33'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, close ? 5 : 3.6, 0, 7); g.fill(); g.stroke();
+    if (!show) continue; g.fillStyle = p.levelId ? '#38f2ff' : '#fff'; g.strokeStyle = '#1b2a33'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, close ? 5 : 3.6, 0, 7); g.fill(); g.stroke();
     labels.push([p.name, x + 8, y + 4, close ? 14 : 12, 600, '#1b2a33', 'rgba(255,255,255,.92)']); }
   for (const il of A.islands) { const [x, y] = P(il.center[0], il.center[1]), sz = il.small ? 11 : Math.max(11, Math.min(28, k * Math.sqrt(il.size[0] * il.size[1]) / 24));
     if (il.small && k < 22) continue; labels.unshift([il.name, x, y, sz, 800, '#fff', 'rgba(16,32,48,.6)', true, il.level]); }
@@ -109,6 +122,7 @@ function zoomAt(x, y, f) { const mx = V.x + (x - W / 2) / V.s, my = V.y + (y - H
 function clampV() { V.x = Math.max(0, Math.min(A.width_km, V.x)); V.y = Math.max(0, Math.min(A.height_km, V.y)); }
 const back = () => parent.postMessage('atlas:back', '*');
 function setCard(k, h, p, route, travel, enter) { card.querySelector('.k').textContent = k; card.querySelector('h2').textContent = h; card.querySelector('p').textContent = p;
+  document.getElementById('rail-links').replaceChildren();
   const r = document.getElementById('route'), t = document.getElementById('travel'), e = document.getElementById('go'), ow = OWP();
   r.style.display = ow ? '' : 'none'; r.onclick = ev => { ev.preventDefault(); ow.setTarget(route); if (ow.follow) ow.follow(true); card.classList.remove('on'); back(); };
   t.onclick = ow ? ev => { ev.preventDefault(); ow.goTo(travel.x, travel.z, travel.yaw, true); card.classList.remove('on'); back(); } : null; t.href = ow ? '#' : `./overworld.html?mx=${travel.x.toFixed(0)}&mz=${travel.z.toFixed(0)}`; t.target = EMBED ? '_top' : '';
@@ -116,6 +130,53 @@ function setCard(k, h, p, route, travel, enter) { card.querySelector('.k').textC
 let LANDC = null; function landAt(kx, ky) { if (!img.complete || !img.naturalWidth) return true; if (!LANDC) { LANDC = document.createElement('canvas'); LANDC.width = img.naturalWidth; LANDC.height = img.naturalHeight; LANDC.getContext('2d', { willReadFrequently: true }).drawImage(img, 0, 0); }
   const px = Math.round(kx / A.width_km * LANDC.width), py = Math.round(ky / A.height_km * LANDC.height), d = LANDC.getContext('2d').getImageData(Math.max(0, px), Math.max(0, py), 1, 1).data; return !(d[2] > d[0] + 35 && d[2] > d[1] - 10); }   /* the painted map's own colour: sea is blue */
 const away = at => ME ? ` · ${Math.hypot(at[0] - ME[0], at[1] - ME[1]).toFixed(1)} km from you` : '';
+function showPlace(il, p, mode, prefix = '') {
+  const location = { x: p.at[0] * 1000, z: p.at[1] * 1000 };
+  const heading = mode ? mode.name : p.name;
+  const detail = mode ? mode.note : p.note || il.note;
+  const enter = mode ? railEntry(mode, p.station) : p.station ? null : p.entry || il.entry;
+  const locationLabel = mode ? p.name : p.world !== p.name ? p.world : '';
+  setCard(title(il.name) + (locationLabel ? ' · ' + locationLabel : '') + away(p.at), heading, prefix + detail,
+    { ...location, kind: 'door', label: p.name }, location, enter);
+  if (p.station && !mode) {
+    const links = document.getElementById('rail-links');
+    for (const ride of railModes) {
+      const a = document.createElement('a'); a.textContent = ride.name; a.href = railEntry(ride, p.station);
+      if (EMBED) a.target = '_top';
+      links.append(a);
+    }
+  }
+}
+function showIsland(il) {
+  const at = il.places[0] ? il.places[0].at : il.center, m = { x: at[0] * 1000, z: at[1] * 1000 };
+  setCard(il.level, il.name, il.note, { ...m, kind: 'door', label: title(il.name) }, m, il.entry);
+  follow = false; meBtn(); V.x = il.center[0]; V.y = il.center[1]; V.s = Math.min(W / il.size[0], (H - 170) / il.size[1]) * .85; draw();
+}
+const picker = document.getElementById('level-picker');
+function addGroup(label, options) {
+  const group = document.createElement('optgroup'); group.label = label;
+  for (const [id, name] of options) group.append(new Option(name, id));
+  picker.append(group);
+}
+addGroup('Levels', doors.filter(p => !p.station).map(p => [p.levelId, p.name]));
+if (halts.length) {
+  addGroup('Train and SPAM', railModes.map(m => [m.id, m.name]));
+  addGroup('Train halts', halts.map(p => ['halt-' + p.station, p.name]));
+}
+addGroup('Islands', A.islands.map(il => ['island-' + il.id, title(il.name)]));
+function findLevel(id) {
+  const il = A.islands.find(i => id === 'island-' + i.id);
+  if (il) { showIsland(il); return; }
+  const mode = railModes.find(m => m.id === id);
+  const distance = p => ME ? Math.hypot(p.at[0] - ME[0], p.at[1] - ME[1]) : 0;
+  const p = mode ? halts.reduce((best, h) => !best || distance(h) < distance(best) ? h : best, null) :
+    doors.find(d => d.station ? id === 'halt-' + d.station : id === d.levelId);
+  if (!p) return;
+  follow = false; meBtn(); V.x = p.at[0]; V.y = p.at[1]; V.s = Math.min(W, H);
+  draw(); showPlace(ISL(p.island), p, mode);
+}
+picker.disabled = false;
+picker.onchange = () => findLevel(picker.value);
 function tap(x, y) { let best = null, bd = 26;
   for (const h of HEADS) if (h.hit) { const d = Math.hypot(x - h.hit[0], y - h.hit[1]); if (d < 22 && d < bd) { bd = d; best = h; } }
   if (best) { const h = best, a = Math.atan2(h.far[0] - h.at[0], h.far[1] - h.at[1]), m = [h.at[0] * 1000, h.at[1] * 1000];
@@ -128,13 +189,11 @@ function tap(x, y) { let best = null, bd = 26;
     /* never into the sea by accident: a tap on blank map goes to the nearest place, and says which and how far */
     let np = null, nd = 1e9; for (const i2 of A.islands) for (const p2 of i2.places) { const d = Math.hypot(p2.at[0] - kx, p2.at[1] - ky); if (d < nd) { nd = d; np = { il: i2, p: p2 }; } }
     const wet = !landAt(kx, ky) || nd > 2.5;
-    if (np && (wet || nd < .9)) { const m = [np.p.at[0] * 1000, np.p.at[1] * 1000]; setCard(`${title(np.il.name)} · ${np.p.world}${away(np.p.at)}`, np.p.name, (wet ? 'The nearest place to where you touched. ' : '') + np.il.note, { x: m[0], z: m[1], kind: 'door', label: np.p.name }, { x: m[0], z: m[1] }, np.p.entry || np.il.entry); return; }
+    if (np && (wet || nd < .9)) { showPlace(np.il, np.p, null, wet ? 'The nearest place to where you touched. ' : ''); return; }
     const il = A.islands.find(i => Math.abs(kx - i.center[0]) < i.size[0] / 2 && Math.abs(ky - i.center[1]) < i.size[1] / 2), m = [kx * 1000, ky * 1000];
     setCard(`${kx.toFixed(1)}, ${ky.toFixed(1)} km${away([kx, ky])}`, `Here on ${title(il.name)}`, `${np ? `Near ${np.p.name}, ${nd.toFixed(1)} km. ` : ''}${il.note}`, { x: m[0], z: m[1], kind: 'door', label: title(il.name) }, { x: m[0], z: m[1] }, null); return; }
-  const { il, p } = best, at = p ? p.at : (il.places[0] ? il.places[0].at : il.center), m = [at[0] * 1000, at[1] * 1000];
-  setCard(p ? `${il.name} · ${p.world}${away(at)}` : il.level, p ? p.name : il.name, il.note, { x: m[0], z: m[1], kind: 'door', label: p ? p.name : title(il.name) }, { x: m[0], z: m[1] }, (p && p.entry) || il.entry);
-  if (!p) { follow = false; meBtn(); V.x = il.center[0]; V.y = il.center[1]; V.s = Math.min(W / il.size[0], (H - 170) / il.size[1]) * .85; draw(); } }
-card.querySelector('.x').onclick = () => card.classList.remove('on');
+  if (best.p) showPlace(best.il, best.p); else showIsland(best.il); }
+card.querySelector('.x').onclick = () => { card.classList.remove('on'); picker.value = ''; picker.focus(); };
 function meBtn() { document.getElementById('me').style.display = OWP() && !follow ? 'block' : 'none'; }
 document.getElementById('me').onclick = () => { follow = true; if (ME) { V.x = ME[0]; V.y = ME[1]; } meBtn(); draw(); };
 // open over the game, the map is live: you, the boats and the way move as they do in the world
@@ -145,8 +204,9 @@ setInterval(() => { const ow = OWP(); if (!ow || document.hidden) return; const 
 if (EMBED) { const b = document.getElementById('back'); b.style.display = 'block'; b.onclick = () => parent.postMessage('atlas:back', '*'); }
 addEventListener('resize', size);
 cv.width = W * dpr; cv.height = H * dpr;
-img.onload = () => { ready = true; start(); draw(); }; img.src = A.preview + '?v=4';
+img.onload = () => { ready = true; start(); draw(); if (picker.value) findLevel(picker.value); }; img.src = A.preview + '?v=4';
 big.onload = () => draw(); big.src = A.image + '?v=4';
+if (QS.has('level')) { picker.value = QS.get('level'); findLevel(picker.value); }
 window.__arch = { A, V, draw };
 })();
 </script></body></html>
