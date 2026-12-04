@@ -3,20 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f4f2e9">
+  <meta name="theme-color" content="#f5f2ea">
   <meta name="description" content="Make Photo field expeditions. Browse the playable worlds, films, and photographic studies by collection or date.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Field Expeditions · Make Photo">
   <meta property="og:description" content="Walk the Archipelago. Find playable worlds, films, and photographic studies by collection or date.">
   <meta property="og:url" content="https://hartswf0.github.io/make-photo/">
-  <meta property="og:image" content="https://hartswf0.github.io/make-photo/study/keyframes/kf10_00m56s_citadel_beacon_mesh.jpg">
-  <meta property="og:image:alt" content="Cyan jerrycans below the citadel beacon">
+  <meta property="og:image" content="https://hartswf0.github.io/make-photo/study/keyframes/kf01_00m01s_droplet_rec_ppc.jpg">
+  <meta property="og:image:alt" content="A cyan water droplet on dark stone">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="alternate icon" href="./favicon.ico">
   <title>Field Expeditions · Make Photo</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./field-index.css">
-  <script src="./field-index.js" defer></script>
+  <script type="module" src="./field-index.js"></script>
 </head>
 <body>
   <a class="skip" href="#levels">Skip to the field index</a>
@@ -25,53 +25,70 @@
       <a class="wordmark" href="./" aria-label="Make Photo home"><img src="./favicon.svg" width="36" height="36" alt="">Make Photo</a>
       <nav aria-label="Main">
         <a href="#levels" class="nav-index" aria-label="Field index"><span class="nav-long">Field index</span><span class="nav-short">Index</span></a>
-        <a href="?view=dates#levels" class="nav-dates" data-enhanced>By date</a>
         <a href="./atlas/" class="nav-map" aria-label="Archipelago map"><span class="nav-long">Archipelago map</span><span class="nav-short">Map</span></a>
-        <a href="./atlas/overworld.html" class="overworld">Enter Overworld <span aria-hidden="true">↗</span></a>
+        <a href="./atlas/overworld.html" class="overworld">Enter Overworld</a>
       </nav>
     </div>
   </header>
   <main>
-    <section class="exhibit wrap" aria-labelledby="page-title">
-      <div class="plate" id="plate" style="--plate-ink:#6ae9ea">
-        <img class="plate-photo" id="scene-image" src="./study/keyframes/kf10_00m56s_citadel_beacon_mesh.jpg" fetchpriority="high" alt="People carry glowing cyan jerrycans toward a beacon across a dark valley">
-        <div class="glass-layer" aria-hidden="true"><canvas id="wet-glass"></canvas></div>
-        <div class="rain-streaks" aria-hidden="true"></div>
-        <div class="plate-shade" aria-hidden="true"></div>
-        <div class="plate-top">
-          <span class="eyebrow"><i class="lamp" aria-hidden="true"></i>Ansel Adams Zone System Studies</span>
-          <button type="button" id="rain" class="weather" aria-pressed="true" data-enhanced>
-            <svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5 11.25a3 3 0 0 1 .05-6 4.5 4.5 0 0 1 8.5-.3 3.15 3.15 0 0 1 1.25 6.1M6.5 13.4l-1.2 2.3m5-2.3-1.2 2.3m5-2.3-1.2 2.3"/></svg>
-            Rain <span id="rain-state">on</span>
-          </button>
-        </div>
-        <div class="plate-title">
+    <section class="exhibit wrap" id="plates" aria-labelledby="page-title">
+      <div class="exhibit-body">
+        <div class="plate-desk">
+          <div class="series">Ansel Adams Zone System Studies</div>
           <h1 id="page-title">Field <em>Expeditions</em></h1>
-          <p>“You don’t take a photograph, you make it.”</p>
+          <div class="print-controls" data-enhanced>
+            <label class="look-control" for="print-look">Print look
+              <select id="print-look">
+                <option value="jerikan">Cyan Jerikan</option><option value="raw">Original color</option>
+                <option value="silver">Silver Gelatin</option><option value="cyanotype">Cyanotype</option>
+                <option value="risograph">Risograph Stipple</option><option value="cave">Warm Cave</option>
+              </select>
+              <span class="tone-wedge" aria-hidden="true"></span>
+            </label>
+            <div class="plate-actions">
+              <button type="button" id="rain" aria-pressed="true"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5 11a3 3 0 0 1 0-6 4.5 4.5 0 0 1 8.5 0 3.1 3.1 0 0 1 1 6M6 13l-1 3m5-3-1 3m5-3-1 3"/></svg>Rain <span id="rain-state">on</span></button>
+              <button type="button" id="compare" aria-pressed="false" aria-controls="paired-plate"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h6v12H2zM12 4h6v12h-6z"/></svg>Compare</button>
+            </div>
+          </div>
         </div>
-        <div class="plate-foot">
-          <a id="scene-entry" href="./night-post/"><span>Enter Night Post</span><span aria-hidden="true">↗</span></a>
-          <div class="caption"><span id="frame-number" aria-hidden="true">01 / 08</span><span id="scene-caption" aria-live="polite">Citadel beacon, Cyan Jerikan Over Cosmic Addis</span></div>
+        <div class="light-table">
+          <div class="frames">
+            <figure>
+              <div class="plate" id="plate" style="--plate-ink:#55e8ff">
+                <img id="scene-image" class="plate-photo" src="./study/keyframes/kf01_00m01s_droplet_rec_ppc.jpg" alt="A luminous blue drop resting on a ridge of black stone.">
+                <img id="print-image" class="plate-photo" src="./assets/field-index/prints/jerikan.webp" fetchpriority="high" alt="" data-renderer="audition-proof">
+                <div class="glass-layer" aria-hidden="true"><canvas id="wet-glass"></canvas></div>
+                <div class="rain-streaks" aria-hidden="true"></div>
+              </div>
+              <figcaption><span id="scene-caption" aria-live="polite">Water on stone</span><a id="scene-entry" href="./night-post/">Enter Night Post</a></figcaption>
+            </figure>
+            <figure id="paired-plate" hidden>
+              <div class="pair-window"><img id="pair-image" alt=""></div>
+              <figcaption><span id="pair-caption"></span><span class="source-label">Source plate</span></figcaption>
+            </figure>
+          </div>
+          <p id="pair-note" hidden aria-live="polite"></p>
         </div>
       </div>
       <div class="filmstrip" role="group" aria-label="Choose a field plate" data-enhanced>
-        <button type="button" class="plate-tab" data-group="night" data-image="./study/keyframes/kf10_00m56s_citadel_beacon_mesh.jpg" data-description="People carry glowing cyan jerrycans toward a beacon across a dark valley" data-caption="Citadel beacon, Cyan Jerikan Over Cosmic Addis" data-entry="./night-post/" data-action="Enter Night Post" data-ink="#6ae9ea" aria-pressed="true" style="--swatch:#6ae9ea"><i aria-hidden="true"></i>Night Post</button>
-        <button type="button" class="plate-tab" data-group="zones" data-image="./monolith3/packets/terrain-still.webp" data-description="The silver Snake River winds below the Teton peaks" data-caption="Snake River Overlook, Grand Teton" data-entry="./MONOLITH-3.html" data-action="Enter MONOLITH III" data-ink="#cbdae2" aria-pressed="false" style="--swatch:#cbdae2"><i aria-hidden="true"></i>Grand Teton</button>
-        <button type="button" class="plate-tab" data-group="yard" data-image="./mesa/painted-mesa.jpg" data-description="Painted glass in the MESA CHIP canyon" data-caption="Painted glass, MESA CHIP" data-entry="./mesa/" data-action="Enter MESA CHIP" data-ink="#ffad86" aria-pressed="false" style="--swatch:#ffad86"><i aria-hidden="true"></i>MESA CHIP</button>
-        <button type="button" class="plate-tab" data-group="rail" data-image="./train/seeds/spam_0_seed.jpg" data-description="A blue SPAM can walks through a sunlit carriage" data-caption="Passenger carriage, The Sealed Line" data-entry="./train/index.html?world" data-action="Board the train" data-ink="#edbf69" aria-pressed="false" style="--swatch:#edbf69"><i aria-hidden="true"></i>Sealed Line</button>
-        <button type="button" class="plate-tab" data-group="atlas" data-image="./atlas/archipelago-small.jpg" data-description="Relief map of the islands in a deep blue sea" data-caption="Island relief, The Archipelago" data-entry="./atlas/overworld.html" data-action="Enter the Overworld" data-ink="#8fccff" aria-pressed="false" style="--swatch:#8fccff"><i aria-hidden="true"></i>Archipelago</button>
-        <button type="button" class="plate-tab" data-group="highlands" data-image="./highland-exposure/trailer_poster.jpg" data-description="The trading post and its travelers in Highland Exposure" data-caption="Trading post, Highland Exposure" data-entry="./highland-exposure/" data-action="Enter Highland Exposure" data-ink="#b2c588" aria-pressed="false" style="--swatch:#b2c588"><i aria-hidden="true"></i>Highlands</button>
-        <button type="button" class="plate-tab" data-group="city" data-image="./city/design-room/cortex/poster.webp" data-description="Figures cross a violet-lit stage beneath a deep blue sky" data-caption="Cortex stage, Design Room" data-entry="./city/design-room/" data-action="Enter the Design Room" data-ink="#c8b5f0" aria-pressed="false" style="--swatch:#c8b5f0"><i aria-hidden="true"></i>Make-Photo City</button>
-        <button type="button" class="plate-tab" data-group="studio" data-image="./study/ref_targets/ref_02_ensemble_risograph.jpg" data-description="A two-color ensemble study of a family at a water basin" data-caption="Ensemble study, risograph" data-entry="./study/" data-action="Open the workbench" data-ink="#f1aeac" aria-pressed="false" style="--swatch:#f1aeac"><i aria-hidden="true"></i>SCION studio</button>
+        <button type="button" class="plate-tab" data-group="night" data-image="./study/keyframes/kf01_00m01s_droplet_rec_ppc.jpg" data-description="A luminous blue drop resting on a ridge of black stone." data-caption="Water on stone" data-entry="./night-post/" data-action="Enter Night Post" data-ink="#55e8ff" data-pair="./study/keyframes/kf10_00m56s_citadel_beacon_mesh.jpg" data-pair-alt="People carrying cyan jerrycans below a beacon at night." data-pair-caption="Citadel beacon" data-note="The same cyan marks a single drop and the cans on the path to the beacon." aria-pressed="true"><img src="./study/keyframes/kf01_00m01s_droplet_rec_ppc.jpg" alt="" loading="lazy" decoding="async"><span>Night Post</span></button>
+        <button type="button" class="plate-tab" data-group="zones" data-image="./monolith3/packets/terrain-still.webp" data-description="A silver river bends under the dark Teton range." data-caption="Snake River Overlook" data-entry="./MONOLITH-3.html" data-action="Enter MONOLITH III" data-ink="#cfdfed" data-pair="./monolith3/packets/sky-plate.webp" data-pair-alt="Layers of dark and bright storm clouds." data-pair-caption="Storm sky plate" data-note="The river and the break in the clouds both hold the brightest tone." aria-pressed="false"><img src="./monolith3/packets/terrain-still.webp" alt="" loading="lazy" decoding="async"><span>Grand Teton</span></button>
+        <button type="button" class="plate-tab" data-group="upback" data-image="./up-back/share.jpg" data-description="A figure stands in a Tennessee yard beneath bare trees." data-caption="Tennessee yard" data-entry="./up-back/" data-action="Enter Up Back" data-ink="#c2d586" data-pair="./hackberry/share.jpg" data-pair-alt="An ink drawing maps the square-dance corrals and their figures." data-pair-caption="Hackberry corral" data-note="Bare branches and corral rails carry the eye through two different yards." aria-pressed="false"><img src="./up-back/share.jpg" alt="" loading="lazy" decoding="async"><span>Up Back</span></button>
+        <button type="button" class="plate-tab" data-group="yard" data-image="./mesa/painted-mesa.jpg" data-description="A rider made of yellow glass faces the colored canyon walls." data-caption="Painted canyon" data-entry="./mesa/" data-action="Enter MESA CHIP" data-ink="#ff9c6d" data-pair="./mesa/stained-glass-arena.jpg" data-pair-alt="Colored fragments form a broad shape on the canyon floor." data-pair-caption="Stained-glass arena" data-note="Glass appears as an upright figure in one frame and as a field of fragments in the other." aria-pressed="false"><img src="./mesa/painted-mesa.jpg" alt="" loading="lazy" decoding="async"><span>MESA CHIP</span></button>
+        <button type="button" class="plate-tab" data-group="rail" data-image="./train/seeds/spam_0_seed.jpg" data-description="A blue SPAM can stands between sunlit carriage windows." data-caption="Passenger carriage" data-entry="./train/index.html?world" data-action="Board the train" data-ink="#eeb95f" data-pair="./train/assets/panorama_a.jpg" data-pair-alt="A long horizon of ochre canyons beneath a blue-green sky." data-pair-caption="Window panorama" data-note="The carriage windows cut the continuous desert horizon into frames." aria-pressed="false"><img src="./train/seeds/spam_0_seed.jpg" alt="" loading="lazy" decoding="async"><span>Sealed Line</span></button>
+        <button type="button" class="plate-tab" data-group="atlas" data-image="./atlas/archipelago-small.jpg" data-description="Island relief surrounded by a deep blue sea." data-caption="Island relief" data-entry="./atlas/overworld.html" data-action="Enter Overworld" data-ink="#78b8ff" data-pair="./atlas/one-world.png" data-pair-alt="The island relief map beside views from the ground." data-pair-caption="Map and ground views" data-note="The coastline locates the island. The ground views show the scale of the walk." aria-pressed="false"><img src="./atlas/archipelago-small.jpg" alt="" loading="lazy" decoding="async"><span>Archipelago</span></button>
+        <button type="button" class="plate-tab" data-group="highlands" data-image="./highland-exposure/trailer_poster.jpg" data-description="Travelers stand outside a low building on the highland road." data-caption="Highland trading post" data-entry="./highland-exposure/" data-action="Enter Highland Exposure" data-ink="#bed18b" data-pair="./study/keyframes/kf15_01m53s_father_child_hidmo_village.jpg" data-pair-alt="A child and an adult hold a white water can between them." data-pair-caption="Hidmo handoff" data-note="The game frame places people along a road. The film frame closes in on the hands and can." aria-pressed="false"><img src="./highland-exposure/trailer_poster.jpg" alt="" loading="lazy" decoding="async"><span>Highlands</span></button>
+        <button type="button" class="plate-tab" data-group="city" data-image="./city/design-room/cortex/poster.webp" data-description="Violet light falls on figures beneath an overhanging stage." data-caption="Cortex stage" data-entry="./city/design-room/" data-action="Enter Design Room" data-ink="#d0a8fa" data-pair="./study/keyframes/kf08_00m36s_rec_ppc_desk_radio.jpg" data-pair-alt="Two people at a desk review figures on a production monitor." data-pair-caption="REC PPC desk" data-note="Compare the silhouetted figures onstage with the figures held inside a monitor." aria-pressed="false"><img src="./city/design-room/cortex/poster.webp" alt="" loading="lazy" decoding="async"><span>Make-Photo City</span></button>
+        <button type="button" class="plate-tab" data-group="studio" data-image="./study/ref_targets/ref_02_ensemble_risograph.jpg" data-description="A violet-and-ochre print of people around a water basin." data-caption="Basin ensemble, risograph" data-entry="./study/" data-action="Open the workbench" data-ink="#f0a7a3" data-pair="./study/ref_targets/ref_01_ensemble_jerikan.jpg" data-pair-alt="The same ensemble at the basin in a silver-toned print with a cyan water arc." data-pair-caption="Basin ensemble, Jerikan" data-note="The pose stays fixed. Violet and ochre replace the silver tones and the cyan arc of water." aria-pressed="false"><img src="./study/ref_targets/ref_02_ensemble_risograph.jpg" alt="" loading="lazy" decoding="async"><span>SCION studio</span></button>
       </div>
     </section>
 
     <section id="levels" class="catalog wrap" aria-labelledby="catalog-title">
       <div class="catalog-head">
-        <div><p class="kicker">Make Photo / Directory</p><h2 id="catalog-title">Field index</h2></div>
+        <h2 id="catalog-title">Field index</h2>
         <div class="view-switch" role="group" aria-label="Index view" data-enhanced>
           <button id="by-world" type="button" aria-pressed="true">Collections</button>
-          <button id="by-date" type="button" aria-pressed="false">By date</button>
+          <button id="by-date" type="button" aria-pressed="false" aria-controls="date-panel">By date</button>
         </div>
       </div>
       <form id="filters" data-enhanced role="search" aria-label="Search the field index">
@@ -82,9 +99,6 @@
             <input type="search" id="query" placeholder="Search titles, places, or dates…" autocomplete="off">
           </label>
           <label class="select-field"><span class="sr">Collection</span><select id="group"><option value="">All collections</option><option value="yard">Yard &amp; mesa</option><option value="rail">Train &amp; SPAM</option><option value="atlas">The Archipelago</option><option value="night">Donkey Water 2086</option><option value="highlands">Highland expeditions</option><option value="city">Make-Photo City</option><option value="zones">Teton &amp; Yosemite</option><option value="studio">SCION studio</option></select></label>
-          <button type="button" id="date-button" aria-expanded="false" aria-controls="date-panel">
-            <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="4" width="15" height="13" rx="2"/><path d="M6.5 2.5v3m7-3v3m-10.5 3h14"/></svg>Date filters
-          </button>
         </div>
         <div id="date-panel" hidden>
           <label>Date field<select id="date-key"><option value="added">Date added</option><option value="updated">Last updated</option></select></label>
@@ -95,15 +109,14 @@
         </div>
       </form>
       <div class="results-bar">
-        <p id="status" role="status">70 entries · 8 collections</p>
+        <p id="status" role="status">71 entries · 8 collections</p>
         <button id="reset" type="button" hidden>Clear filters <span aria-hidden="true">×</span></button>
       </div>
       <!-- Refresh launch-file dates with python3 scripts/refresh_field_dates.py. -->
       <div id="collections" class="collections">
       <section class="collection" data-group="yard" aria-labelledby="group-yard" style="--swatch:#ffad86">
         <header class="collection-head">
-          <img loading="lazy" decoding="async" src="./mesa/painted-mesa.jpg" alt="">
-          <div><h3 id="group-yard">Yard &amp; mesa</h3><span class="group-count">03</span></div>
+          <div><h3 id="group-yard">Yard &amp; mesa</h3><span class="group-count">04</span></div>
         </header>
         <ul class="entries">
           <li class="entry" data-source="up-back/index.html" data-added="2026-11-26" data-updated="2026-11-29" data-alias="upback den photograph backyard burro">
@@ -115,11 +128,13 @@
           <li class="entry" data-source="mesa/index.html" data-added="2026-11-26" data-updated="2026-11-28" data-alias="chip mesa trough ziggurat cyan jerrycan western">
             <a class="entry-link" href="./mesa/"><span><strong>MESA CHIP</strong><small>Ride a motorcycle through the stained-glass canyon.</small></span><time datetime="2026-11-26">Nov 26</time></a>
           </li>
+          <li class="entry" data-source="billy-upback/index.html" data-added="2026-12-04" data-updated="2026-12-04" data-alias="billy beer up back upback garage refrigerator cans">
+            <a class="entry-link" href="./billy-upback/"><span><strong>Billy Upback</strong><small>Open the garage fridge and catch the Billy cans as they run through the Tennessee yard.</small></span><time datetime="2026-12-04">Dec 04</time></a>
+          </li>
         </ul>
       </section>
       <section class="collection" data-group="rail" aria-labelledby="group-rail" style="--swatch:#edbf69">
         <header class="collection-head">
-          <img loading="lazy" decoding="async" src="./train/seeds/spam_0_seed.jpg" alt="">
           <div><h3 id="group-rail">Train &amp; SPAM</h3><span class="group-count">06</span></div>
         </header>
         <ul class="entries">
@@ -145,7 +160,6 @@
       </section>
       <section class="collection" data-group="atlas" aria-labelledby="group-atlas" style="--swatch:#8fccff">
         <header class="collection-head">
-          <img loading="lazy" decoding="async" src="./atlas/archipelago-small.jpg" alt="">
           <div><h3 id="group-atlas">The Archipelago</h3><span class="group-count">05</span></div>
         </header>
         <ul class="entries">
@@ -168,7 +182,6 @@
       </section>
       <section class="collection" data-group="night" aria-labelledby="group-night" style="--swatch:#6ae9ea">
         <header class="collection-head">
-          <img loading="lazy" decoding="async" src="./study/keyframes/kf10_00m56s_citadel_beacon_mesh.jpg" alt="">
           <div><h3 id="group-night">Donkey Water 2086</h3><span class="group-count">09</span></div>
         </header>
         <ul class="entries">
@@ -192,7 +205,7 @@
           </li>
           <li class="entry" data-source="music-video.html" data-added="2026-11-17" data-updated="2026-11-18" data-alias="donkey water scifi sci-fi blue jerrycan cyan jerikan ogg youtube film">
             <a class="entry-link" href="./music-video.html"><span><strong>Cyan Jerikan Over Cosmic Addis</strong><small>Open the screening room with the music video, radio master, and lyrics.</small></span><time datetime="2026-11-17">Nov 17</time></a>
-            <div class="film-links"><button type="button" class="play-film" data-enhanced>Play film here</button><a href="https://www.youtube.com/watch?v=ZZlDs10FCZk">YouTube ↗</a><a href="./zones/">Play Zones Sci-Fi ↗</a></div>
+            <div class="film-links"><button type="button" class="play-film" data-enhanced>Play film here</button><a href="https://www.youtube.com/watch?v=ZZlDs10FCZk">YouTube</a><a href="./zones/">Play Zones Sci-Fi</a></div>
           </li>
           <li class="entry" data-source="night-post/companion.html" data-added="2026-11-17" data-updated="2026-11-17" data-alias="night post donkey water 2086 story interactive fiction">
             <a class="entry-link" href="./night-post/companion.html"><span><strong>Companion ledger &amp; text game</strong><small>Follow the deliveries through the literary ledger.</small></span><time datetime="2026-11-17">Nov 17</time></a>
@@ -204,7 +217,6 @@
       </section>
       <section class="collection" data-group="highlands" aria-labelledby="group-highlands" style="--swatch:#b2c588">
         <header class="collection-head">
-          <img loading="lazy" decoding="async" src="./highland-exposure/trailer_poster.jpg" alt="">
           <div><h3 id="group-highlands">Highland expeditions</h3><span class="group-count">11</span></div>
         </header>
         <ul class="entries">
@@ -245,7 +257,6 @@
       </section>
       <section class="collection" data-group="city" aria-labelledby="group-city" style="--swatch:#c8b5f0">
         <header class="collection-head">
-          <img loading="lazy" decoding="async" src="./city/design-room/cortex/poster.webp" alt="">
           <div><h3 id="group-city">Make-Photo City</h3><span class="group-count">13</span></div>
         </header>
         <ul class="entries">
@@ -292,7 +303,6 @@
       </section>
       <section class="collection" data-group="zones" aria-labelledby="group-zones" style="--swatch:#cbdae2">
         <header class="collection-head">
-          <img loading="lazy" decoding="async" src="./monolith3/packets/terrain-still.webp" alt="">
           <div><h3 id="group-zones">Teton &amp; Yosemite</h3><span class="group-count">12</span></div>
         </header>
         <ul class="entries">
@@ -336,7 +346,6 @@
       </section>
       <section class="collection" data-group="studio" aria-labelledby="group-studio" style="--swatch:#f1aeac">
         <header class="collection-head">
-          <img loading="lazy" decoding="async" src="./study/ref_targets/ref_02_ensemble_risograph.jpg" alt="">
           <div><h3 id="group-studio">SCION studio</h3><span class="group-count">11</span></div>
         </header>
         <ul class="entries">
@@ -381,14 +390,14 @@
     </section>
   </main>
   <footer class="page-foot wrap">
-    <a class="foot-brand" href="./">Make Photo</a>
+    <p class="colophon">“You don’t take a photograph, you make it.”</p>
     <details><summary>Expedition controls</summary><p>WASD or arrows move · click to lock pointer · E interact · F spot meter · M map and plates · C 8×10 camera · P pack and mind · 1–5 optical filters. Controls vary by expedition.</p></details>
-    <a href="#levels">Back to index ↑</a>
+    <a href="#levels">Back to index</a>
   </footer>
   <dialog id="screening" aria-labelledby="screen-title">
     <div class="screen-head"><h2 id="screen-title">Cyan Jerikan Over Cosmic Addis</h2><button type="button" id="close-film">Close <span aria-hidden="true">×</span></button></div>
     <div id="film-frame"></div>
-    <a href="https://www.youtube.com/watch?v=ZZlDs10FCZk">Watch on YouTube ↗</a>
+    <a href="https://www.youtube.com/watch?v=ZZlDs10FCZk">Watch on YouTube</a>
   </dialog>
 </body>
 </html>

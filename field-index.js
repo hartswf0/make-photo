@@ -1,4 +1,4 @@
-'use strict';
+import { printPlate } from './field-print.js';
 
 (() => {
   const byId = id => document.getElementById(id);
@@ -8,7 +8,6 @@
   const from = byId('date-from');
   const through = byId('date-to');
   const sort = byId('sort');
-  const dateButton = byId('date-button');
   const timeline = byId('chronology');
   const reset = byId('reset');
   const shortDate = new Intl.DateTimeFormat('en-US', { month: 'short', day: '2-digit', timeZone: 'UTC' });
@@ -76,7 +75,6 @@
 
   function datePanel(open) {
     byId('date-panel').hidden = !open;
-    dateButton.setAttribute('aria-expanded', String(open));
   }
 
   function restore() {
@@ -166,12 +164,12 @@
         if (lastView === 'dates') c.list.replaceChildren(...c.entries.map(e => e.li));
         const n = c.entries.filter(e => hit.has(e)).length;
         c.section.hidden = !n;
-        c.count.textContent = String(n).padStart(2,'0');
+        c.count.textContent = String(n);
         const open = filtering || expanded.has(c.key);
         c.entries.forEach((e, i) => { e.li.hidden = !hit.has(e) || (!open && i >= previewLength); });
         c.more.hidden = filtering || n <= previewLength;
         c.more.setAttribute('aria-expanded', String(open));
-        c.more.textContent = open ? 'Show fewer ↑' : 'Show ' + (n - previewLength) + ' more ↓';
+        c.more.textContent = open ? 'Show fewer' : 'Show ' + (n - previewLength) + ' more';
       }
       if (lastView === 'dates') timeline.replaceChildren();
     }
@@ -181,28 +179,19 @@
     const subject = key === 'added' ? 'date added' : 'last update';
     byId('status').textContent = invalid ? 'The end date must be on or after the start date.' :
       n + (n === 1 ? ' entry' : ' entries') + ' · ' + (byDate ? 'by ' + subject :
-        families + (families === 1 ? ' collection' : ' collections') + ' · ' + (key === 'added' ? 'date added' : 'last updated'));
+        families + (families === 1 ? ' collection' : ' collections'));
     byId('empty').hidden = n !== 0 || invalid;
     reset.hidden = !filtering && key === 'added' && (!byDate || sort.value === 'newest');
   }
 
   function changeView(next) {
     view = next;
-    if (view === 'dates') datePanel(true);
+    datePanel(view === 'dates' || Boolean(from.value || through.value || field.value === 'updated'));
     save();
     render();
   }
   byId('by-world').addEventListener('click', () => changeView('collections'));
   byId('by-date').addEventListener('click', () => changeView('dates'));
-  document.querySelector('.nav-dates').addEventListener('click', event => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    changeView('dates');
-    if (location.hash !== '#levels') history.replaceState(null, '', location.pathname + location.search + '#levels');
-    byId('levels').scrollIntoView();
-    byId('by-date').focus({ preventScroll: true });
-  });
-  dateButton.addEventListener('click', () => datePanel(byId('date-panel').hidden));
   query.addEventListener('input', () => {
     save(editingQuery);
     editingQuery = true;
@@ -215,6 +204,7 @@
   byId('filters').addEventListener('submit', event => { event.preventDefault(); save(true); render(); });
   reset.addEventListener('click', () => {
     byId('filters').reset();
+    datePanel(view === 'dates');
     save();
     render();
     query.focus();
@@ -227,6 +217,17 @@
   const plate = byId('plate');
   const photo = byId('scene-image');
   const tabs = Array.from(document.querySelectorAll('.plate-tab'));
+  const printImage = byId('print-image');
+  const look = byId('print-look');
+  const compare = byId('compare');
+  const pair = byId('paired-plate');
+  const table = document.querySelector('.light-table');
+  let activeTab = tabs[0];
+  let selectedLook = '';
+  let printJob = 0;
+  let printUrl = '';
+  let renderedKey = '';
+  let comparing = false;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let raining = !motion.matches;
   let onScreen = plate.getBoundingClientRect().bottom > 0;
@@ -237,10 +238,23 @@
     [.62,.18,4,7], [.67,.45,7,12], [.76,.68,5,11], [.82,.24,6,11],
     [.88,.84,5,9], [.92,.51,8,14], [.96,.32,3,6]
   ];
+  let driftTimer = 0;
   function placeBeads() {
     if (!glass) return;
     const { width, height } = plate.getBoundingClientRect();
-    glass.setBodies(beads.map(([x,y,rx,ry], id) => ({ id, x: x * width, y: y * height, rx, ry, kind: 'water', opacity: .63 })));
+    const t = motion.matches ? 0 : performance.now() / 1000;
+    glass.setBodies(beads.map(([x,y,rx,ry], id) => ({
+      id, x: (x + Math.sin(t * .22 + id) * .003) * width,
+      y: ((y + t * (.019 + (id % 3) * .009)) % 1.15 - .05) * height,
+      rx, ry, vy: 5 + (id % 4) * 2, kind: 'water', opacity: .84
+    })));
+  }
+  function animateGlass() {
+    clearInterval(driftTimer);
+    driftTimer = 0;
+    if (glass && raining && onScreen && !document.hidden && !motion.matches) {
+      driftTimer = setInterval(placeBeads, 95);
+    }
   }
   function startGlass() {
     const create = window.RainModules?.['./fluid-glass.js']?.createFluidGlass;
@@ -255,10 +269,11 @@
       return;
     }
     try {
-      glass = create(byId('wet-glass'), { image: () => photo, position: { x: .5, y: .54 }, reducedMotion: motion.matches });
+      glass = create(byId('wet-glass'), { image: () => printImage.hidden || !printImage.naturalWidth ? photo : printImage, position: { x: .5, y: .54 }, reducedMotion: motion.matches });
       glass.setMode('rain');
-      glass.setIntensity(.48);
+      glass.setIntensity(.65);
       placeBeads();
+      animateGlass();
     } catch { /* Streaks and the underlying still remain available. */ }
   }
   function weather() {
@@ -268,14 +283,15 @@
     byId('rain-state').textContent = raining ? 'on' : 'off';
     if (glass) glass.setReducedMotion(motion.matches || !raining || !onScreen || document.hidden);
     else startGlass();
+    animateGlass();
   }
   // Sparse, deterministic streaks fall in the active world's plate color.
   const streaks = document.querySelector('.rain-streaks');
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 42; i++) {
     const drop = document.createElement('i');
     drop.style.setProperty('--x', ((i * 37) % 109) + '%');
-    drop.style.setProperty('--length', (14 + i * 7 % 24) + 'px');
-    drop.style.setProperty('--alpha', String(.24 + i * 3 % 23 / 100));
+    drop.style.setProperty('--length', (19 + i * 7 % 33) + 'px');
+    drop.style.setProperty('--alpha', String(.29 + i * 3 % 29 / 100));
     drop.style.setProperty('--duration', (1.1 + i * 13 % 70 / 100) + 's');
     drop.style.setProperty('--delay', (-i * .47) + 's');
     streaks.append(drop);
@@ -284,6 +300,7 @@
   motion.addEventListener('change', () => { raining = !motion.matches; weather(); });
   document.addEventListener('visibilitychange', weather);
   photo.addEventListener('load', () => { startGlass(); placeBeads(); });
+  printImage.addEventListener('load', placeBeads);
   if ('ResizeObserver' in window) new ResizeObserver(placeBeads).observe(plate);
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; weather(); }).observe(plate);
@@ -293,29 +310,132 @@
     const rect = plate.getBoundingClientRect();
     glass.setPointer({ x: event.clientX - rect.left, y: event.clientY - rect.top, dx: event.movementX, dy: event.movementY, active: type === 'pointermove' });
   });
-  weather();
-  function selectPlate(tab) {
-    const plateData = tab.dataset;
-    photo.alt = plateData.description;
-    photo.src = plateData.image;
-    byId('scene-entry').href = plateData.entry;
-    byId('scene-entry').firstElementChild.textContent = plateData.action;
-    byId('scene-caption').textContent = plateData.caption;
-    byId('frame-number').textContent = String(tabs.indexOf(tab) + 1).padStart(2,'0') + ' / ' + String(tabs.length).padStart(2,'0');
-    plate.style.setProperty('--plate-ink', plateData.ink);
-    tabs.forEach(t => t.setAttribute('aria-pressed', String(t === tab)));
+  plate.addEventListener('pointerdown', event => {
+    if (!glass || !raining || motion.matches) return;
+    const rect = plate.getBoundingClientRect();
+    glass.burst(event.clientX - rect.left, event.clientY - rect.top, 'water');
+  });
+
+  const inkByLook = { jerikan: '#56e8ff', silver: '#e3e6ec', cyanotype: '#80cbff', risograph: '#f4b579', cave: '#ff845b' };
+  const strips = {
+    jerikan: ['#121a25','#34404c','#23698a','#34c9f2','#e5f9fc'],
+    silver: ['#10141a','#444444','#85837e','#c3bdb5','#faf5e9'],
+    cyanotype: ['#061432','#153366','#31669b','#85b2c7','#ededd7'],
+    risograph: ['#251f3f','#5f4881','#b06e64','#e8b077','#ffedc4'],
+    cave: ['#160f34','#59286f','#c53d4c','#fa9b3a','#ffefae']
+  };
+  function ink() {
+    const colors = strips[look.value] || ['#152024', activeTab.dataset.ink, '#f5f2ea'];
+    document.querySelector('.tone-wedge').style.setProperty('--inks', 'linear-gradient(90deg,' + colors.join(',') + ')');
+    plate.style.setProperty('--plate-ink', inkByLook[look.value] || activeTab.dataset.ink);
   }
+  async function expose() {
+    const token = ++printJob;
+    const chosenLook = look.value;
+    const key = activeTab.dataset.image + ':' + chosenLook;
+    if (key === renderedKey && !printImage.hidden) return;
+    // The first plate ships with five proofs from the theater shader for immediate display.
+    const proof = activeTab === tabs[0] && chosenLook !== 'raw'
+      ? './assets/field-index/prints/' + chosenLook + '.webp' : '';
+    const currentProof = proof && printImage.getAttribute('src') === proof;
+    if (!currentProof) printImage.hidden = true;
+    renderedKey = '';
+    if (chosenLook === 'raw') return;
+
+    function show(renderer, url = '') {
+      if (printUrl) URL.revokeObjectURL(printUrl);
+      printUrl = url;
+      printImage.dataset.renderer = renderer;
+      printImage.hidden = false;
+      renderedKey = key;
+      placeBeads();
+    }
+    if (proof) {
+      try {
+        if (!currentProof) printImage.src = proof;
+        await printImage.decode();
+        if (token === printJob) show('audition-proof');
+        return;
+      } catch {
+        if (token !== printJob) return;
+        printImage.hidden = true;
+      }
+    }
+    let url;
+    try {
+      await photo.decode();
+      if (token !== printJob) return;
+      const result = await printPlate(photo, chosenLook);
+      if (token !== printJob) return;
+      url = URL.createObjectURL(result.blob);
+      printImage.src = url;
+      await printImage.decode();
+      if (token !== printJob) return;
+      show(result.renderer, url);
+      url = null;
+    } catch { /* Keep the source photograph if an exposure is unavailable. */ }
+    finally { if (url) URL.revokeObjectURL(url); }
+  }
+  function savePlate() {
+    const url = new URL(location.href);
+    if (activeTab === tabs[0]) url.searchParams.delete('plate');
+    else url.searchParams.set('plate', activeTab.dataset.group);
+    if (selectedLook) url.searchParams.set('look', selectedLook);
+    else url.searchParams.delete('look');
+    if (comparing) url.searchParams.set('compare', '1');
+    else url.searchParams.delete('compare');
+    if (url.href !== location.href) history.replaceState(null, '', url);
+  }
+  function showPair() {
+    const data = activeTab.dataset;
+    compare.setAttribute('aria-pressed', String(comparing));
+    table.classList.toggle('comparing', comparing);
+    pair.hidden = !comparing;
+    byId('pair-note').hidden = !comparing;
+    if (!comparing) return;
+    const image = byId('pair-image');
+    image.alt = data.pairAlt;
+    image.src = data.pair;
+    byId('pair-caption').textContent = data.pairCaption;
+    byId('pair-note').textContent = data.note;
+  }
+  function selectPlate(tab) {
+    activeTab = tab;
+    const data = tab.dataset;
+    if (photo.getAttribute('src') !== data.image) photo.src = data.image;
+    photo.alt = data.description;
+    byId('scene-entry').href = data.entry;
+    byId('scene-entry').textContent = data.action;
+    byId('scene-caption').textContent = data.caption;
+    look.value = selectedLook || (tab === tabs[0] ? 'jerikan' : 'raw');
+    tabs.forEach(t => t.setAttribute('aria-pressed', String(t === tab)));
+    ink();
+    showPair();
+    expose();
+  }
+  function restorePlate() {
+    const p = new URL(location.href).searchParams;
+    selectedLook = Array.from(look.options).some(o => o.value === p.get('look')) ? p.get('look') : '';
+    comparing = p.get('compare') === '1';
+    selectPlate(tabs.find(t => t.dataset.group === p.get('plate')) || tabs[0]);
+  }
+  look.addEventListener('change', () => { selectedLook = look.value; ink(); expose(); savePlate(); });
+  compare.addEventListener('click', () => { comparing = !comparing; showPair(); savePlate(); });
   tabs.forEach((tab, index) => {
-    tab.addEventListener('click', () => selectPlate(tab));
+    tab.addEventListener('click', () => { selectPlate(tab); savePlate(); });
     tab.addEventListener('keydown', event => {
       const move = { ArrowRight: (index + 1) % tabs.length, ArrowLeft: (index + tabs.length - 1) % tabs.length, Home: 0, End: tabs.length - 1 };
       if (!(event.key in move)) return;
       event.preventDefault();
       const next = tabs[move[event.key]];
       selectPlate(next);
+      savePlate();
       next.focus();
     });
   });
+  window.addEventListener('popstate', restorePlate);
+  restorePlate();
+  weather();
 
   const screening = byId('screening');
   const frame = byId('film-frame');

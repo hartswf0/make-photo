@@ -3,6 +3,8 @@
 const gates = [
   { levelId: 'up-back', name: 'Up Back', entry: '../up-back/', island: 'teton', anchor: 'Moraine Switchback', offset: [-70, -50],
     note: 'Start in the Tennessee den. Enter the photograph to visit Hackberry or take the trough past the Airstream to return.' },
+  { levelId: 'billy-upback', name: 'Billy Upback', entry: '../billy-upback/', island: 'teton', anchor: 'Sage Bench', offset: [-104, -56],
+    note: 'Open the garage fridge in the Tennessee yard. Catch a runaway Billy can, shake it, and crack it open.' },
   { levelId: 'hackberry', name: 'Hackberry', entry: '../hackberry/', island: 'teton', anchor: 'Cottonwood Oxbow', offset: [-65, -60],
     note: 'Enter the desert corral for Uncle Frank’s square dance. The standing picture frame leads to the den in Up Back.' },
   { levelId: 'mesa', name: 'MESA CHIP', entry: '../mesa/', island: 'mars', anchor: 'Main Street', offset: [-90, 30],
