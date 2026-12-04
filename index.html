@@ -2,446 +2,393 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#151613">
-  <meta name="description" content="After Ansel Adams: interactive 8×10 survey expeditions across Grand Teton, Yosemite, and the Pack Donkey trails.">
-  <meta property="og:title" content="make-photo · DONKEY WATER, 2086 &amp; Ansel Adams Zone Expeditions">
-  <meta property="og:description" content="Play DONKEY WATER, 2086 · Night Post, launch the 15-Shader Cyan Jerikan Music Video Audition Theater, and inspect the v5.2 Scion Character Workbench in your browser.">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f2e9">
+  <meta name="description" content="Make Photo field expeditions. Browse the playable worlds, films, and photographic studies by collection or date.">
   <meta property="og:type" content="website">
+  <meta property="og:title" content="Field Expeditions · Make Photo">
+  <meta property="og:description" content="Walk the Archipelago. Find playable worlds, films, and photographic studies by collection or date.">
   <meta property="og:url" content="https://hartswf0.github.io/make-photo/">
-  <meta property="og:image" content="https://hartswf0.github.io/make-photo/study/v2g/V1_sheet.jpg">
+  <meta property="og:image" content="https://hartswf0.github.io/make-photo/study/keyframes/kf10_00m56s_citadel_beacon_mesh.jpg">
+  <meta property="og:image:alt" content="Cyan jerrycans below the citadel beacon">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="alternate icon" href="./favicon.ico">
-  <title>make-photo · Field Expeditions</title>
-  <style>
-    :root {
-      --bg: #151613;
-      --surface: #1d1e19;
-      --surface-hover: #25261f;
-      --paper: #f1eee6;
-      --muted: rgba(241, 238, 230, .68);
-      --brass: #cbb182;
-      --rule: rgba(203, 177, 130, .26);
-    }
-    * { box-sizing: border-box; }
-    html, body {
-      margin: 0;
-      min-height: 100%;
-      background: radial-gradient(circle at 50% 0%, #22231c 0%, var(--bg) 62%);
-      color: var(--paper);
-      font: 400 16px/1.55 Inter, system-ui, -apple-system, sans-serif;
-      -webkit-font-smoothing: antialiased;
-    }
-    main {
-      max-width: 920px;
-      margin: 0 auto;
-      padding: clamp(28px, 6vw, 64px) clamp(18px, 4vw, 32px) 56px;
-    }
-    header {
-      border-bottom: 1px solid var(--rule);
-      padding-bottom: 22px;
-      margin-bottom: 28px;
-    }
-    .kicker {
-      margin: 0 0 8px;
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: .22em;
-      text-transform: uppercase;
-      color: var(--brass);
-    }
-    h1 {
-      margin: 0;
-      font: 400 clamp(32px, 5vw, 48px)/1.05 "Iowan Old Style", Georgia, serif;
-      letter-spacing: .04em;
-    }
-    .subtitle {
-      margin: 12px 0 0;
-      max-width: 66ch;
-      color: var(--muted);
-      font-size: 15px;
-    }
-    #levels { margin: 0 0 34px; }
-    .level-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 20px; margin-bottom: 12px; }
-    .level-heading h2 { flex: 1 0 auto; margin: 0; font: 400 28px/1.15 "Iowan Old Style", Georgia, serif; }
-    .level-heading a { color: var(--brass); padding: 6px 0; text-underline-offset: 3px; }
-    .level-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; padding: 1px; background: var(--rule); border-radius: 6px; overflow: hidden; }
-    .level-list a { display: block; padding: 10px 15px; background: var(--surface); color: var(--paper); text-decoration: none; }
-    .level-list a:hover, .level-list a:focus-visible { background: var(--surface-hover); }
-    .level-list a:focus-visible { outline: 2px solid var(--brass); outline-offset: -3px; }
-    .level-list small { display: block; color: var(--muted); font-size: 13px; }
-    .level-list a:last-child:nth-child(odd) { grid-column: 1 / -1; }
-    @media (max-width: 520px) {
-      .level-list a { padding: 9px; }
-      .level-heading { gap: 4px 14px; }
-      .level-heading h2 { flex-basis: 100%; }
-    }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
-      gap: 16px;
-    }
-    .card {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 14px;
-      padding: 20px 22px;
-      background: var(--surface);
-      border: 1px solid var(--rule);
-      border-radius: 6px;
-      text-decoration: none;
-      color: inherit;
-      transition: background .16s ease, border-color .16s ease, transform .16s ease;
-    }
-    .card:hover, .card:focus-visible {
-      background: var(--surface-hover);
-      border-color: var(--brass);
-      transform: translateY(-1px);
-      outline: none;
-    }
-    .card.featured {
-      grid-column: 1 / -1;
-      background: linear-gradient(135deg, #21221b 0%, #191a15 100%);
-      border-color: rgba(203, 177, 130, .48);
-    }
-    .tag {
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: .16em;
-      text-transform: uppercase;
-      color: var(--brass);
-    }
-    .card h2 {
-      margin: 6px 0 8px;
-      font: 400 24px/1.15 "Iowan Old Style", Georgia, serif;
-      letter-spacing: .02em;
-    }
-    .card p {
-      margin: 0;
-      font-size: 14px;
-      color: var(--muted);
-    }
-    .meta {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding-top: 12px;
-      border-top: 1px solid rgba(241, 238, 230, .1);
-      font-size: 12px;
-      letter-spacing: .08em;
-      text-transform: uppercase;
-      color: var(--paper);
-    }
-    .sublinks {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 4px;
-    }
-    .pill {
-      display: inline-block;
-      padding: 4px 10px;
-      border: 1px solid var(--rule);
-      border-radius: 999px;
-      font-size: 11px;
-      letter-spacing: .1em;
-      text-transform: uppercase;
-      color: var(--brass);
-      text-decoration: none;
-    }
-    .pill:hover, .pill:focus-visible {
-      border-color: var(--brass);
-      background: rgba(203, 177, 130, .12);
-      outline: none;
-    }
-    .multi-card {
-      cursor: default;
-    }
-    .multi-card:hover {
-      transform: none;
-    }
-    .video-frame {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 16 / 9;
-      border-radius: 6px;
-      overflow: hidden;
-      border: 1px solid var(--rule);
-      background: #0b0e0d;
-      margin-top: 12px;
-    }
-    .video-frame iframe {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      border: 0;
-    }
-    footer {
-      margin-top: 32px;
-      padding-top: 16px;
-      border-top: 1px solid rgba(241, 238, 230, .1);
-      font-size: 12px;
-      color: rgba(241, 238, 230, .52);
-    }
-  </style>
+  <title>Field Expeditions · Make Photo</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./field-index.css">
+  <script src="./field-index.js" defer></script>
 </head>
 <body>
+  <a class="skip" href="#levels">Skip to the field index</a>
+  <header class="mast">
+    <div class="mast-inner wrap">
+      <a class="wordmark" href="./" aria-label="Make Photo home"><img src="./favicon.svg" width="36" height="36" alt="">Make Photo</a>
+      <nav aria-label="Main">
+        <a href="#levels" class="nav-index" aria-label="Field index"><span class="nav-long">Field index</span><span class="nav-short">Index</span></a>
+        <a href="?view=dates#levels" class="nav-dates" data-enhanced>By date</a>
+        <a href="./atlas/" class="nav-map" aria-label="Archipelago map"><span class="nav-long">Archipelago map</span><span class="nav-short">Map</span></a>
+        <a href="./atlas/overworld.html" class="overworld">Enter Overworld <span aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+  </header>
   <main>
-    <header>
-      <p class="kicker">make-photo · Ansel Adams Zone System Studies</p>
-      <h1>Field Expeditions</h1>
-      <p class="subtitle">“You don’t take a photograph, you make it.” Haul 8×10 plates by pack burro or woody station wagon and sculpt Grand Teton and Yosemite terrain across eleven tonal zones.</p>
-    </header>
-
-    <nav id="levels" aria-labelledby="level-heading">
-      <div class="level-heading">
-        <h2 id="level-heading">Play a level</h2>
-        <a href="./atlas/overworld.html">Enter the Overworld</a>
-        <a href="./atlas/">Archipelago map</a>
-      </div>
-      <div class="level-list">
-        <a href="./up-back/">Up Back<small>Explore the Tennessee yard</small></a>
-        <a href="./hackberry/">Hackberry<small>Join Uncle Frank’s square dance</small></a>
-        <a href="./mesa/">MESA CHIP<small>Ride through the glass canyon</small></a>
-        <a href="./train/index.html?world">The Sealed Line<small>Ride the train between islands</small></a>
-        <a href="./train/index.html">SPAM Heist<small>Bring 20 tins to the engine</small></a>
-        <a href="./train/spam.html">SPAM on a Train<small>Walk the carriages as a living can</small></a>
-        <a href="./train/racers.html">SPAM Wars · Can Racers<small>Race solo or share the controls</small></a>
-      </div>
-    </nav>
-
-    <section class="grid" aria-label="Playable experiences">
-      <div class="card featured multi-card">
-        <div>
-          <span class="tag">Make-Photo City · 13 Connected Worlds · 23 GPU Shaders · Severn Pilot Sync</span>
-          <h2>World of Atlantis &amp; Oulipo SCION</h2>
-          <p>Walk the four concentric masonry canal rings of <strong>Atlantis</strong>, cross carved stone bridges past Jules Verne's <em>Nautilus</em>, trace the <code>3×4</code> <strong>Ouarchpo Knight's-Tour</strong> Citadel, dive to the <code>-38.0 m</code> kintsugi amphitheater, or step directly into the <strong>Oulipo SCION Screening Courtyard</strong> to project 25 constrained films, 17 Ouxpo workshops, and 42 formal operators across wet cobblestone reflections.</p>
+    <section class="exhibit wrap" aria-labelledby="page-title">
+      <div class="plate" id="plate" style="--plate-ink:#6ae9ea">
+        <img class="plate-photo" id="scene-image" src="./study/keyframes/kf10_00m56s_citadel_beacon_mesh.jpg" fetchpriority="high" alt="People carry glowing cyan jerrycans toward a beacon across a dark valley">
+        <div class="glass-layer" aria-hidden="true"><canvas id="wet-glass"></canvas></div>
+        <div class="rain-streaks" aria-hidden="true"></div>
+        <div class="plate-shade" aria-hidden="true"></div>
+        <div class="plate-top">
+          <span class="eyebrow"><i class="lamp" aria-hidden="true"></i>Ansel Adams Zone System Studies</span>
+          <button type="button" id="rain" class="weather" aria-pressed="true" data-enhanced>
+            <svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5 11.25a3 3 0 0 1 .05-6 4.5 4.5 0 0 1 8.5-.3 3.15 3.15 0 0 1 1.25 6.1M6.5 13.4l-1.2 2.3m5-2.3-1.2 2.3m5-2.3-1.2 2.3"/></svg>
+            Rain <span id="rain-state">on</span>
+          </button>
         </div>
-        <div>
-          <div class="sublinks">
-            <a class="pill" href="./city/atlantis/">World of Atlantis: 4 Rings &amp; Abyss →</a>
-            <a class="pill" href="./city/oulipo/">Oulipo SCION: 25-Film Courtyard →</a>
-            <a class="pill" href="./city/">Nolli Block &amp; Camera Shop →</a>
-            <a class="pill" href="./city/foundry/">Foundry + Inverse Maquette →</a>
-            <a class="pill" href="./city/island/">Harbor Island Open World →</a>
-            <a class="pill" href="./city/stage/#P06-S01">Hero Stage P06-S01 →</a>
-            <a class="pill" href="./city/inverse-forge/">60-Shot Inverse Forge →</a>
-            <a class="pill" href="./city/heroes/">Hero Building Inspector →</a>
-            <a class="pill" href="./city/maps/">City / Movie / Mood Maps →</a>
-            <a class="pill" href="./city/weave/">WEAVE Multiplane Stage →</a>
-            <a class="pill" href="./city/pointcloud/">3D Depth Splats →</a>
-            <a class="pill" href="./city/worldtext/">Worldtext &amp; Calvino Studio →</a>
-            <a class="pill" href="./city/design-room/">Design Room &amp; Severn Pilot →</a>
-          </div>
-          <div class="meta" style="margin-top:12px;">
-            <span>./city/atlantis/ &amp; ./city/oulipo/ · Diegetic 3D + Desktop &amp; Mobile Touch</span>
-            <span>13 City Worlds · 23 Shaders</span>
-          </div>
+        <div class="plate-title">
+          <h1 id="page-title">Field <em>Expeditions</em></h1>
+          <p>“You don’t take a photograph, you make it.”</p>
+        </div>
+        <div class="plate-foot">
+          <a id="scene-entry" href="./night-post/"><span>Enter Night Post</span><span aria-hidden="true">↗</span></a>
+          <div class="caption"><span id="frame-number" aria-hidden="true">01 / 08</span><span id="scene-caption" aria-live="polite">Citadel beacon, Cyan Jerikan Over Cosmic Addis</span></div>
         </div>
       </div>
-
-      <div class="card featured multi-card">
-        <div>
-          <span class="tag">2086 Production Design · Ahiya Area Network · New Film &amp; Zone Edition</span>
-          <h2>DONKEY WATER, 2086 · Night Post</h2>
-          <p>Carry <strong>20 L of living water</strong> across two interlocked circuits — <strong>Imani &amp; Mistletoe</strong> in the Western Basin and <strong>Rahel</strong> in the <strong>Ahiya Highlands</strong> (`Basalt Pump`, `Cross-Beacon Watch`, `Hill Archive REC PPC` &amp; `Daylight Compound`). Guard the white <strong>4 L chalk reserve</strong>, supply the 9 L cooling exchanger, pour 4 L public cups at the Registry window, screen <strong>WF–08 (The Wedding at Silver Ford)</strong> &amp; <strong>AR–03</strong> onto billowing double linen sheets, hear June’s <strong>eight-second private earphone tail</strong>, expose 8×10 field plates, and sync live with the Companion Literary Ledger.</p>
-        </div>
-        <div>
-          <div class="sublinks">
-            <a class="pill" href="./night-post/">3D Night Post · Western Basin →</a>
-            <a class="pill" href="./night-post/?circuit=ahiya">Ahiya Highlands by Night →</a>
-            <a class="pill" href="./highland-exposure/">Highland Exposure: the game →</a>
-            <a class="pill" href="./highland-exposure/motion-lab/">Motion Lab: physics bajaj, donkey on a rope, people who walk and talk →</a>
-            <a class="pill" href="./highland-exposure/trailer.html">Highland Exposure: film trailer →</a>
-            <a class="pill" href="./night-post/ahiya-demo.html">Ahiya playable demo: solid ground, people who answer →</a>
-            <a class="pill" href="./study/audition.html">15-Shader MV Audition Theater →</a>
-            <a class="pill" href="./study/audition.html?look=sheet">3×3 9-Look Shader Contact Sheet →</a>
-            <a class="pill" href="./study/">v5.2 Scion Character Workbench →</a>
-            <a class="pill" href="./night-post/?trailer=1">2086 Explainer Trailer →</a>
-            <a class="pill" href="./night-post/?musicvideo=1">3D Machinima Music Video →</a>
-            <a class="pill" href="./study/studio.html">Game to Video Studio (V1–V6) →</a>
-            <a class="pill" href="./abyssinian-highlands/roof.html">Abyssinian Roof →</a>
-            <a class="pill" href="./ethiopia-highlands/">Ethiopia Highlands →</a>
-            <a class="pill" href="./atlas/">The Archipelago · every level on one map →</a>
-            <a class="pill" href="./atlas/overworld.html">Overworld · walk, ride, drive or fly between every level →</a>
-            <a class="pill" href="./study/?scene=ensemble">Ensemble →</a>
-            <a class="pill" href="./study/?scene=clay_bust">Clay Bust →</a>
-            <a class="pill" href="./motion-pipeline/">Motion Pipeline (M2M + Sapiens) →</a>
-            <a class="pill" href="./night-post/companion.html">Companion Ledger &amp; Text Game →</a>
-            <a class="pill" href="./night-post/world-bible.pdf" target="_blank" rel="noopener">2086 World Bible PDF →</a>
-          </div>
-          <div class="meta" style="margin-top:12px;">
-            <span>./night-post/ · Dual Circuits + Linen Projector + v5.2 Scion Cast</span>
-            <span>2086 Canon · v5.2</span>
-          </div>
-        </div>
+      <div class="filmstrip" role="group" aria-label="Choose a field plate" data-enhanced>
+        <button type="button" class="plate-tab" data-group="night" data-image="./study/keyframes/kf10_00m56s_citadel_beacon_mesh.jpg" data-description="People carry glowing cyan jerrycans toward a beacon across a dark valley" data-caption="Citadel beacon, Cyan Jerikan Over Cosmic Addis" data-entry="./night-post/" data-action="Enter Night Post" data-ink="#6ae9ea" aria-pressed="true" style="--swatch:#6ae9ea"><i aria-hidden="true"></i>Night Post</button>
+        <button type="button" class="plate-tab" data-group="zones" data-image="./monolith3/packets/terrain-still.webp" data-description="The silver Snake River winds below the Teton peaks" data-caption="Snake River Overlook, Grand Teton" data-entry="./MONOLITH-3.html" data-action="Enter MONOLITH III" data-ink="#cbdae2" aria-pressed="false" style="--swatch:#cbdae2"><i aria-hidden="true"></i>Grand Teton</button>
+        <button type="button" class="plate-tab" data-group="yard" data-image="./mesa/painted-mesa.jpg" data-description="Painted glass in the MESA CHIP canyon" data-caption="Painted glass, MESA CHIP" data-entry="./mesa/" data-action="Enter MESA CHIP" data-ink="#ffad86" aria-pressed="false" style="--swatch:#ffad86"><i aria-hidden="true"></i>MESA CHIP</button>
+        <button type="button" class="plate-tab" data-group="rail" data-image="./train/seeds/spam_0_seed.jpg" data-description="A blue SPAM can walks through a sunlit carriage" data-caption="Passenger carriage, The Sealed Line" data-entry="./train/index.html?world" data-action="Board the train" data-ink="#edbf69" aria-pressed="false" style="--swatch:#edbf69"><i aria-hidden="true"></i>Sealed Line</button>
+        <button type="button" class="plate-tab" data-group="atlas" data-image="./atlas/archipelago-small.jpg" data-description="Relief map of the islands in a deep blue sea" data-caption="Island relief, The Archipelago" data-entry="./atlas/overworld.html" data-action="Enter the Overworld" data-ink="#8fccff" aria-pressed="false" style="--swatch:#8fccff"><i aria-hidden="true"></i>Archipelago</button>
+        <button type="button" class="plate-tab" data-group="highlands" data-image="./highland-exposure/trailer_poster.jpg" data-description="The trading post and its travelers in Highland Exposure" data-caption="Trading post, Highland Exposure" data-entry="./highland-exposure/" data-action="Enter Highland Exposure" data-ink="#b2c588" aria-pressed="false" style="--swatch:#b2c588"><i aria-hidden="true"></i>Highlands</button>
+        <button type="button" class="plate-tab" data-group="city" data-image="./city/design-room/cortex/poster.webp" data-description="Figures cross a violet-lit stage beneath a deep blue sky" data-caption="Cortex stage, Design Room" data-entry="./city/design-room/" data-action="Enter the Design Room" data-ink="#c8b5f0" aria-pressed="false" style="--swatch:#c8b5f0"><i aria-hidden="true"></i>Make-Photo City</button>
+        <button type="button" class="plate-tab" data-group="studio" data-image="./study/ref_targets/ref_02_ensemble_risograph.jpg" data-description="A two-color ensemble study of a family at a water basin" data-caption="Ensemble study, risograph" data-entry="./study/" data-action="Open the workbench" data-ink="#f1aeac" aria-pressed="false" style="--swatch:#f1aeac"><i aria-hidden="true"></i>SCION studio</button>
       </div>
-
-      <div class="card featured multi-card">
-        <div>
-          <span class="tag">Scion v5.2 · Ophthalmic Eye/Lid &amp; Leaning-Neck Scions · FACS Speech &amp; 30-Bone Hands</span>
-          <h2>v5.2 Scion Character Workbench &amp; 15-Shader MV Audition Theater</h2>
-          <p>Inspect our v5.2 sculpted cast up to <code>0.24 m</code> macro close-up — two-material ophthalmic cornea/sclera globes, 3-fold eyelid creases, 3-joint cervical neck leaning, unbroken face-neck-body-hand skin continuity, FACS open-mouth speech visemes, 30-bone hand acting, and 6/8 Eskista — or launch the <strong>15-Shader Music Video Audition Theater</strong> synced to <em>Cyan Jerikan</em> across Ansel Adams Zones 0–X, Threshold, Jerikan #47B, and Ahiya Thermal.</p>
-        </div>
-        <div>
-          <div class="sublinks">
-            <a class="pill" href="./study/audition.html">15-Shader MV Audition Theater →</a>
-            <a class="pill" href="./study/audition.html?look=sheet">3×3 9-Look Shader Contact Sheet →</a>
-            <a class="pill" href="./study/">v5.2 Scion Character Workbench →</a>
-            <a class="pill" href="./study/studio.html">Game to Video Studio (V1–V6) →</a>
-            <a class="pill" href="./study/index.html?study=0">1 · t=7s 20 kg Basin Pour →</a>
-            <a class="pill" href="./study/index.html?study=1">2 · Elder &amp; Child Handoff →</a>
-            <a class="pill" href="./study/index.html?study=6">7 · Hidmo Compound →</a>
-            <a class="pill" href="./study/index.html?study=8">9 · Cyan Server Sanctuary →</a>
-          </div>
-          <div class="meta" style="margin-top:12px;">
-            <span>./study/audition.html &amp; ./study/ · v5.2 Scions + 15 GPU Zone Shaders</span>
-            <span>v5.2 Live</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="card featured multi-card">
-        <div>
-          <span class="tag">DONKEY WATER SCIFI · Official Music Video &amp; Screening Room</span>
-          <h2>Cyan Jerikan Over Cosmic Addis · Music Video</h2>
-          <p>Watch the <strong>DONKEY WATER SCIFI</strong> music video inline, launch the interactive 3D <strong>15-Shader Audition Theater</strong>, or open the Screening Room for the lossless <code>./zones/cyan-jerikan.ogg</code> radio master, time-synced lyrics, local <code>.mp4</code>/<code>.mov</code> zero-limit playback, and HLS segmentation for GitHub Pages.</p>
-          <div class="video-frame">
-            <iframe loading="lazy"
-              src="https://www.youtube.com/embed/ZZlDs10FCZk?rel=0&playsinline=1"
-              title="DONKEY WATER SCIFI — Watson Hartsoe"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              referrerpolicy="strict-origin-when-cross-origin"
-              allowfullscreen></iframe>
-          </div>
-        </div>
-        <div>
-          <div class="sublinks">
-            <a class="pill" href="./study/audition.html">Interactive 15-Shader MV Theater →</a>
-            <a class="pill" href="./music-video.html">Open Screening Room &amp; Lyrics →</a>
-            <a class="pill" href="https://www.youtube.com/watch?v=ZZlDs10FCZk" target="_blank" rel="noopener">Watch on YouTube →</a>
-            <a class="pill" href="./night-post/">Play 2086 Night Post →</a>
-            <a class="pill" href="./zones/">Play Zones Sci-Fi →</a>
-          </div>
-          <div class="meta" style="margin-top:12px;">
-            <span>./music-video.html · 16:9 Cinema Frame + OGG Deck + HLS / Local Loader</span>
-            <span>92 BPM · D Tizita</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="card featured multi-card">
-        <div>
-          <span class="tag">MONOLITH-3 Open World · Donkey Water Sci-Fi · Zones 0–X</span>
-          <h2>THRESHOLD · Donkey Water &amp; Eleven Tonal Worlds</h2>
-          <p>Explore the real USGS <strong>Grand Teton &amp; Yosemite Half Dome</strong> terrain from <code>MONOLITH-3</code> with physics &amp; collisions off. Cruise effortlessly across Snake River Overlook and the Silver Ford in the 1940s Woody Station Wagon with Mistletoe riding the roof-deck (Sawbuck pack rig + electric-cyan 20L jerrycans), launch off summits for <strong>Donkey Base-Jump Paraglider flight (<code>J</code>)</strong> as WiFi-bounded cyan rain falls strictly within your signal dome, unlock elevation-gated <strong>Filmstrip Forest</strong> groves, and photograph live <code>IN-FRAME WIFI %</code> across 14 GPU Zone shaders and the <strong>Blue Jerikan #47B</strong> filter.</p>
-        </div>
-        <div>
-          <div class="sublinks">
-            <a class="pill" href="./zones/index.html">Donkey Water Sci-Fi →</a>
-            <a class="pill" href="./zones/index.html?trailer=1">In-World Explainer Trailer →</a>
-            <a class="pill" href="./zones/index.html?musicvideo=1">3D Music Video →</a>
-            <a class="pill" href="./zones/index.html?machinima=1">Machinima Studio →</a>
-            <a class="pill" href="./zones/index.html?mode=jerikan">Cyan Jerikan #47B →</a>
-            <a class="pill" href="./zones/index.html?mode=threshold">Hybrid Focus Pull →</a>
-          </div>
-          <div class="meta" style="margin-top:12px;">
-            <span>./zones/index.html · 14 Shaders + Soundtrack</span>
-            <span>Zones 0–X</span>
-          </div>
-        </div>
-      </div>
-
-      <a class="card featured" href="./MONOLITH-3.html">
-        <div>
-          <span class="tag">Open World · Grand Teton &amp; Yosemite</span>
-          <h2>MONOLITH III · Open World &amp; Mistletoe</h2>
-          <p>Walk directly off Snake River Overlook down the Bluff Switchback Trail to the Snake River, Oxbow, and Far-Bank Terrace, or explore Half Dome’s East Granite Apron and Zone notch. Lead, tether, pack, or ride Mistletoe (the procedural 25-bone burro), deploy the 8×10 view camera anywhere, and review contact prints in the Expedition Map.</p>
-        </div>
-        <div class="meta">
-          <span>Single-file build · 21.1 MB</span>
-          <span>Enter Expedition →</span>
-        </div>
-      </a>
-
-      <div class="card multi-card">
-        <div>
-          <span class="tag">Transport · Cinema · Bees on a Train</span>
-          <h2>The Sealed Line</h2>
-          <p>A train you walk through and film inside: a locomotive and eight carriages, each stranger than the last, crossing the archipelago. Board it at any halt in the overworld. Its thresholds open onto the El Desierto train clips, and its seeds are starting frames for world-model takes.</p>
-        </div>
-        <div class="sublinks">
-          <a class="pill" href="./train/index.html?world">Ride the train →</a>
-          <a class="pill" href="./train/index.html">SPAM Heist →</a>
-          <a class="pill" href="./train/spam.html">SPAM on a Train →</a>
-          <a class="pill" href="./train/index.html?take">Watch the take →</a>
-          <a class="pill" href="./train/racers.html">SPAM Wars · Can Racers (co-op) →</a>
-            <a class="pill" href="./train/seeds.html">Seeds for Genie →</a>
-        </div>
-      </div>
-      <a class="card" href="./field-plates/index.html">
-        <div>
-          <span class="tag">Expedition · Wagon &amp; Burro</span>
-          <h2>Field Plates</h2>
-          <p>Interactive Yosemite and Teton photography expedition with the woody photographic wagon, deployable 8×10 field camera, Zone filtering, and shared procedural Mistletoe.</p>
-        </div>
-        <div class="meta">
-          <span>./field-plates/index.html</span>
-          <span>Launch →</span>
-        </div>
-      </a>
-
-      <div class="card multi-card">
-        <div>
-          <span class="tag">Levels · Pack Burro Simulation</span>
-          <h2>Pack Donkey</h2>
-          <p>Haul balanced Left, Top, and Right panniers to the cairn and expose plates by hand before evening fades. Mistletoe reacts to steepness, load balance, hunger, fear, and trust across walk, trot, canter, and gallop.</p>
-        </div>
-        <div>
-          <div class="sublinks">
-            <a class="pill" href="./donkey/index.html">Tuolumne Meadow →</a>
-            <a class="pill" href="./donkey/index.html?level=pass">Granite Pass →</a>
-          </div>
-          <div class="meta" style="margin-top:12px;">
-            <span>./donkey/index.html</span>
-            <span>2 Levels</span>
-          </div>
-        </div>
-      </div>
-
-      <a class="card" href="./MONOLITH.html">
-        <div>
-          <span class="tag">Original Study · 11 Zones</span>
-          <h2>MONOLITH</h2>
-          <p>Original first-person tonal survey from Snake River Overlook across the silver ford to the Sierra granite notch above Half Dome.</p>
-        </div>
-        <div class="meta">
-          <span>./MONOLITH.html</span>
-          <span>Launch →</span>
-        </div>
-      </a>
-
-      <a class="card" href="./donkey/example.html">
-        <div>
-          <span class="tag">Technical Study · Three.js</span>
-          <h2>Donkey Study</h2>
-          <p>Minimal standalone sandbox demonstrating the procedural 25-bone rigged <code>makeDonkey()</code> model walking in a circle on a flat horizon.</p>
-        </div>
-        <div class="meta">
-          <span>./donkey/example.html</span>
-          <span>Open →</span>
-        </div>
-      </a>
     </section>
 
-    <footer>
-      Controls inside expeditions: WASD / Arrows move · Click to lock pointer · E interact · F spot meter · M map &amp; plates · C 8×10 camera · P pack &amp; mind · 1–5 optical filters.
-    </footer>
+    <section id="levels" class="catalog wrap" aria-labelledby="catalog-title">
+      <div class="catalog-head">
+        <div><p class="kicker">Make Photo / Directory</p><h2 id="catalog-title">Field index</h2></div>
+        <div class="view-switch" role="group" aria-label="Index view" data-enhanced>
+          <button id="by-world" type="button" aria-pressed="true">Collections</button>
+          <button id="by-date" type="button" aria-pressed="false">By date</button>
+        </div>
+      </div>
+      <form id="filters" data-enhanced role="search" aria-label="Search the field index">
+        <div class="tools">
+          <label class="searchbox">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+            <span class="sr">Search titles, places, or dates</span>
+            <input type="search" id="query" placeholder="Search titles, places, or dates…" autocomplete="off">
+          </label>
+          <label class="select-field"><span class="sr">Collection</span><select id="group"><option value="">All collections</option><option value="yard">Yard &amp; mesa</option><option value="rail">Train &amp; SPAM</option><option value="atlas">The Archipelago</option><option value="night">Donkey Water 2086</option><option value="highlands">Highland expeditions</option><option value="city">Make-Photo City</option><option value="zones">Teton &amp; Yosemite</option><option value="studio">SCION studio</option></select></label>
+          <button type="button" id="date-button" aria-expanded="false" aria-controls="date-panel">
+            <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="4" width="15" height="13" rx="2"/><path d="M6.5 2.5v3m7-3v3m-10.5 3h14"/></svg>Date filters
+          </button>
+        </div>
+        <div id="date-panel" hidden>
+          <label>Date field<select id="date-key"><option value="added">Date added</option><option value="updated">Last updated</option></select></label>
+          <label>From<input type="date" id="date-from"></label>
+          <label>Through<input type="date" id="date-to"></label>
+          <label id="sort-label">Date order<select id="sort"><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label>
+          <p>Dates follow each launch file’s Git history in Eastern time. Modes that use the same file share dates.</p>
+        </div>
+      </form>
+      <div class="results-bar">
+        <p id="status" role="status">70 entries · 8 collections</p>
+        <button id="reset" type="button" hidden>Clear filters <span aria-hidden="true">×</span></button>
+      </div>
+      <!-- Refresh launch-file dates with python3 scripts/refresh_field_dates.py. -->
+      <div id="collections" class="collections">
+      <section class="collection" data-group="yard" aria-labelledby="group-yard" style="--swatch:#ffad86">
+        <header class="collection-head">
+          <img loading="lazy" decoding="async" src="./mesa/painted-mesa.jpg" alt="">
+          <div><h3 id="group-yard">Yard &amp; mesa</h3><span class="group-count">03</span></div>
+        </header>
+        <ul class="entries">
+          <li class="entry" data-source="up-back/index.html" data-added="2026-11-26" data-updated="2026-11-29" data-alias="upback den photograph backyard burro">
+            <a class="entry-link" href="./up-back/"><span><strong>Up Back</strong><small>Explore the Tennessee yard. Take the trough past the Airstream.</small></span><time datetime="2026-11-26">Nov 26</time></a>
+          </li>
+          <li class="entry" data-source="hackberry/index.html" data-added="2026-11-29" data-updated="2026-11-29" data-alias="huckleberry square dancing yard">
+            <a class="entry-link" href="./hackberry/"><span><strong>Hackberry</strong><small>Join Uncle Frank’s square dance in the desert corral.</small></span><time datetime="2026-11-29">Nov 29</time></a>
+          </li>
+          <li class="entry" data-source="mesa/index.html" data-added="2026-11-26" data-updated="2026-11-28" data-alias="chip mesa trough ziggurat cyan jerrycan western">
+            <a class="entry-link" href="./mesa/"><span><strong>MESA CHIP</strong><small>Ride a motorcycle through the stained-glass canyon.</small></span><time datetime="2026-11-26">Nov 26</time></a>
+          </li>
+        </ul>
+      </section>
+      <section class="collection" data-group="rail" aria-labelledby="group-rail" style="--swatch:#edbf69">
+        <header class="collection-head">
+          <img loading="lazy" decoding="async" src="./train/seeds/spam_0_seed.jpg" alt="">
+          <div><h3 id="group-rail">Train &amp; SPAM</h3><span class="group-count">06</span></div>
+        </header>
+        <ul class="entries">
+          <li class="entry" data-source="train/index.html" data-added="2026-11-25" data-updated="2026-12-04" data-alias="transport overworld passenger railway bees train">
+            <a class="entry-link" href="./train/index.html?world"><span><strong>The Sealed Line</strong><small>Ride between islands in a locomotive with eight carriages.</small></span><time datetime="2026-11-25">Nov 25</time></a>
+          </li>
+          <li class="entry" data-source="train/index.html" data-added="2026-11-25" data-updated="2026-12-04" data-alias="spam train game heist cans">
+            <a class="entry-link" href="./train/index.html"><span><strong>SPAM Heist</strong><small>Search the carriages. Bring 20 tins to the engine.</small></span><time datetime="2026-11-25">Nov 25</time></a>
+          </li>
+          <li class="entry" data-source="train/spam.html" data-added="2026-11-26" data-updated="2026-12-04" data-alias="spam train game living cans">
+            <a class="entry-link" href="./train/spam.html"><span><strong>SPAM on a Train</strong><small>Walk the carriages as a living blue can.</small></span><time datetime="2026-11-26">Nov 26</time></a>
+          </li>
+          <li class="entry" data-source="train/racers.html" data-added="2026-11-26" data-updated="2026-12-04" data-alias="spam train race co-op coop co op racing">
+            <a class="entry-link" href="./train/racers.html"><span><strong>SPAM Wars · Can Racers</strong><small>Race the salt flats solo or share the two engines.</small></span><time datetime="2026-11-26">Nov 26</time></a>
+          </li>
+          <li class="entry" data-source="train/index.html" data-added="2026-11-25" data-updated="2026-12-04" data-alias="watch the take film train cinema">
+            <a class="entry-link" href="./train/index.html?take"><span><strong>The Sealed Line · Film take</strong><small>Watch the train’s filmed passage through El Desierto.</small></span><time datetime="2026-11-25">Nov 25</time></a>
+          </li>
+          <li class="entry" data-source="train/seeds.html" data-added="2026-11-25" data-updated="2026-11-26" data-alias="train seeds frames">
+            <a class="entry-link" href="./train/seeds.html"><span><strong>Seeds for Genie</strong><small>Open the train’s starting frames for world-model takes.</small></span><time datetime="2026-11-25">Nov 25</time></a>
+          </li>
+        </ul>
+      </section>
+      <section class="collection" data-group="atlas" aria-labelledby="group-atlas" style="--swatch:#8fccff">
+        <header class="collection-head">
+          <img loading="lazy" decoding="async" src="./atlas/archipelago-small.jpg" alt="">
+          <div><h3 id="group-atlas">The Archipelago</h3><span class="group-count">05</span></div>
+        </header>
+        <ul class="entries">
+          <li class="entry" data-source="atlas/overworld.html" data-added="2026-11-23" data-updated="2026-12-04" data-alias="biggest largest open world jerry can jerikan map ferry bridge overwatch">
+            <a class="entry-link" href="./atlas/overworld.html"><span><strong>The Overworld</strong><small>Walk, ride, drive, or fly across the 48 × 50 km archipelago. The trough loads its jerrycan worlds.</small></span><time datetime="2026-11-23">Nov 23</time></a>
+          </li>
+          <li class="entry" data-source="atlas/index.html" data-added="2026-11-23" data-updated="2026-12-04" data-alias="atlas overworld stations gates">
+            <a class="entry-link" href="./atlas/"><span><strong>Archipelago map</strong><small>Pick an island, a level door, or a railway halt.</small></span><time datetime="2026-11-23">Nov 23</time></a>
+          </li>
+          <li class="entry" data-source="abyss/reef.html" data-added="2026-11-24" data-updated="2026-11-24" data-alias="abyss diving underwater garden trough">
+            <a class="entry-link" href="./abyss/reef.html"><span><strong>Abyssal Garden · The Reef</strong><small>Dive below the surface into kelp and shafts of underwater light.</small></span><time datetime="2026-11-24">Nov 24</time></a>
+          </li>
+          <li class="entry" data-source="mars/index.html" data-added="2026-11-25" data-updated="2026-11-25" data-alias="western tex lexington trough jerrycan red planet">
+            <a class="entry-link" href="./mars/index.html"><span><strong>Ethiopia on Mars</strong><small>Ride through the Tezeta frontier and its Martian Main Street.</small></span><time datetime="2026-11-25">Nov 25</time></a>
+          </li>
+          <li class="entry" data-source="mars/study.html" data-added="2026-11-25" data-updated="2026-11-25" data-alias="mars video to game tex lexington study">
+            <a class="entry-link" href="./mars/study.html"><span><strong>Tex Lexington · Video to Game</strong><small>Compare the source film, playable western, and generated takes.</small></span><time datetime="2026-11-25">Nov 25</time></a>
+          </li>
+        </ul>
+      </section>
+      <section class="collection" data-group="night" aria-labelledby="group-night" style="--swatch:#6ae9ea">
+        <header class="collection-head">
+          <img loading="lazy" decoding="async" src="./study/keyframes/kf10_00m56s_citadel_beacon_mesh.jpg" alt="">
+          <div><h3 id="group-night">Donkey Water 2086</h3><span class="group-count">09</span></div>
+        </header>
+        <ul class="entries">
+          <li class="entry" data-source="night-post/index.html" data-added="2026-11-17" data-updated="2026-11-30" data-alias="donkey water 2086 trough jerrycan jerikan cyan chalk reserve">
+            <a class="entry-link" href="./night-post/"><span><strong>Night Post · Western Basin</strong><small>Carry 20 L of living water with Imani and Mistletoe.</small></span><time datetime="2026-11-17">Nov 17</time></a>
+          </li>
+          <li class="entry" data-source="night-post/index.html" data-added="2026-11-17" data-updated="2026-11-30" data-alias="donkey water 2086 jerrycan hill archive daylight compound">
+            <a class="entry-link" href="./night-post/?circuit=ahiya"><span><strong>Night Post · Ahiya Highlands</strong><small>Follow Rahel from the Basalt Pump to the Hill Archive.</small></span><time datetime="2026-11-17">Nov 17</time></a>
+          </li>
+          <li class="entry" data-source="night-post/index.html" data-added="2026-11-17" data-updated="2026-11-30" data-alias="2086 atlas water jerrycan">
+            <a class="entry-link" href="./night-post/index.html?circuit=ahiya&amp;demo=ahiya"><span><strong>Ahiya · Archipelago arrival</strong><small>Enter the Ahiya circuit at the launch used by the island map.</small></span><time datetime="2026-11-17">Nov 17</time></a>
+          </li>
+          <li class="entry" data-source="night-post/ahiya-demo.html" data-added="2026-11-19" data-updated="2026-11-19" data-alias="demo donkey water">
+            <a class="entry-link" href="./night-post/ahiya-demo.html"><span><strong>Ahiya · Playable demo</strong><small>Walk on solid ground and talk to people in the highlands.</small></span><time datetime="2026-11-19">Nov 19</time></a>
+          </li>
+          <li class="entry" data-source="night-post/index.html" data-added="2026-11-17" data-updated="2026-11-30" data-alias="donkey water film">
+            <a class="entry-link" href="./night-post/?trailer=1"><span><strong>2086 · Explainer trailer</strong><small>Screen the Night Post trailer inside the world.</small></span><time datetime="2026-11-17">Nov 17</time></a>
+          </li>
+          <li class="entry" data-source="night-post/index.html" data-added="2026-11-17" data-updated="2026-11-30" data-alias="donkey water sci-fi cyan jerikan film">
+            <a class="entry-link" href="./night-post/?musicvideo=1"><span><strong>Night Post · Machinima music video</strong><small>Play the 3D music video inside Night Post.</small></span><time datetime="2026-11-17">Nov 17</time></a>
+          </li>
+          <li class="entry" data-source="music-video.html" data-added="2026-11-17" data-updated="2026-11-18" data-alias="donkey water scifi sci-fi blue jerrycan cyan jerikan ogg youtube film">
+            <a class="entry-link" href="./music-video.html"><span><strong>Cyan Jerikan Over Cosmic Addis</strong><small>Open the screening room with the music video, radio master, and lyrics.</small></span><time datetime="2026-11-17">Nov 17</time></a>
+            <div class="film-links"><button type="button" class="play-film" data-enhanced>Play film here</button><a href="https://www.youtube.com/watch?v=ZZlDs10FCZk">YouTube ↗</a><a href="./zones/">Play Zones Sci-Fi ↗</a></div>
+          </li>
+          <li class="entry" data-source="night-post/companion.html" data-added="2026-11-17" data-updated="2026-11-17" data-alias="night post donkey water 2086 story interactive fiction">
+            <a class="entry-link" href="./night-post/companion.html"><span><strong>Companion ledger &amp; text game</strong><small>Follow the deliveries through the literary ledger.</small></span><time datetime="2026-11-17">Nov 17</time></a>
+          </li>
+          <li class="entry" data-source="night-post/world-bible.pdf" data-added="2026-11-17" data-updated="2026-11-17" data-alias="night post document download">
+            <a class="entry-link" href="./night-post/world-bible.pdf"><span><strong>2086 World Bible</strong><small>Read the production design and canon for Donkey Water (PDF).</small></span><time datetime="2026-11-17">Nov 17</time></a>
+          </li>
+        </ul>
+      </section>
+      <section class="collection" data-group="highlands" aria-labelledby="group-highlands" style="--swatch:#b2c588">
+        <header class="collection-head">
+          <img loading="lazy" decoding="async" src="./highland-exposure/trailer_poster.jpg" alt="">
+          <div><h3 id="group-highlands">Highland expeditions</h3><span class="group-count">11</span></div>
+        </header>
+        <ul class="entries">
+          <li class="entry" data-source="highland-exposure/index.html" data-added="2026-11-20" data-updated="2026-11-30" data-alias="ahiya game ethiopia open world">
+            <a class="entry-link" href="./highland-exposure/"><span><strong>Highland Exposure</strong><small>Travel the Entoto–Simien corridor with the field camera.</small></span><time datetime="2026-11-20">Nov 20</time></a>
+          </li>
+          <li class="entry" data-source="highland-exposure/motion-lab/index.html" data-added="2026-11-20" data-updated="2026-11-20" data-alias="physics people walk talk">
+            <a class="entry-link" href="./highland-exposure/motion-lab/"><span><strong>Motion Lab</strong><small>Drive the bajaj, lead a donkey by rope, and meet the walking cast.</small></span><time datetime="2026-11-20">Nov 20</time></a>
+          </li>
+          <li class="entry" data-source="highland-exposure/trailer.html" data-added="2026-11-20" data-updated="2026-11-20" data-alias="cinema">
+            <a class="entry-link" href="./highland-exposure/trailer.html"><span><strong>Highland Exposure · Film trailer</strong><small>Watch the trailer for the highland expedition.</small></span><time datetime="2026-11-20">Nov 20</time></a>
+          </li>
+          <li class="entry" data-source="abyssinian-highlands/roof.html" data-added="2026-11-19" data-updated="2026-11-24" data-alias="ethiopian abyssinia">
+            <a class="entry-link" href="./abyssinian-highlands/roof.html"><span><strong>Abyssinian Roof</strong><small>Explore the high country in Roof of Africa.</small></span><time datetime="2026-11-19">Nov 19</time></a>
+          </li>
+          <li class="entry" data-source="ethiopia-highlands/index.html" data-added="2026-11-19" data-updated="2026-11-24" data-alias="ethiopian elevation real dem">
+            <a class="entry-link" href="./ethiopia-highlands/"><span><strong>Ethiopia Highlands</strong><small>Explore the Ethiopian highlands on surveyed terrain.</small></span><time datetime="2026-11-19">Nov 19</time></a>
+          </li>
+          <li class="entry" data-source="ethiopia-highlands/index.html" data-added="2026-11-19" data-updated="2026-11-24" data-alias="ethiopia canyon rim">
+            <a class="entry-link" href="./ethiopia-highlands/index.html?region=simien_imet_gogo"><span><strong>Simien · Imet Gogo</strong><small>Enter the Simien region at Imet Gogo.</small></span><time datetime="2026-11-19">Nov 19</time></a>
+          </li>
+          <li class="entry" data-source="ethiopia-highlands/index.html" data-added="2026-11-19" data-updated="2026-11-24" data-alias="ethiopia">
+            <a class="entry-link" href="./ethiopia-highlands/index.html?region=gheralta_spires"><span><strong>Gheralta Spires</strong><small>Enter the sandstone spires of Gheralta.</small></span><time datetime="2026-11-19">Nov 19</time></a>
+          </li>
+          <li class="entry" data-source="ethiopia-highlands/index.html" data-added="2026-11-19" data-updated="2026-11-24" data-alias="ethiopia">
+            <a class="entry-link" href="./ethiopia-highlands/index.html?region=blue_nile_gorge"><span><strong>Blue Nile Gorge</strong><small>Enter the highland gorge cut by the Blue Nile.</small></span><time datetime="2026-11-19">Nov 19</time></a>
+          </li>
+          <li class="entry" data-source="ethiopia-highlands/index.html" data-added="2026-11-19" data-updated="2026-11-24" data-alias="ethiopia gerd">
+            <a class="entry-link" href="./ethiopia-highlands/index.html?region=gerd_belaya_escarpment"><span><strong>Belaya Escarpment</strong><small>Enter the Belaya escarpment above the Nile.</small></span><time datetime="2026-11-19">Nov 19</time></a>
+          </li>
+          <li class="entry" data-source="abyssinian-highlands/index.html" data-added="2026-11-19" data-updated="2026-11-19" data-alias="highlands worldtext">
+            <a class="entry-link" href="./abyssinian-highlands/index.html"><span><strong>Abyssinian Transect</strong><small>Cross four zones in the Abyssinian landscape.</small></span><time datetime="2026-11-19">Nov 19</time></a>
+          </li>
+          <li class="entry" data-source="scion-demiurge/index.html" data-added="2026-11-19" data-updated="2026-11-19" data-alias="crucible corridor abyssinian ethiopia">
+            <a class="entry-link" href="./scion-demiurge/index.html"><span><strong>SCION Demiurge</strong><small>Explore the vertical open world of Abyssinia and Harar.</small></span><time datetime="2026-11-19">Nov 19</time></a>
+          </li>
+        </ul>
+      </section>
+      <section class="collection" data-group="city" aria-labelledby="group-city" style="--swatch:#c8b5f0">
+        <header class="collection-head">
+          <img loading="lazy" decoding="async" src="./city/design-room/cortex/poster.webp" alt="">
+          <div><h3 id="group-city">Make-Photo City</h3><span class="group-count">13</span></div>
+        </header>
+        <ul class="entries">
+          <li class="entry" data-source="city/atlantis/index.html" data-added="2026-11-21" data-updated="2026-12-01" data-alias="nautilus verne ouarchpo knight tour abyss underwater">
+            <a class="entry-link" href="./city/atlantis/"><span><strong>World of Atlantis</strong><small>Walk four canal rings and dive to the kintsugi amphitheater.</small></span><time datetime="2026-11-21">Nov 21</time></a>
+          </li>
+          <li class="entry" data-source="city/oulipo/index.html" data-added="2026-12-01" data-updated="2026-12-01" data-alias="ouxpo oulipo workshops operators">
+            <a class="entry-link" href="./city/oulipo/"><span><strong>Oulipo SCION</strong><small>Project 25 constrained films in the screening courtyard.</small></span><time datetime="2026-12-01">Dec 01</time></a>
+          </li>
+          <li class="entry" data-source="city/index.html" data-added="2026-11-20" data-updated="2026-11-30" data-alias="city3d">
+            <a class="entry-link" href="./city/"><span><strong>Nolli Block &amp; Camera Shop</strong><small>Enter the city block and visit the camera shop.</small></span><time datetime="2026-11-20">Nov 20</time></a>
+          </li>
+          <li class="entry" data-source="city/foundry/index.html" data-added="2026-11-21" data-updated="2026-11-30" data-alias="inverse maquette">
+            <a class="entry-link" href="./city/foundry/"><span><strong>Foundry &amp; Inverse Maquette</strong><small>Inspect the foundry and its inverse scale model.</small></span><time datetime="2026-11-21">Nov 21</time></a>
+          </li>
+          <li class="entry" data-source="city/island/index.html" data-added="2026-11-21" data-updated="2026-11-30" data-alias="harbour harbor island open world">
+            <a class="entry-link" href="./city/island/"><span><strong>Harbor Island</strong><small>Explore the six connected places on WYGWYL Island.</small></span><time datetime="2026-11-21">Nov 21</time></a>
+          </li>
+          <li class="entry" data-source="city/stage/index.html" data-added="2026-11-23" data-updated="2026-11-30" data-alias="hero shot">
+            <a class="entry-link" href="./city/stage/#P06-S01"><span><strong>Hero Stage · P06-S01</strong><small>Go straight to the stage for shot P06-S01.</small></span><time datetime="2026-11-23">Nov 23</time></a>
+          </li>
+          <li class="entry" data-source="city/inverse-forge/index.html" data-added="2026-11-23" data-updated="2026-11-30" data-alias="60 shot">
+            <a class="entry-link" href="./city/inverse-forge/"><span><strong>Inverse Forge</strong><small>Explore the 60-shot inverse forge.</small></span><time datetime="2026-11-23">Nov 23</time></a>
+          </li>
+          <li class="entry" data-source="city/heroes/index.html" data-added="2026-11-21" data-updated="2026-11-30" data-alias="architecture">
+            <a class="entry-link" href="./city/heroes/"><span><strong>Hero Building Inspector</strong><small>Inspect the city’s hero buildings.</small></span><time datetime="2026-11-21">Nov 21</time></a>
+          </li>
+          <li class="entry" data-source="city/maps/index.html" data-added="2026-11-21" data-updated="2026-11-30" data-alias="baltimore maps">
+            <a class="entry-link" href="./city/maps/"><span><strong>City, Movie &amp; Mood Maps</strong><small>Switch between three readings of the city.</small></span><time datetime="2026-11-21">Nov 21</time></a>
+          </li>
+          <li class="entry" data-source="city/weave/index.html" data-added="2026-11-21" data-updated="2026-11-30" data-alias="multiplane stage">
+            <a class="entry-link" href="./city/weave/"><span><strong>WEAVE Multiplane Stage</strong><small>Set a scene across multiple planes.</small></span><time datetime="2026-11-21">Nov 21</time></a>
+          </li>
+          <li class="entry" data-source="city/pointcloud/index.html" data-added="2026-11-21" data-updated="2026-11-30" data-alias="pointcloud">
+            <a class="entry-link" href="./city/pointcloud/"><span><strong>3D Depth Splats</strong><small>Explore the city’s depth point clouds.</small></span><time datetime="2026-11-21">Nov 21</time></a>
+          </li>
+          <li class="entry" data-source="city/worldtext/index.html" data-added="2026-11-21" data-updated="2026-11-30" data-alias="world text calvino">
+            <a class="entry-link" href="./city/worldtext/"><span><strong>Worldtext &amp; Calvino Studio</strong><small>Open the city’s literary studio.</small></span><time datetime="2026-11-21">Nov 21</time></a>
+          </li>
+          <li class="entry" data-source="city/design-room/index.html" data-added="2026-11-21" data-updated="2026-11-30" data-alias="cortex">
+            <a class="entry-link" href="./city/design-room/"><span><strong>Design Room &amp; Severn Pilot</strong><small>Enter the Design Room and its synced pilot.</small></span><time datetime="2026-11-21">Nov 21</time></a>
+          </li>
+        </ul>
+      </section>
+      <section class="collection" data-group="zones" aria-labelledby="group-zones" style="--swatch:#cbdae2">
+        <header class="collection-head">
+          <img loading="lazy" decoding="async" src="./monolith3/packets/terrain-still.webp" alt="">
+          <div><h3 id="group-zones">Teton &amp; Yosemite</h3><span class="group-count">12</span></div>
+        </header>
+        <ul class="entries">
+          <li class="entry" data-source="zones/index.html" data-added="2026-11-16" data-updated="2026-11-24" data-alias="teton yosemite jerrycan jerikan trough wifi donkey paraglider open world">
+            <a class="entry-link" href="./zones/index.html"><span><strong>THRESHOLD · Donkey Water Sci-Fi</strong><small>Drive the woody wagon through cyan rain across eleven tonal zones.</small></span><time datetime="2026-11-16">Nov 16</time></a>
+          </li>
+          <li class="entry" data-source="zones/index.html" data-added="2026-11-16" data-updated="2026-11-24" data-alias="donkey water sci-fi">
+            <a class="entry-link" href="./zones/index.html?trailer=1"><span><strong>THRESHOLD · Explainer trailer</strong><small>Play the in-world introduction to the zones.</small></span><time datetime="2026-11-16">Nov 16</time></a>
+          </li>
+          <li class="entry" data-source="zones/index.html" data-added="2026-11-16" data-updated="2026-11-24" data-alias="donkey water sci-fi cyan jerikan">
+            <a class="entry-link" href="./zones/index.html?musicvideo=1"><span><strong>THRESHOLD · 3D music video</strong><small>Screen the music video on the expedition terrain.</small></span><time datetime="2026-11-16">Nov 16</time></a>
+          </li>
+          <li class="entry" data-source="zones/index.html" data-added="2026-11-16" data-updated="2026-11-24" data-alias="zones camera">
+            <a class="entry-link" href="./zones/index.html?machinima=1"><span><strong>Machinima Studio</strong><small>Film inside the THRESHOLD landscape.</small></span><time datetime="2026-11-16">Nov 16</time></a>
+          </li>
+          <li class="entry" data-source="zones/index.html" data-added="2026-11-16" data-updated="2026-11-24" data-alias="jerrycan blue cyan zone donkey water">
+            <a class="entry-link" href="./zones/index.html?mode=jerikan"><span><strong>Cyan Jerikan #47B</strong><small>Look through the expedition’s electric-blue filter.</small></span><time datetime="2026-11-16">Nov 16</time></a>
+          </li>
+          <li class="entry" data-source="zones/index.html" data-added="2026-11-16" data-updated="2026-11-24" data-alias="zones shader lens">
+            <a class="entry-link" href="./zones/index.html?mode=threshold"><span><strong>Hybrid Focus Pull</strong><small>Open the THRESHOLD focus-pull study.</small></span><time datetime="2026-11-16">Nov 16</time></a>
+          </li>
+          <li class="entry" data-source="MONOLITH-3.html" data-added="2026-11-16" data-updated="2026-11-23" data-alias="monolith 3 teton yosemite burro open world ansel adams">
+            <a class="entry-link" href="./MONOLITH-3.html"><span><strong>MONOLITH III · Open World</strong><small>Lead Mistletoe from Snake River Overlook or explore Half Dome with an 8×10.</small></span><time datetime="2026-11-16">Nov 16</time></a>
+          </li>
+          <li class="entry" data-source="field-plates/index.html" data-added="2026-11-13" data-updated="2026-11-16" data-alias="8x10 field camera mistletoe burro expedition">
+            <a class="entry-link" href="./field-plates/index.html"><span><strong>Field Plates</strong><small>Deploy the 8×10 from the woody wagon in Yosemite and the Tetons.</small></span><time datetime="2026-11-13">Nov 13</time></a>
+          </li>
+          <li class="entry" data-source="donkey/index.html" data-added="2026-11-14" data-updated="2026-11-16" data-alias="pack burro meadow">
+            <a class="entry-link" href="./donkey/index.html"><span><strong>Pack Donkey · Tuolumne Meadow</strong><small>Balance Mistletoe’s panniers and carry plates to the cairn.</small></span><time datetime="2026-11-14">Nov 14</time></a>
+          </li>
+          <li class="entry" data-source="donkey/index.html" data-added="2026-11-14" data-updated="2026-11-16" data-alias="pack donkey burro">
+            <a class="entry-link" href="./donkey/index.html?level=pass"><span><strong>Pack Donkey · Granite Pass</strong><small>Take the loaded pack burro up the pass.</small></span><time datetime="2026-11-14">Nov 14</time></a>
+          </li>
+          <li class="entry" data-source="MONOLITH.html" data-added="2026-11-13" data-updated="2026-11-23" data-alias="original ansel adams half dome">
+            <a class="entry-link" href="./MONOLITH.html"><span><strong>MONOLITH</strong><small>Survey the silver ford and the granite notch across eleven zones.</small></span><time datetime="2026-11-13">Nov 13</time></a>
+          </li>
+          <li class="entry" data-source="donkey/example.html" data-added="2026-11-16" data-updated="2026-11-16" data-alias="mistletoe rig technical study">
+            <a class="entry-link" href="./donkey/example.html"><span><strong>Donkey Study</strong><small>Inspect the procedural 25-bone burro as it walks.</small></span><time datetime="2026-11-16">Nov 16</time></a>
+          </li>
+        </ul>
+      </section>
+      <section class="collection" data-group="studio" aria-labelledby="group-studio" style="--swatch:#f1aeac">
+        <header class="collection-head">
+          <img loading="lazy" decoding="async" src="./study/ref_targets/ref_02_ensemble_risograph.jpg" alt="">
+          <div><h3 id="group-studio">SCION studio</h3><span class="group-count">11</span></div>
+        </header>
+        <ul class="entries">
+          <li class="entry" data-source="study/audition.html" data-added="2026-11-19" data-updated="2026-11-23" data-alias="music video theater theatre shader screening">
+            <a class="entry-link" href="./study/audition.html"><span><strong>15-Shader MV Audition Theater</strong><small>Audition the cast and Zone looks to Cyan Jerikan.</small></span><time datetime="2026-11-19">Nov 19</time></a>
+          </li>
+          <li class="entry" data-source="study/audition.html" data-added="2026-11-19" data-updated="2026-11-23" data-alias="9-look 3x3 shader audition">
+            <a class="entry-link" href="./study/audition.html?look=sheet"><span><strong>3×3 Shader Contact Sheet</strong><small>Compare nine looks side by side.</small></span><time datetime="2026-11-19">Nov 19</time></a>
+          </li>
+          <li class="entry" data-source="study/index.html" data-added="2026-11-18" data-updated="2026-11-19" data-alias="facs neck skin eye rig">
+            <a class="entry-link" href="./study/"><span><strong>SCION Character Workbench</strong><small>Inspect the v5.2 cast, expressions, hands, and Eskista.</small></span><time datetime="2026-11-18">Nov 18</time></a>
+          </li>
+          <li class="entry" data-source="study/studio.html" data-added="2026-11-19" data-updated="2026-11-19" data-alias="machinima pipeline game to video">
+            <a class="entry-link" href="./study/studio.html"><span><strong>Game to Video Studio</strong><small>Open the V1–V6 production tools.</small></span><time datetime="2026-11-19">Nov 19</time></a>
+          </li>
+          <li class="entry" data-source="study/index.html" data-added="2026-11-18" data-updated="2026-11-19" data-alias="group character workbench">
+            <a class="entry-link" href="./study/?scene=ensemble"><span><strong>Ensemble</strong><small>Inspect the SCION cast together.</small></span><time datetime="2026-11-18">Nov 18</time></a>
+          </li>
+          <li class="entry" data-source="study/index.html" data-added="2026-11-18" data-updated="2026-11-19" data-alias="scion character workbench">
+            <a class="entry-link" href="./study/?scene=clay_bust"><span><strong>Clay Bust</strong><small>Study the character sculpt up close.</small></span><time datetime="2026-11-18">Nov 18</time></a>
+          </li>
+          <li class="entry" data-source="motion-pipeline/index.html" data-added="2026-11-20" data-updated="2026-11-20" data-alias="animation">
+            <a class="entry-link" href="./motion-pipeline/"><span><strong>Motion Pipeline</strong><small>Inspect the M2M and Sapiens motion workflow.</small></span><time datetime="2026-11-20">Nov 20</time></a>
+          </li>
+          <li class="entry" data-source="study/index.html" data-added="2026-11-18" data-updated="2026-11-19" data-alias="1 20kg t=7s jerrycan handoff">
+            <a class="entry-link" href="./study/index.html?study=0"><span><strong>Basin Pour · Study 1</strong><small>Inspect the 20 kg basin pour at seven seconds.</small></span><time datetime="2026-11-18">Nov 18</time></a>
+          </li>
+          <li class="entry" data-source="study/index.html" data-added="2026-11-18" data-updated="2026-11-19" data-alias="2 cast">
+            <a class="entry-link" href="./study/index.html?study=1"><span><strong>Elder &amp; Child Handoff · Study 2</strong><small>Study the transfer between the elder and the child.</small></span><time datetime="2026-11-18">Nov 18</time></a>
+          </li>
+          <li class="entry" data-source="study/index.html" data-added="2026-11-18" data-updated="2026-11-19" data-alias="7 hamlet">
+            <a class="entry-link" href="./study/index.html?study=6"><span><strong>Hidmo Compound · Study 7</strong><small>Open the compound scene in the workbench.</small></span><time datetime="2026-11-18">Nov 18</time></a>
+          </li>
+          <li class="entry" data-source="study/index.html" data-added="2026-11-18" data-updated="2026-11-19" data-alias="9">
+            <a class="entry-link" href="./study/index.html?study=8"><span><strong>Cyan Server Sanctuary · Study 9</strong><small>Open the sanctuary scene in the workbench.</small></span><time datetime="2026-11-18">Nov 18</time></a>
+          </li>
+        </ul>
+      </section>
+      </div>
+      <div id="chronology" class="chronology" hidden></div>
+      <div id="empty" class="empty" hidden><h3>No matching entries</h3><p>Try another title, collection, or date.</p></div>
+    </section>
   </main>
+  <footer class="page-foot wrap">
+    <a class="foot-brand" href="./">Make Photo</a>
+    <details><summary>Expedition controls</summary><p>WASD or arrows move · click to lock pointer · E interact · F spot meter · M map and plates · C 8×10 camera · P pack and mind · 1–5 optical filters. Controls vary by expedition.</p></details>
+    <a href="#levels">Back to index ↑</a>
+  </footer>
+  <dialog id="screening" aria-labelledby="screen-title">
+    <div class="screen-head"><h2 id="screen-title">Cyan Jerikan Over Cosmic Addis</h2><button type="button" id="close-film">Close <span aria-hidden="true">×</span></button></div>
+    <div id="film-frame"></div>
+    <a href="https://www.youtube.com/watch?v=ZZlDs10FCZk">Watch on YouTube ↗</a>
+  </dialog>
 </body>
 </html>
