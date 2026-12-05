@@ -1,4 +1,5 @@
 import { printPlate } from './field-print.js';
+import { mountFieldGlass } from './field-glass.js';
 
 (() => {
   const byId = id => document.getElementById(id);
@@ -20,14 +21,7 @@ import { printPlate } from './field-print.js';
     const key = section.dataset.group;
     const title = section.querySelector('h3').textContent;
     const list = section.querySelector('.entries');
-    const more = document.createElement('button');
-    more.type = 'button';
-    more.className = 'expand';
-    list.id = 'entries-' + key;
-    more.setAttribute('aria-controls', list.id);
-    section.append(more);
     const entries = Array.from(list.children, li => {
-      li.style.setProperty('--swatch', section.style.getPropertyValue('--swatch'));
       const link = li.querySelector('.entry-link');
       const tag = document.createElement('span');
       tag.className = 'group-label';
@@ -37,17 +31,10 @@ import { printPlate } from './field-print.js';
       return { li, title: link.querySelector('strong').textContent, time: li.querySelector('time'), text,
         added: li.dataset.added, updated: li.dataset.updated, key };
     });
-    more.addEventListener('click', () => {
-      if (expanded.has(key)) expanded.delete(key);
-      else expanded.add(key);
-      render();
-    });
-    return { section, key, list, entries, more, count: section.querySelector('.group-count') };
+    return { section, key, list, entries, count: section.querySelector('.group-count') };
   });
   const entries = collections.flatMap(c => c.entries);
   const years = new Set(entries.flatMap(e => [e.added.slice(0,4), e.updated.slice(0,4)]));
-  const expanded = new Set();
-  const previewLength = 4;
   let view = 'collections';
   let lastView = '';
   let editingQuery = false;
@@ -165,11 +152,7 @@ import { printPlate } from './field-print.js';
         const n = c.entries.filter(e => hit.has(e)).length;
         c.section.hidden = !n;
         c.count.textContent = String(n);
-        const open = filtering || expanded.has(c.key);
-        c.entries.forEach((e, i) => { e.li.hidden = !hit.has(e) || (!open && i >= previewLength); });
-        c.more.hidden = filtering || n <= previewLength;
-        c.more.setAttribute('aria-expanded', String(open));
-        c.more.textContent = open ? 'Show fewer' : 'Show ' + (n - previewLength) + ' more';
+        for (const e of c.entries) e.li.hidden = !hit.has(e);
       }
       if (lastView === 'dates') timeline.replaceChildren();
     }
@@ -213,122 +196,23 @@ import { printPlate } from './field-print.js';
   restore();
   document.documentElement.classList.add('enhanced');
 
-  // A photograph stays visible even before the optional wet-glass renderer loads.
-  const plate = byId('plate');
+  const finder = byId('plates');
+  const fieldView = byId('field-view');
+  const primary = byId('plate');
   const photo = byId('scene-image');
-  const tabs = Array.from(document.querySelectorAll('.plate-tab'));
   const printImage = byId('print-image');
+  const pair = byId('paired-plate');
+  const pairImage = byId('pair-image');
   const look = byId('print-look');
   const compare = byId('compare');
-  const pair = byId('paired-plate');
-  const table = document.querySelector('.light-table');
-  let activeTab = tabs[0];
-  let selectedLook = '';
-  let printJob = 0;
-  let printUrl = '';
-  let renderedKey = '';
-  let comparing = false;
-  const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  let raining = !motion.matches;
-  let onScreen = plate.getBoundingClientRect().bottom > 0;
-  let requestingGlass = false;
-  let glass;
-  const beads = [
-    [.18,.19,5,8], [.27,.71,3,6], [.40,.37,5,9], [.54,.77,6,13],
-    [.62,.18,4,7], [.67,.45,7,12], [.76,.68,5,11], [.82,.24,6,11],
-    [.88,.84,5,9], [.92,.51,8,14], [.96,.32,3,6]
-  ];
-  let driftTimer = 0;
-  function placeBeads() {
-    if (!glass) return;
-    const { width, height } = plate.getBoundingClientRect();
-    const t = motion.matches ? 0 : performance.now() / 1000;
-    glass.setBodies(beads.map(([x,y,rx,ry], id) => ({
-      id, x: (x + Math.sin(t * .22 + id) * .003) * width,
-      y: ((y + t * (.019 + (id % 3) * .009)) % 1.15 - .05) * height,
-      rx, ry, vy: 5 + (id % 4) * 2, kind: 'water', opacity: .84
-    })));
-  }
-  function animateGlass() {
-    clearInterval(driftTimer);
-    driftTimer = 0;
-    if (glass && raining && onScreen && !document.hidden && !motion.matches) {
-      driftTimer = setInterval(placeBeads, 95);
-    }
-  }
-  function startGlass() {
-    const create = window.RainModules?.['./fluid-glass.js']?.createFluidGlass;
-    if (!raining || !onScreen || document.hidden || !photo.complete || !photo.naturalWidth || glass) return;
-    if (!create) {
-      if (requestingGlass) return;
-      requestingGlass = true;
-      const script = document.createElement('script');
-      script.src = './night-post/rain/engine.js';
-      script.onload = startGlass;
-      document.head.append(script);
-      return;
-    }
-    try {
-      glass = create(byId('wet-glass'), { image: () => printImage.hidden || !printImage.naturalWidth ? photo : printImage, position: { x: .5, y: .54 }, reducedMotion: motion.matches });
-      glass.setMode('rain');
-      glass.setIntensity(.65);
-      placeBeads();
-      animateGlass();
-    } catch { /* Streaks and the underlying still remain available. */ }
-  }
-  function weather() {
-    plate.classList.toggle('raining', raining);
-    plate.classList.toggle('out-of-frame', !onScreen || document.hidden);
-    byId('rain').setAttribute('aria-pressed', String(raining));
-    byId('rain-state').textContent = raining ? 'on' : 'off';
-    if (glass) glass.setReducedMotion(motion.matches || !raining || !onScreen || document.hidden);
-    else startGlass();
-    animateGlass();
-  }
-  // Sparse, deterministic streaks fall in the active world's plate color.
-  const streaks = document.querySelector('.rain-streaks');
-  for (let i = 0; i < 42; i++) {
-    const drop = document.createElement('i');
-    drop.style.setProperty('--x', ((i * 37) % 109) + '%');
-    drop.style.setProperty('--length', (19 + i * 7 % 33) + 'px');
-    drop.style.setProperty('--alpha', String(.29 + i * 3 % 29 / 100));
-    drop.style.setProperty('--duration', (1.1 + i * 13 % 70 / 100) + 's');
-    drop.style.setProperty('--delay', (-i * .47) + 's');
-    streaks.append(drop);
-  }
-  byId('rain').addEventListener('click', () => { raining = !raining; weather(); });
-  motion.addEventListener('change', () => { raining = !motion.matches; weather(); });
-  document.addEventListener('visibilitychange', weather);
-  photo.addEventListener('load', () => { startGlass(); placeBeads(); });
-  printImage.addEventListener('load', placeBeads);
-  if ('ResizeObserver' in window) new ResizeObserver(placeBeads).observe(plate);
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; weather(); }).observe(plate);
-  }
-  for (const type of ['pointermove','pointerleave']) plate.addEventListener(type, event => {
-    if (!glass || !raining || motion.matches || event.pointerType === 'touch') return;
-    const rect = plate.getBoundingClientRect();
-    glass.setPointer({ x: event.clientX - rect.left, y: event.clientY - rect.top, dx: event.movementX, dy: event.movementY, active: type === 'pointermove' });
-  });
-  plate.addEventListener('pointerdown', event => {
-    if (!glass || !raining || motion.matches) return;
-    const rect = plate.getBoundingClientRect();
-    glass.burst(event.clientX - rect.left, event.clientY - rect.top, 'water');
-  });
+  const tabs = Array.from(finder.querySelectorAll('.plate-tab'));
+  const stops = finder.querySelector('.stops');
+  const portrait = matchMedia('(orientation: portrait) and (max-width: 850px)');
+  const defaultTab = () => portrait.matches ? tabs.find(t => t.dataset.group === 'road') : tabs[0];
+  const refreshGlass = mountFieldGlass();
+  let activeTab, selectedLook = '', pinned = false, comparing = false;
+  let printJob = 0, printUrl = '', renderedKey = '';
 
-  const inkByLook = { jerikan: '#56e8ff', silver: '#e3e6ec', cyanotype: '#80cbff', risograph: '#f4b579', cave: '#ff845b' };
-  const strips = {
-    jerikan: ['#121a25','#34404c','#23698a','#34c9f2','#e5f9fc'],
-    silver: ['#10141a','#444444','#85837e','#c3bdb5','#faf5e9'],
-    cyanotype: ['#061432','#153366','#31669b','#85b2c7','#ededd7'],
-    risograph: ['#251f3f','#5f4881','#b06e64','#e8b077','#ffedc4'],
-    cave: ['#160f34','#59286f','#c53d4c','#fa9b3a','#ffefae']
-  };
-  function ink() {
-    const colors = strips[look.value] || ['#152024', activeTab.dataset.ink, '#f5f2ea'];
-    document.querySelector('.tone-wedge').style.setProperty('--inks', 'linear-gradient(90deg,' + colors.join(',') + ')');
-    plate.style.setProperty('--plate-ink', inkByLook[look.value] || activeTab.dataset.ink);
-  }
   async function expose() {
     const token = ++printJob;
     const chosenLook = look.value;
@@ -340,7 +224,7 @@ import { printPlate } from './field-print.js';
     const currentProof = proof && printImage.getAttribute('src') === proof;
     if (!currentProof) printImage.hidden = true;
     renderedKey = '';
-    if (chosenLook === 'raw') return;
+    if (chosenLook === 'raw') { refreshGlass(); return; }
 
     function show(renderer, url = '') {
       if (printUrl) URL.revokeObjectURL(printUrl);
@@ -348,7 +232,7 @@ import { printPlate } from './field-print.js';
       printImage.dataset.renderer = renderer;
       printImage.hidden = false;
       renderedKey = key;
-      placeBeads();
+      refreshGlass();
     }
     if (proof) {
       try {
@@ -378,64 +262,178 @@ import { printPlate } from './field-print.js';
   }
   function savePlate() {
     const url = new URL(location.href);
-    if (activeTab === tabs[0]) url.searchParams.delete('plate');
-    else url.searchParams.set('plate', activeTab.dataset.group);
-    if (selectedLook) url.searchParams.set('look', selectedLook);
+    if (pinned) url.searchParams.set('plate',activeTab.dataset.group);
+    else url.searchParams.delete('plate');
+    if (selectedLook) url.searchParams.set('look',selectedLook);
     else url.searchParams.delete('look');
-    if (comparing) url.searchParams.set('compare', '1');
+    if (comparing) url.searchParams.set('compare','1');
     else url.searchParams.delete('compare');
-    if (url.href !== location.href) history.replaceState(null, '', url);
+    if (url.href !== location.href) history.replaceState(null,'',url);
+  }
+  function alignStop() {
+    // Move the horizontal route rail without moving the reader vertically.
+    const item = activeTab.getBoundingClientRect();
+    const rail = stops.getBoundingClientRect();
+    if (item.left < rail.left) stops.scrollLeft += item.left-rail.left-8;
+    else if (item.right > rail.right) stops.scrollLeft += item.right-rail.right+8;
+  }
+  function mapTo(data) {
+    const link = byId('map-link');
+    const tile = byId('map-image');
+    const dot = link.querySelector('.map-point');
+    link.href = data.map ? './atlas/?level='+encodeURIComponent(data.map) : './atlas/';
+    const label = data.mapName ? 'Show '+data.mapName+' on the Archipelago map' : 'Open Archipelago map';
+    link.setAttribute('aria-label',label);
+    link.title = label;
+    dot.hidden = !data.map;
+    const zoom = data.map ? 2.2 : 1;
+    tile.style.width = tile.style.height = (100*zoom)+'%';
+    tile.style.left = (data.map ? 50-Number(data.mapX)*zoom : 0)+'%';
+    tile.style.top = (data.map ? 50-Number(data.mapY)*zoom : 0)+'%';
+  }
+  function setFrame(frame, source, upright) {
+    frame.classList.toggle('portrait',upright);
+    if (upright) frame.style.setProperty('--source','url("'+source+'")');
+    else frame.style.removeProperty('--source');
   }
   function showPair() {
     const data = activeTab.dataset;
-    compare.setAttribute('aria-pressed', String(comparing));
-    table.classList.toggle('comparing', comparing);
+    compare.setAttribute('aria-pressed',String(comparing));
+    finder.classList.toggle('split-on',comparing);
+    fieldView.classList.toggle('is-split',comparing);
     pair.hidden = !comparing;
-    byId('pair-note').hidden = !comparing;
-    if (!comparing) return;
-    const image = byId('pair-image');
-    image.alt = data.pairAlt;
-    image.src = data.pair;
-    byId('pair-caption').textContent = data.pairCaption;
-    byId('pair-note').textContent = data.note;
+    byId('pair-caption').hidden = byId('pair-note').hidden = !comparing;
+    if (comparing) {
+      if (pairImage.getAttribute('src') !== data.pair) pairImage.src = data.pair;
+      pairImage.alt = data.pairAlt;
+      setFrame(pair,data.pair,data.group==='road');
+      byId('pair-caption').textContent = data.pairCaption;
+      byId('pair-note').textContent = data.note;
+    }
+    byId('scene-description').textContent=data.description+(comparing ? ' Companion view. '+data.pairAlt : '');
+    refreshGlass();
+  }
+  function fitRoadMap() {
+    const w=fieldView.clientWidth, h=fieldView.clientHeight;
+    const scale=Math.max(w/691,h/1313), radius=Math.min(65,Math.max(32,95*scale));
+    const cx=(w-691*scale)/2+129*scale, cy=(h-1313*scale)/2+298*scale;
+    finder.style.setProperty('--road-map-left',Math.max(6,Math.min(w-2*radius-6,cx-radius))+'px');
+    finder.style.setProperty('--road-map-top',(cy-radius)+'px');
+    finder.style.setProperty('--road-map-size',(radius*2)+'px');
   }
   function selectPlate(tab) {
     activeTab = tab;
     const data = tab.dataset;
+    const upright = data.group==='road';
+    finder.dataset.scene=data.group;
+    setFrame(primary,data.image,upright);
+    primary.classList.toggle('full-take',data.group==='night');
+    if (data.group==='night') primary.style.setProperty('--source','url("'+data.image+'")');
+    if (upright) fitRoadMap();
     if (photo.getAttribute('src') !== data.image) photo.src = data.image;
+    byId('portrait-source')?.remove();
     photo.alt = data.description;
     byId('scene-entry').href = data.entry;
-    byId('scene-entry').textContent = data.action;
+    byId('entry-label').textContent = data.action;
+    byId('page-title').textContent = data.title;
     byId('scene-caption').textContent = data.caption;
-    look.value = selectedLook || (tab === tabs[0] ? 'jerikan' : 'raw');
-    tabs.forEach(t => t.setAttribute('aria-pressed', String(t === tab)));
-    ink();
-    showPair();
-    expose();
+    look.value = selectedLook || 'raw';
+    const index = tabs.indexOf(tab)+1;
+    byId('frame-count').textContent = String(index).padStart(2,'0')+' / '+tabs.length;
+    byId('frame-count').setAttribute('aria-label','Expedition '+index+' of '+tabs.length);
+    for (const t of tabs) t.setAttribute('aria-pressed',String(t===tab));
+    mapTo(data); showPair(); expose(); alignStop();
+  }
+  function choose(tab) {
+    pinned = true;
+    selectPlate(tab);
+    savePlate();
+  }
+  function step(delta) {
+    const i=(tabs.indexOf(activeTab)+delta+tabs.length)%tabs.length;
+    choose(tabs[i]);
   }
   function restorePlate() {
-    const p = new URL(location.href).searchParams;
-    selectedLook = Array.from(look.options).some(o => o.value === p.get('look')) ? p.get('look') : '';
-    comparing = p.get('compare') === '1';
-    selectPlate(tabs.find(t => t.dataset.group === p.get('plate')) || tabs[0]);
+    const p=new URL(location.href).searchParams;
+    const requested=tabs.find(t=>t.dataset.group===p.get('plate'));
+    selectedLook=Array.from(look.options).some(o=>o.value===p.get('look')) ? p.get('look') : '';
+    comparing=p.get('compare')==='1';
+    pinned=!!(requested || selectedLook || comparing);
+    // Historic links with only a comparison or shader refer to the Night Post take.
+    selectPlate(requested || (pinned ? tabs[0] : defaultTab()));
   }
-  look.addEventListener('change', () => { selectedLook = look.value; ink(); expose(); savePlate(); });
-  compare.addEventListener('click', () => { comparing = !comparing; showPair(); savePlate(); });
-  tabs.forEach((tab, index) => {
-    tab.addEventListener('click', () => { selectPlate(tab); savePlate(); });
-    tab.addEventListener('keydown', event => {
-      const move = { ArrowRight: (index + 1) % tabs.length, ArrowLeft: (index + tabs.length - 1) % tabs.length, Home: 0, End: tabs.length - 1 };
-      if (!(event.key in move)) return;
-      event.preventDefault();
-      const next = tabs[move[event.key]];
-      selectPlate(next);
-      savePlate();
-      next.focus();
+  if ('ResizeObserver' in window) new ResizeObserver(()=>{ if (activeTab?.dataset.group==='road') fitRoadMap(); }).observe(fieldView);
+  portrait.addEventListener('change',()=>{
+    if (!pinned && !byId('filters').contains(document.activeElement)) selectPlate(defaultTab());
+    else refreshGlass();
+  });
+  look.addEventListener('change',()=>{
+    pinned=true; selectedLook=look.value; expose(); savePlate();
+    byId('lens').open=false; byId('lens').querySelector('summary').focus({preventScroll:true});
+  });
+  compare.addEventListener('click',()=>{pinned=true;comparing=!comparing;showPair();savePlate();});
+  byId('prev-plate').addEventListener('click',()=>step(-1));
+  byId('next-plate').addEventListener('click',()=>step(1));
+  tabs.forEach((tab,i)=>{
+    tab.addEventListener('click',()=>choose(tab));
+    tab.addEventListener('keydown',e=>{
+      const keys={ArrowRight:(i+1)%tabs.length,ArrowLeft:(i+tabs.length-1)%tabs.length,Home:0,End:tabs.length-1};
+      if (!(e.key in keys)) return;
+      e.preventDefault(); const next=tabs[keys[e.key]]; choose(next); next.focus({preventScroll:true});
     });
   });
-  window.addEventListener('popstate', restorePlate);
+  let swipe;
+  finder.addEventListener('pointerdown',e=>{
+    if (!e.isPrimary || e.pointerType==='mouse' || e.target.closest('a,button,summary,select,details,nav')) return;
+    swipe={id:e.pointerId,x:e.clientX,y:e.clientY};
+  },{passive:true});
+  finder.addEventListener('pointerup',e=>{
+    if (!swipe || swipe.id!==e.pointerId) return;
+    const dx=e.clientX-swipe.x, dy=e.clientY-swipe.y;
+    swipe=null; if (Math.abs(dx)>55 && Math.abs(dx)>1.5*Math.abs(dy)) step(dx<0?1:-1);
+  },{passive:true});
+  finder.addEventListener('pointercancel',()=>{swipe=null;});
+  document.addEventListener('click',e=>{if (!e.target.closest('#lens')) byId('lens').open=false;});
+  document.addEventListener('keydown',e=>{
+    if (e.key==='Escape' && byId('lens').open) {
+      byId('lens').open=false; byId('lens').querySelector('summary').focus();
+    }
+  });
+  const clean=byId('show-controls');
+  function cleanView(on) {
+    finder.classList.toggle('clear-view',on);
+    byId('lens').open=false;
+    clean.hidden=!on;
+    if (on) clean.focus({preventScroll:true});
+    else byId('lens').querySelector('summary').focus({preventScroll:true});
+  }
+  byId('clear-view').addEventListener('click',()=>cleanView(true));
+  clean.addEventListener('click',()=>cleanView(false));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!clean.hidden) cleanView(false);});
+  document.querySelector('.find-level').addEventListener('click',e=>{
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    if (location.hash!=='#levels') { const u=new URL(location.href);u.hash='levels';history.pushState(null,'',u); }
+    byId('levels').scrollIntoView({block:'start'});
+    query.focus({preventScroll:true});
+  });
+  document.querySelector('.wordmark').addEventListener('click',e=>{
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    if (location.hash!=='#plates') { const u=new URL(location.href); u.hash='plates'; history.pushState(null,'',u); }
+    finder.scrollIntoView({block:'start'}); byId('page-title').focus({preventScroll:true});
+  });
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([entry])=>{
+      document.documentElement.classList.toggle('in-index',!entry.isIntersecting);
+    },{rootMargin:'-78px 0px 0px 0px'}).observe(finder);
+  }
+  window.addEventListener('popstate',restorePlate);
   restorePlate();
-  weather();
+  const landing=new URL(location.href);
+  if (!landing.hash && ['q','group','view','from','to','field','sort'].some(k=>landing.searchParams.has(k))) {
+    requestAnimationFrame(()=>byId('levels').scrollIntoView());
+  }
 
   const screening = byId('screening');
   const frame = byId('film-frame');
