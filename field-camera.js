@@ -1,6 +1,6 @@
 const clamp = (v,lo,hi) => Math.max(lo,Math.min(hi,v));
 
-export function mountCamera(glass, describe) {
+export function mountCamera(glass, describe, onOpenChange) {
   const id = key => document.getElementById(key);
   const camera=id('camera'), surface=id('ground-glass'), gate=id('film-gate');
   const work=id('camera-work'), review=id('print-review'), release=id('expose');
@@ -38,6 +38,7 @@ export function mountCamera(glass, describe) {
   function open() {
     if(camera.open || !describe().ready)return;
     const take=describe();
+    onOpenChange(true);glass.settle();
     center={x:.5,y:.5};
     id('camera-caption').textContent=take.caption;
     document.documentElement.classList.add('camera-open');
@@ -91,7 +92,7 @@ export function mountCamera(glass, describe) {
   id('frame-again').addEventListener('click',frame);
   id('close-camera').addEventListener('click',()=>camera.close());
   camera.addEventListener('close',()=>{
-    job++;pointer=null;document.documentElement.classList.remove('camera-open');
+    onOpenChange(false);job++;pointer=null;document.documentElement.classList.remove('camera-open');
     camera.classList.remove('reviewing');review.hidden=true;work.hidden=false;
     if(objectURL)URL.revokeObjectURL(objectURL);
     objectURL='';id('developed-plate').removeAttribute('src');id('download-plate').removeAttribute('href');

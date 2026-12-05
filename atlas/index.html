@@ -124,8 +124,13 @@ const back = () => parent.postMessage('atlas:back', '*');
 function setCard(k, h, p, route, travel, enter) { card.querySelector('.k').textContent = k; card.querySelector('h2').textContent = h; card.querySelector('p').textContent = p;
   document.getElementById('rail-links').replaceChildren();
   const r = document.getElementById('route'), t = document.getElementById('travel'), e = document.getElementById('go'), ow = OWP();
-  r.style.display = ow ? '' : 'none'; r.onclick = ev => { ev.preventDefault(); ow.setTarget(route); if (ow.follow) ow.follow(true); card.classList.remove('on'); back(); };
-  t.onclick = ow ? ev => { ev.preventDefault(); ow.goTo(travel.x, travel.z, travel.yaw, true); card.classList.remove('on'); back(); } : null; t.href = ow ? '#' : `./overworld.html?mx=${travel.x.toFixed(0)}&mz=${travel.z.toFixed(0)}`; t.target = EMBED ? '_top' : '';
+  r.style.display = ow && route ? '' : 'none';
+  r.onclick = ow && route ? ev => { ev.preventDefault(); ow.setTarget(route); if (ow.follow) ow.follow(true); card.classList.remove('on'); back(); } : null;
+  t.style.display = travel ? '' : 'none';
+  t.onclick = ow && travel ? ev => { ev.preventDefault(); ow.goTo(travel.x, travel.z, travel.yaw, true); card.classList.remove('on'); back(); } : null;
+  if (travel) t.href = ow ? '#' : `./overworld.html?mx=${travel.x.toFixed(0)}&mz=${travel.z.toFixed(0)}`;
+  else t.removeAttribute('href');
+  t.target = EMBED ? '_top' : '';
   e.style.display = enter ? '' : 'none'; if (enter) { e.href = enter; e.target = EMBED ? '_top' : ''; } card.classList.add('on'); }
 let LANDC = null; function landAt(kx, ky) { if (!img.complete || !img.naturalWidth) return true; if (!LANDC) { LANDC = document.createElement('canvas'); LANDC.width = img.naturalWidth; LANDC.height = img.naturalHeight; LANDC.getContext('2d', { willReadFrequently: true }).drawImage(img, 0, 0); }
   const px = Math.round(kx / A.width_km * LANDC.width), py = Math.round(ky / A.height_km * LANDC.height), d = LANDC.getContext('2d').getImageData(Math.max(0, px), Math.max(0, py), 1, 1).data; return !(d[2] > d[0] + 35 && d[2] > d[1] - 10); }   /* the painted map's own colour: sea is blue */
@@ -164,7 +169,55 @@ if (halts.length) {
   addGroup('Train halts', halts.map(p => ['halt-' + p.station, p.name]));
 }
 addGroup('Islands', A.islands.map(il => ['island-' + il.id, title(il.name)]));
+// The same launch list supplies every film, study and expedition available from the map.
+const fieldEntries = new Map();
+function routeKey(href) {
+  const u = new URL(href,location.href);
+  return u.pathname.replace(/\/index\.html$/, '/') + u.search + u.hash;
+}
+async function addFieldIndex() {
+  const response = await fetch('../index.html?atlas-index=1');
+  if (!response.ok) return;
+  const template = document.createElement('template');
+  template.innerHTML = await response.text();
+  const options = [];
+  for (const li of template.content.querySelectorAll('#world-list > .entry')) {
+    const link = li.querySelector('.world-link'), key = li.dataset.map;
+    if (!key?.startsWith('field-') || !link) continue;
+    const url = new URL(link.getAttribute('href'), response.url);
+    const name = link.querySelector('strong').textContent;
+    const path = routeKey(url);
+    let island = ISL(li.dataset.island), point = null;
+    if (!island) {
+      for (const il of A.islands) {
+        const p = il.places.find(p => p.entry && routeKey(p.entry) === path);
+        if (p) { island = il; point = p; break; }
+      }
+    }
+    fieldEntries.set(key,{name, url:url.href, note:li.dataset.note, island, point});
+    options.push([key,name]);
+  }
+  if (options.length) addGroup('Field Expeditions',options);
+  const requested = QS.get('level');
+  if (fieldEntries.has(requested) && !picker.value) {
+    picker.value = requested;
+    findLevel(requested);
+  }
+}
 function findLevel(id) {
+  const field = fieldEntries.get(id);
+  if (field) {
+    const {island,point} = field;
+    let route = null;
+    if (island) {
+      const where = point?.at || island.places[0]?.at || island.center;
+      route = { x:where[0]*1000, z:where[1]*1000 };
+      showIsland(island);
+    }
+    setCard(island ? title(island.name) : 'Field Expeditions', field.name, field.note,
+      route && {...route,kind:'door',label:field.name},route,field.url);
+    return;
+  }
   const il = A.islands.find(i => id === 'island-' + i.id);
   if (il) { showIsland(il); return; }
   const mode = railModes.find(m => m.id === id);
@@ -207,6 +260,7 @@ cv.width = W * dpr; cv.height = H * dpr;
 img.onload = () => { ready = true; start(); draw(); if (picker.value) findLevel(picker.value); }; img.src = A.preview + '?v=4';
 big.onload = () => draw(); big.src = A.image + '?v=4';
 if (QS.has('level')) { picker.value = QS.get('level'); findLevel(picker.value); }
+addFieldIndex().catch(() => {});
 window.__arch = { A, V, draw };
 })();
 </script></body></html>
