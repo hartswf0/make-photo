@@ -50,7 +50,8 @@ export function mountFieldGlass(host, feedback) {
   const mask = makeCanvas(), maskCtx = mask.getContext('2d');
   const before = makeCanvas(), oldCtx = before.getContext('2d');
   const contact = host.querySelector('#contact-glass'), touchCtx = contact.getContext('2d');
-  const liveGlass = document.getElementById('trial-glass'), liveCtx = liveGlass.getContext('2d');
+  const trialLayer=document.getElementById('trial-glass');
+  const liveGlass=document.getElementById('trial-wipe'),liveCtx=liveGlass.getContext('2d');
   const sample = makeCanvas(), sampleCtx = sample.getContext('2d');
   const probe=makeCanvas(),probeCtx=probe.getContext('2d',{willReadFrequently:true});
   probe.width=sample.width=224;probe.height=sample.height=142;
@@ -226,19 +227,22 @@ export function mountFieldGlass(host, feedback) {
   }
   function composeTrial() {
     if(!paneActive)return;
+    const tracing=Boolean(lastWipe);
+    if(liveGlass.hidden===tracing){
+      liveGlass.hidden=!tracing;trialLayer.classList.toggle('tracing',tracing);
+    }
+    // In ordinary playback the compositor moves three persistent layers independently.
+    if(!tracing)return;
     liveCtx.clearRect(0,0,liveGlass.width,liveGlass.height);
     liveCtx.drawImage(dew,0,0);liveCtx.drawImage(rain,0,0);
-    if(lastWipe) {
-      liveCtx.save();liveCtx.globalCompositeOperation='destination-out';
-      liveCtx.drawImage(mask,0,0,liveGlass.width,liveGlass.height);liveCtx.restore();
-    }
-    liveCtx.drawImage(contact,0,0);
+    liveCtx.save();liveCtx.globalCompositeOperation='destination-out';
+    liveCtx.drawImage(mask,0,0,liveGlass.width,liveGlass.height);liveCtx.restore();
   }
   function sampleWorld(now) {
     if(!paneActive || !sampleSource || now-lastSample<950)return;
     lastSample=now;
     const source=sampleSource;
-    // Read on the native renderer's next frame, before WebGL discards its drawing buffer.
+    // Refresh the small refraction texture independently of the falling water.
     source.ownerDocument.defaultView?.requestAnimationFrame(()=>{
       if(!paneActive || source!==sampleSource)return;
       try {
@@ -247,7 +251,7 @@ export function mountFieldGlass(host, feedback) {
         const center=probeCtx.getImageData(probe.width/2-1,probe.height/2-1,3,3).data;
         if(!center.some((v,i)=>i%4===3 && v>10))return;
         sampleCtx.clearRect(0,0,sample.width,sample.height);sampleCtx.drawImage(probe,0,0);
-        sampled=true;condensation();
+        if(!sampled){sampled=true;condensation();}
       } catch {probe.width=224;sampleSource=null;}
     });
   }
@@ -320,7 +324,7 @@ export function mountFieldGlass(host, feedback) {
   }
 
   function resize() {
-    const w=host.clientWidth,h=host.clientHeight,scale=Math.min(1.5,window.devicePixelRatio||1,1700/Math.max(1,w));
+    const w=host.clientWidth,h=host.clientHeight,scale=Math.min(1.35,window.devicePixelRatio||1,Math.sqrt(850000/Math.max(1,w*h)));
     if(!w || !h || (w===width && h===height && scale===dpr))return;
     width=w;height=h;dpr=scale;
     for(const layer of [world,sharp,dew,rain,wiped,before,contact,liveGlass]){
@@ -411,13 +415,19 @@ export function mountFieldGlass(host, feedback) {
       frames[0]={...frames[0],image:video,crop:[0,0,1,1]};liveFrame=video;mediaTime=video.currentTime;
       worldPlane();paintTrace(performance.now());
     },
+    refreshWorld(){worldPlane();if(lastWipe)paintTrace(performance.now());},
     settle(){blendStart=0;worldPlane();paintTrace(performance.now());},
     wipe,
     press(x,y,p){if(paused){feedback('tap',x/Math.max(1,width),6,0);return;}water.press(x,y,p);drawContact();composeTrial();},
     move(x,y){if(!paused)water.move(x,y);},
     release(sound){water.release(sound);},
     setTrial(on){
+      if(paneActive!==on){
+        if(on)trialLayer.append(dew,rain,liveGlass,contact);
+        else {host.insertBefore(dew,wiped);host.insertBefore(rain,wiped);host.append(contact);}
+      }
       paneActive=on;sampleSource=null;sampled=false;lastSample=0;
+      liveGlass.hidden=true;trialLayer.classList.remove('tracing');
       clearTrace();condensation();movingWater();drawContact();composeTrial();
     },
     sampleFrom(source){if(paneActive)sampleSource=source;},

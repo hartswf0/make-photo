@@ -1,9 +1,9 @@
 import { mountWaterSound } from './field-sound.js?v=bac48c4e1712';
 import { listenToGlass } from './field-water.js?v=f721d901b2aa';
-import { mountTrial, trialLabel } from './field-trial.js?v=482f7189b152';
-import { mountFeed } from './field-feed.js?v=00a20fb229d7';
+import { mountTrial, trialLabel } from './field-trial.js?v=43fc8ad02ecb';
+import { mountFeed } from './field-feed.js?v=38b6f69afc07';
 import { mountCamera } from './field-camera.js?v=bb8dff939486';
-import { mountFieldGlass } from './field-glass.js?v=9f44b3786790';
+import { mountFieldGlass } from './field-glass.js?v=cf68ffec2247';
 
 const id = key => document.getElementById(key);
 const host = id('field-view'), levels = id('levels'), list = id('world-list');
@@ -44,12 +44,12 @@ function save(replace = true) {
   if (u.href !== location.href) history[replace ? 'replaceState' : 'pushState'](null,'',u);
 }
 
-function suspend() { feed.suspend(inCamera || trial?.active || screening.open || document.hidden); }
+function suspend() { feed.suspend(inCamera || screening.open || document.hidden,Boolean(trial?.active)); }
 function session() {
   const place = trial?.holding ? trial.world : selected;
-  return { title:place?.title, key:place?.key, caption:trial?.holding?(trial.recording?'Reframed field recording':'Live field view'):(place?.caption || place?.title),
+  return { title:place?.title, key:place?.key, caption:trial?.holding?(place?.caption?place.caption+' · '+(place.panorama?'360° film':'field clip'):(place?.title||'')):(place?.caption || place?.title),
     entry:place?.link.href, action:'Enter ' + place?.title, focus, comparing:trial?.holding?false:comparing, ready:trial?.holding || feed.ready,
-    pair:place?.pairCaption, look:trial?.holding?(trial.recording?'Field recording':'As captured'):shader.selectedOptions[0].textContent };
+    pair:place?.pairCaption, look:trial?.holding?'As captured':shader.selectedOptions[0].textContent };
 }
 camera = mountCamera(glass,session,on => {
   inCamera = on;
@@ -73,13 +73,7 @@ feed = mountFeed(host,glass,state => {
   description.textContent = [selected.title, selected.caption, comparing ? selected.pairCaption : ''].filter(Boolean).join(' · ');
   if (landingCamera) { landingCamera = false; camera.open(); }
 });
-function routeKey(href) {
-  const u=new URL(href);
-  u.searchParams.delete('skipIntro');u.searchParams.delete('from');u.searchParams.sort();
-  return u.origin+u.pathname.replace(/\/index\.html$/, '/')+u.search+u.hash;
-}
-const trialRoutes=new Map(rows.map(row=>[routeKey(row.link.href),row]));
-trial = mountTrial({glass,sound,openCamera:button=>camera.open(button),changed:suspend,resolveWorld:href=>trialRoutes.get(routeKey(href))});
+trial = mountTrial({glass,sound,feed,openCamera:button=>camera.open(button),changed:suspend});
 function enterTrial(route=true) {
   if(!selected || inCamera || screening.open || !trialLabel(selected)) return;
   find.open=false;lens.open=false;
@@ -212,7 +206,10 @@ function restore() {
   landingCamera = location.hash === '#camera';
   render(p.get('plate') || (look !== 'raw' || comparing ? 'night' : ''),true);
   restoring = false;
-  if (location.hash==='#play') enterTrial(false);
+  if(location.hash==='#play'){
+    if(trialLabel(selected))enterTrial(false);
+    else {const u=new URL(location.href);u.hash='';history.replaceState(null,'',u);}
+  }
 }
 
 let sweep = null, touch = null, blockClickUntil = 0;
@@ -230,6 +227,10 @@ function trail(dy) {
   const y = h * (.58 - .22*Math.sin(t*Math.PI) + .024*Math.sin(t*Math.PI*2));
   glass.wipe(sweep.x,sweep.y,x,y,.86);
   sweep.x = x; sweep.y = y;
+}
+function turnPreview(dx,dy) {
+  const gain=2/Math.max(240,Math.min(levels.clientWidth,levels.clientHeight));
+  feed.turn(-dx*gain,dy*gain);
 }
 function trackSideways(start, dx) {
   if (start < 0) return;
@@ -259,7 +260,7 @@ levels.addEventListener('scroll',() => { if (!pendingFrame) pendingFrame = reque
 levels.addEventListener('touchstart',e => {
   if (e.touches.length !== 1) { touch = null; return; }
   const t = e.touches[0];
-  touch = { id:t.identifier, x:t.clientX, y:t.clientY, firstX:t.clientX, firstY:t.clientY, start:visible.indexOf(selected) };
+  touch = { id:t.identifier, x:t.clientX, y:t.clientY, firstX:t.clientX, firstY:t.clientY, panorama:feed.canTurn, start:visible.indexOf(selected) };
 },{passive:true});
 levels.addEventListener('touchmove',e => {
   if (!touch || e.touches.length !== 1) { touch = null; return; }
@@ -267,7 +268,9 @@ levels.addEventListener('touchmove',e => {
   if (moving) glass.wipe(touch.x,touch.y,t.clientX,t.clientY,1);
   const dx = t.clientX-touch.firstX, dy = t.clientY-touch.firstY;
   if (touch.horizontal || (Math.abs(dx)>12 && Math.abs(dx)>Math.abs(dy)*1.55)) {
-    touch.horizontal = true; trackSideways(touch.start,dx);
+    touch.horizontal = true;
+    if (touch.panorama) turnPreview(t.clientX-touch.x,t.clientY-touch.y);
+    else trackSideways(touch.start,dx);
   }
   touch.x = t.clientX; touch.y = t.clientY;
 },{passive:true});
@@ -277,7 +280,7 @@ levels.addEventListener('touchend',e => {
   const dx = (t?.clientX ?? touch.x) - touch.firstX, dy = (t?.clientY ?? touch.y) - touch.firstY;
   if (touch.horizontal || (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)*1.55)) {
     blockClickUntil = performance.now()+320;
-    finishSideways(touch.start,dx);
+    if (!touch.panorama) finishSideways(touch.start,dx);
   }
   touch = null;
 },{passive:true});
@@ -287,7 +290,7 @@ let drag = null;
 levels.addEventListener('pointerdown',e => {
   if (e.pointerType === 'touch' || e.button !== 0 || !e.isPrimary) return;
   drag = { id:e.pointerId, firstX:e.clientX, firstY:e.clientY, x:e.clientX, y:e.clientY,
-    startTop:levels.scrollTop, start:visible.indexOf(selected), moved:false };
+    startTop:levels.scrollTop, panorama:feed.canTurn, start:visible.indexOf(selected), moved:false };
 });
 levels.addEventListener('pointermove',e => {
   if (!drag || drag.id !== e.pointerId || !(e.buttons & 1)) return;
@@ -299,9 +302,10 @@ levels.addEventListener('pointermove',e => {
     window.getSelection()?.removeAllRanges();
   }
   if (moving) glass.wipe(drag.x,drag.y,e.clientX,e.clientY,1);
-  drag.x = e.clientX; drag.y = e.clientY;
   if (drag.vertical) levels.scrollTop = drag.startTop - dy;
+  else if (drag.panorama) turnPreview(e.clientX-drag.x,e.clientY-drag.y);
   else trackSideways(drag.start,dx);
+  drag.x = e.clientX; drag.y = e.clientY;
   e.preventDefault();
 });
 function endDrag(e) {
@@ -309,7 +313,7 @@ function endDrag(e) {
   const dx = drag.x-drag.firstX;
   if (drag.moved && e.type === 'pointerup') {
     blockClickUntil = performance.now()+190;
-    if (!drag.vertical) finishSideways(drag.start,dx);
+    if (!drag.vertical && !drag.panorama) finishSideways(drag.start,dx);
   }
   drag = null; levels.classList.remove('wiping');
 }
@@ -326,6 +330,17 @@ levels.addEventListener('keydown',e => {
   const next = clamp(keys[e.key],0,visible.length-1);
   visible[next].link.focus({preventScroll:true}); centerAt(next);
   select(visible[next]); save();
+});
+// Ordinary taps look through the glass. The full expedition is an explicit link in the viewfinder.
+list.addEventListener('click',e=>{
+  if(e.defaultPrevented || e.button!==0 || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey)return;
+  const link=e.target.closest('.world-link');
+  if(!link)return;
+  const index=visible.findIndex(r=>r.link===link),next=visible[index];
+  if(!trialLabel(next))return;
+  e.preventDefault();
+  if(selected!==next){select(next,true);centerAt(index);save();}
+  sound.wake();enterTrial();
 });
 list.addEventListener('focusin',e => {
   if (!e.target.matches('.world-link:focus-visible')) return;

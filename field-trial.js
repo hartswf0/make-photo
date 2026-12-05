@@ -1,239 +1,183 @@
-import { openRecording } from './field-recording.js?v=d09a5bf7df97';
 import { listenToGlass } from './field-water.js?v=f721d901b2aa';
 
-const films = new Set(['train-film','tex-film','night-trailer','night-film','cyan-film','highland-film','threshold-trailer','threshold-film']);
-const studies = new Set(['studio','inverse','heroes','maps','weave','splats','worldtext','city','machinima','donkey-study','audition','contact','video-studio','ensemble','bust','pipeline','pour','handoff','hidmo','sanctuary']);
-const skipIntro = new Set(['night','ahiya','ahiya-demo','ahiya-arrival','threshold','jerikan','hybrid']);
-const startControls = {zones:'#begin',monolith:'#start','field-plates':'#begin',meadow:'#s-begin',pass:'#s-begin',reef:'#begin'};
-const primaryCanvas = {highlands:'#land',atlas:'#c',zones:'#world',monolith:'#world',night:'#view',ahiya:'#view',upback:'#c',billy:'#c',hackberry:'#c',yard:'#c',heist:'#stage',rail:'#stage',spam:'#stage',racers:'#stage',mars:'#c',reef:'#glCanvas',weave:'#stage-wrap canvas',stage:'#canvas-wrap canvas'};
-// These native games require WebGL. Keep software-rendered games and document-based studies playable.
-const gpuWorlds=new Set(['zones','monolith','upback','billy','hackberry','yard','rail','heist','spam','racers','train-film','road','night','ahiya','ahiya-arrival','threshold','jerikan','hybrid','field-plates','meadow','pass','reef']);
-let graphics;
-function hasGraphics() {
-  if(graphics!==undefined)return graphics;
-  try {
-    const probe=document.createElement('canvas');
-    const gl=probe.getContext('webgl2') || probe.getContext('webgl');
-    graphics=Boolean(gl);gl?.getExtension('WEBGL_lose_context')?.loseContext();
-  } catch {graphics=false;}
-  return graphics;
-}
-const id = name => document.getElementById(name);
-
+const id=name=>document.getElementById(name);
+const rad=Math.PI/180;
 export function trialLabel(row) {
-  if (!row || row.key==='bible') return '';
-  if (films.has(row.key)) return 'Watch here';
-  if (row.key==='train-seeds' || row.key==='ledger') return 'Open here';
-  if (studies.has(row.key)) return 'Try study';
-  return 'Look around';
-}
-function findSurface(doc,key) {
-  let winner=null, largest=0;
-  const preferred=primaryCanvas[key] && doc.querySelector(primaryCanvas[key]);
-  for(const el of preferred ? [preferred,...doc.querySelectorAll('canvas,video')] : doc.querySelectorAll('canvas,video')) {
-    const rect=el.getBoundingClientRect();
-    if(rect.width<110 || rect.height<70 || !el.getClientRects().length)continue;
-    if(el.tagName==='VIDEO' && el.readyState<2)continue;
-    if(el.tagName==='CANVAS' && (el.width<10 || el.height<10))continue;
-    const style=doc.defaultView.getComputedStyle(el);
-    if(style.visibility==='hidden' || Number(style.opacity)===0 || rect.bottom<=0 || rect.right<=0 || rect.left>=doc.documentElement.clientWidth || rect.top>=doc.documentElement.clientHeight)continue;
-    if(el===preferred)return el;
-    if(rect.width*rect.height>largest){largest=rect.width*rect.height;winner=el;}
-  }
-  return winner;
+  if(row?.panorama)return 'Look around';
+  return row?.clip?'Watch clip':'';
 }
 
-// Sample just after the world's renderer. Some WebGL worlds clear their buffer after presenting it.
-async function photograph(world,source,valid) {
-  const output=document.createElement('canvas'),probe=document.createElement('canvas');
-  const iw=source.videoWidth||source.width,ih=source.videoHeight||source.height;
-  const scale=Math.min(1,1900/Math.max(iw,ih));
-  output.width=Math.max(1,Math.round(iw*scale));output.height=Math.max(1,Math.round(ih*scale));
-  probe.width=12;probe.height=8;
-  const g=output.getContext('2d'), measure=probe.getContext('2d',{willReadFrequently:true});
-  return new Promise((resolve,reject)=>{
-    let count=0,raf=0,finished=false;
-    const timeout=setTimeout(()=>finish(null),1400);
-    function finish(image) {
-      if(finished)return;
-      finished=true;clearTimeout(timeout);world.cancelAnimationFrame(raf);
-      if(image)resolve(image);else reject(Error('No readable game frame'));
-    }
-    function sample() {
-      if(!valid())return finish(null);
-      try {
-        g.clearRect(0,0,output.width,output.height);g.drawImage(source,0,0,output.width,output.height);
-        measure.drawImage(output,0,0,12,8);
-        const p=measure.getImageData(0,0,12,8).data;
-        for(let i=0;i<p.length;i+=4)if(p[i+3]>20 && p[i]+p[i+1]+p[i+2]>12)return finish(output);
-      } catch {return finish(null);}
-      if(++count>=12)return finish(null);
-      raf=world.requestAnimationFrame(sample);
-    }
-    raf=world.requestAnimationFrame(sample);
-  });
+function multiply(a,b) {
+  const m=new Float32Array(9);
+  for(let c=0;c<3;c++)for(let r=0;r<3;r++)m[3*c+r]=a[r]*b[3*c]+a[3+r]*b[3*c+1]+a[6+r]*b[3*c+2];
+  return m;
+}
+function transpose(a){return new Float32Array([a[0],a[3],a[6],a[1],a[4],a[7],a[2],a[5],a[8]]);}
+function deviceAxes(event) {
+  const a=(event.alpha||0)*rad,b=event.beta*rad,g=event.gamma*rad;
+  const angle=(screen.orientation?.angle??window.orientation??0)*rad;
+  const rz=t=>[Math.cos(t),Math.sin(t),0,-Math.sin(t),Math.cos(t),0,0,0,1];
+  const rx=[1,0,0,0,Math.cos(b),Math.sin(b),0,-Math.sin(b),Math.cos(b)];
+  const ry=[Math.cos(g),0,-Math.sin(g),0,1,0,Math.sin(g),0,Math.cos(g)];
+  // Device +Z points out of the display. The virtual camera looks through its back.
+  const screenAxes=rz(-angle);screenAxes[8]=-1;
+  return multiply(multiply(multiply(rz(a),rx),ry),screenAxes);
 }
 
-export function mountTrial({glass,sound,openCamera,changed,resolveWorld}) {
-  const dialog=id('field-trial'),mount=id('trial-frame'),plate=id('trial-plate'),message=id('trial-message'),retry=id('trial-retry');
-  let frame=null, doc=null, row=null, here=null, cleanup=null, watch=0, bootWatch=0, boundDoc=null, timeout=0, generation=0, source=null, restorePhoto=null;
-  let from='',owned=false,ignoreReturn='',returnTo=null,started=false,recording=false;
+export function mountTrial({glass,sound,feed,openCamera,changed}) {
+  const dialog=id('field-trial'),slot=id('trial-frame'),plate=id('trial-plate'),status=id('trial-status');
+  const motion=id('trial-motion'),tilt=id('trial-tilt'),gestureHint=id('trial-hint');
+  const canTilt=window.isSecureContext && 'DeviceOrientationEvent' in window && navigator.maxTouchPoints>0;
+  let row=null,projector=null,flat=null,restorePhoto=null,unbind=null;
+  let backTo='',owned=false,ignoreReturn='',trigger=null,waitNote=0,flatFailed=false;
+  let tiltAbort=null,tiltWait=0,tiltTicket=0;
+  const fingers=new Map();
+  function say(text){status.textContent=text;id('trial-message').hidden=!text;}
+  function stopTilt() {
+    tiltTicket++;clearTimeout(tiltWait);tiltAbort?.abort();tiltAbort=null;
+    tilt.setAttribute('aria-pressed','false');
+  }
+  async function toggleTilt(){
+    if(tiltAbort){stopTilt();return;}
+    const ticket=++tiltTicket;
+    try {
+      if(typeof DeviceOrientationEvent.requestPermission==='function' && await DeviceOrientationEvent.requestPermission()!=='granted'){
+        if(ticket===tiltTicket)say('Tilt is off. Drag to look.');return;
+      }
+      if(ticket!==tiltTicket || !projector)return;
+      tiltAbort=new AbortController();tilt.setAttribute('aria-pressed','true');
+      const start=projector.orientation;let home=null;
+      const calibrate=()=>{home=null;};
+      screen.orientation?.addEventListener('change',calibrate,{signal:tiltAbort.signal});
+      tiltWait=setTimeout(()=>{stopTilt();say('Tilt is unavailable. Drag to look.');},2400);
+      window.addEventListener('deviceorientation',event=>{
+        if(event.beta==null || event.gamma==null || !projector || document.hidden || restorePhoto)return;
+        clearTimeout(tiltWait);gestureHint.hidden=true;
+        const current=deviceAxes(event);
+        if(!home){home=multiply(start,transpose(current));say('');}
+        projector.pose(multiply(home,current));
+      },{signal:tiltAbort.signal,passive:true});
+    }catch{if(ticket===tiltTicket){stopTilt();say('Tilt is unavailable. Drag to look.');}}
+  }
 
-  function say(text,canRetry=false) {
-    id('trial-status').textContent=text;message.hidden=!text;retry.hidden=!canRetry;
-  }
-  function stopFrame() {
-    generation++;clearTimeout(timeout);clearInterval(watch);clearInterval(bootWatch);boundDoc=null;
-    cleanup?.();cleanup=null;
-    try { if(doc?.pointerLockElement)doc.exitPointerLock(); } catch {}
-    if(restorePhoto){restorePhoto();restorePhoto=null;}
-    frame?.remove();frame=null;doc=null;source=null;
-    delete dialog.dataset.ready;
-    recording=false;glass.setTrial(false);plate.hidden=true;plate.disabled=false;
-  }
-  function discover() {
-    if(!doc || !row || restorePhoto)return;
-    if(!source?.isConnected)source=findSurface(doc,here.key);
-    if(source)glass.sampleFrom(source);
-    plate.hidden=!source;
-  }
-  function loaded(f,ticket) {
-    if(f!==frame || generation!==ticket || (boundDoc && boundDoc===f.contentDocument))return;
-    cleanup?.();cleanup=null;source=null;plate.hidden=true;clearInterval(watch);
-    let win;
-    try {win=f.contentWindow;doc=f.contentDocument;} catch {doc=null;}
-    if(!doc || !win) {
-      say('Open this view in its own page.',true);return;
+  function showState(event,p) {
+    if(!row || !row.panorama)return;
+    if(p.ready) {
+      clearTimeout(waitNote);dialog.dataset.ready='true';plate.hidden=false;glass.sampleFrom(p.canvas);
+      if(event!=='error' && !p.failed)say('');
     }
-    if(doc.location.href==='about:blank')return;
-    if (/404|page not found/i.test(doc.title) && !doc.querySelector('canvas,video')) {
-      say('This world could not load.',true);return;
-    }
-    if(doc.getElementById('world-list')){leave();return;}
-    boundDoc=doc;clearTimeout(timeout);clearInterval(bootWatch);
-    here=resolveWorld(doc.location.href) || row;
-    id('trial-title').textContent=here.title;
-    id('trial-enter').href=here.link.href;
-    id('trial-enter').textContent=films.has(here.key)?'Open film':studies.has(here.key)?'Open study':'Open full page';
-    // Use the native start action and the game's default loadout.
-    if(!started) {
-      const button=startControls[row.key] && doc.querySelector(startControls[row.key]);
-      try {
-        if(button && !button.disabled)button.click();
-        if(row.key==='racers' && win.canRacers?.state?.phase!=='race')win.canRacers?.begin?.();
-      } catch {}
-      started=true;
-    }
-    dialog.dataset.ready='true';glass.setTrial(true);say('');
-    const abort=new AbortController();
-    const unbind=listenToGlass(doc,{
-      point:e=>{const rect=f.getBoundingClientRect();return {x:rect.x+e.clientX,y:rect.y+e.clientY};},
-      accept:target=>!target.closest?.('a,button,summary,input,select,textarea,[role=button]'),
-      stamp:true,wake:sound.wake,water:glass,wipe:glass.wipe
-    });
-    doc.addEventListener('keydown',e=>{
-      if(e.key==='Escape' && !e.repeat) {e.preventDefault();e.stopImmediatePropagation();leave();}
-    },{capture:true,signal:abort.signal});
-    cleanup=()=>{abort.abort();unbind();};
-    // Keep keyboard movement in the world. Touch and pointer input pass to its native canvas.
-    f.focus({preventScroll:true});
-    discover();watch=setInterval(discover,950);
+    motion.textContent=p.playing?'Pause':'Play';
+    motion.setAttribute('aria-label',p.playing?'Pause 360° video':'Play 360° video');
+    motion.hidden=false;
+    if(p.failed)say('The film could not load. Press Play to retry.');
+    else if(event==='error' && !p.ready)say('Loading the film…');
   }
-  function load() {
-    if(!row)return;
-    stopFrame();started=false;
-    const ticket=generation;
-    if(gpuWorlds.has(row.key) && !hasGraphics()) {
-      recording=true;say('Opening '+row.title+'…');
-      const unbind=listenToGlass(mount,{
-        point:e=>({x:e.clientX,y:e.clientY}),accept:()=>true,
-        stamp:true,wake:sound.wake,water:glass,wipe:glass.wipe
-      });
-      const close=openRecording(mount,row,!glass.paused,view=>{
-        if(ticket!==generation)return;
-        if(!source){
-          source=view;dialog.dataset.ready='true';glass.setTrial(true);
-          view.focus({preventScroll:true});plate.hidden=false;
-          say((row.clip && !glass.paused?'Field recording':'Field photograph')+' · drag to reframe');
-        }
-        glass.sampleFrom(view);
-      },()=>say('This recording could not load.',true));
-      cleanup=()=>{unbind();close();};return;
-    }
-    const f=document.createElement('iframe');
-    frame=f;f.title=row.title+' · in-place session';
-    f.allow='fullscreen; gamepad';f.allowFullscreen=true;
-    const url=new URL(row.link.href);
-    if(skipIntro.has(row.key))url.searchParams.set('skipIntro','1');
-    say('Opening '+row.title+'…');
-    f.addEventListener('load',()=>loaded(f,ticket));
-    f.addEventListener('error',()=>{if(frame===f)say('This world could not load.',true);});
-    timeout=setTimeout(()=>{if(frame===f&&!dialog.hasAttribute('data-ready'))say('Still opening '+row.title+'…',true);},12000);
-    f.src=url.href;mount.replaceChildren(f);
-    // A world's controls can be ready while optional sound and artwork are still downloading.
-    bootWatch=setInterval(()=>{
-      if(f!==frame)return;
-      try {
-        const win=f.contentWindow, page=f.contentDocument;
-        if(!page || page.URL==='about:blank')return;
-        const ready=page.readyState==='complete' || win.performance.getEntriesByType('navigation')[0]?.domContentLoadedEventEnd>0;
-        if(ready || win.__HIGHLAND_EXPOSURE__)loaded(f,ticket);
-      } catch {}
-    },110);
+  function markFlat() {
+    if(!flat)return;
+    motion.textContent=flat.paused?'Play':'Pause';motion.setAttribute('aria-label',motion.textContent+' clip');
+    if(flat.readyState>=2){clearTimeout(waitNote);dialog.dataset.ready='true';plate.hidden=false;glass.sampleFrom(flat);say('');}
   }
-  function open(next,trigger,route=true) {
+  function loadFlat(){
+    const video=document.createElement('video');flat=video;flatFailed=false;
+    video.className='field-clip';video.playsInline=true;video.muted=true;video.defaultMuted=true;video.loop=true;
+    video.poster=row.still;video.setAttribute('playsinline','');video.preload='auto';
+    for(const type of ['loadeddata','playing','pause'])video.addEventListener(type,markFlat);
+    video.addEventListener('error',()=>{if(flat===video){flatFailed=true;say('The clip could not load. Press Play to retry.');}});
+    slot.replaceChildren(video);video.src=row.clip;motion.hidden=false;markFlat();
+    if(!glass.paused)video.play().catch(markFlat);
+  }
+  function changeMotion(){
+    if(projector){feed.viewMotion(!projector.playing);return;}
+    if(!flat)return;
+    if(flatFailed){flatFailed=false;flat.load();}
+    if(flat.paused)flat.play().catch(()=>say('Playback is unavailable.'));else flat.pause();
+  }
+  function open(next,button,push=true) {
     if(!trialLabel(next) || dialog.open)return;
-    row=here=next;returnTo=trigger;ignoreReturn='';
-    const u=new URL(location.href);from=u.href;owned=route && u.hash!=='#play';
+    row=next;trigger=button;ignoreReturn='';
+    const u=new URL(location.href);backTo=u.href;owned=push && u.hash!=='#play';
     if(owned){u.hash='play';history.pushState({...history.state,fieldTrial:true},'',u);}
-    id('trial-title').textContent=row.title;
-    id('trial-enter').href=row.link.href;id('trial-enter').textContent=films.has(row.key)?'Open film':studies.has(row.key)?'Open study':'Open full page';
-    document.documentElement.classList.add('trial-open');
-    dialog.showModal();changed();sound.setWorld(true);load();
+    id('trial-title').textContent=row.title;id('trial-enter').href=row.link.href;
+    id('trial-enter').textContent=row.panorama?'Enter world':'Open full page';
+    const help=Boolean(row.panorama);
+    slot.setAttribute('aria-label',row.title+(help?' · 360° video. Drag or use the arrow keys to look. Twist or use Q and E to roll. Home recenters.':' · field clip'));
+    gestureHint.hidden=!help;tilt.hidden=!help || !canTilt;plate.hidden=true;motion.hidden=true;
+    motion.textContent='Play';stopTilt();say('');
+    document.documentElement.classList.add('trial-open');dialog.showModal();sound.setWorld(true);changed();
+    glass.setTrial(true);
+    waitNote=setTimeout(()=>{if(!dialog.dataset.ready)say('Loading the view…');},650);
+    unbind=listenToGlass(slot,{point:e=>({x:e.clientX,y:e.clientY}),accept:()=>true,stamp:true,wake:sound.wake,water:glass,wipe:glass.wipe});
+    if(row.panorama)projector=feed.look(row,slot,showState);else loadFlat();
+    slot.focus({preventScroll:true});
   }
   function leave(navigate=true) {
     if(!row)return;
-    const backTo=from,back=owned && navigate && history.state?.fieldTrial && location.hash==='#play';
-    if(restorePhoto && id('camera').open)id('camera').close();
-    row=here=null;stopFrame();
-    document.documentElement.classList.remove('trial-open');
-    if(dialog.open)dialog.close();
-    say('');sound.setWorld(false);changed();
-    returnTo?.focus({preventScroll:true});returnTo=null;
-    if(back){ignoreReturn=backTo;history.back();}
-    else if(navigate && location.hash==='#play'){
-      const u=new URL(location.href);u.hash='';history.replaceState(null,'',u);
-    }
+    const previous=backTo,back=owned && navigate && history.state?.fieldTrial && location.hash==='#play';
+    clearTimeout(waitNote);stopTilt();fingers.clear();unbind?.();unbind=null;
+    if(restorePhoto){if(id('camera').open)id('camera').close();restorePhoto();restorePhoto=null;}
+    if(flat){const film=flat;flat=null;film.pause();film.removeAttribute('src');film.load();film.remove();}
+    row=null;
+    if(projector){projector=null;feed.leaveView();}
+    glass.setTrial(false);delete dialog.dataset.ready;say('');
+    document.documentElement.classList.remove('trial-open');if(dialog.open)dialog.close();
+    sound.setWorld(false);changed();trigger?.focus({preventScroll:true});trigger=null;
+    if(back){ignoreReturn=previous;history.back();}
+    else if(navigate && location.hash==='#play'){const u=new URL(location.href);u.hash='';history.replaceState(null,'',u);}
     owned=false;
   }
-  function historyChanged() {
-    if(row && location.hash!=='#play') {
-      const same=from.split('#')[0]===location.href.split('#')[0];
-      leave(false);return same;
-    }
+  function historyChanged(){
+    if(row && location.hash!=='#play'){const same=backTo.split('#')[0]===location.href.split('#')[0];leave(false);return same;}
     if(!row && ignoreReturn===location.href){ignoreReturn='';return true;}
     ignoreReturn='';return false;
   }
-  plate.addEventListener('click',async()=>{
-    if(!row || !source || plate.disabled)return;
-    const ticket=generation;
-    plate.disabled=true;
-    try {
-      if(doc?.pointerLockElement)doc.exitPointerLock();
-      const image=await photograph(frame?.contentWindow || window,source,()=>generation===ticket && dialog.open);
-      if(generation!==ticket)return;
-      glass.setTrial(false);restorePhoto=glass.holdPhoto(image);
-      say('');openCamera(plate);
-    } catch {if(generation===ticket)say('This view could not be photographed.');}
-    finally {if(generation===ticket)plate.disabled=false;}
+  slot.addEventListener('pointerdown',e=>{
+    if(!projector || e.button!==0)return;
+    stopTilt();fingers.set(e.pointerId,[e.clientX,e.clientY]);
+    try{slot.setPointerCapture(e.pointerId);}catch{}
   });
-  function resumePhoto() {
-    if(!restorePhoto)return;
-    restorePhoto();restorePhoto=null;glass.setTrial(true);if(recording)glass.sampleFrom(source);else discover();
+  function twist() {
+    const [a,b]=fingers.values();return Math.atan2(b[1]-a[1],b[0]-a[0]);
   }
+  slot.addEventListener('pointermove',e=>{
+    const last=fingers.get(e.pointerId);if(!projector || !last)return;
+    const dx=e.clientX-last[0],dy=e.clientY-last[1],two=fingers.size===2;
+    const oldAngle=two?twist():0;fingers.set(e.pointerId,[e.clientX,e.clientY]);
+    if(!dx && !dy)return;
+    gestureHint.hidden=true;
+    if(two){
+      const angle=twist()-oldAngle;
+      projector.turn(0,0,Math.atan2(Math.sin(angle),Math.cos(angle)));
+    }else if(fingers.size===1){
+      const gain=2/Math.max(240,Math.min(slot.clientWidth,slot.clientHeight));
+      projector.turn(-dx*gain,dy*gain);
+    }
+  });
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])slot.addEventListener(type,e=>fingers.delete(e.pointerId));
+  slot.addEventListener('keydown',e=>{
+    if(!projector || e.ctrlKey || e.altKey || e.metaKey)return;
+    const d=(e.shiftKey?18:5)*rad,delta={ArrowLeft:[-d,0,0],ArrowRight:[d,0,0],ArrowUp:[0,d,0],ArrowDown:[0,-d,0],q:[0,0,-d],e:[0,0,d]}[e.key.length===1?e.key.toLowerCase():e.key];
+    if(e.key==='Home'){e.preventDefault();stopTilt();projector.center();}
+    if(delta){e.preventDefault();stopTilt();gestureHint.hidden=true;projector.turn(...delta);}
+  });
+  plate.addEventListener('click',()=>{
+    if(!row || plate.hidden || restorePhoto)return;
+    let image;
+    if(projector)image=projector.snapshot();
+    else if(flat?.readyState>=2){
+      image=document.createElement('canvas');image.width=flat.videoWidth;image.height=flat.videoHeight;
+      image.getContext('2d').drawImage(flat,0,0);flat.pause();
+    }
+    if(!image)return;
+    glass.setTrial(false);restorePhoto=glass.holdPhoto(image);openCamera(plate);
+  });
+  function resumePhoto(){
+    if(!restorePhoto)return;
+    restorePhoto();restorePhoto=null;glass.setTrial(true);glass.sampleFrom(projector?.canvas||flat);
+    if(flat && !glass.paused)flat.play().catch(markFlat);
+  }
+  motion.addEventListener('click',changeMotion);tilt.addEventListener('click',toggleTilt);
   id('leave-trial').addEventListener('click',()=>leave());
-  retry.addEventListener('click',load);
   dialog.addEventListener('cancel',e=>{e.preventDefault();leave();});
   dialog.addEventListener('close',()=>{if(!dialog.open && row)leave();});
-  return {open,leave,historyChanged,resumePhoto,get active(){return Boolean(row);},get world(){return here;},get recording(){return recording;},get holding(){return Boolean(restorePhoto);}};
+  return {open,leave,historyChanged,resumePhoto,get active(){return Boolean(row);},get world(){return row;},get holding(){return Boolean(restorePhoto);}};
 }
