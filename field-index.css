@@ -141,3 +141,8 @@ select option{background:#1a2520}.searchfield input{font:22px var(--serif)}input
 #world-list{position:relative;pointer-events:none}
 #world-list a,#empty{pointer-events:auto}
 @media(max-width:650px){.enter-world{font-size:17px}.glass-foot{gap:12px}}
+
+#water-sound{width:44px;height:44px;display:grid;place-items:center;align-self:center;color:var(--chalk)}
+#water-sound[aria-pressed=true]{color:var(--signal)}
+#water-sound[aria-pressed=false] .sound-waves,#water-sound[aria-pressed=true] .sound-mute{display:none}
+@media(max-width:370px){.head-tools{gap:8px}}

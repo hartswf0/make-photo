@@ -1,4 +1,4 @@
-import { mountWaterSound } from './field-sound.js?v=bac48c4e1712';
+import { mountWaterSound } from './field-sound.js?v=5cddbaee4b79';
 import { listenToGlass } from './field-water.js?v=f721d901b2aa';
 import { mountLook } from './field-look.js?v=18d654f384d1';
 import { mountFeed } from './field-feed.js?v=e574f2ea3cdf';
@@ -73,8 +73,21 @@ feed = mountFeed(host,glass,state => {
 });
 const selectSurface=mountLook(lookSurface,id('tilt-look'),description,feed,glass);
 listenToGlass(levels,{
-  point:e=>({x:e.clientX,y:e.clientY}),accept:t=>!t.closest('button,input,select,summary'),
-  wake:sound.wake,water:glass
+  point:e=>({x:e.clientX,y:e.clientY}),accept:t=>!t.closest('button,input,select,summary,#enter-world'),
+  wake:sound.wake,water:{press:glass.press,move:glass.move,release(on){glass.release(on);sound.stopStroke();}}
+});
+function soundEntry(x) {
+  sound.wake();
+  sound.note('enter',x / Math.max(1,window.innerWidth),12);
+}
+enterWorld.addEventListener('pointerdown',event=>{
+  if(event.button===0 && event.isPrimary)soundEntry(event.clientX);
+});
+enterWorld.addEventListener('click',event=>{
+  if(event.detail===0){
+    const box=enterWorld.getBoundingClientRect();
+    soundEntry(box.left+box.width/2);
+  }
 });
 function setFocus(value) {
   focus = value; glass.setFocus(value);
@@ -95,6 +108,7 @@ function select(row, immediate = false, force = false) {
     selected.link.removeAttribute('aria-current');
   }
   selected = row;
+  sound.setWorld(row?.family);
   if (row) {
     row.li.dataset.current = 'true';
     row.link.setAttribute('aria-current','true');

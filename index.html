@@ -16,16 +16,16 @@
   <title>Field Expeditions · Make Photo</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="preload" href="./assets/field-index/InstrumentSerif-Italic.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="./field-index.css?v=dc448efc7fb1">
+  <link rel="stylesheet" href="./field-index.css?v=a918834d1f91">
   <link rel="modulepreload" href="./field-look.js?v=18d654f384d1">
   <link rel="modulepreload" href="./field-feed.js?v=e574f2ea3cdf">
   <link rel="modulepreload" href="./field-panorama.js?v=6818e50295c8">
   <link rel="modulepreload" href="./field-water.js?v=f721d901b2aa">
   <link rel="modulepreload" href="./field-glass.js?v=dec32f6182c1">
-  <link rel="modulepreload" href="./field-sound.js?v=bac48c4e1712">
+  <link rel="modulepreload" href="./field-sound.js?v=5cddbaee4b79">
   <link rel="modulepreload" href="./field-camera.js?v=bb8dff939486">
   <link rel="modulepreload" href="./field-print.js?v=3bb9a5421758">
-  <script type="module" src="./field-index.js?v=566b10a7af4e"></script>
+  <script type="module" src="./field-index.js?v=3498a780a2bd"></script>
 </head>
 <body>
   <a class="skip" href="#levels">Skip to worlds</a>
@@ -37,6 +37,9 @@
     <header class="glass-head">
       <div class="signature"><a class="wordmark" href="./">Make Photo</a><h1 id="page-title">Field Expeditions</h1></div>
       <div class="head-tools" data-enhanced>
+        <button type="button" id="water-sound" aria-label="Sound" aria-pressed="false" title="Turn sound on">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="sound-waves" d="M15 8.5a5 5 0 0 1 0 7M18 5.5a9 9 0 0 1 0 13"/><path class="sound-mute" d="m16 10 4 4m0-4-4 4"/></svg>
+        </button>
         <details id="find"><summary>Find</summary><div class="pocket">
             <form id="filters" role="search" aria-label="Find a place">
               <label class="searchfield"><span class="sr">Title, place or date</span><input id="query" type="search" autocomplete="off" placeholder="Title, place or date"></label>
@@ -55,7 +58,6 @@
           <button type="button" class="lens-action" id="compare" aria-pressed="false" hidden>Compare views</button>
           <button type="button" class="lens-action" id="motion" aria-pressed="true">Motion <span id="motion-state">on</span></button>
           <button type="button" class="lens-action" id="tilt-look" aria-pressed="false" hidden>Tilt to look</button>
-          <button type="button" class="lens-action" id="water-sound" aria-pressed="false">Water sound <span>off</span></button>
           <button type="button" class="lens-action" id="water-touch" aria-pressed="false" hidden>Haptics <span>off</span></button>
           <button type="button" class="lens-action play-film" hidden>Watch music video</button>
         </div></details>

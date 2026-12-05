@@ -1,106 +1,213 @@
-// The glass uses the same water and river recordings as the Highland soundscape.
-const audioFiles = { pour:'./audio/samples/water_pour.mp3', river:'./audio/samples/river_gorge.mp3' };
-const clamp = (n,a,b) => Math.max(a,Math.min(b,n));
+// Contact sounds start locally. The field recordings add texture as they arrive.
+const audioFiles = {pour:'./audio/samples/water_pour.mp3',river:'./audio/samples/river_gorge.mp3'};
+const clamp = (n,lo,hi) => Math.max(lo,Math.min(hi,n));
+const floor = .0001;
+
 function preference(key,value) {
   try {
-    if (value === undefined) return localStorage.getItem('make-photo.glass.'+key) === 'on';
-    localStorage.setItem('make-photo.glass.'+key,value ? 'on' : 'off');
+    const name='make-photo.glass.'+key;
+    if(value===undefined)return localStorage.getItem(name)==='on';
+    localStorage.setItem(name,value?'on':'off');
   } catch {}
   return false;
 }
+
 export function mountWaterSound(soundButton,touchButton) {
-  const Context = window.AudioContext || window.webkitAudioContext;
-  const canBuzz = typeof navigator.vibrate === 'function' && navigator.maxTouchPoints > 0;
-  let sound = Boolean(Context) && preference('sound'), tactile = canBuzz && preference('haptics');
-  const buffers = {}, loading = new Set(), failedAt = new Map();
-  let ctx, out, bed, lastPulse = -1000, lastSweep = -1000;
-  let engaged = false, inWorld = false;
+  const Context=window.AudioContext || window.webkitAudioContext;
+  const canBuzz=typeof navigator.vibrate==='function' && navigator.maxTouchPoints>0;
+  let sound=Boolean(Context) && preference('sound'), tactile=canBuzz && preference('haptics');
+  let ctx,master,bus,noise,river,stroke,railTimer,rail=false,engaged=false;
+  let lastPulse=-1000,lastMerge=-1000;
+  const buffers={},loading=new Set(),failedAt=new Map();
+  const audible=()=>sound && ctx && !document.hidden;
+
   function buttons() {
-    for (const [button,on] of [[soundButton,sound],[touchButton,tactile]]) {
-      button.setAttribute('aria-pressed',String(on)); button.querySelector('span').textContent=on?'on':'off';
-    }
+    soundButton.setAttribute('aria-pressed',String(sound));
+    soundButton.title=sound?'Mute sound':'Turn sound on';
+    touchButton.setAttribute('aria-pressed',String(tactile));
+    touchButton.querySelector('span').textContent=tactile?'on':'off';
   }
+
+  function filter(type,hz,q) {
+    const node=ctx.createBiquadFilter();
+    node.type=type;node.frequency.value=hz;node.Q.value=q;
+    return node;
+  }
+
+  function build() {
+    ctx=new Context({latencyHint:'interactive'});
+    bus=ctx.createGain();master=ctx.createGain();master.gain.value=0;
+    const limiter=ctx.createDynamicsCompressor();
+    limiter.threshold.value=-12;limiter.knee.value=10;limiter.ratio.value=4;
+    bus.connect(limiter).connect(master).connect(ctx.destination);
+    // A single short, dark reflection gives the pane a surface under the finger.
+    const reflection=ctx.createDelay(.1),amount=ctx.createGain();
+    reflection.delayTime.value=.031;amount.gain.value=.13;
+    bus.connect(reflection).connect(filter('lowpass',2300,.65)).connect(amount).connect(limiter);
+    noise=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*.6),ctx.sampleRate);
+    const samples=noise.getChannelData(0);
+    for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
+    ctx.addEventListener('statechange',scheduleRail);
+  }
+
+  function position(env,x) {
+    const pan=ctx.createStereoPanner?.();
+    if(!pan){env.connect(bus);return null;}
+    pan.pan.value=clamp(x*2-1,-.92,.92);
+    env.connect(pan).connect(bus);
+    return pan;
+  }
+
+  function hit(source,t,level,attack,length,x,tone) {
+    const env=ctx.createGain(),pan=position(env,x);
+    if(tone)source.connect(tone).connect(env);else source.connect(env);
+    env.gain.setValueAtTime(floor,t);
+    env.gain.exponentialRampToValueAtTime(level,t+attack);
+    env.gain.exponentialRampToValueAtTime(floor,t+length);
+    source.onended=()=>{source.disconnect();tone?.disconnect();env.disconnect();pan?.disconnect();};
+    source.start(t);source.stop(t+length+.005);
+  }
+
+  function bubble(t,hz,level,life,x,rise) {
+    const osc=ctx.createOscillator();
+    osc.frequency.setValueAtTime(hz,t);
+    osc.frequency.exponentialRampToValueAtTime(hz*rise,t+life*.55);
+    hit(osc,t,level,.003,life,x);
+  }
+
+  function spray(t,hz,level,life,x) {
+    const source=ctx.createBufferSource();source.buffer=noise;
+    source.playbackRate.value=.88+Math.random()*.28;
+    hit(source,t,level,.002,life,x,filter('bandpass',hz,.82));
+  }
+
   function mix() {
-    if (!ctx) return;
-    const target = sound && !document.hidden ? 1 : 0;
-    out.gain.setTargetAtTime(target*.5,ctx.currentTime,.04);
-    if (bed) bed.gain.setTargetAtTime(inWorld ? .018 : .045,ctx.currentTime,.23);
+    if(!ctx)return;
+    master.gain.setTargetAtTime(audible() ? .72 : 0,ctx.currentTime,.022);
+    if(river)river.gain.setTargetAtTime(rail ? .031 : .071,ctx.currentTime,.35);
   }
+
+  function scheduleRail() {
+    clearTimeout(railTimer);
+    if(!audible() || ctx.state!=='running' || !rail)return;
+    // Two wheelsets pass the same joint. Keep them beneath foreground contact.
+    railTimer=setTimeout(()=>{
+      if(!audible() || !rail || ctx.state!=='running')return;
+      const t=ctx.currentTime;
+      for(const [offset,x] of [[0,.29],[.145,.57]]){
+        spray(t+offset,680,.044,.067,x);
+        bubble(t+offset,124,.029,.10,x,.96);
+      }
+      scheduleRail();
+    },1120);
+  }
+
   function startRiver(buffer) {
-    if (bed || !ctx) return;
-    const loop=ctx.createBufferSource(), tone=ctx.createBiquadFilter();
-    bed=ctx.createGain(); loop.buffer=buffer; loop.loop=true;
-    tone.type='lowpass'; tone.frequency.value=1450; bed.gain.value=0;
-    loop.connect(tone).connect(bed).connect(out);loop.start();mix();
+    if(river)return;
+    const source=ctx.createBufferSource();source.buffer=buffer;source.loop=true;
+    river=ctx.createGain();river.gain.value=0;
+    source.connect(filter('lowpass',1650,.65)).connect(river).connect(bus);
+    source.start();mix();
   }
+
   function loadSounds() {
-    for (const [name,path] of Object.entries(audioFiles)) {
-      if(buffers[name] || loading.has(name) || Date.now()-(failedAt.get(name)||0)<15000)continue;
-      loading.add(name);
-      fetch(path).then(r=>{if(!r.ok) throw Error();return r.arrayBuffer();})
-        .then(data=>ctx.decodeAudioData(data)).then(buffer=>{
-          buffers[name]=buffer;if(name==='river') startRiver(buffer);
-        }).catch(()=>failedAt.set(name,Date.now())).finally(()=>loading.delete(name));
+    for(const [key,url] of Object.entries(audioFiles)) {
+      if(buffers[key] || loading.has(key) || Date.now()-(failedAt.get(key)||0)<15000)continue;
+      loading.add(key);
+      fetch(url).then(r=>{if(!r.ok)throw Error();return r.arrayBuffer();})
+        .then(bytes=>ctx.decodeAudioData(bytes)).then(buffer=>{
+          buffers[key]=buffer;if(key==='river')startRiver(buffer);
+        }).catch(()=>failedAt.set(key,Date.now())).finally(()=>loading.delete(key));
     }
   }
+
   function wake() {
-    if (!sound || document.hidden || !Context) return;
-    engaged = true;
+    if(!sound || document.hidden || !Context)return;
+    engaged=true;
     try {
-      if (!ctx) { ctx=new Context();out=ctx.createGain();out.gain.value=0;out.connect(ctx.destination);mix(); }
-      if (ctx.state !== 'running') ctx.resume().catch(()=>{});
-      loadSounds();
+      if(!ctx)build();
+      if(ctx.state!=='running')ctx.resume().catch(()=>{});
+      mix();loadSounds();
     } catch {}
   }
-  function pulse(ms) {
-    if (!tactile || document.hidden || performance.now()-lastPulse<100) return;
-    lastPulse=performance.now();
-    try { navigator.vibrate(ms); } catch {}
-  }
-  function note(kind,x,mass,speed) {
-    const sweep=kind==='swish', now=performance.now();
-    if (sweep && now-lastSweep<115) return;
-    if (sweep) lastSweep=now;
-    if (kind==='tap' || kind==='merge' || kind==='release' && mass>13) pulse(kind==='merge'?12:kind==='tap'?5:8);
-    if (!sound || !ctx || ctx.state!=='running' || document.hidden) return;
-    if(sweep && !buffers.pour)return;
+
+  // One stream follows the finger. It fades between movements and after release.
+  function stopStroke() {
+    if(!stroke)return;
+    const {source,env}=stroke;stroke=null;
     const t=ctx.currentTime;
-    const env=ctx.createGain();
-    const pan=ctx.createStereoPanner?.();
-    if (pan) {pan.pan.value=clamp(2*x-1,-.9,.9);env.connect(pan).connect(out);} else env.connect(out);
-    let src,len;
-    if (sweep && buffers.pour) {
-      src=ctx.createBufferSource();src.buffer=buffers.pour;
-      src.playbackRate.value=clamp(.65+speed*.0009,.65,1.65);
-      len=.16;env.gain.setValueAtTime(.0001,t);env.gain.exponentialRampToValueAtTime(clamp(.10+speed*.00028,.10,.37),t+.027);
-      const offset=Math.min(buffers.pour.duration*.82, .06+Math.random()*Math.max(0,buffers.pour.duration-.32));
-      src.connect(env);src.start(t,offset);src.stop(t+len);
-    } else {
-      src=ctx.createOscillator();src.type='sine';
-      len=kind==='merge'?.16:.105;
-      const hz=clamp(1450/(1+mass*.075),360,1200)*(kind==='release'?.82:1);
-      src.frequency.setValueAtTime(hz*.7,t);src.frequency.exponentialRampToValueAtTime(hz*1.23,t+.019);
-      src.frequency.exponentialRampToValueAtTime(hz*.96,t+len);
-      env.gain.setValueAtTime(.0001,t);env.gain.exponentialRampToValueAtTime(kind==='release'?.07:.14,t+.006);
-      src.connect(env);src.start(t);src.stop(t+len);
+    env.gain.cancelScheduledValues(t);env.gain.setTargetAtTime(floor,t,.015);
+    source.stop(t+.075);
+  }
+  function drag(x,mass,speed) {
+    const t=ctx.currentTime,force=clamp(speed/1050,0,1);
+    if(!stroke){
+      const source=ctx.createBufferSource(),tone=filter('bandpass',900,.8),env=ctx.createGain();
+      source.buffer=buffers.pour || noise;source.loop=true;env.gain.value=floor;
+      const pan=position(env,x);source.connect(tone).connect(env);
+      source.onended=()=>{source.disconnect();tone.disconnect();env.disconnect();pan?.disconnect();};
+      source.start(t,source.buffer.duration*.31);stroke={source,tone,env,pan};
     }
-    env.gain.exponentialRampToValueAtTime(.0001,t+len);
-    src.onended=()=>{src.disconnect();env.disconnect();pan?.disconnect();};
+    const {source,tone,env,pan}=stroke;
+    source.playbackRate.setTargetAtTime(.62+.69*force,t,.032);
+    tone.frequency.setTargetAtTime(570+1900*force,t,.035);
+    pan?.pan.setTargetAtTime(clamp(x*2-1,-.92,.92),t,.025);
+    env.gain.cancelScheduledValues(t);
+    env.gain.setTargetAtTime((source.buffer===noise ? .08 : .36)*(.28+.72*force)*clamp(mass/10,.65,1.4),t,.018);
+    env.gain.setTargetAtTime(floor,t+.065,.045);
+  }
+
+  function pulse(ms) {
+    if(!tactile || document.hidden || performance.now()-lastPulse<100)return;
+    lastPulse=performance.now();try{navigator.vibrate(ms);}catch{}
+  }
+  function note(kind,x=.5,mass=8,speed=0) {
+    if(kind==='release' || kind==='tap' || kind==='enter')stopStroke();
+    if(kind==='tap' || kind==='enter' || kind==='merge' || (kind==='release' && mass>13))
+      pulse(kind==='tap'?5:kind==='enter'?15:9);
+    if(!audible())return;
+    if(kind==='swish'){drag(x,mass,speed);return;}
+    const t=ctx.currentTime;
+    if(kind==='enter'){
+      spray(t,2800,.21,.034,x);
+      bubble(t,385,.34,.19,x,1.20);
+      bubble(t+.023,945,.15,.135,x,1.16);
+      bubble(t+.086,1490,.07,.105,x,1.09);
+      return;
+    }
+    if(kind==='merge'){
+      if(performance.now()-lastMerge<65)return;
+      lastMerge=performance.now();
+    }
+    const release=kind==='release',merge=kind==='merge';
+    const hz=clamp(6000/(mass+2),240,1020)*(.96+Math.random()*.09);
+    const level=release ? .10 : merge ? .13 : .23;
+    const pitch=hz*(release ? 1.37 : merge ? .78 : 1);
+    spray(t,release?3100:2400,level*.55,.025,x);
+    bubble(t,pitch,level,release ? .085 : .135,x,1.18);
+    bubble(t+.009,pitch*2.48,level*.25,.055,x,1.08);
+  }
+
+  function quiet() {
+    clearTimeout(railTimer);stopStroke();mix();ctx?.suspend().catch(()=>{});
   }
   soundButton.hidden=!Context;touchButton.hidden=!canBuzz;buttons();
   soundButton.addEventListener('click',()=>{
     sound=!sound;preference('sound',sound);buttons();
-    if (sound) {wake();mix();note('sample',.5,6,0);}
-    else {mix();ctx?.suspend().catch(()=>{});}
+    if(sound){wake();note('tap',.5,7);}else quiet();
   });
   touchButton.addEventListener('click',()=>{
     tactile=!tactile;preference('haptics',tactile);buttons();
-    if(tactile) pulse(9);else {try{navigator.vibrate(0);}catch{}}
+    if(tactile)pulse(9);else {try{navigator.vibrate(0);}catch{}}
   });
   document.addEventListener('visibilitychange',()=>{
-    mix();
-    if(document.hidden) ctx?.suspend().catch(()=>{});
-    else if (engaged && sound) wake();
+    if(document.hidden)quiet();else if(engaged && sound)wake();
   });
-  return {wake,note,setWorld(on){inWorld=on;mix();}};
+  window.addEventListener('pagehide',quiet);
+  window.addEventListener('pageshow',()=>{if(engaged && sound && !document.hidden)wake();});
+  return {wake,note,stopStroke,setWorld(family){
+    stopStroke();
+    const next=family==='rail';if(next===rail)return;
+    rail=next;mix();scheduleRail();
+  }};
 }
