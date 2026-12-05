@@ -1,3 +1,5 @@
+import { makeSurfaceWater } from './field-water.js?v=f721d901b2aa';
+
 // The photograph, condensation and moving water occupy three different image planes.
 const makeCanvas = () => document.createElement('canvas');
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -33,7 +35,7 @@ function beadPath(ctx, rx, ry, lean) {
   ctx.closePath();
 }
 
-export function mountFieldGlass(host) {
+export function mountFieldGlass(host, feedback) {
   const world = host.querySelector('#world-canvas');
   const dew = host.querySelector('#dew-glass');
   const rain = host.querySelector('#wet-glass');
@@ -47,6 +49,13 @@ export function mountFieldGlass(host) {
   const wiped = host.querySelector('#wiped-glass'), polished = wiped.getContext('2d');
   const mask = makeCanvas(), maskCtx = mask.getContext('2d');
   const before = makeCanvas(), oldCtx = before.getContext('2d');
+  const contact = host.querySelector('#contact-glass'), touchCtx = contact.getContext('2d');
+  const liveGlass = document.getElementById('trial-glass'), liveCtx = liveGlass.getContext('2d');
+  const sample = makeCanvas(), sampleCtx = sample.getContext('2d');
+  const probe=makeCanvas(),probeCtx=probe.getContext('2d',{willReadFrequently:true});
+  probe.width=sample.width=224;probe.height=sample.height=142;
+  let paneActive=false, sampleSource=null, sampled=false, lastSample=0, rebeadAt=0, hadWater=false;
+  const water = makeSurfaceWater(collect,feedback);
   const brush = makeCanvas(); brush.width=brush.height=96;
   const brushCtx=brush.getContext('2d'), feather=brushCtx.createRadialGradient(49,46,4,48,48,47);
   feather.addColorStop(0,'rgba(255,255,255,.98)');feather.addColorStop(.53,'rgba(255,255,255,.94)');
@@ -111,6 +120,7 @@ export function mountFieldGlass(host) {
       maskCtx.fillRect(0,0,mask.width,mask.height);maskCtx.restore();
     }
     lastMaskFade=now;
+    if(paneActive)return;
     polished.clearRect(0,0,wiped.width,wiped.height);
     polished.drawImage(sharp,0,0,wiped.width,wiped.height);
     polished.save();polished.globalCompositeOperation='destination-in';
@@ -145,12 +155,14 @@ export function mountFieldGlass(host) {
     beadPath(ctx,rx,ry,lean);
     ctx.fillStyle = 'rgba(8,21,21,.46)'; ctx.fill();
     ctx.save(); ctx.clip();
-    if (frames.length && rx > 2) {
-      // Surface tension makes a tiny inverted lens. The sampled horizon changes with the place.
-      const area = Math.min(sharp.width,sharp.height,Math.max(28,rx*13)*dpr);
-      const sx = clamp(x*dpr-area/2,0,sharp.width-area), sy = clamp(y*dpr-area/2,0,sharp.height-area);
+    const lens = paneActive ? (sampled ? sample : null) : sharp;
+    if (lens && frames.length && rx > 2) {
+      // A bead refracts the current scene upside down.
+      const pixelX=lens.width/width, pixelY=lens.height/height;
+      const area=Math.min(lens.width,lens.height,Math.max(30,rx*13)*Math.min(pixelX,pixelY));
+      const sx=clamp(x*pixelX-area/2,0,lens.width-area), sy=clamp(y*pixelY-area/2,0,lens.height-area);
       ctx.save();ctx.scale(-1,-1);ctx.globalAlpha=.83;
-      ctx.drawImage(sharp,sx,sy,area,area,-rx,-ry,2*rx,2*ry);
+      ctx.drawImage(lens,sx,sy,area,area,-rx,-ry,2*rx,2*ry);
       ctx.restore();
     }
     const bend=ctx.createLinearGradient(-rx*.2,-ry,rx*.19,ry);
@@ -192,7 +204,52 @@ export function mountFieldGlass(host) {
   function condensation() {
     dewCtx.setTransform(dpr,0,0,dpr,0,0);
     dewCtx.clearRect(0,0,width,height);
-    for(const b of beads) bead(dewCtx,b.x,b.y,b.rx,b.ry,b.lean,b.pigment);
+    for(const b of beads) if(!(b.dryUntil>elapsed)) bead(dewCtx,b.x,b.y,b.rx,b.ry,b.lean,b.pigment);
+  }
+  function collect(x,y,radius) {
+    if(paused)return 0;
+    let area=0;
+    for(const b of beads) {
+      if(b.dryUntil>elapsed || Math.abs(b.x-x)>radius || Math.hypot(b.x-x,b.y-y)>radius)continue;
+      area+=b.rx*b.ry*.45;
+      b.dryUntil=elapsed+2.4+b.rx*.3;
+      const reach=Math.ceil(Math.max(b.rx,b.ry)+2);
+      dewCtx.clearRect(b.x-reach,b.y-reach,reach*2,reach*2);
+      rebeadAt=rebeadAt || elapsed+2.5;
+      if(area>32)break;
+    }
+    return area;
+  }
+  function drawContact() {
+    touchCtx.setTransform(dpr,0,0,dpr,0,0);
+    touchCtx.clearRect(0,0,width,height);water.draw(touchCtx,bead);
+  }
+  function composeTrial() {
+    if(!paneActive)return;
+    liveCtx.clearRect(0,0,liveGlass.width,liveGlass.height);
+    liveCtx.drawImage(dew,0,0);liveCtx.drawImage(rain,0,0);
+    if(lastWipe) {
+      liveCtx.save();liveCtx.globalCompositeOperation='destination-out';
+      liveCtx.drawImage(mask,0,0,liveGlass.width,liveGlass.height);liveCtx.restore();
+    }
+    liveCtx.drawImage(contact,0,0);
+  }
+  function sampleWorld(now) {
+    if(!paneActive || !sampleSource || now-lastSample<950)return;
+    lastSample=now;
+    const source=sampleSource;
+    // Read on the native renderer's next frame, before WebGL discards its drawing buffer.
+    source.ownerDocument.defaultView?.requestAnimationFrame(()=>{
+      if(!paneActive || source!==sampleSource)return;
+      try {
+        probeCtx.clearRect(0,0,probe.width,probe.height);
+        probeCtx.drawImage(source,0,0,probe.width,probe.height);
+        const center=probeCtx.getImageData(probe.width/2-1,probe.height/2-1,3,3).data;
+        if(!center.some((v,i)=>i%4===3 && v>10))return;
+        sampleCtx.clearRect(0,0,sample.width,sample.height);sampleCtx.drawImage(probe,0,0);
+        sampled=true;condensation();
+      } catch {probe.width=224;sampleSource=null;}
+    });
   }
 
   function spine(s,y) {
@@ -238,14 +295,21 @@ export function mountFieldGlass(host) {
     handle=0;
     if(paused || document.hidden) return;
     if(now-previous>=40) {
-      if(previous) elapsed+=Math.min((now-previous)/1000,.25);
+      const dt=previous ? Math.min((now-previous)/1000,.09) : 0;
+      elapsed+=dt;
       previous=now;
       const changed=liveFrame && liveFrame.readyState>=2 && !liveFrame.seeking && Math.abs(liveFrame.currentTime-mediaTime)>.045;
       if(changed || blendStart){
         if(changed)mediaTime=liveFrame.currentTime;
         worldPlane(now);
       }
-      movingWater();paintTrace(now);
+      if(rebeadAt && elapsed>=rebeadAt){
+        condensation();rebeadAt=beads.some(b=>b.dryUntil>elapsed)?elapsed+.45:0;
+      }
+      sampleWorld(now);movingWater();paintTrace(now);
+      const wet=water.tick(dt);
+      if(wet || hadWater)drawContact();
+      hadWater=wet;composeTrial();
     }
     handle=requestAnimationFrame(tick);
   }
@@ -259,11 +323,11 @@ export function mountFieldGlass(host) {
     const w=host.clientWidth,h=host.clientHeight,scale=Math.min(1.5,window.devicePixelRatio||1,1700/Math.max(1,w));
     if(!w || !h || (w===width && h===height && scale===dpr))return;
     width=w;height=h;dpr=scale;
-    for(const layer of [world,sharp,dew,rain,wiped,before]){
+    for(const layer of [world,sharp,dew,rain,wiped,before,contact,liveGlass]){
       layer.width=Math.round(w*scale);layer.height=Math.round(h*scale);
     }
     mask.width=Math.max(1,Math.ceil(w*.32));mask.height=Math.max(1,Math.ceil(h*.32));
-    blendStart=0;clearTrace();geometry();worldPlane();condensation();movingWater();
+    blendStart=0;clearTrace();water.resize(w,h);geometry();worldPlane();condensation();movingWater();drawContact();composeTrial();
   }
   if('ResizeObserver' in window)new ResizeObserver(resize).observe(host);
   window.addEventListener('resize',resize);
@@ -282,6 +346,7 @@ export function mountFieldGlass(host) {
     for(const layer of [dew,rain]) spotCtx.drawImage(layer,sx,sy,region,region,0,0,21,21);
     spotCtx.restore();
     if(lastWipe)spotCtx.drawImage(wiped,sx,sy,region,region,0,0,21,21);
+    spotCtx.drawImage(contact,sx,sy,region,region,0,0,21,21);
     const data=spotCtx.getImageData(8,8,5,5).data;
     const linear=v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;};
     let light=0;
@@ -313,7 +378,7 @@ export function mountFieldGlass(host) {
     const wc=water.getContext('2d');
     wc.setTransform(k,0,0,k,-box.x*k,-box.y*k);
     for(const b of beads) {
-      if(b.x+b.rx<box.x || b.x-b.rx>box.x+box.w || b.y+b.ry<box.y || b.y-b.ry>box.y+box.h)continue;
+      if(b.dryUntil>elapsed || b.x+b.rx<box.x || b.x-b.rx>box.x+box.w || b.y+b.ry<box.y || b.y-b.ry>box.y+box.h)continue;
       bead(wc,b.x,b.y,b.rx,b.ry,b.lean,b.pigment);
     }
     drawStreams(wc);
@@ -330,6 +395,7 @@ export function mountFieldGlass(host) {
     ctx.drawImage(overlay,0,0,print.width,print.height);
     ctx.restore();
     if(lastWipe)ctx.drawImage(wiped,box.x*dpr,box.y*dpr,box.w*dpr,box.h*dpr,0,0,print.width,print.height);
+    ctx.drawImage(contact,box.x*dpr,box.y*dpr,box.w*dpr,box.h*dpr,0,0,print.width,print.height);
     return new Promise((resolve,reject)=>print.toBlob(blob=>blob?resolve(blob):reject(Error('Plate encoding failed')),'image/jpeg',.95));
   }
   return {
@@ -347,8 +413,22 @@ export function mountFieldGlass(host) {
     },
     settle(){blendStart=0;worldPlane();paintTrace(performance.now());},
     wipe,
+    press(x,y,p){if(paused){feedback('tap',x/Math.max(1,width),6,0);return;}water.press(x,y,p);drawContact();composeTrial();},
+    move(x,y){if(!paused)water.move(x,y);},
+    release(sound){water.release(sound);},
+    setTrial(on){
+      paneActive=on;sampleSource=null;sampled=false;lastSample=0;
+      clearTrace();condensation();movingWater();drawContact();composeTrial();
+    },
+    sampleFrom(source){if(paneActive)sampleSource=source;},
+    holdPhoto(image) {
+      const previousFrames=frames, previousFilm=liveFrame;
+      const update=()=>{blendStart=0;clearTrace();worldPlane();condensation();movingWater();drawContact();};
+      frames=[{image,crop:[0,0,1,1],aim:.5}];liveFrame=null;update();
+      return ()=>{frames=previousFrames;liveFrame=previousFilm;mediaTime=-1;update();};
+    },
     setFocus(next){focus=next;host.dataset.focus=focus;worldPlane();},
-    setPaused(on){paused=on;if(on){blendStart=0;clearTrace();worldPlane();}schedule();}, get paused(){return paused;},
+    setPaused(on){paused=on;if(on){blendStart=0;water.clear();drawContact();clearTrace();worldPlane();composeTrial();}schedule();}, get paused(){return paused;},
     get width(){return width;},get height(){return height;},reading,capture
   };
 }

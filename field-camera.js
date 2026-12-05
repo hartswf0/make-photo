@@ -4,7 +4,7 @@ export function mountCamera(glass, describe, onOpenChange) {
   const id = key => document.getElementById(key);
   const camera=id('camera'), surface=id('ground-glass'), gate=id('film-gate');
   const work=id('camera-work'), review=id('print-review'), release=id('expose');
-  let box, bounds, center={x:.5,y:.5}, pointer=null, objectURL='', job=0;
+  let trigger, box, bounds, center={x:.5,y:.5}, pointer=null, objectURL='', job=0;
 
   function position() {
     if (!camera.open || work.hidden) return;
@@ -35,8 +35,9 @@ export function mountCamera(glass, describe, onOpenChange) {
     release.disabled=false;position();
     surface.focus({preventScroll:true});
   }
-  function open() {
+  function open(button) {
     if(camera.open || !describe().ready)return;
+    trigger=button?.nodeType===1?button:id('make-plate');
     const take=describe();
     onOpenChange(true);glass.settle();
     center={x:.5,y:.5};
@@ -96,7 +97,7 @@ export function mountCamera(glass, describe, onOpenChange) {
     camera.classList.remove('reviewing');review.hidden=true;work.hidden=false;
     if(objectURL)URL.revokeObjectURL(objectURL);
     objectURL='';id('developed-plate').removeAttribute('src');id('download-plate').removeAttribute('href');
-    id('make-plate').focus({preventScroll:true});
+    trigger?.focus({preventScroll:true});trigger=null;
   });
   return {position,open};
 }

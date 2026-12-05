@@ -1,6 +1,9 @@
+import { mountWaterSound } from './field-sound.js?v=bac48c4e1712';
+import { listenToGlass } from './field-water.js?v=f721d901b2aa';
+import { mountTrial, trialLabel } from './field-trial.js?v=482f7189b152';
 import { mountFeed } from './field-feed.js?v=00a20fb229d7';
-import { mountCamera } from './field-camera.js?v=374c7de14c70';
-import { mountFieldGlass } from './field-glass.js?v=5337f79eb722';
+import { mountCamera } from './field-camera.js?v=bb8dff939486';
+import { mountFieldGlass } from './field-glass.js?v=9f44b3786790';
 
 const id = key => document.getElementById(key);
 const host = id('field-view'), levels = id('levels'), list = id('world-list');
@@ -19,12 +22,14 @@ for (const {li} of rows) delete li.dataset.current;
 const years = new Set(rows.flatMap(r => [r.added.slice(0,4), r.updated.slice(0,4)]));
 const shortDate = new Intl.DateTimeFormat('en-US', { month:'short', day:'2-digit', timeZone:'UTC' });
 const monthNames = Array.from({length:12}, (_,m) => new Intl.DateTimeFormat('en-US',{month:'long',timeZone:'UTC'}).format(Date.UTC(2020,m)).toLowerCase());
-const glass = mountFieldGlass(host);
+const sound = mountWaterSound(id('water-sound'),id('water-touch'));
+const glass = mountFieldGlass(host,sound.note);
+const tryButton = id('try-world');
 const reduction = matchMedia('(prefers-reduced-motion: reduce)');
 const limited = navigator.connection?.saveData;
 let moving = !reduction.matches && !limited, motionChosen = false, focus = 'glass', look = 'raw', comparing = false;
 let selected = null, visible = [], centers = [], sight = 0, lastTop = 0, pendingFrame = 0, restoring = false;
-let landingCamera = false, inCamera = false, camera, feed;
+let landingCamera = false, inCamera = false, camera, feed, trial;
 
 function save(replace = true) {
   if (restoring) return;
@@ -39,14 +44,16 @@ function save(replace = true) {
   if (u.href !== location.href) history[replace ? 'replaceState' : 'pushState'](null,'',u);
 }
 
-function suspend() { feed.suspend(inCamera || screening.open || document.hidden); }
+function suspend() { feed.suspend(inCamera || trial?.active || screening.open || document.hidden); }
 function session() {
-  return { title:selected?.title, key:selected?.key, caption:selected?.caption || selected?.title,
-    entry:selected?.link.href, action:'Enter ' + selected?.title, focus, comparing, ready:feed.ready,
-    pair:selected?.pairCaption, look:shader.selectedOptions[0].textContent };
+  const place = trial?.holding ? trial.world : selected;
+  return { title:place?.title, key:place?.key, caption:trial?.holding?(trial.recording?'Reframed field recording':'Live field view'):(place?.caption || place?.title),
+    entry:place?.link.href, action:'Enter ' + place?.title, focus, comparing:trial?.holding?false:comparing, ready:trial?.holding || feed.ready,
+    pair:place?.pairCaption, look:trial?.holding?(trial.recording?'Field recording':'As captured'):shader.selectedOptions[0].textContent };
 }
 camera = mountCamera(glass,session,on => {
   inCamera = on;
+  if (!on) trial?.resumePhoto();
   suspend();
   if (!on && location.hash === '#camera') {
     const u = new URL(location.href); u.hash = ''; history.replaceState(null,'',u);
@@ -65,6 +72,27 @@ feed = mountFeed(host,glass,state => {
   }
   description.textContent = [selected.title, selected.caption, comparing ? selected.pairCaption : ''].filter(Boolean).join(' · ');
   if (landingCamera) { landingCamera = false; camera.open(); }
+});
+function routeKey(href) {
+  const u=new URL(href);
+  u.searchParams.delete('skipIntro');u.searchParams.delete('from');u.searchParams.sort();
+  return u.origin+u.pathname.replace(/\/index\.html$/, '/')+u.search+u.hash;
+}
+const trialRoutes=new Map(rows.map(row=>[routeKey(row.link.href),row]));
+trial = mountTrial({glass,sound,openCamera:button=>camera.open(button),changed:suspend,resolveWorld:href=>trialRoutes.get(routeKey(href))});
+function enterTrial(route=true) {
+  if(!selected || inCamera || screening.open || !trialLabel(selected)) return;
+  find.open=false;lens.open=false;
+  trial.open(selected,tryButton,route);
+}
+tryButton.addEventListener('click',e=>{
+  if(e.defaultPrevented || performance.now()<blockClickUntil)return;
+  sound.wake();enterTrial();
+});
+listenToGlass(levels,{
+  point:e=>({x:e.clientX,y:e.clientY}),accept:t=>!trial.active && !t.closest('button,input,select,summary'),
+  hold:()=>{ if(!find.open && !lens.open && !inCamera){blockClickUntil=performance.now()+350;drag=null;touch=null;enterTrial();} },
+  wake:sound.wake,water:glass
 });
 function setFocus(value) {
   focus = value; glass.setFocus(value);
@@ -88,6 +116,12 @@ function select(row, immediate = false, force = false) {
     row.li.dataset.current = 'true';
     row.link.setAttribute('aria-current','true');
   }
+  const label=trialLabel(row);
+  tryButton.hidden=!label;
+  if(label){
+    tryButton.textContent=label;tryButton.setAttribute('aria-label',label+' · '+row.title);
+    row.li.append(tryButton);
+  }
   compare.hidden = !row?.pair;
   if (!row?.pair) comparing = false;
   compare.setAttribute('aria-pressed',String(comparing));
@@ -97,6 +131,7 @@ function select(row, immediate = false, force = false) {
   map.setAttribute('aria-label',row?.mapName ? 'Show ' + row.mapName + ' on the Archipelago map' : 'Open the Archipelago map');
   if (row) id('plates').dataset.scene = row.key;
   else { delete id('plates').dataset.scene; description.textContent = ''; }
+  if(centers.length && visible.length)measure();
   feed.show(row,look,comparing,immediate);
 }
 
@@ -177,6 +212,7 @@ function restore() {
   landingCamera = location.hash === '#camera';
   render(p.get('plate') || (look !== 'raw' || comparing ? 'night' : ''),true);
   restoring = false;
+  if (location.hash==='#play') enterTrial(false);
 }
 
 let sweep = null, touch = null, blockClickUntil = 0;
@@ -302,7 +338,7 @@ function reflow() {
 }
 new ResizeObserver(reflow).observe(levels);
 document.fonts?.ready.then(reflow);
-window.addEventListener('popstate',restore);
+window.addEventListener('popstate',()=>{if(!trial.historyChanged())restore();});
 
 function filterChanged() { render(); save(); }
 query.addEventListener('input',filterChanged);
@@ -328,7 +364,7 @@ document.addEventListener('pointerdown',e => {
   for (const menu of [find,lens]) if (menu.open && !menu.contains(e.target)) menu.open = false;
 });
 document.addEventListener('keydown',e => {
-  if (e.key === '/' && !inCamera && !screening.open && !e.target.closest('input,select,textarea')) {
+  if (e.key === '/' && !trial.active && !inCamera && !screening.open && !e.target.closest('input,select,textarea')) {
     e.preventDefault(); find.open = true; query.focus();
   }
 });
