@@ -48,21 +48,15 @@ export function mountFieldGlass(host, feedback) {
   const sharpCtx = sharp.getContext('2d');
   const wiped = host.querySelector('#wiped-glass'), polished = wiped.getContext('2d');
   const mask = makeCanvas(), maskCtx = mask.getContext('2d');
-  const before = makeCanvas(), oldCtx = before.getContext('2d');
   const contact = host.querySelector('#contact-glass'), touchCtx = contact.getContext('2d');
-  const trialLayer=document.getElementById('trial-glass');
-  const liveGlass=document.getElementById('trial-wipe'),liveCtx=liveGlass.getContext('2d');
-  const sample = makeCanvas(), sampleCtx = sample.getContext('2d');
-  const probe=makeCanvas(),probeCtx=probe.getContext('2d',{willReadFrequently:true});
-  probe.width=sample.width=224;probe.height=sample.height=142;
-  let paneActive=false, sampleSource=null, sampled=false, lastSample=0, rebeadAt=0, hadWater=false;
+  let rebeadAt=0, hadWater=false;
   const water = makeSurfaceWater(collect,feedback);
   const brush = makeCanvas(); brush.width=brush.height=96;
   const brushCtx=brush.getContext('2d'), feather=brushCtx.createRadialGradient(49,46,4,48,48,47);
   feather.addColorStop(0,'rgba(255,255,255,.98)');feather.addColorStop(.53,'rgba(255,255,255,.94)');
   feather.addColorStop(.82,'rgba(255,255,255,.58)');feather.addColorStop(1,'rgba(255,255,255,0)');
   brushCtx.fillStyle=feather;brushCtx.fillRect(0,0,96,96);
-  let blendStart=0, lastWipe=0, lastMaskFade=0, liveFrame=null, mediaTime=-1;
+  let lastWipe=0, lastMaskFade=0, liveFrame=null, mediaTime=-1;
   const softCtx = soft.getContext('2d');
   let width = 0, height = 0, dpr = 1, frames = [], beads = [], streams = [];
   let focus = 'glass', paused = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -83,7 +77,7 @@ export function mountFieldGlass(host, feedback) {
     }
   }
 
-  function worldPlane(now=performance.now()) {
+  function worldPlane() {
     if (!frames.length || !width) return;
     sharpCtx.setTransform(dpr,0,0,dpr,0,0);
     sources(sharpCtx);
@@ -96,11 +90,6 @@ export function mountFieldGlass(host, feedback) {
       softCtx.drawImage(sharp,-1,-1,sw+2,sh+2);
       worldCtx.drawImage(soft,1,1,sw-2,sh-2,0,0,width,height);
     } else worldCtx.drawImage(sharp,0,0,width,height);
-    if(blendStart) {
-      const t=clamp((now-blendStart)/560,0,1);
-      if(t<1){worldCtx.save();worldCtx.globalAlpha=1-t*t*(3-2*t);worldCtx.drawImage(before,0,0,width,height);worldCtx.restore();}
-      else blendStart=0;
-    }
     host.classList.add('ready');
   }
 
@@ -121,7 +110,6 @@ export function mountFieldGlass(host, feedback) {
       maskCtx.fillRect(0,0,mask.width,mask.height);maskCtx.restore();
     }
     lastMaskFade=now;
-    if(paneActive)return;
     polished.clearRect(0,0,wiped.width,wiped.height);
     polished.drawImage(sharp,0,0,wiped.width,wiped.height);
     polished.save();polished.globalCompositeOperation='destination-in';
@@ -156,7 +144,7 @@ export function mountFieldGlass(host, feedback) {
     beadPath(ctx,rx,ry,lean);
     ctx.fillStyle = 'rgba(8,21,21,.46)'; ctx.fill();
     ctx.save(); ctx.clip();
-    const lens = paneActive ? (sampled ? sample : null) : sharp;
+    const lens = sharp;
     if (lens && frames.length && rx > 2) {
       // A bead refracts the current scene upside down.
       const pixelX=lens.width/width, pixelY=lens.height/height;
@@ -225,37 +213,6 @@ export function mountFieldGlass(host, feedback) {
     touchCtx.setTransform(dpr,0,0,dpr,0,0);
     touchCtx.clearRect(0,0,width,height);water.draw(touchCtx,bead);
   }
-  function composeTrial() {
-    if(!paneActive)return;
-    const tracing=Boolean(lastWipe);
-    if(liveGlass.hidden===tracing){
-      liveGlass.hidden=!tracing;trialLayer.classList.toggle('tracing',tracing);
-    }
-    // In ordinary playback the compositor moves three persistent layers independently.
-    if(!tracing)return;
-    liveCtx.clearRect(0,0,liveGlass.width,liveGlass.height);
-    liveCtx.drawImage(dew,0,0);liveCtx.drawImage(rain,0,0);
-    liveCtx.save();liveCtx.globalCompositeOperation='destination-out';
-    liveCtx.drawImage(mask,0,0,liveGlass.width,liveGlass.height);liveCtx.restore();
-  }
-  function sampleWorld(now) {
-    if(!paneActive || !sampleSource || now-lastSample<950)return;
-    lastSample=now;
-    const source=sampleSource;
-    // Refresh the small refraction texture independently of the falling water.
-    source.ownerDocument.defaultView?.requestAnimationFrame(()=>{
-      if(!paneActive || source!==sampleSource)return;
-      try {
-        probeCtx.clearRect(0,0,probe.width,probe.height);
-        probeCtx.drawImage(source,0,0,probe.width,probe.height);
-        const center=probeCtx.getImageData(probe.width/2-1,probe.height/2-1,3,3).data;
-        if(!center.some((v,i)=>i%4===3 && v>10))return;
-        sampleCtx.clearRect(0,0,sample.width,sample.height);sampleCtx.drawImage(probe,0,0);
-        if(!sampled){sampled=true;condensation();}
-      } catch {probe.width=224;sampleSource=null;}
-    });
-  }
-
   function spine(s,y) {
     return s.x+s.amplitude*(Math.sin(y*.029+s.phase)*.60+Math.sin(y*.081+s.phase)*.21+Math.sin(y*.13+s.phase)*.045+Math.sin(y*.013+s.phase)*.43);
   }
@@ -303,17 +260,17 @@ export function mountFieldGlass(host, feedback) {
       elapsed+=dt;
       previous=now;
       const changed=liveFrame && liveFrame.readyState>=2 && !liveFrame.seeking && Math.abs(liveFrame.currentTime-mediaTime)>.045;
-      if(changed || blendStart){
-        if(changed)mediaTime=liveFrame.currentTime;
-        worldPlane(now);
+      if(changed){
+        mediaTime=liveFrame.currentTime;
+        worldPlane();
       }
       if(rebeadAt && elapsed>=rebeadAt){
         condensation();rebeadAt=beads.some(b=>b.dryUntil>elapsed)?elapsed+.45:0;
       }
-      sampleWorld(now);movingWater();paintTrace(now);
+      movingWater();paintTrace(now);
       const wet=water.tick(dt);
       if(wet || hadWater)drawContact();
-      hadWater=wet;composeTrial();
+      hadWater=wet;
     }
     handle=requestAnimationFrame(tick);
   }
@@ -327,11 +284,11 @@ export function mountFieldGlass(host, feedback) {
     const w=host.clientWidth,h=host.clientHeight,scale=Math.min(1.35,window.devicePixelRatio||1,Math.sqrt(850000/Math.max(1,w*h)));
     if(!w || !h || (w===width && h===height && scale===dpr))return;
     width=w;height=h;dpr=scale;
-    for(const layer of [world,sharp,dew,rain,wiped,before,contact,liveGlass]){
+    for(const layer of [world,sharp,dew,rain,wiped,contact]){
       layer.width=Math.round(w*scale);layer.height=Math.round(h*scale);
     }
     mask.width=Math.max(1,Math.ceil(w*.32));mask.height=Math.max(1,Math.ceil(h*.32));
-    blendStart=0;clearTrace();water.resize(w,h);geometry();worldPlane();condensation();movingWater();drawContact();composeTrial();
+    clearTrace();water.resize(w,h);geometry();worldPlane();condensation();movingWater();drawContact();
   }
   if('ResizeObserver' in window)new ResizeObserver(resize).observe(host);
   window.addEventListener('resize',resize);
@@ -403,10 +360,7 @@ export function mountFieldGlass(host, feedback) {
     return new Promise((resolve,reject)=>print.toBlob(blob=>blob?resolve(blob):reject(Error('Plate encoding failed')),'image/jpeg',.95));
   }
   return {
-    setFrames(next,blend=true){
-      if(blend && frames.length && !paused && !document.hidden){
-        oldCtx.drawImage(world,0,0,before.width,before.height);blendStart=performance.now();
-      } else if(blend || !frames.length)blendStart=0;
+    setFrames(next){
       frames=next;liveFrame=null;mediaTime=-1;
       worldPlane();condensation();movingWater();paintTrace(performance.now());
     },
@@ -416,29 +370,13 @@ export function mountFieldGlass(host, feedback) {
       worldPlane();paintTrace(performance.now());
     },
     refreshWorld(){worldPlane();if(lastWipe)paintTrace(performance.now());},
-    settle(){blendStart=0;worldPlane();paintTrace(performance.now());},
+    settle(){worldPlane();paintTrace(performance.now());},
     wipe,
-    press(x,y,p){if(paused){feedback('tap',x/Math.max(1,width),6,0);return;}water.press(x,y,p);drawContact();composeTrial();},
+    press(x,y,p){if(paused){feedback('tap',x/Math.max(1,width),6,0);return;}water.press(x,y,p);drawContact();},
     move(x,y){if(!paused)water.move(x,y);},
     release(sound){water.release(sound);},
-    setTrial(on){
-      if(paneActive!==on){
-        if(on)trialLayer.append(dew,rain,liveGlass,contact);
-        else {host.insertBefore(dew,wiped);host.insertBefore(rain,wiped);host.append(contact);}
-      }
-      paneActive=on;sampleSource=null;sampled=false;lastSample=0;
-      liveGlass.hidden=true;trialLayer.classList.remove('tracing');
-      clearTrace();condensation();movingWater();drawContact();composeTrial();
-    },
-    sampleFrom(source){if(paneActive)sampleSource=source;},
-    holdPhoto(image) {
-      const previousFrames=frames, previousFilm=liveFrame;
-      const update=()=>{blendStart=0;clearTrace();worldPlane();condensation();movingWater();drawContact();};
-      frames=[{image,crop:[0,0,1,1],aim:.5}];liveFrame=null;update();
-      return ()=>{frames=previousFrames;liveFrame=previousFilm;mediaTime=-1;update();};
-    },
     setFocus(next){focus=next;host.dataset.focus=focus;worldPlane();},
-    setPaused(on){paused=on;if(on){blendStart=0;water.clear();drawContact();clearTrace();worldPlane();composeTrial();}schedule();}, get paused(){return paused;},
+    setPaused(on){paused=on;if(on){water.clear();drawContact();clearTrace();worldPlane();}schedule();}, get paused(){return paused;},
     get width(){return width;},get height(){return height;},reading,capture
   };
 }

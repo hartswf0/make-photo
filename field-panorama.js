@@ -119,16 +119,16 @@ function softwareProjector() {
 }
 
 export function createPanorama(host,changed) {
-  let driver=null, room=null, dest=host, active=null, still=null, film=null, media=null;
+  let driver=null, room=null, active=null, still=null, film=null, media=null;
   let yaw=0,pitch=0,roll=0,axes=basis(0,0,0),dirty=false,paintJob=0,listenJob=0,lastVideoFrame=-1;
-  let wantsMotion=false, playing=false, failed=false,blocked=false, timer=0;
+  let wantsMotion=false, playing=false, failed=false,blocked=false;
   function notify(type){changed(type);}
   function installDriver(next) {
     const last=driver?.canvas;
     driver=next;
     const canvas=driver.canvas;
     canvas.className='pano-projection';canvas.setAttribute('aria-hidden','true');
-    if(last?.parentNode)last.replaceWith(canvas);else dest.prepend(canvas);
+    if(last?.parentNode)last.replaceWith(canvas);else host.prepend(canvas);
     canvas.addEventListener('webglcontextlost',e=>{
       e.preventDefault();
       if(driver.canvas!==canvas)return;
@@ -141,18 +141,12 @@ export function createPanorama(host,changed) {
     try{gpu=gpuProjector();}catch{}
     installDriver(gpu || softwareProjector());
   }
-  function relocate(target) {
-    if(!target || dest===target)return;
-    observer.unobserve(dest);dest=target;
-    if(driver)dest.prepend(driver.canvas);
-    observer.observe(dest);queueDraw();
-  }
   const observer=new ResizeObserver(()=>queueDraw());observer.observe(host);
   function paint() {
     if(!media || !driver || document.hidden)return false;
-    const w=dest.clientWidth,h=dest.clientHeight;
+    const w=host.clientWidth,h=host.clientHeight;
     if(!w||!h)return false;
-    const scale=Math.min(devicePixelRatio||1,dest===host?1:1.5,Math.sqrt(driver.maxPixels/(w*h)));
+    const scale=Math.min(devicePixelRatio||1,1,Math.sqrt(driver.maxPixels/(w*h)));
     const canvas=driver.canvas,cw=Math.max(1,Math.round(w*scale)),ch=Math.max(1,Math.round(h*scale));
     if(canvas.width!==cw || canvas.height!==ch){canvas.width=cw;canvas.height=ch;}
     driver.draw(media,axes,w/h,dirty);dirty=false;
@@ -196,10 +190,16 @@ export function createPanorama(host,changed) {
   function startFilm() {
     if(!active || !wantsMotion || failed || document.hidden)return;
     if(film){if(film.paused)play();else followVideo();return;}
-    const v=document.createElement('video');film=v;
+    const src=new URL(active+'.mp4'+room.version,document.baseURI).href;
+    const warm=host.querySelector('video[data-warm]');
+    const v=warm?.src===src ? warm : document.createElement('video');
+    if(warm && warm!==v){warm.removeAttribute('src');warm.load();warm.remove();}
+    delete v.dataset.warm;
+    film=v;
     v.className='feed-source pano-film';v.muted=true;v.defaultMuted=true;v.playsInline=true;v.loop=true;
     v.disablePictureInPicture=true;v.setAttribute('playsinline','');v.setAttribute('aria-hidden','true');
-    v.preload='auto';host.prepend(v);
+    v.preload='auto';
+    if(v.parentNode!==host)host.prepend(v);
     v.addEventListener('loadeddata',()=>{
       if(film!==v)return;
       media=v;dirty=true;paint();notify('ready');followVideo();
@@ -210,10 +210,11 @@ export function createPanorama(host,changed) {
       if(still?.naturalWidth){media=still;dirty=true;queueDraw();}
       notify('error');
     });
-    v.src=active+'.mp4'+room.version;play();
+    if(v.src!==src)v.src=src;
+    play();
   }
   function resetFilm() {
-    clearTimeout(timer);cancelFrames();
+    cancelFrames();
     if(film){
       const old=film;film=null;old.pause();old.removeAttribute('src');old.load();old.remove();
     }
@@ -223,27 +224,34 @@ export function createPanorama(host,changed) {
     resetFilm();if(still){still.onload=null;still.onerror=null;}still=media=null;
     active=room=null;wantsMotion=false;
     if(paintJob)cancelAnimationFrame(paintJob);paintJob=0;
-    relocate(host);
   }
   function use(row) {
     const url=row.panorama;
     if(room && url===active && room.version===(row.panVersion?'?v='+row.panVersion:''))return;
-    clear();ensureDriver();active=url;
+    clear();active=url;
     room={version:row.panVersion?'?v='+row.panVersion:''};
     yaw=pitch=roll=0;axes=basis(0,0,0);dirty=true;
     const photo=new Image();still=photo;photo.decoding='async';photo.fetchPriority='high';
     photo.onload=()=>{if(still!==photo || media===film && film)return;media=photo;dirty=true;paint();notify('ready');};
     photo.onerror=()=>{if(still===photo && !media)notify('error');};
     photo.src=url+'.webp'+room.version;
+    if(row.preview){
+      const tiny=new Image();
+      tiny.onload=()=>{
+        if(still!==photo || media)return;
+        media=tiny;dirty=true;paint();notify('ready');
+      };
+      tiny.src=row.preview;
+    }
+    ensureDriver();
   }
-  function setMotion(on,immediate=false) {
-    wantsMotion=Boolean(on);clearTimeout(timer);
+  function setMotion(on) {
+    wantsMotion=Boolean(on);
     if(!on || document.hidden){
       cancelFrames();film?.pause();playing=false;notify('motion');return;
     }
     if(!room)return;
-    if(immediate || film)startFilm();
-    else timer=setTimeout(startFilm,170);
+    startFilm();
   }
   function turn(dx,dy,twist=0) {
     yaw=(yaw+dx)%tau;pitch=limit(pitch+dy,-Math.PI/2,Math.PI/2);roll=(roll+twist)%tau;
@@ -253,14 +261,9 @@ export function createPanorama(host,changed) {
     const imageFailed=!still?.naturalWidth;
     if(imageFailed && still){const src=still.src;still.src=src;}
     if(failed)resetFilm();
-    blocked=false;setMotion(true,true);
+    blocked=false;setMotion(true);
   }
-  function snapshot() {
-    if(!paint())return null;
-    const image=document.createElement('canvas');image.width=driver.canvas.width;image.height=driver.canvas.height;
-    image.getContext('2d').drawImage(driver.canvas,0,0);return image;
-  }
-  return {use,clear,relocate,setMotion,turn,retry,snapshot,
+  return {use,clear,setMotion,turn,retry,
     get orientation(){return axes.slice();},
     pose(matrix){axes=matrix;yaw=Math.atan2(axes[6],axes[8]);pitch=Math.asin(limit(axes[7],-1,1));roll=Math.atan2(axes[1],axes[4]);queueDraw();},
     center(){yaw=pitch=roll=0;axes=basis(0,0,0);queueDraw();},

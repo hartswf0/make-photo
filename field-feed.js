@@ -1,15 +1,15 @@
 import { printPlate } from './field-print.js?v=3bb9a5421758';
-import { createPanorama } from './field-panorama.js?v=3328862c1fec';
+import { createPanorama } from './field-panorama.js?v=6818e50295c8';
 
 function frame(image, crop) {
   return {image,crop:crop?crop.split(' ').map(Number):[0,0,1,1],aim:.5};
 }
 
-// The list and the viewfinder share one spherical projector and one video decoder.
+// Keep the current world on the glass until the next source can draw.
 export function mountFeed(host,glass,report) {
   const fallback=document.getElementById('scene-image'),pictures=new Map();
-  let take=null,request=0,timer=0,warmup=0,film=null,incoming=null;
-  let moving=true,suspended=false,covered=false,ready=false,glassSource=null,view=null;
+  let take=null,request=0,warmup=0,film=null,incoming=null;
+  let moving=true,suspended=false,ready=false,glassSource=null;
   const sphere=createPanorama(host,sphereChanged);
 
   function imageAt(url) {
@@ -35,13 +35,13 @@ export function mountFeed(host,glass,report) {
     if(rawSphere() && sphere.ready && !suspended) {
       if(glassSource!==sphere.canvas || !ready) {
         glassSource=sphere.canvas;glass.setFrames([frame(glassSource)]);readyView();
-      }else if(event==='frame' && !view)glass.refreshWorld();
+      }else if(event==='frame')glass.refreshWorld();
       host.dataset.playback=sphere.playing?'loop':'still';
     }
-    if(view && event!=='frame')view.update(event,sphere);
+    if(event==='error' && !sphere.ready)report({ready:false,failed:true});
   }
   function playFlat() {
-    if(!ready || !moving || suspended || covered || !take?.row.clip || take.look!=='raw' || take.compare) {
+    if(!ready || !moving || suspended || !take?.row.clip || take.look!=='raw' || take.compare) {
       film?.pause();if(incoming){discard(incoming);incoming=null;}
       if(ready)host.dataset.playback=film?'paused':'still';
       return;
@@ -53,38 +53,33 @@ export function mountFeed(host,glass,report) {
     }
     if(incoming)return;
     const ticket=request;
-    timer=setTimeout(()=>{
-      if(ticket!==request)return;
-      const video=document.createElement('video');incoming=video;
-      video.muted=video.defaultMuted=video.playsInline=video.loop=true;
-      video.preload='auto';video.setAttribute('playsinline','');video.setAttribute('aria-hidden','true');
-      video.className='feed-source';host.prepend(video);
-      video.onerror=()=>{if(incoming===video){incoming=null;discard(video);}};
-      video.onloadeddata=async()=>{
-        try {
-          await video.play();
-          if(incoming!==video || ticket!==request || covered || suspended || !moving)return;
-          glass.setFilm(video);film=video;incoming=null;host.dataset.playback='loop';
-        }catch{if(incoming===video){incoming=null;discard(video);}}
-      };
-      video.src=take.row.clip;video.load();
-    },220);
+    const video=document.createElement('video');incoming=video;
+    video.muted=video.defaultMuted=video.playsInline=video.loop=true;
+    video.preload='auto';video.setAttribute('playsinline','');video.setAttribute('aria-hidden','true');
+    video.className='feed-source';host.prepend(video);
+    video.onerror=()=>{if(incoming===video){incoming=null;discard(video);}};
+    video.onloadeddata=async()=>{
+      try {
+        await video.play();
+        if(incoming!==video || ticket!==request || suspended || !moving)return;
+        glass.setFilm(video);film=video;incoming=null;host.dataset.playback='loop';
+      }catch{if(incoming===video){incoming=null;discard(video);}}
+    };
+    video.src=take.row.clip;video.load();
   }
-  function playback(immediate=false) {
-    clearTimeout(timer);
-    if(rawSphere() || view) {
+  function playback() {
+    if(rawSphere()) {
       film?.pause();
-      const enabled=!suspended && (view?(view.motion??moving):moving&&!covered);
-      sphere.setMotion(enabled,immediate || Boolean(view));
+      sphere.setMotion(moving && !suspended);
     }else {
       if(sphere.url)sphere.setMotion(false);
       playFlat();
     }
   }
-  async function draw(ticket,row,look,compare,immediate=false) {
+  async function draw(ticket,row,look,compare) {
     if(ticket!==request)return;
     if(rawSphere()) {
-      sphere.use(row);sphereChanged('ready');playback(immediate);return;
+      sphere.use(row);sphereChanged('ready');playback();return;
     }
     try {
       let [main,pair]=await Promise.all([imageAt(row.still),compare?imageAt(row.pair).catch(()=>null):null]);
@@ -107,34 +102,25 @@ export function mountFeed(host,glass,report) {
   }
   return {
     show(row,look,compare,immediate=false) {
-      const ticket=++request;ready=false;glassSource=null;clearTimeout(timer);clearTimeout(warmup);
+      const ticket=++request;ready=false;glassSource=null;cancelAnimationFrame(warmup);
+      const warm=host.querySelector('video[data-warm]');
+      if(warm && (!row?.panorama || look!=='raw' || compare ||
+        warm.src!==new URL(row.panorama+'.mp4?v='+row.panVersion,document.baseURI).href))discard(warm);
       discard(incoming);incoming=null;discard(film);film=null;
       if(sphere.url && sphere.url!==row?.panorama)sphere.clear();
       else if(sphere.url)sphere.setMotion(false);
       take=row?{row,look,compare}:null;host.dataset.playback=row?'loading':'still';
       host.setAttribute('aria-busy',String(Boolean(row)));report({ready:false});
       if(!row)return;
-      if(immediate)draw(ticket,row,look,compare,true);
-      else warmup=setTimeout(()=>draw(ticket,row,look,compare),75);
+      if(immediate)draw(ticket,row,look,compare);
+      else warmup=requestAnimationFrame(()=>draw(ticket,row,look,compare));
     },
-    look(row,slot,update) {
-      view={update,motion:null};sphere.use(row);sphere.relocate(slot);
-      update('open',sphere);playback();
-      return sphere;
-    },
-    get canTurn() { return Boolean(rawSphere() && sphere.url===take.row.panorama); },
-    turn(dx,dy) { sphere.turn(dx,dy); },
-    viewMotion(on) {
-      if(!view)return;view.motion=on;
-      if(on && (sphere.failed || sphere.blocked))sphere.retry();else playback();
-    },
-    leaveView() {
-      view=null;sphere.relocate(host);playback();
-      if(rawSphere() && sphere.ready){sphereChanged('surface');glass.refreshWorld();}
-    },
-    setMotion(on){moving=on;playback();},
-    suspend(on,obscured){suspended=on;covered=obscured;playback();},
-    get ready(){return ready;},
-    get motion(){return view?(view.motion??moving):moving;}
+    get projector(){return rawSphere() && sphere.url===take.row.panorama ? sphere : null;},
+    get canTurn(){return Boolean(this.projector);},
+    turn(dx,dy){this.projector?.turn(dx,dy);},
+    retry(){if(this.projector && moving && (sphere.failed || sphere.blocked))sphere.retry();},
+    setMotion(on){moving=on;playback();if(on)this.retry();},
+    suspend(on){suspended=on;playback();},
+    get ready(){return ready;}
   };
 }

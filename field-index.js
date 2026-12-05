@@ -1,9 +1,9 @@
 import { mountWaterSound } from './field-sound.js?v=bac48c4e1712';
 import { listenToGlass } from './field-water.js?v=f721d901b2aa';
-import { mountTrial, trialLabel } from './field-trial.js?v=43fc8ad02ecb';
-import { mountFeed } from './field-feed.js?v=38b6f69afc07';
+import { mountLook } from './field-look.js?v=18d654f384d1';
+import { mountFeed } from './field-feed.js?v=e574f2ea3cdf';
 import { mountCamera } from './field-camera.js?v=bb8dff939486';
-import { mountFieldGlass } from './field-glass.js?v=cf68ffec2247';
+import { mountFieldGlass } from './field-glass.js?v=dec32f6182c1';
 
 const id = key => document.getElementById(key);
 const host = id('field-view'), levels = id('levels'), list = id('world-list');
@@ -24,12 +24,12 @@ const shortDate = new Intl.DateTimeFormat('en-US', { month:'short', day:'2-digit
 const monthNames = Array.from({length:12}, (_,m) => new Intl.DateTimeFormat('en-US',{month:'long',timeZone:'UTC'}).format(Date.UTC(2020,m)).toLowerCase());
 const sound = mountWaterSound(id('water-sound'),id('water-touch'));
 const glass = mountFieldGlass(host,sound.note);
-const tryButton = id('try-world');
+const enterWorld = id('enter-world'), lookSurface = id('glass-look');
 const reduction = matchMedia('(prefers-reduced-motion: reduce)');
 const limited = navigator.connection?.saveData;
 let moving = !reduction.matches && !limited, motionChosen = false, focus = 'glass', look = 'raw', comparing = false;
 let selected = null, visible = [], centers = [], sight = 0, lastTop = 0, pendingFrame = 0, restoring = false;
-let landingCamera = false, inCamera = false, camera, feed, trial;
+let landingCamera = false, inCamera = false, camera, feed;
 
 function save(replace = true) {
   if (restoring) return;
@@ -44,16 +44,14 @@ function save(replace = true) {
   if (u.href !== location.href) history[replace ? 'replaceState' : 'pushState'](null,'',u);
 }
 
-function suspend() { feed.suspend(inCamera || screening.open || document.hidden,Boolean(trial?.active)); }
+function suspend() { feed.suspend(inCamera || screening.open || document.hidden); }
 function session() {
-  const place = trial?.holding ? trial.world : selected;
-  return { title:place?.title, key:place?.key, caption:trial?.holding?(place?.caption?place.caption+' · '+(place.panorama?'360° film':'field clip'):(place?.title||'')):(place?.caption || place?.title),
-    entry:place?.link.href, action:'Enter ' + place?.title, focus, comparing:trial?.holding?false:comparing, ready:trial?.holding || feed.ready,
-    pair:place?.pairCaption, look:trial?.holding?'As captured':shader.selectedOptions[0].textContent };
+  return {title:selected?.title,key:selected?.key,caption:selected?.caption || selected?.title,
+    entry:selected?.link.href,action:'Enter '+selected?.title,focus,comparing,ready:feed.ready,
+    pair:selected?.pairCaption,look:shader.selectedOptions[0].textContent};
 }
 camera = mountCamera(glass,session,on => {
   inCamera = on;
-  if (!on) trial?.resumePhoto();
   suspend();
   if (!on && location.hash === '#camera') {
     const u = new URL(location.href); u.hash = ''; history.replaceState(null,'',u);
@@ -73,19 +71,9 @@ feed = mountFeed(host,glass,state => {
   description.textContent = [selected.title, selected.caption, comparing ? selected.pairCaption : ''].filter(Boolean).join(' · ');
   if (landingCamera) { landingCamera = false; camera.open(); }
 });
-trial = mountTrial({glass,sound,feed,openCamera:button=>camera.open(button),changed:suspend});
-function enterTrial(route=true) {
-  if(!selected || inCamera || screening.open || !trialLabel(selected)) return;
-  find.open=false;lens.open=false;
-  trial.open(selected,tryButton,route);
-}
-tryButton.addEventListener('click',e=>{
-  if(e.defaultPrevented || performance.now()<blockClickUntil)return;
-  sound.wake();enterTrial();
-});
+const selectSurface=mountLook(lookSurface,id('tilt-look'),description,feed,glass);
 listenToGlass(levels,{
-  point:e=>({x:e.clientX,y:e.clientY}),accept:t=>!trial.active && !t.closest('button,input,select,summary'),
-  hold:()=>{ if(!find.open && !lens.open && !inCamera){blockClickUntil=performance.now()+350;drag=null;touch=null;enterTrial();} },
+  point:e=>({x:e.clientX,y:e.clientY}),accept:t=>!t.closest('button,input,select,summary'),
   wake:sound.wake,water:glass
 });
 function setFocus(value) {
@@ -94,6 +82,7 @@ function setFocus(value) {
   camera.position();
 }
 function setMotion(value) {
+  id('plates').dataset.motion=value?'on':'off';
   moving = value; glass.setPaused(!value); feed.setMotion(value);
   id('motion-state').textContent = value ? 'on' : 'off';
   id('motion').setAttribute('aria-pressed', String(value));
@@ -109,12 +98,13 @@ function select(row, immediate = false, force = false) {
   if (row) {
     row.li.dataset.current = 'true';
     row.link.setAttribute('aria-current','true');
+    if(row.panorama)row.link.querySelector('small').textContent=row.detail+' · Drag glass to look';
   }
-  const label=trialLabel(row);
-  tryButton.hidden=!label;
-  if(label){
-    tryButton.textContent=label;tryButton.setAttribute('aria-label',label+' · '+row.title);
-    row.li.append(tryButton);
+  enterWorld.hidden=!row;
+  if(row){
+    enterWorld.href=row.link.href;
+    enterWorld.setAttribute('aria-label','Enter '+row.title);
+    row.li.append(enterWorld);
   }
   compare.hidden = !row?.pair;
   if (!row?.pair) comparing = false;
@@ -125,6 +115,7 @@ function select(row, immediate = false, force = false) {
   map.setAttribute('aria-label',row?.mapName ? 'Show ' + row.mapName + ' on the Archipelago map' : 'Open the Archipelago map');
   if (row) id('plates').dataset.scene = row.key;
   else { delete id('plates').dataset.scene; description.textContent = ''; }
+  selectSurface(Boolean(row?.panorama && look==='raw' && !comparing),row?.title);
   if(centers.length && visible.length)measure();
   feed.show(row,look,comparing,immediate);
 }
@@ -207,8 +198,7 @@ function restore() {
   render(p.get('plate') || (look !== 'raw' || comparing ? 'night' : ''),true);
   restoring = false;
   if(location.hash==='#play'){
-    if(trialLabel(selected))enterTrial(false);
-    else {const u=new URL(location.href);u.hash='';history.replaceState(null,'',u);}
+    const u=new URL(location.href);u.hash='';history.replaceState(history.state,'',u);
   }
 }
 
@@ -258,7 +248,7 @@ function onScroll() {
 }
 levels.addEventListener('scroll',() => { if (!pendingFrame) pendingFrame = requestAnimationFrame(onScroll); },{passive:true});
 levels.addEventListener('touchstart',e => {
-  if (e.touches.length !== 1) { touch = null; return; }
+  if (e.target===lookSurface || e.touches.length !== 1) { touch = null; return; }
   const t = e.touches[0];
   touch = { id:t.identifier, x:t.clientX, y:t.clientY, firstX:t.clientX, firstY:t.clientY, panorama:feed.canTurn, start:visible.indexOf(selected) };
 },{passive:true});
@@ -288,7 +278,7 @@ levels.addEventListener('touchcancel',() => { touch = null; },{passive:true});
 levels.addEventListener('click',e => { if (performance.now() < blockClickUntil) e.preventDefault(); },true);
 let drag = null;
 levels.addEventListener('pointerdown',e => {
-  if (e.pointerType === 'touch' || e.button !== 0 || !e.isPrimary) return;
+  if (e.target===lookSurface || e.pointerType === 'touch' || e.button !== 0 || !e.isPrimary) return;
   drag = { id:e.pointerId, firstX:e.clientX, firstY:e.clientY, x:e.clientX, y:e.clientY,
     startTop:levels.scrollTop, panorama:feed.canTurn, start:visible.indexOf(selected), moved:false };
 });
@@ -331,16 +321,16 @@ levels.addEventListener('keydown',e => {
   visible[next].link.focus({preventScroll:true}); centerAt(next);
   select(visible[next]); save();
 });
-// Ordinary taps look through the glass. The full expedition is an explicit link in the viewfinder.
+// Ordinary taps look through the glass. Enter is the explicit path into the full expedition.
 list.addEventListener('click',e=>{
   if(e.defaultPrevented || e.button!==0 || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey)return;
   const link=e.target.closest('.world-link');
   if(!link)return;
   const index=visible.findIndex(r=>r.link===link),next=visible[index];
-  if(!trialLabel(next))return;
+  if(!next)return;
   e.preventDefault();
   if(selected!==next){select(next,true);centerAt(index);save();}
-  sound.wake();enterTrial();
+  sound.wake();feed.retry();
 });
 list.addEventListener('focusin',e => {
   if (!e.target.matches('.world-link:focus-visible')) return;
@@ -353,7 +343,7 @@ function reflow() {
 }
 new ResizeObserver(reflow).observe(levels);
 document.fonts?.ready.then(reflow);
-window.addEventListener('popstate',()=>{if(!trial.historyChanged())restore();});
+window.addEventListener('popstate',restore);
 
 function filterChanged() { render(); save(); }
 query.addEventListener('input',filterChanged);
@@ -379,7 +369,7 @@ document.addEventListener('pointerdown',e => {
   for (const menu of [find,lens]) if (menu.open && !menu.contains(e.target)) menu.open = false;
 });
 document.addEventListener('keydown',e => {
-  if (e.key === '/' && !trial.active && !inCamera && !screening.open && !e.target.closest('input,select,textarea')) {
+  if (e.key === '/' && !inCamera && !screening.open && !e.target.closest('input,select,textarea')) {
     e.preventDefault(); find.open = true; query.focus();
   }
 });
