@@ -1,5 +1,6 @@
-import { printPlate } from './field-print.js';
-import { mountFieldGlass } from './field-glass.js';
+import { printPlate } from './field-print.js?v=3bb9a5421758';
+import { mountCamera } from './field-camera.js?v=5b1df14b6a8b';
+import { mountFieldGlass } from './field-glass.js?v=9753e81a7333';
 
 (() => {
   const byId = id => document.getElementById(id);
@@ -196,242 +197,193 @@ import { mountFieldGlass } from './field-glass.js';
   restore();
   document.documentElement.classList.add('enhanced');
 
-  const finder = byId('plates');
-  const fieldView = byId('field-view');
-  const primary = byId('plate');
-  const photo = byId('scene-image');
-  const printImage = byId('print-image');
-  const pair = byId('paired-plate');
-  const pairImage = byId('pair-image');
-  const look = byId('print-look');
-  const compare = byId('compare');
+  const finder = byId('plates'), host = byId('field-view');
   const tabs = Array.from(finder.querySelectorAll('.plate-tab'));
-  const stops = finder.querySelector('.stops');
-  const portrait = matchMedia('(orientation: portrait) and (max-width: 850px)');
-  const defaultTab = () => portrait.matches ? tabs.find(t => t.dataset.group === 'road') : tabs[0];
-  const refreshGlass = mountFieldGlass();
-  let activeTab, selectedLook = '', pinned = false, comparing = false;
-  let printJob = 0, printUrl = '', renderedKey = '';
-
-  async function expose() {
-    const token = ++printJob;
-    const chosenLook = look.value;
-    const key = activeTab.dataset.image + ':' + chosenLook;
-    if (key === renderedKey && !printImage.hidden) return;
-    // The first plate ships with five proofs from the theater shader for immediate display.
-    const proof = activeTab === tabs[0] && chosenLook !== 'raw'
-      ? './assets/field-index/prints/' + chosenLook + '.webp' : '';
-    const currentProof = proof && printImage.getAttribute('src') === proof;
-    if (!currentProof) printImage.hidden = true;
-    renderedKey = '';
-    if (chosenLook === 'raw') { refreshGlass(); return; }
-
-    function show(renderer, url = '') {
-      if (printUrl) URL.revokeObjectURL(printUrl);
-      printUrl = url;
-      printImage.dataset.renderer = renderer;
-      printImage.hidden = false;
-      renderedKey = key;
-      refreshGlass();
+  const lens = byId('lens'), more = byId('more-places');
+  const shader = byId('print-look'), compare = byId('compare'), opener = byId('make-plate');
+  const glass = mountFieldGlass(host);
+  let selected, look='raw', comparing=false, focus='glass', ready=false, version=0, landingCamera=false;
+  const loaded = new Map();
+  const cachedPhoto = byId('scene-image');
+  const session = () => ({...selected.dataset,key:selected.dataset.group,look:shader.selectedOptions[0].textContent,
+    focus,comparing,ready,pair:selected.dataset.pairCaption});
+  const camera=mountCamera(glass,session);
+  function imageAt(path) {
+    if(loaded.has(path))return loaded.get(path);
+    const img=cachedPhoto.getAttribute('src')===path ? cachedPhoto : new Image();
+    if(img!==cachedPhoto)img.src=path;
+    const promise=img.decode().then(()=>img).catch(err=>{loaded.delete(path);throw err;});
+    if(loaded.size>=12)loaded.delete(loaded.keys().next().value);
+    loaded.set(path,promise);return promise;
+  }
+  async function renderTake() {
+    const ticket=++version, data=selected.dataset, takeLook=look;
+    ready=false;opener.disabled=true;
+    host.setAttribute('aria-busy','true');
+    function compose(main,companion) {
+      const frame=(image,win,aim)=>({image,crop:win?win.split(' ').map(Number):[0,0,1,1],aim:Number(aim||.50)});
+      const next=[frame(main,data.window,data.aim)];
+      if(companion)next.push(frame(companion,data.pairWindow,data.pairAim));
+      glass.setFrames(next);
     }
-    if (proof) {
-      try {
-        if (!currentProof) printImage.src = proof;
-        await printImage.decode();
-        if (token === printJob) show('audition-proof');
-        return;
-      } catch {
-        if (token !== printJob) return;
-        printImage.hidden = true;
-      }
-    }
-    let url;
     try {
-      await photo.decode();
-      if (token !== printJob) return;
-      const result = await printPlate(photo, chosenLook);
-      if (token !== printJob) return;
-      url = URL.createObjectURL(result.blob);
-      printImage.src = url;
-      await printImage.decode();
-      if (token !== printJob) return;
-      show(result.renderer, url);
-      url = null;
-    } catch { /* Keep the source photograph if an exposure is unavailable. */ }
-    finally { if (url) URL.revokeObjectURL(url); }
-  }
-  function savePlate() {
-    const url = new URL(location.href);
-    if (pinned) url.searchParams.set('plate',activeTab.dataset.group);
-    else url.searchParams.delete('plate');
-    if (selectedLook) url.searchParams.set('look',selectedLook);
-    else url.searchParams.delete('look');
-    if (comparing) url.searchParams.set('compare','1');
-    else url.searchParams.delete('compare');
-    if (url.href !== location.href) history.replaceState(null,'',url);
-  }
-  function alignStop() {
-    // Move the horizontal route rail without moving the reader vertically.
-    const item = activeTab.getBoundingClientRect();
-    const rail = stops.getBoundingClientRect();
-    if (item.left < rail.left) stops.scrollLeft += item.left-rail.left-8;
-    else if (item.right > rail.right) stops.scrollLeft += item.right-rail.right+8;
-  }
-  function mapTo(data) {
-    const link = byId('map-link');
-    const tile = byId('map-image');
-    const dot = link.querySelector('.map-point');
-    link.href = data.map ? './atlas/?level='+encodeURIComponent(data.map) : './atlas/';
-    const label = data.mapName ? 'Show '+data.mapName+' on the Archipelago map' : 'Open Archipelago map';
-    link.setAttribute('aria-label',label);
-    link.title = label;
-    dot.hidden = !data.map;
-    const zoom = data.map ? 2.2 : 1;
-    tile.style.width = tile.style.height = (100*zoom)+'%';
-    tile.style.left = (data.map ? 50-Number(data.mapX)*zoom : 0)+'%';
-    tile.style.top = (data.map ? 50-Number(data.mapY)*zoom : 0)+'%';
-  }
-  function setFrame(frame, source, upright) {
-    frame.classList.toggle('portrait',upright);
-    if (upright) frame.style.setProperty('--source','url("'+source+'")');
-    else frame.style.removeProperty('--source');
-  }
-  function showPair() {
-    const data = activeTab.dataset;
-    compare.setAttribute('aria-pressed',String(comparing));
-    finder.classList.toggle('split-on',comparing);
-    fieldView.classList.toggle('is-split',comparing);
-    pair.hidden = !comparing;
-    byId('pair-caption').hidden = byId('pair-note').hidden = !comparing;
-    if (comparing) {
-      if (pairImage.getAttribute('src') !== data.pair) pairImage.src = data.pair;
-      pairImage.alt = data.pairAlt;
-      setFrame(pair,data.pair,data.group==='road');
-      byId('pair-caption').textContent = data.pairCaption;
-      byId('pair-note').textContent = data.note;
+      const [photo, companion]=await Promise.all([imageAt(data.image),comparing?imageAt(data.pair).catch(()=>null):null]);
+      if(ticket!==version)return;
+      if(comparing && !companion){
+        comparing=false;compare.setAttribute('aria-pressed','false');byId('pair-note').hidden=true;
+        byId('scene-caption').textContent=data.caption;
+        byId('scene-description').textContent=data.description+' The companion view is unavailable.';
+        saveTake();
+      }
+      compose(photo,companion);
+      if(takeLook!=='raw'){
+        let proof;
+        try {
+          if(data.image==='./assets/field-index/rec-ppc.webp'){
+            proof=await imageAt('./assets/field-index/prints/'+takeLook+'.webp');
+          } else {
+            const {blob}=await printPlate(photo,takeLook);
+            if(ticket!==version)return;
+            const url=URL.createObjectURL(blob);
+            try{const img=new Image();img.src=url;await img.decode();proof=img;}finally{URL.revokeObjectURL(url);}
+          }
+          if(ticket===version)compose(proof,companion);
+        } catch {
+          if(ticket!==version)return;
+          look='raw';shader.value='raw';saveTake();
+          byId('scene-description').textContent=data.description+' The source photograph is shown.';
+        }
+      }
+      if(ticket!==version)return;
+      ready=true;opener.disabled=false;camera.position();
+      if(landingCamera){landingCamera=false;camera.open();}
+    } catch {
+      if(ticket===version){
+        byId('scene-description').textContent='The photograph could not load. The expedition is available through Enter.';
+        byId('scene-caption').textContent='Photograph unavailable';
+        host.classList.remove('ready');cachedPhoto.style.visibility='hidden';
+      }
+    } finally {
+      if(ticket===version){host.removeAttribute('aria-busy');if(ready)cachedPhoto.style.visibility='';}
     }
-    byId('scene-description').textContent=data.description+(comparing ? ' Companion view. '+data.pairAlt : '');
-    refreshGlass();
   }
-  function fitRoadMap() {
-    const w=fieldView.clientWidth, h=fieldView.clientHeight;
-    const scale=Math.max(w/691,h/1313), radius=Math.min(65,Math.max(32,95*scale));
-    const cx=(w-691*scale)/2+129*scale, cy=(h-1313*scale)/2+298*scale;
-    finder.style.setProperty('--road-map-left',Math.max(6,Math.min(w-2*radius-6,cx-radius))+'px');
-    finder.style.setProperty('--road-map-top',(cy-radius)+'px');
-    finder.style.setProperty('--road-map-size',(radius*2)+'px');
+
+  function select(tab) {
+    selected=tab;
+    const d=tab.dataset;
+    finder.dataset.scene=d.group;
+    byId('scene-caption').textContent=comparing?d.caption+' / '+d.pairCaption:d.caption;
+    byId('scene-description').textContent=d.description+(comparing?' '+d.pairAlt:'');
+    byId('pair-note').textContent=d.note;byId('pair-note').hidden=!comparing;
+    for(const t of tabs){
+      const on=t===tab;t.dataset.active=String(on);t.setAttribute('aria-pressed',String(on));
+      t.parentElement.querySelector('.stop-enter').hidden=!on;
+    }
+    const extra=more.contains(tab);
+    byId('more-enter').hidden=!extra;byId('more-enter').href=d.entry;
+    byId('more-enter').setAttribute('aria-label',d.action);
+    byId('more-name').textContent=extra?d.title:'More places';
+    const map=byId('map-link');
+    map.href=d.map?'./atlas/?level='+encodeURIComponent(d.map):'./atlas/';
+    map.setAttribute('aria-label',d.mapName?'Show '+d.mapName+' on the Archipelago map':'Open the Archipelago map');
+    compare.setAttribute('aria-pressed',String(comparing));
+    renderTake();
   }
-  function selectPlate(tab) {
-    activeTab = tab;
-    const data = tab.dataset;
-    const upright = data.group==='road';
-    finder.dataset.scene=data.group;
-    setFrame(primary,data.image,upright);
-    primary.classList.toggle('full-take',data.group==='night');
-    if (data.group==='night') primary.style.setProperty('--source','url("'+data.image+'")');
-    if (upright) fitRoadMap();
-    if (photo.getAttribute('src') !== data.image) photo.src = data.image;
-    byId('portrait-source')?.remove();
-    photo.alt = data.description;
-    byId('scene-entry').href = data.entry;
-    byId('entry-label').textContent = data.action;
-    byId('page-title').textContent = data.title;
-    byId('scene-caption').textContent = data.caption;
-    look.value = selectedLook || 'raw';
-    const index = tabs.indexOf(tab)+1;
-    byId('frame-count').textContent = String(index).padStart(2,'0')+' / '+tabs.length;
-    byId('frame-count').setAttribute('aria-label','Expedition '+index+' of '+tabs.length);
-    for (const t of tabs) t.setAttribute('aria-pressed',String(t===tab));
-    mapTo(data); showPair(); expose(); alignStop();
+  function saveTake() {
+    const u=new URL(location.href);
+    for(const [k,v] of Object.entries({plate:selected.dataset.group,look:look==='raw'?'':look,compare:comparing?'1':'',focus:focus==='glass'?'':focus})){
+      if(v)u.searchParams.set(k,v);else u.searchParams.delete(k);
+    }
+    if(u.href!==location.href)history.replaceState(null,'',u);
+  }
+  function setFocus(next) {
+    focus=next;glass.setFocus(next);
+    document.querySelectorAll('[data-set-focus]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.setFocus===next)));
+    camera.position();
+  }
+  function restoreTake() {
+    const p=new URL(location.href).searchParams;
+    look=[...shader.options].some(o=>o.value===p.get('look'))?p.get('look'):'raw';
+    shader.value=look;comparing=p.get('compare')==='1';
+    setFocus(p.get('focus')==='place'?'place':'glass');
+    const key=p.get('plate') || (look!=='raw'||comparing?'night':'zones');
+    select(tabs.find(t=>t.dataset.group===key)||tabs.find(t=>t.dataset.group==='zones'));
   }
   function choose(tab) {
-    pinned = true;
-    selectPlate(tab);
-    savePlate();
+    const wasMore=more.open && more.contains(tab);
+    select(tab);saveTake();more.open=false;lens.open=false;
+    if(wasMore)more.querySelector('summary').focus({preventScroll:true});
   }
-  function step(delta) {
-    const i=(tabs.indexOf(activeTab)+delta+tabs.length)%tabs.length;
-    choose(tabs[i]);
-  }
-  function restorePlate() {
-    const p=new URL(location.href).searchParams;
-    const requested=tabs.find(t=>t.dataset.group===p.get('plate'));
-    selectedLook=Array.from(look.options).some(o=>o.value===p.get('look')) ? p.get('look') : '';
-    comparing=p.get('compare')==='1';
-    pinned=!!(requested || selectedLook || comparing);
-    // Historic links with only a comparison or shader refer to the Night Post take.
-    selectPlate(requested || (pinned ? tabs[0] : defaultTab()));
-  }
-  if ('ResizeObserver' in window) new ResizeObserver(()=>{ if (activeTab?.dataset.group==='road') fitRoadMap(); }).observe(fieldView);
-  portrait.addEventListener('change',()=>{
-    if (!pinned && !byId('filters').contains(document.activeElement)) selectPlate(defaultTab());
-    else refreshGlass();
-  });
-  look.addEventListener('change',()=>{
-    pinned=true; selectedLook=look.value; expose(); savePlate();
-    byId('lens').open=false; byId('lens').querySelector('summary').focus({preventScroll:true});
-  });
-  compare.addEventListener('click',()=>{pinned=true;comparing=!comparing;showPair();savePlate();});
-  byId('prev-plate').addEventListener('click',()=>step(-1));
-  byId('next-plate').addEventListener('click',()=>step(1));
+  function modified(e) {return e.metaKey||e.ctrlKey||e.shiftKey||e.altKey;}
   tabs.forEach((tab,i)=>{
-    tab.addEventListener('click',()=>choose(tab));
+    tab.setAttribute('role','button');
+    tab.addEventListener('click',e=>{if(!modified(e)){e.preventDefault();choose(tab);}});
     tab.addEventListener('keydown',e=>{
-      const keys={ArrowRight:(i+1)%tabs.length,ArrowLeft:(i+tabs.length-1)%tabs.length,Home:0,End:tabs.length-1};
-      if (!(e.key in keys)) return;
-      e.preventDefault(); const next=tabs[keys[e.key]]; choose(next); next.focus({preventScroll:true});
+      if(e.key===' '){e.preventDefault();choose(tab);return;}
+      const keys={ArrowDown:1,ArrowUp:-1,ArrowRight:1,ArrowLeft:-1};
+      if(!(e.key in keys))return;
+      e.preventDefault();
+      const next=tabs[(i+keys[e.key]+tabs.length)%tabs.length];choose(next);
+      if(more.contains(next))more.open=true;
+      next.focus({preventScroll:true});
     });
   });
+  for(const b of document.querySelectorAll('[data-set-focus]')){
+    b.addEventListener('click',()=>{setFocus(b.dataset.setFocus);saveTake();});
+  }
+  shader.addEventListener('change',()=>{look=shader.value;renderTake();saveTake();});
+  compare.addEventListener('click',()=>{comparing=!comparing;select(selected);saveTake();});
+  function rainState() {
+    byId('rain-state').textContent=glass.paused?'off':'on';
+    byId('rain').setAttribute('aria-pressed',String(!glass.paused));
+  }
+  byId('rain').addEventListener('click',()=>{glass.setPaused(!glass.paused);rainState();});
+  matchMedia('(prefers-reduced-motion:reduce)').addEventListener('change',e=>{glass.setPaused(e.matches);rainState();});
+  rainState();
+  for(const menu of [lens,more]){
+    document.addEventListener('click',e=>{if(menu.open && !menu.contains(e.target))menu.open=false;});
+    menu.addEventListener('keydown',e=>{if(e.key==='Escape' && menu.open){e.preventDefault();menu.open=false;menu.querySelector('summary').focus();}});
+  }
+  function goTo(hash,element) {
+    const u=new URL(location.href);u.hash=hash;
+    if(u.href!==location.href)history.pushState(null,'',u);
+    byId(hash).scrollIntoView({block:'start'});element.focus({preventScroll:true});
+  }
+  document.querySelector('.find-level').addEventListener('click',e=>{
+    if(modified(e))return;e.preventDefault();goTo('levels',query);
+  });
+  document.querySelectorAll('.back-glass,.wordmark,.page-foot a[href="#plates"]').forEach(a=>a.addEventListener('click',e=>{
+    if(modified(e))return;e.preventDefault();goTo('plates',byId('page-title'));
+  }));
+  const routeKey=href=>{const u=new URL(href,location.href);return u.pathname.replace(/\/index\.html$/,'/')+u.search+u.hash;};
+  const matched=new Map(tabs.map(t=>[routeKey(t.dataset.entry),t]));
+  // The Archipelago take and the wagon take lead to the same walk. The map has its own register entry.
+  matched.set(routeKey('./atlas/'),tabs.find(t=>t.dataset.group==='atlas'));
+  matched.set(routeKey('./atlas/overworld.html'),tabs.find(t=>t.dataset.group==='road'));
+  for(const {li,title} of entries){
+    const tab=matched.get(routeKey(li.querySelector('.entry-link').href));
+    if(!tab)continue;
+    const button=document.createElement('button');button.type='button';button.className='index-preview';
+    button.textContent='Preview';button.setAttribute('aria-label','Preview '+title+' on the glass');
+    button.addEventListener('click',()=>{choose(tab);goTo('plates',byId('page-title'));});
+    li.append(button);li.classList.add('has-preview');
+  }
   let swipe;
   finder.addEventListener('pointerdown',e=>{
-    if (!e.isPrimary || e.pointerType==='mouse' || e.target.closest('a,button,summary,select,details,nav')) return;
+    if(e.pointerType==='mouse'||!e.isPrimary||e.target.closest('a,button,details,nav'))return;
     swipe={id:e.pointerId,x:e.clientX,y:e.clientY};
   },{passive:true});
   finder.addEventListener('pointerup',e=>{
-    if (!swipe || swipe.id!==e.pointerId) return;
-    const dx=e.clientX-swipe.x, dy=e.clientY-swipe.y;
-    swipe=null; if (Math.abs(dx)>55 && Math.abs(dx)>1.5*Math.abs(dy)) step(dx<0?1:-1);
+    if(!swipe || swipe.id!==e.pointerId)return;
+    const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;swipe=null;
+    if(Math.abs(dx)>62 && Math.abs(dx)>Math.abs(dy)*1.7)choose(tabs[(tabs.indexOf(selected)+(dx<0?1:-1)+tabs.length)%tabs.length]);
   },{passive:true});
   finder.addEventListener('pointercancel',()=>{swipe=null;});
-  document.addEventListener('click',e=>{if (!e.target.closest('#lens')) byId('lens').open=false;});
-  document.addEventListener('keydown',e=>{
-    if (e.key==='Escape' && byId('lens').open) {
-      byId('lens').open=false; byId('lens').querySelector('summary').focus();
-    }
-  });
-  const clean=byId('show-controls');
-  function cleanView(on) {
-    finder.classList.toggle('clear-view',on);
-    byId('lens').open=false;
-    clean.hidden=!on;
-    if (on) clean.focus({preventScroll:true});
-    else byId('lens').querySelector('summary').focus({preventScroll:true});
-  }
-  byId('clear-view').addEventListener('click',()=>cleanView(true));
-  clean.addEventListener('click',()=>cleanView(false));
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!clean.hidden) cleanView(false);});
-  document.querySelector('.find-level').addEventListener('click',e=>{
-    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-    e.preventDefault();
-    if (location.hash!=='#levels') { const u=new URL(location.href);u.hash='levels';history.pushState(null,'',u); }
-    byId('levels').scrollIntoView({block:'start'});
-    query.focus({preventScroll:true});
-  });
-  document.querySelector('.wordmark').addEventListener('click',e=>{
-    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-    e.preventDefault();
-    if (location.hash!=='#plates') { const u=new URL(location.href); u.hash='plates'; history.pushState(null,'',u); }
-    finder.scrollIntoView({block:'start'}); byId('page-title').focus({preventScroll:true});
-  });
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(([entry])=>{
-      document.documentElement.classList.toggle('in-index',!entry.isIntersecting);
-    },{rootMargin:'-78px 0px 0px 0px'}).observe(finder);
-  }
-  window.addEventListener('popstate',restorePlate);
-  restorePlate();
+  landingCamera=location.hash==='#camera';
+  window.addEventListener('popstate',restoreTake);
+  restoreTake();
   const landing=new URL(location.href);
-  if (!landing.hash && ['q','group','view','from','to','field','sort'].some(k=>landing.searchParams.has(k))) {
+  if(!landing.hash && ['q','group','view','from','to','field','sort'].some(k=>landing.searchParams.has(k))){
     requestAnimationFrame(()=>byId('levels').scrollIntoView());
   }
 

@@ -1,155 +1,284 @@
-// The expedition's optical rain sits in viewport coordinates, in front of the route and its index.
-export function mountFieldGlass() {
-  const get = id => document.getElementById(id);
-  const host = get('weather-glass');
-  const view = get('field-view');
-  const field = get('plate');
-  const pair = get('paired-plate');
-  const scene = get('scene-image');
-  const print = get('print-image');
-  const companion = get('pair-image');
-  const toggle = get('rain');
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const art = () => !print.hidden && print.complete && print.naturalWidth ? print : scene;
-  let moving = !reduced.matches;
-  let glass, composite, pending, timer = 0, stamp = 0, elapsed = 0, frame;
-  let width = 1, height = 1, edit = 0;
+// The photograph, condensation and moving water occupy three different image planes.
+const makeCanvas = () => document.createElement('canvas');
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const mix = (a, b, t) => a + (b - a) * t;
+const zones = ['0','I','II','III','IV','V','VI','VII','VIII','IX','X'];
 
-  // Where two images share the window, sample their actual on-screen crop for the lenses.
-  function paintFrame(ctx, image, box, scale) {
-    if (!image.complete || !image.naturalWidth) return;
-    const {x,y,width:w,height:h} = box.getBoundingClientRect();
-    const iw = image.naturalWidth, ih = image.naturalHeight;
-    const style = getComputedStyle(image);
-    const pos = style.objectPosition.split(' ').map(n => parseFloat(n) / 100);
-    const fit = Math.max(w / iw, h / ih), contain = style.objectFit === 'contain';
+function generator(seed) {
+  return () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+}
+
+function fitImage(ctx, frame, x, y, w, h) {
+  const {image} = frame;
+  const [left, top, width, height] = frame.crop;
+  const sw = image.naturalWidth * width, sh = image.naturalHeight * height;
+  const scale = Math.max(w / sw, h / sh);
+  const sx = image.naturalWidth * left + (sw - w / scale) * frame.aim;
+  const sy = image.naturalHeight * top + (sh - h / scale) * .5;
+  ctx.drawImage(image, sx, sy, w / scale, h / scale, x, y, w, h);
+}
+
+function beadPath(ctx, rx, ry, lean) {
+  ctx.beginPath();
+  ctx.moveTo(lean * rx, -ry);
+  ctx.bezierCurveTo(rx * .72, -ry, rx * 1.03, -ry * .12, rx * .97, ry * .31);
+  ctx.bezierCurveTo(rx * .90, ry * .92, rx * .35, ry * 1.03, -rx * .12, ry);
+  ctx.bezierCurveTo(-rx * .80, ry, -rx, ry * .60, -rx * .96, ry * .23);
+  ctx.bezierCurveTo(-rx, -ry * .33, -rx * .48, -ry * .97, lean * rx, -ry);
+  ctx.closePath();
+}
+
+export function mountFieldGlass(host) {
+  const world = host.querySelector('#world-canvas');
+  const dew = host.querySelector('#dew-glass');
+  const rain = host.querySelector('#wet-glass');
+  const worldCtx = world.getContext('2d');
+  const dewCtx = dew.getContext('2d');
+  const rainCtx = rain.getContext('2d');
+  const sharp = makeCanvas(), soft = makeCanvas(), spot = makeCanvas();
+  spot.width=spot.height=21;
+  const spotCtx=spot.getContext('2d',{willReadFrequently:true});
+  const sharpCtx = sharp.getContext('2d');
+  const softCtx = soft.getContext('2d');
+  let width = 0, height = 0, dpr = 1, frames = [], beads = [], streams = [];
+  let focus = 'glass', paused = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let elapsed = 0, handle = 0, previous = 0;
+  const hasBlur = 'filter' in worldCtx;
+
+  function sources(ctx) {
+    if (frames.length === 1) {
+      fitImage(ctx, frames[0], 0, 0, width, height);
+    } else if (frames.length === 2) {
+      if (width >= height) {
+        fitImage(ctx, frames[0], 0, 0, width / 2, height);
+        fitImage(ctx, frames[1], width / 2, 0, width / 2, height);
+      } else {
+        fitImage(ctx, frames[0], 0, 0, width, height / 2);
+        fitImage(ctx, frames[1], 0, height / 2, width, height / 2);
+      }
+    }
+  }
+
+  function worldPlane() {
+    if (!frames.length || !width) return;
+    sharpCtx.setTransform(dpr,0,0,dpr,0,0);
+    sources(sharpCtx);
+    // Downsampling before defocus also softens the distant plane on older canvas implementations.
+    const ratio = hasBlur ? .52 : .16;
+    soft.width = Math.max(1,Math.round(width * ratio));
+    soft.height = Math.max(1,Math.round(height * ratio));
+    softCtx.imageSmoothingQuality = 'high';
+    softCtx.drawImage(sharp,0,0,soft.width,soft.height);
+    worldCtx.setTransform(dpr,0,0,dpr,0,0);
+    worldCtx.drawImage(sharp,0,0,width,height);
+    if (focus === 'glass') {
+      worldCtx.save();
+      if (hasBlur) worldCtx.filter = 'blur(' + (2.15 * dpr) + 'px)';
+      worldCtx.drawImage(soft,-1,-1,width+2,height+2);
+      worldCtx.restore();
+    }
+    host.classList.add('ready');
+  }
+
+  function bead(ctx, x, y, rx, ry, lean, pigment) {
     ctx.save();
-    ctx.beginPath();
-    ctx.rect(x*scale,y*scale,w*scale,h*scale);
-    ctx.clip();
-    function draw(size,px,py) {
-      const dw = iw*size, dh = ih*size;
-      ctx.drawImage(image,(x+(w-dw)*px)*scale,(y+(h-dh)*py)*scale,dw*scale,dh*scale);
+    ctx.translate(x,y);
+    ctx.rotate(lean * .29);
+    if (rx < 1.5) {
+      ctx.fillStyle = 'rgba(7,18,17,.53)';
+      ctx.beginPath(); ctx.ellipse(0,0,rx,ry,lean*.25,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle = 'rgba(239,250,244,.79)';
+      ctx.fillRect(-rx*.45,ry*.2,Math.max(.50,rx*.85),Math.max(.60,ry*.56));
+      ctx.restore(); return;
     }
-    if (contain) {
-      ctx.filter = 'blur(12px) brightness(.65)';
-      draw(fit,.5,.58);
-      ctx.filter = 'none';
+    beadPath(ctx,rx,ry,lean);
+    ctx.fillStyle = 'rgba(8,21,21,.46)'; ctx.fill();
+    ctx.save(); ctx.clip();
+    if (frames.length && rx > 2) {
+      // Surface tension makes a tiny inverted lens. The sampled horizon changes with the place.
+      const area = Math.min(sharp.width,sharp.height,Math.max(28,rx*13)*dpr);
+      const sx = clamp(x*dpr-area/2,0,sharp.width-area), sy = clamp(y*dpr-area/2,0,sharp.height-area);
+      ctx.save();ctx.scale(-1,-1);ctx.globalAlpha=.83;
+      ctx.drawImage(sharp,sx,sy,area,area,-rx,-ry,2*rx,2*ry);
+      ctx.restore();
     }
-    draw(contain ? Math.min(w/iw,h/ih) : fit,pos[0],pos[1] ?? .5);
+    const bend=ctx.createLinearGradient(-rx*.2,-ry,rx*.19,ry);
+    bend.addColorStop(0,'rgba(229,240,227,.51)');
+    bend.addColorStop(.13,'rgba(20,34,33,.80)');
+    bend.addColorStop(.47,'rgba(11,23,23,.45)');
+    bend.addColorStop(.70,pigment?'rgba(53,195,203,.58)':'rgba(196,222,217,.38)');
+    bend.addColorStop(.86,pigment?'rgba(78,235,236,.91)':'rgba(232,246,240,.86)');
+    bend.addColorStop(1,'rgba(42,61,58,.44)');
+    ctx.fillStyle=bend;ctx.fillRect(-rx-1,-ry-1,rx*2+2,ry*2+2);
+    ctx.beginPath();ctx.ellipse(-rx*.27,ry*.44,rx*.36,Math.max(.5,ry*.16),-.38,0,Math.PI*2);
+    ctx.fillStyle='rgba(249,255,245,.75)';ctx.fill();
+    ctx.restore();
+    ctx.beginPath();ctx.moveTo(-.78*rx,.52*ry);ctx.quadraticCurveTo(-rx*1.12,-.13*ry,-rx*.62,-.6*ry);
+    ctx.lineWidth=Math.max(.4,rx*.085);ctx.strokeStyle='rgba(233,246,237,.56)';ctx.stroke();
     ctx.restore();
   }
-  function snapshot() {
-    const seq = ++edit, image = art();
-    composite = null;
-    if (!image.complete || !image.naturalWidth) return;
-    if (pair.hidden && getComputedStyle(image).objectFit === 'cover') return;
-    const surface = document.createElement('canvas');
-    const scale = Math.min(1, 820/Math.max(width,height));
-    surface.width = Math.max(1,Math.round(width*scale));
-    surface.height = Math.max(1,Math.round(height*scale));
-    const ctx = surface.getContext('2d');
-    if (!ctx) return;
-    ctx.fillStyle = '#555445';
-    ctx.fillRect(0,0,surface.width,surface.height);
-    paintFrame(ctx,image,field,scale);
-    if (!pair.hidden) paintFrame(ctx,companion,pair,scale);
-    const flat = new Image();
-    flat.onload = () => { if (seq === edit) { composite = flat; drops(); } };
-    flat.src = surface.toDataURL('image/jpeg', .85);
+
+  function geometry() {
+    const rand=generator(80473);
+    beads=[];
+    const density=Math.min(2000,Math.round(width*height/440));
+    for(let i=0;i<density;i++){
+      const x=rand()*width, y=rand()*height, size=rand();
+      const rx=size<.74 ? mix(.5,1.8,rand()) : size<.963 ? mix(1.6,3.7,rand()) : mix(3.5,6.4,rand());
+      const openField=Math.sin(x/71+y/127)+Math.sin(y/51-x/153);
+      if(openField>.95 && rand()<.64) continue;
+      const ry=rx*(1+rand()*(size>.90?1.10:.68));
+      beads.push({x,y,rx,ry,lean:rand()*.75-.375,pigment:rand()<.025});
+    }
+    const n=clamp(Math.round(width/135),4,13);
+    streams=Array.from({length:n},(_,i)=>{
+      const accent=i===n-1 || (n>7 && i===Math.floor(n*.37));
+      const x=(i===n-1 ? .84 : (i+.24+rand()*.55)/n)*width;
+      return {x,offset:i===n-1?height*.47:rand()*height,length:accent ? Math.min(320,height*.34) : mix(40,Math.min(180,height*.25),rand()),
+        radius:accent ? mix(3.4,5.0,rand()):mix(1.3,3.7,rand()),speed:mix(13,42,rand()),phase:rand()*9,accent,amplitude:accent?mix(5,8,rand()):mix(2,6.5,rand())};
+    });
+  }
+  function condensation() {
+    dewCtx.setTransform(dpr,0,0,dpr,0,0);
+    dewCtx.clearRect(0,0,width,height);
+    for(const b of beads) bead(dewCtx,b.x,b.y,b.rx,b.ry,b.lean,b.pigment);
   }
 
-  // Broad, almost stationary lenses near the edge, with narrower beads leaving a curved wet trace.
-  const paths = [
-    [.072,.20,17,22,.009,0], [.126,.77,32,23,.005,0], [.215,.58,4,7,.018,.080],
-    [.365,.13,5,8,.015,.053], [.482,.87,11,12,.010,.037],
-    [.71,.22,6,9,.017,.077], [.83,.57,13,19,.010,.043],
-    [.924,.35,6,9,.021,.091], [.955,.78,5,7,.013,.064]
-  ];
-  function drops() {
-    if (!glass) return;
-    const size = Math.max(.64, Math.min(1.25,Math.min(width,height)/675));
-    const trails = [];
-    const bodies = paths.map(([fx,fy,rx,ry,speed,tail],i) => {
-      const phase = i*.93+elapsed*.22;
-      const y = ((fy+.07+elapsed*speed)%1.14-.07)*height;
-      const x = fx*width+Math.sin(phase)*Math.min(width*.012,8);
-      if (tail) {
-        const nodes = Array.from({length:5},(_,j)=>{
-          const p=(4-j)/4;
-          return {x:x+Math.sin(p*3.3+phase)*p*7*size,y:y-height*tail*p,r:(.7+(1-p)*1.5)*size,opacity:.70-p*.46};
-        });
-        trails.push({id:'run-'+i,kind:'water',nodes});
+  function spine(s,y) {
+    return s.x+s.amplitude*(Math.sin(y*.029+s.phase)*.60+Math.sin(y*.081+s.phase)*.21+Math.sin(y*.13+s.phase)*.045+Math.sin(y*.013+s.phase)*.43);
+  }
+  function runoff(ctx,s,head) {
+    const tail=head-s.length;
+    if(head < -5 || tail > height+5) return;
+    const x=spine(s,head);
+    const tint=ctx.createLinearGradient(0,tail,0,head+1);
+    tint.addColorStop(0,'rgba(208,232,223,0)');
+    tint.addColorStop(.30,'rgba(212,225,217,.17)');
+    tint.addColorStop(.72,s.accent?'rgba(72,206,212,.64)':'rgba(227,237,228,.51)');
+    tint.addColorStop(1,s.accent?'rgba(49,220,227,.91)':'rgba(192,219,214,.70)');
+    ctx.lineCap='round';ctx.lineJoin='round';
+    const path=(dx,start)=>{
+      ctx.beginPath();ctx.moveTo(spine(s,start)+dx,start);
+      for(let y=start+3;y<head;y+=3)ctx.lineTo(spine(s,y)+dx,y);
+      ctx.lineTo(x+dx,head);
+    };
+    path(-.6,tail);ctx.lineWidth=s.radius*.69;ctx.strokeStyle='rgba(17,38,36,.22)';ctx.stroke();
+    path(.4,tail);ctx.lineWidth=s.radius*(s.accent?.72:.52);ctx.strokeStyle=tint;ctx.stroke();
+    path(.8,head-s.length*.25);ctx.lineWidth=.65;ctx.strokeStyle=s.accent?'rgba(138,252,248,.70)':'rgba(242,249,239,.53)';ctx.stroke();
+    bead(ctx,x,head,s.radius,s.radius*1.5,.14,s.accent);
+  }
+  function drawStreams(ctx) {
+    for(const s of streams) {
+      const length=height+s.length+14;
+      const glide=elapsed*s.speed + s.speed*.85*(Math.sin(elapsed*.92+s.phase)-Math.sin(s.phase));
+      const head=(s.offset+glide)%length;
+      runoff(ctx,s,head);
+      runoff(ctx,s,head-length);
+    }
+  }
+
+  function movingWater() {
+    rainCtx.setTransform(dpr,0,0,dpr,0,0);
+    rainCtx.clearRect(0,0,width,height);
+    drawStreams(rainCtx);
+  }
+
+  function tick(now) {
+    handle=0;
+    if(paused || document.hidden) return;
+    if(now-previous>=40) {
+      if(previous) elapsed+=Math.min((now-previous)/1000,.25);
+      previous=now; movingWater();
+    }
+    handle=requestAnimationFrame(tick);
+  }
+  function schedule() {
+    if(handle)cancelAnimationFrame(handle);
+    handle=0;previous=0;
+    if(!paused && !document.hidden)handle=requestAnimationFrame(tick);
+  }
+
+  function resize() {
+    const w=host.clientWidth,h=host.clientHeight,scale=Math.min(1.75,window.devicePixelRatio||1);
+    if(!w || !h || (w===width && h===height && scale===dpr))return;
+    width=w;height=h;dpr=scale;
+    for(const layer of [world,sharp,dew,rain]){
+      layer.width=Math.round(w*scale);layer.height=Math.round(h*scale);
+    }
+    geometry();worldPlane();condensation();movingWater();
+  }
+  if('ResizeObserver' in window)new ResizeObserver(resize).observe(host);
+  window.addEventListener('resize',resize);
+  document.addEventListener('visibilitychange',schedule);
+  resize();schedule();
+
+  function reading(x,y) {
+    if(!frames.length)return '';
+    const region=21*dpr, sx=clamp(x*dpr-region/2,0,world.width-region), sy=clamp(y*dpr-region/2,0,world.height-region);
+    spotCtx.drawImage(world,sx,sy,region,region,0,0,21,21);
+    spotCtx.save();
+    if(focus==='place'){
+      spotCtx.globalAlpha=.36;
+      if(hasBlur)spotCtx.filter='blur(2.2px)';
+    }
+    for(const layer of [dew,rain]) spotCtx.drawImage(layer,sx,sy,region,region,0,0,21,21);
+    spotCtx.restore();
+    const data=spotCtx.getImageData(8,8,5,5).data;
+    const linear=v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;};
+    let light=0;
+    for(let i=0;i<data.length;i+=4) light+=.2126*linear(data[i])+.7152*linear(data[i+1])+.0722*linear(data[i+2]);
+    // Perceptual print lightness places an 18% gray near V and paper white at X.
+    const yBar=light/25;
+    const lightness=yBar<=.008856?903.3*yBar:116*Math.cbrt(yBar)-16;
+    const zone=clamp(Math.round(lightness/10),0,10);
+    return 'Zone '+zones[zone];
+  }
+  function capture(box) {
+    const print=makeCanvas();
+    print.width=box.w>=box.h?1500:1200; print.height=box.w>=box.h?1200:1500;
+    const ctx=print.getContext('2d');
+    const k=print.width/box.w;
+    ctx.imageSmoothingQuality='high';
+    if(focus==='glass' && !hasBlur) {
+      ctx.drawImage(world,box.x*dpr,box.y*dpr,box.w*dpr,box.h*dpr,0,0,print.width,print.height);
+    } else {
+      ctx.save();
+      ctx.setTransform(k,0,0,k,-box.x*k,-box.y*k);
+      if(focus==='glass')ctx.filter='blur('+2.15*k+'px)';
+      sources(ctx);
+      ctx.restore();
+    }
+    // Reprint the same menisci and runoff positions at plate resolution.
+    const water=makeCanvas();
+    water.width=print.width;water.height=print.height;
+    const wc=water.getContext('2d');
+    wc.setTransform(k,0,0,k,-box.x*k,-box.y*k);
+    for(const b of beads) {
+      if(b.x+b.rx<box.x || b.x-b.rx>box.x+box.w || b.y+b.ry<box.y || b.y-b.ry>box.y+box.h)continue;
+      bead(wc,b.x,b.y,b.rx,b.ry,b.lean,b.pigment);
+    }
+    drawStreams(wc);
+    let overlay=water;
+    ctx.save();
+    if(focus==='place') {
+      ctx.globalAlpha=.36;
+      if(hasBlur)ctx.filter='blur('+2.2*k+'px)';
+      else {
+        overlay=makeCanvas();overlay.width=Math.ceil(box.w/4);overlay.height=Math.ceil(box.h/4);
+        overlay.getContext('2d').drawImage(water,0,0,overlay.width,overlay.height);
       }
-      return {id:'drop-'+i,x,y,rx:rx*size,ry:ry*size,vy:speed*height,kind:'water',opacity:.83};
-    });
-    glass.setBodies(bodies);
-    glass.setTrails(trails);
+    }
+    ctx.drawImage(overlay,0,0,print.width,print.height);
+    ctx.restore();
+    return new Promise((resolve,reject)=>print.toBlob(blob=>blob?resolve(blob):reject(Error('Plate encoding failed')),'image/jpeg',.95));
   }
-  function pace() {
-    clearInterval(timer);
-    const active = moving && !document.hidden;
-    if (!glass) return;
-    glass.setReducedMotion(!active);
-    if (!active) return;
-    stamp = performance.now();
-    timer = setInterval(() => {
-      const now = performance.now();
-      elapsed += Math.min(.25,(now-stamp)/1000);
-      stamp = now;
-      drops();
-    }, 105);
-  }
-  async function start() {
-    if (glass || document.hidden || !scene.complete || !scene.naturalWidth) return;
-    if (!pending) pending = new Promise((resolve,reject) => {
-      if (window.RainModules?.['./fluid-glass.js']) { resolve(); return; }
-      const tag=document.createElement('script');
-      tag.src='./night-post/rain/engine.js';
-      tag.onload=resolve;
-      tag.onerror=reject;
-      document.head.append(tag);
-    });
-    try {
-      await pending;
-      if (glass || document.hidden) return;
-      const create=window.RainModules['./fluid-glass.js'].createFluidGlass;
-      glass=create(get('wet-glass'),{image:()=>composite||art(),position:{x:.5,y:.5},reducedMotion:!moving});
-      glass.setMode('rain');
-      glass.setIntensity(.74);
-      document.documentElement.classList.add('is-wet');
-      drops();
-      pace();
-    } catch { pending=null; }
-  }
-  function refresh() {
-    cancelAnimationFrame(frame);
-    frame=requestAnimationFrame(() => {
-      const rect=view.getBoundingClientRect(); width=rect.width; height=rect.height;
-      snapshot(); drops(); start();
-    });
-  }
-  function indicator() {
-    get('rain-state').textContent = moving ? 'moving' : 'still';
-    toggle.setAttribute('aria-pressed',String(moving));
-  }
-  toggle.addEventListener('click',()=>{
-    moving=!moving;
-    indicator(); pace();
-    if (!glass) start();
-  });
-  reduced.addEventListener('change',()=>{moving=!reduced.matches;indicator();pace();});
-  document.addEventListener('visibilitychange',()=>{if (!document.hidden) start(); pace();});
-  for (const img of [scene,print,companion]) img.addEventListener('load',refresh);
-  if ('ResizeObserver' in window) new ResizeObserver(refresh).observe(view);
-  else window.addEventListener('resize',refresh);
-  function openGlass(e) { return !!glass && moving && !e.target.closest('a,button,input,select,summary,details,dialog'); }
-  document.addEventListener('pointermove',e=>{
-    if (!openGlass(e) || e.pointerType==='touch') return;
-    glass.setPointer({x:e.clientX,y:e.clientY,dx:e.movementX,dy:e.movementY,active:true});
-  },{passive:true});
-  document.addEventListener('pointerout',e=>{if (glass && !e.relatedTarget) glass.setPointer({active:false});});
-  get('plates').addEventListener('pointerdown',e=>{if (openGlass(e)) glass.burst(e.clientX,e.clientY,'water');},{passive:true});
-  indicator();refresh();
-  return refresh;
+  return {
+    setFrames(next){frames=next;worldPlane();condensation();movingWater();},
+    setFocus(next){focus=next;host.dataset.focus=focus;worldPlane();},
+    setPaused(on){paused=on;schedule();}, get paused(){return paused;},
+    get width(){return width;},get height(){return height;},reading,capture
+  };
 }
