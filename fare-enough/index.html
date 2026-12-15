@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#19150f">
+<title>Fare Enough! · Make Photo</title>
+<meta name="description" content="Drive the Woody. Carry Tex, Etta or Makeda. Film one ride across the worlds of Make Photo.">
+<link rel="icon" href="../favicon.svg">
+<link rel="stylesheet" href="./film.css">
+<script type="importmap">
+{"imports":{"three":"./three.js","three/addons/":"../highland-exposure/motion-lab/vendor/three/addons/"}}
+</script>
+</head>
+<body>
+<canvas id="picture" aria-label="The camera wagon and its passengers"></canvas>
+<main id="slate">
+ <div class="ribbon"><a href="../?plate=fare">‹ &nbsp; MAKE PHOTO</a><button id="showInfo">Field notes &nbsp; +</button></div>
+ <div class="titles">
+  <div class="tag"><i class="check"></i> ON THE METER &nbsp; / &nbsp; 2086</div>
+  <h1>FARE<br><em>ENOUGH!</em></h1>
+  <div class="bill"><strong id="cast">Tex Lexington</strong><span id="strap">Water for a dead man</span></div>
+  <nav id="rides" aria-label="Choose a world">
+   <a href="?world=mars" data-zone="mars"><small>01</small> Mars</a>
+   <a href="?world=yard" data-zone="yard"><small>02</small> Up Back</a>
+   <a href="?world=rail" data-zone="rail"><small>03</small> Sealed Line</a>
+  </nav>
+  <button id="roll" disabled><i class="dot"></i><span>Loading cast…</span><b>↗</b></button>
+  <p id="keyhelp">Drive with WASD or arrows. Press E to talk.</p>
+ </div>
+ <div id="location"></div>
+</main>
+<div id="hud" hidden>
+ <div class="ribbon">
+  <button id="wrap" title="Wrap and save the ride"><i class="rec"></i><span id="counter">00:00</span><b>Wrap</b></button>
+  <button id="pause" title="Pause and see controls" aria-label="Pause and see controls">Ⅱ</button>
+ </div>
+ <div id="direction"><span id="arrow">↑</span><span id="where"></span><span id="speed"></span></div>
+ <div id="tools">
+  <button id="camera" aria-label="Switch camera" title="Change camera (C)"><svg viewBox="0 0 26 24"><rect x="2" y="5" width="15" height="14" rx="2"/><path d="M17 10l7-4v12l-7-4Z"/></svg></button>
+  <button id="radio" title="Radio (R)" aria-label="Toggle the radio"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M4 7l14-5M5 11h7m-7 4h6m-6 3h6"/><circle cx="17" cy="15" r="2.5"/></svg></button>
+  <button id="horn" title="Horn (H)" aria-label="Honk the horn"><svg viewBox="0 0 26 24"><path d="M3 11v4h6l11 5V5L9 11ZM22 9q4 3 0 7M6 15l2 6h4l-2-6"/></svg></button>
+ </div>
+ <div id="pad">
+  <div><button data-key="left" aria-label="Steer left">‹</button><button data-key="right" aria-label="Steer right">›</button></div>
+  <button id="action">Ask</button>
+  <div><button class="pedal" data-key="brake">Brake</button><button class="pedal" data-key="forward">Go</button></div>
+ </div>
+ <div id="deskhint">WASD &nbsp; Drive &nbsp; · &nbsp; E &nbsp; Talk &nbsp; · &nbsp; C &nbsp; Camera &nbsp; · &nbsp; H &nbsp; Horn &nbsp; · &nbsp; R &nbsp; Radio</div>
+</div>
+<div id="notice" hidden></div>
+<div id="dialogue" aria-live="polite"></div>
+<dialog id="info">
+ <button id="dismiss" autofocus>Close &nbsp; ×</button><div class="tag">MAKE PHOTO &nbsp;/&nbsp; 2086</div>
+ <h2>One ride. One take.</h2>
+ <p id="directions"></p>
+ <p>Use the arrows or WASD. Hold brake for reverse. Space holds the car still. Drag the picture to orbit the wagon. Tap the picture for the passenger’s attention.</p>
+ <p><b>E</b> talks or helps nearby. <b>C</b> switches cameras. <b>R</b> plays the radio. <b>H</b> honks. <b>P</b> pauses. Take care of the cargo and watch what the passenger does when you stop.</p>
+ <p>Roll records this canvas and the cab’s audio on compatible browsers. Wrap ends the take. Save before leaving. No microphone, no upload.</p>
+ <div class="opts"><button id="monitor">Sound on</button><button id="captions">Captions on</button><button id="rumble">Haptics on</button></div>
+ <h3>Visit the source worlds</h3><p><a id="original" href="../mars/">Ethiopia on Mars</a> &nbsp; <a href="../up-back/">Up Back</a> &nbsp; <a href="../train/">The Sealed Line</a></p>
+ <h3>Earlier editions</h3><p><a href="./archive/drive.html">First drive</a> &nbsp; <a href="./archive/studio.html">Episode studio</a></p>
+ <p class="fine">Original dialogue performed with synthetic English voices. Cast, Mistletoe and the Woody from Make Photo. <a href="./README.md">Credits and build notes</a></p>
+</dialog>
+<section id="print" hidden>
+ <div class="paper">
+  <div class="tag"><i class="check"></i>FARE ENOUGH! &nbsp; / &nbsp; <span id="duration"></span></div>
+  <h2 id="endTitle">That's a wrap</h2><p id="byline"></p>
+  <video id="screen" hidden playsinline controls></video>
+  <div id="exporting">Finishing the take…</div>
+  <div class="opts"><a id="movie" hidden download>Save video ↓</a><a id="log" download>Save log ↓</a><a id="srt" download>Subtitles ↓</a></div>
+  <details><summary>What happened</summary><ol id="events"></ol></details>
+  <div class="opts"><a id="repeat" href="./">Same setup ↻</a><a id="reset" href="./">New ride ↗</a><a href="?world=mars">Mars</a><a href="?world=yard">Up Back</a><a href="?world=rail">Sealed Line</a></div>
+ </div>
+</section>
+<div id="fail" hidden></div>
+<script src="../field-plates/three.js"></script>
+<script src="../donkey/donkey.js"></script>
+<script src="../donkey/vehicles.js"></script>
+<script src="../donkey/scion-eye-globe.js"></script>
+<script src="../donkey/scion-eyelids.js"></script>
+<script src="../donkey/scion-neck.js"></script>
+<script src="../donkey/human-sculpt-v3.js"></script>
+<script src="../donkey/expressions-v4.js"></script>
+<script src="../donkey/characters.js"></script>
+<script src="../mars/mars-world.js"></script>
+<script type="module">import('./main.js').catch(e=>{const el=document.getElementById('fail');el.hidden=false;el.textContent='Unable to open the cab. '+e.message;console.error(e)})</script>
+</body></html>

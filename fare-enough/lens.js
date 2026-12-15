@@ -1,0 +1,156 @@
+// Shoot on one canvas. The conversation mirror is another lens on the same skeleton.
+import {clamp,damp} from './encounter.js'
+const T=window.THREE,V=(...v)=>new T.Vector3(...v)
+export function shoot(renderer,scene,rig,world,sim){
+ const {s}=sim, mobile=matchMedia('(pointer:coarse)').matches
+ const cam=new T.PerspectiveCamera(53,1,.026,6800),mirror=new T.PerspectiveCamera(25,2.76,.025,7)
+ const take=new T.WebGLRenderTarget(4,4,{depthBuffer:true}),inset=new T.WebGLRenderTarget(434,158,{depthBuffer:true})
+ const screen=new T.Scene(),flat=new T.OrthographicCamera(-1,1,1,-1,0,1)
+ const u={plate:{value:take.texture},reverse:{value:inset.texture},size:{value:new T.Vector2()},clock:{value:0},slip:{value:0},blink:{value:0},dust:{value:0},glass:{value:0},warm:{value:s.zone==='yard'?-.05:.04},wet:{value:s.zone==='yard'?1:0},lightLeak:{value:0}}
+ screen.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:u,depthTest:false,depthWrite:false,
+  vertexShader:'varying vec2 st; void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}',
+  fragmentShader:`varying vec2 st;
+  uniform sampler2D plate, reverse;uniform vec2 size;
+  uniform float clock,slip,blink,dust,glass,warm,wet,lightLeak;
+  float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+  float box(vec2 p,vec2 b,float r){vec2 x=abs(p)-b+r;return length(max(x,0.))+min(max(x.x,x.y),0.)-r;}
+  void main(){
+   vec2 p=st-.5;float rr=dot(p,p);
+   vec2 q=clamp(st+p*rr*.013,0.,1.);
+   vec2 spread=(.38+17.*slip)*(p+.19)/size;
+   vec3 col=texture2D(plate,q).rgb;
+   col.r=texture2D(plate,q+spread).r;col.b=texture2D(plate,q-spread).b;
+   vec3 halo=vec3(0.);
+   for(int i=0;i<4;i++){
+    float a=float(i)*1.5707963;vec2 m=vec2(sin(a),cos(a));
+    halo+=max(texture2D(plate,q+m*6./size).rgb-.56,vec3(0.));
+   }
+   col+=halo*vec3(.051,.034,.028);
+   if(glass>.5){
+    float w=min(size.x*.60,min(415.,max(size.x*.254,237.)));vec2 span=vec2(w,w/2.76);
+    vec2 pp=(st-vec2(.5,1.))*size+vec2(0.,span.y*.5+max(size.y*.038,15.));
+    float d=box(pp,span*.5,span.y*.185);
+    col*=.49+.51*smoothstep(-4.,12.,d);
+    if(d<5.)col=vec3(.018,.022,.021)+vec3(.03)*smoothstep(1.,5.,d);
+    if(d<=.3){
+     vec2 mc=pp/span+.5;
+     col=mix(col,texture2D(reverse,mc).rgb,1.-smoothstep(-1.,.3,d));
+     col+=vec3(.07,.068,.052)*pow(max(0.,mc.y),8.);
+    }
+   }
+   float l=dot(col,vec3(.27,.64,.09));col=mix(vec3(l),col,1.092);
+   col=max(col,vec3(0.));col=pow(col,vec3(.48));
+   col=(col-.41)*1.075+.417;
+   col+=vec3(warm+.024,.008,-warm*.65)*col.r+vec3(-.022,.012,.037)*(1.-col.g);
+   col*=1.-.62*rr;col+=vec3(1.,.42,.105)*blink*.165;
+   col+=vec3(.081,.047,.013)*lightLeak*smoothstep(.53,1.,st.x);
+   float salt=hash(floor(gl_FragCoord.xy)+floor(clock*18.));
+   col+=(salt-.5)*(.033+.09*dust);
+   if(wet>.5){
+    vec2 a=st*size/vec2(18.,54.);
+    float h=hash(floor(a.x)*vec2(7.1,9.9));a.y+=clock*(5.+10.*h)+h*22.;
+    col+=.076*step(.67,h)*(1.-smoothstep(0.,.089,abs(fract(a.x)-.45)))*(1.-smoothstep(0.,.33,abs(fract(a.y)-.5)));
+   }
+   gl_FragColor=vec4(col,1.);
+  }` })))
+ const portrait=()=>innerHeight>innerWidth*1.14
+ let W=1,H=1,mode=0,current='',orbit=0,pitch=0,focus=0,quality=1,last=-1
+ const modes=['Auto','Chase','Windshield','Back seat','Two-shot']
+ function resize(){
+  let area=innerWidth*innerHeight,scale=Math.min(devicePixelRatio||1,1.6,Math.sqrt((mobile?1040000:1620000)/area))*quality
+  W=2*Math.round(innerWidth*scale*.5);H=2*Math.round(innerHeight*scale*.5)
+  renderer.setSize(W,H,false);take.setSize(W,H)
+  u.size.value.set(W,H)
+ }
+ resize()
+ function compose(camera,from,at,fov,inside=true,frame=0){
+  const jol=Math.pow(clamp(s.shock/1.9,0,1),2)*s.jolt
+  const time=u.clock.value
+  const anchor=inside?rig.body:rig.root
+  const pos=anchor.localToWorld(V(...from)),target=anchor.localToWorld(V(...at))
+  if(!inside){
+   pos.y=Math.max(world.Y(pos.x,pos.z)+1.08,pos.y)
+   const hc=Math.min(1,s.shock)
+   pos.y-=hc*.08
+  }
+  const a=inside?.027:.22
+  pos.x+=Math.sin(time*80)*jol*a;pos.y+=Math.cos(time*65)*jol*a*.74
+  camera.position.copy(pos);camera.up.set(0,1,0);camera.lookAt(target)
+  camera.rotateZ((-s.cab.roll*.25+jol*.048*Math.sin(time*29))+(inside?.009*Math.sin(time*1.4):0))
+  camera.clearViewOffset();camera.aspect=camera===mirror?2.76:W/H
+  camera.fov=fov+2*jol
+  if(frame)camera.setViewOffset(W,H,-W*frame,0,W,H)
+  camera.updateProjectionMatrix()
+ }
+ function draw(t,parked=false){
+  const c=s.cab,a=s.rider,tall=portrait(),speed=Math.abs(c.v),tt=s.t
+  const exit=a.state!=='aboard',hit=s.shock>1.19&&s.jolt>.32
+  let view=modes[mode],live=s.voice
+  if(exit)view='Exit'
+  else if(parked)view='Portrait'
+  else if(mode===0){
+   view=tt<.71&&speed<1.3&&!hit?'Back seat':hit&&s.shock<1.66?'Impact':s.shock>0&&s.jolt>.4?'Back seat':speed>1.3||s.stationary<.72?'Chase':
+    live?.driver?'Two-shot':live||a.attention==='lens'?'Back seat':'Chase'
+   if((s.animal.given||s.walker.aid)&&tt-focus<2.25)view='Witness'
+  }
+  if(!parked&&view!==current){sim.note('cut',view);current=view}
+  u.clock.value=t;u.slip.value=s.flash**1.6;u.blink.value=s.flash;u.dust.value=s.dust
+  u.lightLeak.value=.55+.38*Math.sin(t*.44+c.z*.32)
+  const outside=['Chase','Witness','Exit','Impact'].includes(view)
+  const show=(view==='Chase'||view==='Windshield'||view==='Impact')&&!exit
+  u.glass.value=show?1:0
+  const ex=s.rider.outAt?tt-s.rider.outAt:0
+  const drift=Math.sin(t*.6)*.032,tip=a.lean*.32
+  const fy=s.r.cast==='etta'?1.608:s.r.cast==='makeda'?1.632:1.657
+  rig.driver.group.visible=view==='Two-shot'||view==='Witness'||view==='Impact'
+  if(view==='Portrait'){
+   compose(cam,[-.165+drift,fy+.076,-.085],[.343,fy-.031,.81],tall?48:32,true,tall?.08:.202)
+   if(tall)cam.setViewOffset(W,H,-W*.064,H*.137,W,H)
+  }else if(view==='Back seat'){
+   const brace=clamp(s.shock*1.3+a.grip,0,1)
+   const candid=a.attention==='lens'?.143:-.112+.056*Math.sin(t*.46)
+   const camX=candid+(.192-candid)*brace
+   compose(cam,[camX,fy+.062+drift+.078*brace,.03-.09*brace],[.34,fy-.035-tip*.26,.815-tip],(tall?51:32)+tip*21+6*brace,true)
+   if(tall)cam.setViewOffset(W,H,0,.076*H,W,H)
+  }else if(view==='Two-shot'){
+   compose(cam,[.3,1.684,-.94],[-.094,1.58,.13],tall?74:43,true)
+  }else if(view==='Windshield'){
+   rig.driver.group.visible=false
+   compose(cam,[-.355,1.724,-.303],[-.323,1.035,-6.8],tall?54:46,true)
+  }else if(view==='Exit'){
+   compose(cam,[5.7+ex*.29,1.35,-4.15],[1.2+ex*.62,1.22,.55],tall?59:38,false)
+  }else if(view==='Witness'||view==='Impact'){
+   const side=s.rider.side<0?-1:1
+   compose(cam,[side*(tall?9:6.8),2.3+s.shock*.54,view==='Impact'?-5.8:5.8],[0,1.44,-1.15],tall?63:41,false)
+  }else{
+   const rev=c.v<-1.2?Math.PI:0,ang=orbit+rev-c.steer*.26,dist=tall?9.5:8.32
+   compose(cam,[Math.sin(ang)*dist,4.23+pitch+speed*.02,Math.cos(ang)*dist],[0,1.22,-3.85*Math.cos(ang)],(tall?57:44)+speed*.27,false)
+  }
+  for(const g of rig.glass)g.visible=outside
+  const isClose=view==='Portrait'||view==='Back seat'
+  if(isClose&&quality<1&&!parked)cam.far=38
+  else cam.far=6800
+  cam.updateProjectionMatrix()
+  rig.passenger.group.visible=!(view==='Chase'||view==='Windshield')
+  renderer.setRenderTarget(take);renderer.render(scene,cam)
+  rig.passenger.group.visible=true
+  world.root.visible=true
+  if(show&&(tt-last>=(quality<1?1/10:1/19)||last<0)){
+   last=tt;world.root.visible=false;rig.driver.group.visible=false
+   for(const g of rig.glass)g.visible=false
+   compose(mirror,[.115,fy+.105,.022],[.34,fy+.028,.802-tip],24+tip*16)
+   renderer.setRenderTarget(inset);renderer.render(scene,mirror);world.root.visible=true
+   rig.driver.group.visible=true
+  }
+  renderer.setRenderTarget(null);renderer.render(screen,flat)
+ }
+ return {draw,resize,get mode(){return modes[mode]},get current(){return current},
+  cycle:()=>{mode=(mode+1)%modes.length;orbit=pitch=0;return modes[mode]},
+  angle:(x,y)=>{if(mode!==1)mode=1;orbit+=x*.008;pitch=clamp(pitch+y*.014,-2.4,5)},
+  witness:()=>{focus=s.t},low:fixed=>{if(quality===1){
+   quality=.63
+   if(fixed)take.setSize(Math.round(W*.63),Math.round(H*.63))
+   else resize()
+  }}}
+}
+
