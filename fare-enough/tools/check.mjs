@@ -11,6 +11,7 @@ const paths=new Set(),lines=new Set(),outcomes={}
 for(const zone of Object.keys(routes)){
  for(let seed=3;seed<101;seed++){
   const f=fresh(zone,seed),s=f.s
+  if(zone==='city')f.action('interact')
   for(let i=0;i<96&&!s.ended;i++){
    if((i+seed)%17===0)f.action('interact')
    if(i%19===0&&seed%2===0)f.action('horn')
@@ -22,19 +23,52 @@ for(const zone of Object.keys(routes)){
    }
   }
   const spoken=s.log.filter(e=>e.type==='line').map(e=>e.cue)
+  for(const e of s.log)if(e.type==='line')assert(bank[e.key])
   paths.add(spoken.join('/'));spoken.forEach(id=>lines.add(id))
   outcomes[s.rider.state]=(outcomes[s.rider.state]||0)+1
  }
  // Neither speaking nor just waiting can deliver the fare.
  const F=fresh(zone)
- run(F,36,{})
- assert.equal(F.s.meters,0);assert.equal(F.s.rider.state,'aboard')
- F.s.cab.x=F.s.goal.x;F.s.cab.z=F.s.goal.z;F.action('interact');run(F,6)
- assert.equal(F.s.rider.state,'arrived');assert(F.s.ended)
+ run(F,360,{})
+ assert.equal(F.s.meters,0);assert.equal(F.s.rider.state,zone==='city'?'waiting':'aboard')
+ if(zone==='city')F.action('interact')
+ assert.equal(F.s.rider.state,'aboard')
+ F.s.cab.x=F.s.goal.x;F.s.cab.z=F.s.goal.z
+ run(F,9);assert.equal(F.s.rider.state,'aboard')
+ F.action('interact');assert.equal(F.s.rider.state,'arrived')
+ assert.equal(F.s.trips,1);const earned=F.s.total;assert(earned>0)
+ run(F,12);assert.equal(F.s.rider.state,'waiting');assert(!F.s.ended)
+ F.s.cab.x=F.s.pick.x;F.s.cab.z=F.s.pick.z
+ F.action('interact');assert.equal(F.s.rider.state,'aboard');assert.equal(F.s.total,earned)
 }
+const city=fresh('city',22)
+const drive=city.s
+for(let i=0;i<7;i++){
+ assert.equal(drive.r.p,'hsr'[i%3])
+ drive.cab.x=drive.pick.x;drive.cab.z=drive.pick.z
+ city.action('interact');run(city,.9)
+ assert.equal(drive.rider.state,'aboard')
+ city.action('jam');drive.jam=true
+ run(city,2,{forward:true});assert.equal(drive.cab.v,0)
+ drive.jam=false
+ drive.cab.x=drive.goal.x;drive.cab.z=drive.goal.z
+ city.action('interact');run(city,11)
+ assert.equal(drive.trips,i+1)
+ assert.equal(drive.rider.state,'waiting')
+}
+const call=fresh('city',4)
+call.s.cab.z=-56;assert.equal(call.instruction()[0],'hail')
+call.action('interact');assert.equal(call.s.r.p,'s')
+const speeds=[.72,1,1.4].map(n=>{
+ const cab=fresh('city');cab.s.pace=n
+ cab.s.walker.z=-99;cab.s.animal.x=-9
+ run(cab,6,{forward:true})
+ return +cab.s.cab.v.toFixed(2)
+})
+assert(speeds[0]<6&&speeds[0]<speeds[1]&&speeds[1]<speeds[2])
 const fork=care=>{
  const f=fresh('mars',81)
- run(f,.53);assert(f.s.voice)
+ run(f,1.1);assert(f.s.voice)
  f.impact('wall',11,.31);run(f,.85)
  assert.equal(f.count(),1);assert(f.s.log.some(x=>x.type==='interrupted'))
  if(care){f.s.cab.x=f.loose().x;f.s.cab.z=f.loose().z;f.action('interact');assert.equal(f.count(),2)}
@@ -46,9 +80,14 @@ const fork=care=>{
 }
 const yes=fork(true),no=fork(false)
 assert.equal(yes.s.rider.state,'aboard')
-assert.equal(no.s.rider.state,'walked')
+assert.equal(no.s.rider.state,'aboard')
+assert(no.s.rider.insists)
+no.impact('wall',9);run(no,4)
+no.s.cab.x=12;no.s.cab.z=26
+no.action('interact');run(no,1)
+no.action('interact');assert.equal(no.s.rider.state,'walked')
 let f=fresh('yard',1234,[{x:-3.6,z:13,hx:4,hz:.4,kind:'truck',ext:5}])
-f.s.freight.forEach(o=>o.x+=23);f.s.animal.x=-15;run(f,2.12,{forward:1})
+f.s.freight.forEach(o=>o.x+=23);f.s.animal.x=-15;run(f,4.05,{forward:1})
 assert(f.s.hard>0);assert(f.s.cab.z>13);assert(f.s.log.some(x=>x.type==='contact'&&x.what==='truck'))
 const helper=fresh('rail');run(helper,.42);helper.impact('walker',3);run(helper,.8);helper.s.cab.x=helper.s.walker.x;helper.s.cab.z=helper.s.walker.z
 assert.equal(helper.instruction()[0],'aid');helper.action('interact');assert(helper.s.walker.aid)
@@ -62,11 +101,11 @@ assert(!crossing.s.hard)
 const collision=fresh('rail',9)
 collision.s.train.x=80;collision.s.cab.z=6
 collision.s.freight.forEach(o=>o.x+=24)
-run(collision,1.5,{forward:1})
+run(collision,2.3,{forward:1})
 assert(collision.s.railTime>0)
 const exit=fresh('yard')
 exit.impact('wall',11);exit.s.cab.x=exit.s.goal.x;exit.s.cab.z=exit.s.goal.z
 exit.action('interact');run(exit,2)
 assert.equal(exit.loose().y,0,'cargo must settle even after exit')
 assert(paths.size>50)
-console.log({uniqueExchanges:paths.size,heard:lines.size,voices:Object.values(bank).filter(k=>k.length>4).length,outcomes,stoppedAndHelped:yes.s.rider.state,ignoredLoss:no.s.rider.state})
+console.log({speeds,overpassFares:drive.trips,uniqueExchanges:paths.size,heard:lines.size,voices:Object.values(bank).filter(k=>k.length>4).length,outcomes,stoppedAndHelped:yes.s.rider.state,ignoredLoss:no.s.rider.state})

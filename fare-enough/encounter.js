@@ -1,6 +1,8 @@
 // No renderer or timers here. All contact, attention, speech and decisions use simulation time.
 import {bank} from './sound/bank.js'
+import {calls,nextCall,routeTo} from './dispatch.js'
 export const routes={
+ city:{...calls[0],name:'Overpass',song:0,origin:[2.28,38],link:'fare-enough/',bounds:[-196,196,-196,196],strap:'Addis Ababa to Washington, D.C.'},
  mars:{name:'Ethiopia on Mars',cast:'tex',rider:'Tex Lexington',p:'t',song:0,origin:[0,22],goal:[-5,-55],to:'Windmill',link:'mars/',bounds:[-170,170,-390,135],strap:'Water for a dead man'},
  yard:{name:'Up Back',cast:'etta',rider:'Etta',p:'e',song:2,origin:[-2.9,25],goal:[18,-71],to:'Airstream',link:'up-back/',bounds:[-49,49,-101,43],strap:'A reel nobody was meant to see'},
  rail:{name:'Sealed Line',cast:'makeda',rider:'Makeda',p:'m',song:1,origin:[0,39],goal:[4,-21],to:'Yellow post',link:'train/',bounds:[-160,160,-24,175],strap:'A queen on the run'}
@@ -13,7 +15,7 @@ export function random(seed){
 }
 export const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 export function encounter(zone,seed,world,output=()=>{}){
- const rnd=random(seed), r=routes[zone], [ox,oz]=r.origin
+ const rnd=random(seed), r={...routes[zone]}, [ox,oz]=r.origin
  const cab={x:ox,z:oz,h:0,v:0,steer:0,skid:0,roll:0,pitch:0}
  const goal={x:r.goal[0],z:r.goal[1],name:r.to}
  const rider={trust:.48+.37*rnd(),fear:0,patience:.28+.46*rnd(),candor:rnd(),hurt:0,
@@ -27,11 +29,18 @@ export function encounter(zone,seed,world,output=()=>{}){
  for(let i=0;i<6;i++)freight.push({x:ox+((i%2?1:-1)*(1.25+rnd()*5.8)),z:oz-8-i*(zone==='yard'?11:8.3)-rnd()*2,y:0,r:.54,vx:0,vz:0,vy:0,tilt:0,spin:0,id:i})
  // Some mornings the freight is in the lane. Braking or going round it is up to you.
  if(rnd()<.68){freight[0].x=ox+(rnd()-.5)*1.98;freight[0].z=oz-10-rnd()*3}
- const state={seed,zone,r,cab,rider,goal,animal,walker,train,freight,cans,t:0,meters:0,contacts:0,hard:0,nearMiss:0,
+ const city=zone==='city'
+ if(city){
+  // Keep the first intersection clear and let the driver decide how much risk to take.
+  freight.splice(0,freight.length,...[[5.63,16],[-5.67,-38],[60.86,38],[66.65,-41],[-61.7,16],[-5.75,-113]].map(([x,z],i)=>({...freight[i],x,z})))
+  animal.x=-5.3;animal.z=12;walker.z=-25
+ }
+ const state={pace:.72,call:0,trips:0,total:0,fare:city?0:3,tip:0,tripM:0,from:0,guide:null,jam:false,barkUntil:0,seed,zone,r,cab,rider,goal,animal,walker,train,freight,cans,t:0,meters:0,contacts:0,hard:0,nearMiss:0,
   music:false,buzz:0,dust:0,shock:0,flash:0,jolt:0,ended:false,offer:0,log:[],said:{},voice:null,
   demand:0,moved:false,stationary:0,questions:0,storm:false,opening:rnd()<.5?'intro':'intro2',dest:goal}
  const s=state,journal=s.log
- const note=(type,what,details={})=>journal.push({at:+s.t.toFixed(2),type,what,x:+cab.x.toFixed(1),z:+cab.z.toFixed(1),...details})
+ if(city){s.pick=nextCall(s,0);s.dest=s.pick;rider.state='waiting';s.guide=routeTo(cab,s.dest)}
+ const note=(type,what,details={})=>journal.push({at:+s.t.toFixed(2),world:zone,type,what,x:+cab.x.toFixed(1),z:+cab.z.toFixed(1),...details})
  const emit=(type,data={})=>output(type,data)
  const mood=(intimacy,alarm)=>{
   rider.trust=clamp(rider.trust+intimacy,0,1)
@@ -47,7 +56,7 @@ export function encounter(zone,seed,world,output=()=>{}){
  const clip=id=>bank[r.p+'_'+id]?r.p+'_'+id:id
  const once=id=>s.said[id]||waiting.some(q=>q.id===id)||s.voice?.id===id
  function speak(id,priority=2,after=0,life=6){
-  if(s.ended||!id)return
+  if(s.ended||!id||(!onBoard()&&priority<8)||rider.state==='waiting')return
   const key=clip(id),item=bank[key]
   if(!item)throw Error('Unvoiced cue '+id)
   if(priority<6&&s.voice?.id===id)return
@@ -71,29 +80,57 @@ export function encounter(zone,seed,world,output=()=>{}){
   const v=waiting.splice(n,1)[0]
   v.start=s.t;v.end=s.t+v.duration;s.voice=v;s.said[v.id]=(s.said[v.id]||0)+1
   if(!v.driver&&v.priority<7&&v.priority>=2&&rider.attention!=='animal')look(v.id.startsWith('film')?'lens':'driver',v.duration*.9)
-  note('line',v.words,{by:v.driver?'Driver':r.rider,cue:v.id});emit('say',v)
+  note('line',v.words,{by:v.driver?'Driver':r.rider,cue:v.id,key:v.key});emit('say',v)
+  if(r.p==='h'&&['film','horn','under','jam'].includes(v.id))s.barkAt=v.end+.24
  }
- function begin(){note('roll',r.name,{temperament:{trust:rider.trust,candor:rider.candor,patience:rider.patience}});speak(s.opening,3,.22)}
+ function begin(){note('shift',r.name,{temperament:{trust:rider.trust,candor:rider.candor,patience:rider.patience}});if(onBoard())speak(s.opening,3,.58)}
  const onBoard=()=>rider.state==='aboard'
  const count=()=>cans.filter(o=>o.place==='roof').length
  const loose=()=>cans.filter(o=>o.place==='road').sort((a,b)=>dist(a,cab)-dist(b,cab))[0]
  function instruction(){
   const nearby=loose()
-  if(!onBoard())return ['wrap','Wrap']
+  if(rider.state==='waiting')return dist(cab,s.pick)<8.6?['pick','Pick up']:city&&dist(cab,s.pick)>28?['hail','New fare']:['call','Locate']
+  if(!onBoard())return ['call','Next fare']
   if(walker.down&&dist(cab,walker)<9)return ['aid','Help him']
+  if(dist(cab,goal)<8.15)return ['drop','Let out']
   if(nearby&&dist(nearby,cab)<6.3)return ['recover','Load can']
   if(dist(cab,animal)<7.5&&!animal.given&&count()>0)return ['give','Give water']
-  if(dist(cab,goal)<7.5)return ['drop','Let out']
   if((rider.insists||rider.trust<.42||rider.fear>.48)&&s.t-lastHeld>3)return ['sorry','Apologize']
   if(rider.insists)return ['drop','Let out']
   return ['chat',s.questions?'Ask more':'Ask']
  }
  function leave(reason){
   if(!onBoard())return
-  rider.state=reason;rider.outAt=s.t
+  if(reason==='arrived'){
+   s.tip=Math.max(0,Math.round(4*rider.trust-1.2*s.hard+1.1*(animal.given||walker.aid)))
+   s.total+=s.fare+s.tip;s.trips++
+   note('meter','Fare paid',{fare:s.fare,tip:s.tip,total:s.total})
+   emit('paid',{fare:s.fare,tip:s.tip})
+  }else emit('notice',{text:r.rider+' walked · You’re still on shift'})
+  rider.state=reason;rider.outAt=s.t;s.barkAt=0;s.dest=null;s.guide=null
   rider.exitX=cab.x;rider.exitZ=cab.z;rider.exitH=cab.h
   waiting=[];emit('door');note('exit',reason,{onRack:count(),trust:+rider.trust.toFixed(2)})
   speak(reason==='walked'?'fled':loose()?'endbad':animal.given?'emptied':'arrive',8)
+ }
+ function dispatch(){
+  s.call++
+  if(city)Object.assign(r,calls[s.call%calls.length])
+  Object.assign(goal,{x:r.goal[0],z:r.goal[1],name:r.to})
+  if((s.call%6)>=3&&city)goal.z+=r.p==='s'?22:r.p==='r'?-64:-24
+  rider.state='waiting';rider.outAt=null;rider.insists=false;s.fare=0;s.hard=0
+  s.pick=nextCall(s,s.call);s.dest=s.pick
+  note('hail',r.rider);emit('notice',{text:'Next pickup · '+r.rider})
+ }
+ function pickup(){
+  Object.assign(rider,{state:'aboard',trust:.51+.31*rnd(),fear:0,patience:.33+.4*rnd(),candor:rnd(),hurt:0,
+    attention:'road',lookUntil:0,side:0,grip:0,lean:0,vel:0,insists:false})
+  waiting=[];quiet=hot=0;lastHit=-12;lastAsk=lastHeld=-10;next=0;pullTime=0
+  Object.assign(s,{from:s.t,tripM:0,questions:0,said:{},hard:0,dest:goal,moved:false,fare:3})
+  animal.given=false;animal.met=false;walker.aid=false
+  cans.forEach(o=>Object.assign(o,{place:'roof',tilt:0}))
+  const intro=s.call%2?'intro2':'intro'
+  note('pickup',r.rider,{to:r.to,trust:rider.trust,patience:rider.patience})
+  emit('door');speak(intro,3,.56)
  }
  function request(){
   if(rider.insists||!onBoard())return
@@ -104,27 +141,45 @@ export function encounter(zone,seed,world,output=()=>{}){
   if(!rider.insists&&(rider.trust<.14||rider.fear>.9&&rider.trust<.46||s.hard>=3&&rider.trust<.6))request()
  }
  function action(which){
-  if(s.ended||!onBoard())return
+  if(s.ended)return
   const [type]=instruction()
+  if(which==='interact'&&!onBoard()){
+   if(type==='pick'){
+    if(Math.abs(cab.v)>1.65){emit('notice',{text:'Brake to pick up'});return}
+    pickup()
+   }else if(type==='hail'){
+    dispatch()
+    s.guide=routeTo(cab,s.pick)
+   }else if(rider.state!=='waiting'){
+    if(s.voice){note('interrupted',s.voice.id);s.voice=null;emit('silence')}
+    waiting=[];dispatch()
+   }else emit('notice',{text:s.pick&&rider.state==='waiting'?'Follow the arrow to '+s.pick.name:'Looking for a fare…'})
+   return
+  }
+  if(which==='jam'&&city&&onBoard()&&!once('jam')){speak('jam',3,.66);return}
+  if(!onBoard()&&!['horn','radio'].includes(which))return
   if(which==='radio'){
    s.music=!s.music;emit('radio',{on:s.music});note('radio',s.music?'On':'Off')
+   if(!onBoard())return
    if(s.music&&!once('tune')&&rider.fear<.45)speak('tune',3,.9)
    if(s.music&&rider.fear>.45)mood(-.06,.1)
   }else if(which==='horn'){
    if(s.t-hornLast<.34)return
    const twice=s.t-hornLast<2;hornLast=s.t;horns++;emit('horn');note('horn','Honk')
+   if(onBoard()&&r.p==='h')s.barkAt=s.t+.27
    if(dist(cab,walker)<13&&!walker.down)walker.dir=Math.sign(walker.x-cab.x)||1
    if(dist(cab,animal)<16){
     animal.scared=4.5;emit('bray');look('animal',3);mood(-.09,.12)
     if(!once('bolt'))speak('bolt',4,.28)
    }else if(horns%3===1)speak('horn',3,.48)
+   if(!onBoard())return
    if(twice){mood(-.05,.045);if(zone==='mars')storm()}
    decide()
   }else if(which==='interact'){
    if(s.t-lastAsk<.65)return
    lastAsk=s.t
    if(type!=='chat'&&Math.abs(cab.v)>1.6){emit('notice',{text:'Brake to '+instruction()[1].toLowerCase()});return}
-   if(type==='drop'){leave(dist(goal,cab)<7.5?'arrived':'walked');return}
+   if(type==='drop'){leave(dist(goal,cab)<8.15?'arrived':'walked');return}
    if(type==='recover'){
     loose().place='roof';note('care','Reloaded the lost can');emit('latch')
     mood(.23,-.43);rider.insists=false;speak('found',7,.1)
@@ -162,13 +217,13 @@ export function encounter(zone,seed,world,output=()=>{}){
  }
  const toss=(p,v,sign)=>{p.vx=Math.sin(cab.h)*v+sign*2.7;p.vz=-Math.cos(cab.h)*v+sign*.6;p.spin=4*sign;p.vy=1.6+Math.abs(v)*.16}
  function impact(kind,v,side=0,object=null){
-  if(!onBoard()||v<.9)return
-  const hard=v>5.1||['train','walker','donkey'].includes(kind)
+  if(v<.9)return
+  const hard=v>4.0||['train','walker','donkey'].includes(kind)
   if(object&&kind==='freight'){toss(object,v*.91,side||1);object.y=.08}
   if(s.t-lastHit<(hard?.6:.38)&&!['walker','donkey','train'].includes(kind))return
   if(v<2.2&&!hard){emit('tap');return}
   lastHit=s.t;s.contacts++
-  const strength=clamp(v/12,.24,1.35)
+  const strength=clamp(v/9,.24,1.35)
   if(hard)s.hard++
   rider.vel+=Math.min(12,17*strength);rider.hurt=clamp(rider.hurt+strength*.35,0,1)
   s.jolt=strength;s.shock=hard?1.9:.69;s.flash=hard?1:.38;rider.grip=1
@@ -178,9 +233,11 @@ export function encounter(zone,seed,world,output=()=>{}){
   emit('hit',{kind,v,side,hard,strength})
   if(kind==='walker'){walker.down=true;walker.tumble=1.36;walker.aid=false;mood(-.12,.14)}
   if(kind==='donkey'){animal.scared=5;emit('bray');mood(-.1,.15)}
+  if(!onBoard())return
+  if(r.p==='h'&&hard)s.barkAt=s.t+.25
   let id=kind==='train'?'railhit':kind==='walker'?'person':kind==='donkey'?'bad':hard?(s.hard%2?'hit':'hit2'):'light'
   speak(id,9,.045)
-  if(hard&&count()&&v>5.3){
+  if(hard&&count()&&v>4.08){
    const can=cans.find(o=>o.place==='roof'&&o.sign===(side<0?-1:1))||cans.find(o=>o.place==='roof')
    Object.assign(can,{place:'road',x:cab.x+can.sign*.78,z:cab.z,y:2.35})
    toss(can,clamp(v*.36,1.5,5),can.sign)
@@ -209,25 +266,36 @@ export function encounter(zone,seed,world,output=()=>{}){
   const l=Math.hypot(dx,dz)||.001
   return l<radius+o.r?[dx/l,dz/l,radius+o.r-l]:null
  }
+ let reverse=0
  function drive(dt,keys){
   const v0=cab.v,forward=keys.forward||0,stop=keys.brake||0
   const turning=clamp(keys.turn||0,-1,1)
-  const lock=s.shock>1.43
-  cab.steer=damp(cab.steer,turning,7,dt)
+  const lock=s.shock>1.58
+  cab.steer=damp(cab.steer,turning,turning?5.6:11,dt)
+  reverse=stop&&v0<=.08?reverse+dt:0
   if(!lock){
-   cab.v+=dt*(forward*(cab.v<0?14:6.5)-stop*(cab.v>0?14:4.6))
-   if(stop&&v0>0&&cab.v<0)cab.v=0
-   if(keys.hold||!onBoard())cab.v=Math.sign(cab.v)*Math.max(0,Math.abs(cab.v)-20*dt)
+   const drag=forward||stop?.102:.46
+   if(keys.hold||s.jam)cab.v=Math.sign(cab.v)*Math.max(0,Math.abs(cab.v)-15*dt)
+   else if(stop)cab.v=v0>0?Math.max(0,v0-7.9*dt):reverse>.48?v0-dt*2.7:0
+   else if(forward)cab.v+=dt*(cab.v<0?8:2.86*s.pace)*(1-.32*Math.abs(cab.steer))
+   else cab.v=Math.sign(cab.v)*Math.max(0,Math.abs(cab.v)-.78*dt)
+   cab.v*=Math.exp(-dt*drag)
   }
   let grip=zone==='yard'?.68:zone==='mars'?.81:.95
-  const traction=grip*(1-.3*Math.abs(cab.steer))
-  cab.v=clamp(cab.v*Math.exp(-dt*(.21+.36*(1-traction)+((forward||stop) ? .025 : .35))),-5,18)
-  if(Math.abs(cab.v)<.05&&!forward&&!stop)cab.v=0
-  cab.h+=dt*(cab.v*Math.tan(.59*cab.steer)/(3.36+Math.abs(cab.v)*.095)+cab.skid)
+  const top=(city?7.85:zone==='yard'?5.7:6.65)*s.pace
+  if(cab.v>top)cab.v=damp(cab.v,top,6,dt)
+  cab.v=clamp(cab.v,-3.6,top+.3)
+  if(Math.abs(cab.v)<.045&&!forward&&!stop)cab.v=0
+  cab.h+=dt*(cab.v*Math.tan(.7*cab.steer)/(3.63+Math.abs(cab.v)*.156)+cab.skid)
+  if(city&&!turning&&Math.abs(cab.steer)<.08&&Math.abs(cab.v)>.4){
+   const cardinal=Math.round(cab.h/(Math.PI/2))*Math.PI/2
+   if(Math.abs(cab.h-cardinal)<.24)cab.h=damp(cab.h,cardinal,3.5,dt)
+  }
   cab.skid*=Math.exp(-dt*3.8*grip)
   const sn=Math.sin(cab.h),cs=Math.cos(cab.h)
   let speed=Math.abs(cab.v),vx=sn*cab.v,vz=-cs*cab.v
   cab.x+=vx*dt;cab.z+=vz*dt;s.meters+=speed*dt
+  if(onBoard()){s.tripM+=speed*dt;s.fare=3+Math.floor(s.tripM/24)}
   cab.roll=damp(cab.roll,cab.steer*speed*.007,6,dt)
   cab.pitch=damp(cab.pitch,clamp((cab.v-v0)/dt*.005,-.1,.08),5,dt)
   s.stationary=speed<.65?s.stationary+dt:0
@@ -244,11 +312,15 @@ export function encounter(zone,seed,world,output=()=>{}){
     if(hit&&(!best||best[2]<hit[2]))best=hit
    }
    if(!best)return
-   const [nx,nz,depth]=best,closing=Math.max(0,-(vx-(kind==='train'?train.v:0))*nx-vz*nz)
+   const [nx,nz,depth]=best,closing=Math.max(0,-(vx-(kind==='train'?train.v:(o.vx||0)))*nx-vz*nz)
    const side=-(nx*cs+nz*sn)
    if(kind==='freight'){
     if(speed>.9&&(!o.cool||s.t>o.cool)){impact(kind,speed,side,o);o.cool=s.t+1;cab.v*=.53}
     o.x-=nx*(depth+.01);o.z-=nz*(depth+.01);return
+   }
+   if(kind==='traffic'&&s.t-(o.bump??-4)>.96&&Math.max(speed,closing)>1.65){
+    o.bump=s.t;impact(kind,Math.max(speed,closing),side)
+    cab.v=-.14*cab.v;cab.skid=-side*.49
    }
    if(kind==='train'&&s.t-(s.railTime??-8)>1.2){
     s.railTime=s.t;impact(kind,Math.max(speed,train.v*.85),side);cab.v*=-.24;cab.skid=1.3;cab.x+=.6
@@ -264,7 +336,7 @@ export function encounter(zone,seed,world,output=()=>{}){
   if(animal.scared<4.78)test({...animal,r:.82},'donkey')
   if(!walker.down)test({...walker,r:.41},'walker')
   for(const o of freight)if(o.y<1.9)test(o,'freight')
-  if(nearest&&!['train','donkey','walker'].includes(nearest.kind)){
+  if(nearest&&!['train','donkey','walker','traffic'].includes(nearest.kind)){
    const {kind,side,closing}=nearest
    if(closing>.8){
     impact(kind,closing,side)
@@ -285,6 +357,11 @@ export function encounter(zone,seed,world,output=()=>{}){
   }
  }
  function life(dt){
+  if(city){
+   world.transit?.(s.t)
+   if(onBoard()&&Math.abs(cab.z)<4.8&&!once('under'))speak('under',3,.18)
+   if(s.barkAt&&s.t>s.barkAt){s.barkUntil=s.t+.93;s.barkAt=0;emit('bark')}
+  }
   if(zone==='rail'){
    train.x+=dt*train.v
    if(train.x>295){train.x=-245;train.v=10+rnd()*10;train.seen=false;train.wait=0}
@@ -292,16 +369,16 @@ export function encounter(zone,seed,world,output=()=>{}){
    if(!train.seen&&train.x>-55&&cab.z<33&&cab.z>4){
     train.seen=true;emit('whistle');speak('rail',4,0,3.5)
    }
-   if(occupied&&Math.abs(cab.v)<1.5&&cab.z<15&&cab.z>3.5)train.wait+=dt
-   if(train.wait>1.5&&train.x>165&&!once('railwait')&&s.railTime==null){mood(.19,-.2);speak('railwait',4);note('care','Waited for the train')}
+   if(onBoard()&&occupied&&Math.abs(cab.v)<1.5&&cab.z<15&&cab.z>3.5)train.wait+=dt
+   if(onBoard()&&train.wait>1.5&&train.x>165&&!once('railwait')&&s.railTime==null){mood(.19,-.2);speak('railwait',4);note('care','Waited for the train')}
   }
   if(zone==='yard'&&dist(cab,{x:1.5,z:12.5})<7&&!once('silver'))speak('silver',2)
   if(zone==='yard'&&dist(cab,{x:-9,z:2})<7&&!once('paint'))speak('paint',2)
   if(zone==='mars'&&cab.z<-15&&!s.storm)storm()
-  if(s.dust>.4&&!once('rain')){mood(-.02,.15);speak('rain',5)}
+  if(onBoard()&&s.dust>.4&&!once('rain')){mood(-.02,.15);speak('rain',5)}
   if(s.future&&!once('future')&&s.dust<.2)speak('future',3)
   if(!walker.down){
-   const dx=walker.x-ox
+   const dx=walker.x-(city?0:ox)
    if(Math.abs(dx)>7)walker.dir=-Math.sign(dx)
    let h=dist(cab,walker),dodge=h<6.5&&Math.abs(cab.v)>1
    walker.run=dodge
@@ -309,7 +386,7 @@ export function encounter(zone,seed,world,output=()=>{}){
    walker.heading=walker.dir*Math.PI/2;walker.x+=walker.dir*dt*(dodge?2.35:.72)
   }else{walker.tumble=Math.max(0,walker.tumble-dt);walker.x+=walker.dir*dt*walker.tumble*.85}
   animal.scared=Math.max(0,animal.scared-dt)
-  if(dist(cab,animal)<11&&!animal.met){
+  if(onBoard()&&dist(cab,animal)<8&&!animal.met){
    animal.met=true;look('animal',2.8);speak('goat',3,.18,4)
   }
  }
@@ -329,17 +406,14 @@ export function encounter(zone,seed,world,output=()=>{}){
   const speed=Math.abs(cab.v)
   rider.fear=damp(rider.fear,0,rider.insists?.045:.12,dt)
   rider.hurt=damp(rider.hurt,0,.16,dt)
-  if(speed>10.7){hot+=dt;if(hot>1.2&&!once('fast'))speak('fast',4);mood(-dt*.031,dt*.047)}
+  if(speed>9.6){hot+=dt;if(hot>1.2&&!once('fast'))speak('fast',4);mood(-dt*.031,dt*.047)}
   else if(speed>1&&speed<7&&s.t-lastHit>4)mood(dt*.009,0)
   decide()
-  if(rider.insists&&s.t-askedForStop>1.75){
-   pullTime=speed<1.2?pullTime+dt:0
-   if(pullTime>2.5+rider.patience*1.55)leave('walked')
-   if(s.t-askedForStop>7&&onBoard()){cab.v*=Math.exp(-dt*3);s.handbrake=true}
-  }else s.handbrake=false
+  // The passenger can request a stop. Only Let out actually opens the door.
   if(!onBoard())return
-  const target=walker.down&&!walker.aid?{...walker,name:'Walker'}:loose()?{...loose(),name:'Lost can'}:goal
-  s.dest=target
+  const can=loose()
+  const target=walker.down&&!walker.aid&&dist(cab,walker)<15?{...walker,name:'Walker'}:can&&dist(cab,can)<13?{...can,name:'Lost can'}:goal
+  s.dest=dist(goal,cab)<8.15?goal:target
   if(dist(goal,cab)<10&&!once('near'))speak('near',4)
   if(s.t>=rider.lookUntil){
    const right=(animal.x-cab.x)*Math.cos(cab.h)+(animal.z-cab.z)*Math.sin(cab.h)
@@ -349,12 +423,12 @@ export function encounter(zone,seed,world,output=()=>{}){
   if(s.t-lastHit>3.2&&s.t-lastHit<8&&s.hard&&!once('after')&&!rider.insists&&!s.voice)speak('after',2)
   if(s.voice||waiting.length){quiet=0;return}
   quiet+=dt
-  if(quiet>2.5+rider.patience*3){
+  if(!s.jam&&quiet>9+rider.patience*13){
    quiet=0
-   const b=rider.insists?null:s.stationary>4&&!once('wait')?'wait':!s.moved&&!once('quiet')?'quiet':
+   const b=rider.insists?null:s.stationary>14&&!once('wait')?'wait':!s.moved&&!once('quiet')?'quiet':
     !s.moved&&!once('call')&&zone==='mars'?'call':zone==='yard'&&s.meters>20&&!once('hill')?'hill':
-    s.music&&!once('tune')?'tune':rider.trust>.67&&rider.fear<.15&&s.meters>12+20*(1-rider.candor)&&!once('private')?'private':
-    s.meters>5&&rider.fear<.34?['take','joke','quiet'].find(k=>!once(k)):null
+    s.music&&!once('tune')?'tune':rider.trust>.67&&rider.fear<.15&&s.tripM>15+20*(1-rider.candor)&&!once('private')?'private':
+    s.tripM>9&&rider.fear<.34?['take','joke','quiet'].find(k=>!once(k)):null
    if(b)speak(b,1)
   }
  }
@@ -364,12 +438,10 @@ export function encounter(zone,seed,world,output=()=>{}){
   s.buzz=Math.max(0,s.buzz-dt)
   rider.vel+=dt*(-rider.lean*120-rider.vel*12);rider.lean=clamp(rider.lean+rider.vel*dt,-.25,.68)
   rider.grip=damp(rider.grip,0,2.05,dt)
-  if(onBoard()){
-   life(dt);drive(dt,s.handbrake?{hold:true}:keys);attention(dt)
-  }else{
-   cab.v=0
-   if(zone==='rail')train.x+=dt*train.v
-   if(s.t-rider.outAt>4.5&&!s.voice){s.ended=true;emit('wrap')}
+  life(dt);drive(dt,s.jam?{hold:true}:keys);attention(dt)
+  if(!onBoard()&&rider.state!=='waiting'&&s.t-rider.outAt>3.6&&!s.voice)dispatch()
+  if(city&&s.dest&&(!s.guide||s.t>(s.guide.at||0)+.15)){
+   s.guide=routeTo(cab,s.dest);s.guide.at=s.t
   }
   debris(dt);talk()
  }

@@ -11,6 +11,10 @@ export async function buildPlace(zone,scene){
  const root=group(scene),walls=[]
  let Y=()=>0,step=()=>{},storm=()=>{}
  const marsh=zone==='mars',yard=zone==='yard'
+ if(zone==='city'){
+  const {city}=await import('./overpass.js')
+  return {root,walls,Y,storm,...city(root,walls)}
+ }
  if(marsh){
   const m=window.MarsWorld.create(T)
   root.add(m.root);combine(m.past);combine(m.future);Y=window.MarsWorld.heightAt
@@ -87,7 +91,7 @@ function routeSign(parent,s,Y){
 }
 export function populate(world,sim){
  const {s}=sim,{root,Y}=world,rng=random(s.seed+77)
- routeSign(root,s,Y)
+ if(s.zone!=='city')routeSign(root,s,Y)
  const mist=window.makeDonkey({THREE:T,assetPath:'../donkey/',shells:1,alwaysHalter:true})
  root.add(mist.group);mist.place(s.animal.x,s.animal.z,s.animal.x>0?-1.51:1.51,Y)
  mist.setLoad(1)
@@ -116,6 +120,8 @@ export function populate(world,sim){
  let oldDown=false,tilt=0,go=0
  man.group.traverse(o=>{if(o.name&&/scion|lashes/i.test(o.name)&&o.isMesh)o.visible=false})
  const tick=(dt,t,parked)=>{
+  if(!parked&&s.zone==='city'&&s.rider.state==='waiting'&&!s.animal.given){anchorX=Math.sign(anchorX)*5.5}
+
   const w=s.walker,m=s.animal,c=s.cab
   let near=dist(c,m),fm=m.scared>0,follow=m.given&&near>5&&near<22
   const tx=fm?m.x+Math.sign(m.x-c.x||1)*5:follow?c.x:anchorX,tz=fm?m.z+1:follow?c.z:anchorZ
@@ -132,6 +138,8 @@ export function populate(world,sim){
   if(!w.down)man.place(0,0,w.heading)
   man.update(dt,t,{pose:w.down?'wave':parked?'idle':'walk',walkRate:w.run?8.1:4.2,speed:w.run?2.36:.86,lodDist:Math.min(26,dist(w,c))})
   if(oldDown!==w.down){man.setEmotion(w.down?'surprised_awe':'relief_sigh');oldDown=w.down}
+  man.group.visible=dist(w,c)<42
+  mist.group.visible=near<41
   for(let i=0;i<stuff.length;i++){const o=s.freight[i],g=stuff[i];g.position.set(o.x,Y(o.x,o.z)+.49+o.y,o.z);g.rotation.x=o.tilt;g.rotation.z=o.tilt*.57}
   const bees=s.zone==='rail',n=s.shock/1.9
   motes.visible=bees||n>0

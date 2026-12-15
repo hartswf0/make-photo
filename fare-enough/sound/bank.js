@@ -1218,3 +1218,5 @@ export const bank={
   33.984
  ]
 }
+import {streetBank} from './citybank.js'
+Object.assign(bank,streetBank)

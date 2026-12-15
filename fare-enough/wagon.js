@@ -98,20 +98,33 @@ export function makeWagon(scene,world,sim){
  shadow.rotation.x=-Math.PI/2;shadow.position.y=.047;root.add(shadow)
  wheel.userData.live=true;combine(body);for(const w of car.wheels)combine(w.spin)
  const driver=window.CAST_2086.make(T,'yared_krar',{coatHex:0x23545c,satchel:false,pose:'idle',beard:false,hair:'croppedCoily',shirtHex:0xe8bb6e})
- const passenger=window.CAST_2086.make(T,s.r.cast,{pose:'idle',satchel:false})
- // Keep the boots in the moving car's frame. A terrain callback would lock
- // each ankle to a fixed world altitude as the car descends a slope.
- passenger.place(.343,.84,Math.PI);passenger.group.position.y=.46
- driver.place(-.407,-.247,Math.PI);driver.group.position.y=.442
- for(let ch of [passenger,driver]){
-  ch.label.sprite.visible=false
-  body.add(ch.group)
-  ch.group.traverse(o=>{if(o.isMesh)o.frustumCulled=false})
+ const city=s.zone==='city',people=new Map()
+ const sedan=city?world.prop(root,'taxi'):null,stopLight=city?world.prop(root,'brake'):null
+ const sir=city?world.terrier(body):null
+ const duos={h:{coatHex:0xec9d39,hair:'shashWrap',wrapHex:0xd55336},s:{hair:'croppedCoily',outer:'duster',hairHex:0x857777,coatHex:0x314250},r:{hair:'cornrowBraids',coatHex:0x147872}}
+ let passenger,cast
+ function character(){
+  if(cast===s.r.p)return
+  if(passenger)passenger.group.removeFromParent()
+  cast=s.r.p
+  if(!people.has(cast)){
+   const ch=window.CAST_2086.make(T,s.r.cast,{pose:'idle',satchel:false,...duos[cast]})
+   ch.label.sprite.visible=false
+   ch.group.traverse(o=>{if(o.isMesh)o.frustumCulled=false})
+   people.set(cast,ch)
+  }
+  passenger=people.get(cast);body.add(passenger.group)
  }
+ character()
+ driver.place(-.407,-.247,Math.PI);driver.group.position.y=.442;body.add(driver.group)
+ driver.label.sprite.visible=false
+ driver.group.traverse(o=>{if(o.isMesh)o.frustumCulled=false})
+ const piano=keyboard(body)
  const key=new T.PointLight(0xffcb90,1.5,2.37,1.65),back=new T.PointLight(0x7debfb,1.28,1.72,1.5)
- body.add(key,back);key.position.set(.774,1.785,.243);back.position.set(-.45,1.85,1.084)
+ root.add(key,back);key.position.set(.774,1.785,.243);back.position.set(-.45,1.85,1.084)
  let gaze=0,nod=0,reach=0,tilt=0,driverLook=0
  const tick=(dt,t,parked)=>{
+  character()
   const c=s.cab,a=s.rider,y=world.Y(c.x,c.z),fX=Math.sin(c.h),fZ=-Math.cos(c.h)
   const h=(dx,dz)=>world.Y(c.x+dx*Math.cos(c.h)+dz*fX,c.z+dx*Math.sin(c.h)+dz*fZ)
   const hill=Math.atan2(h(0,1.62)-h(0,-1.62),3.24),camber=Math.atan2(h(1,0)-h(-1,0),2)
@@ -120,14 +133,27 @@ export function makeWagon(scene,world,sim){
   body.position.y=shake+.006*Math.sin(t*3)+Math.max(0,a.lean)*.061
   body.rotation.set(c.pitch-a.lean*.14,0,c.roll+shake+a.lean*a.side*.16)
   for(const w of car.wheels){w.mount.rotation.y=w.front?-c.steer*.51:0;w.spin.rotation.x-=dt*c.v/.388}
+  if(city){
+   sedan.position.y=body.position.y;sedan.rotation.copy(body.rotation)
+   stopLight.position.copy(sedan.position);stopLight.rotation.copy(sedan.rotation)
+  }
+  piano.tick(s,t)
+  sir?.tick(s,t)
   for(let i=0;i<s.cans.length;i++){
    const o=s.cans[i],j=jars[i]
    if(o.place==='roof'){
+    if(city){
+     if(j.parent!==sedan)sedan.add(j)
+     j.visible=a.state==='aboard'
+     j.position.set(o.sign*.614,1.85,.35);j.scale.setScalar(.91)
+     j.rotation.set(a.lean*.41,.11*o.sign,-c.roll*3)
+     continue
+    }
     if(j.parent!==body)body.add(j)
     j.position.set(o.sign*.69,2.3,.32)
     j.rotation.set(a.lean*.4,.08*o.sign,-c.roll*3)
    }else{
-    if(j.parent!==scene)scene.add(j)
+    j.visible=true;if(j.parent!==scene)scene.add(j)
     if(o.place==='road'){
      j.position.set(o.x,world.Y(o.x,o.z)+o.y+.184,o.z)
      j.rotation.set(o.tilt,0,Math.PI/2)
@@ -152,9 +178,16 @@ export function makeWagon(scene,world,sim){
   driverLook=damp(driverLook,s.voice&&!s.voice.driver&&Math.abs(c.v)<3?-.53:reply?-.36:-c.steer*.38,4.1,dt)
   driver.update(dt,t,{pose:'drive',steerAngle:c.steer,lodDist:2,neckLean:{pitch:reply*.08+a.lean*.35,yaw:driverLook,roll:-c.roll*.5}})
   if(a.state==='aboard'){
+   if(passenger.group.parent!==body)body.add(passenger.group)
+   // Lock feet to the moving deck. Cancel any terrain function from walking.
+   passenger.place(.343,.84,Math.PI)
+   passenger.group.position.y=.46
+   body.updateWorldMatrix(true,false)
+   const toCab=(x,y,z)=>passenger.group.localToWorld(new T.Vector3(x,y,z))
+
    const talk=amp*.4+Math.sin(t*5.36)*amp*.25
    passenger.update(dt,t,{pose:'tableauCustom',pelDrop:-.372,pelSwayX:.014*Math.sin(t*.79)-c.roll*.3,
-    pelFwdZ:.007+reach*.064,localFootL:[.139,.08,.33],localFootR:[-.155,.09,.307],
+    pelFwdZ:.007+reach*.064,worldFootL:toCab(.139,.08,.33),worldFootR:toCab(-.155,.09,.307),
     spinePitch:.045+nod*.57+a.lean*.93+reach*.12,spineRoll:tilt,spineYaw:gaze*.19,chestYaw:gaze*.15,
     localHandL:[.161+.169*reach,.663+reach*.263+.05*Math.sin(t*2.24),.22+.294*reach],
     localHandR:[-.159-.091*reach+.081*talk,.654+.25*reach+talk*.34+.027*Math.sin(t*2.8),.24+reach*.271+talk*.143],
@@ -162,10 +195,13 @@ export function makeWagon(scene,world,sim){
     lodDist:1.1,neckLean:{yaw:gaze*.75,pitch:nod+a.lean*.62+.043*Math.cos(t*1.76)-.063,roll:tilt*.7+.037*Math.sin(t*2.1)}})
   }else{
    if(passenger.group.parent!==scene)scene.add(passenger.group)
-   const u=s.t-a.outAt,dist=1.31+Math.max(0,u-.42)*1.06
-   const x=c.x+Math.cos(c.h)*dist-.61*fX,z=c.z+Math.sin(c.h)*dist-.61*fZ
-   passenger.place(x,z,Math.PI/2-c.h,world.Y)
-   passenger.update(dt,t,{pose:'walk',walkRate:4.4,lodDist:4,neckLean:{yaw:Math.max(0,1.75-u)*.53}})
+   const wait=a.state==='waiting',u=wait?0:s.t-a.outAt,dist=1.55+Math.max(0,u-.42)*.94
+   const hd=wait?0:a.exitH
+   const x=wait?s.pick.x:a.exitX+Math.cos(hd)*dist-.61*Math.sin(hd)
+   const z=wait?s.pick.z:a.exitZ+Math.sin(hd)*dist+.61*Math.cos(hd)
+   passenger.place(x,z,wait?Math.atan2(c.x-x,c.z-z):Math.PI/2-hd)
+   passenger.group.position.y=world.Y(x,z)
+   passenger.update(dt,t,{pose:wait?'wave':'walk',walkRate:4.4,lodDist:Math.min(28,Math.hypot(c.x-x,c.z-z)),neckLean:{yaw:Math.max(0,1.75-u)*.53}})
   }
   // Keep the eyes readable under the brim. The eyelid rig still blinks.
   const yaw=clamp((target-gaze)*.68+.038*Math.sin(t*3.74),-.31,.31)
@@ -173,5 +209,51 @@ export function makeWagon(scene,world,sim){
   passenger.scionEyes?.setGaze(yaw,raise)
   passenger.scionLids?.setState({open:1.24-a.fear*.14,wideEyes:.25+a.grip*.64,gazeX:yaw,gazeY:raise,blink:Math.sin(passenger.state.blink*Math.PI)})
  }
- return {root,body,car,passenger,driver,glass,tick}
+ return {root,body,car,people,get passenger(){return passenger},driver,glass,tick,piano,sedan,stopLight,sir}
 }
+
+// Portable eight-note keyboard on a folding shelf between the two benches.
+function keyboard(parent){
+ const deck=new T.Group();parent.add(deck)
+ deck.position.set(0,1.31,.518);deck.rotation.x=-.11
+ const b=(x,y,z,w,h,d,m)=>box(deck,m,x,y,z,w,h,d)
+ const slate=paint(0x201e2a),wood=paint(0x893e2c),brass=paint(0xeeb24c),alloy=paint(0x74626c)
+ const hot=solid(0xff573b),lime=solid(0x90fbd2),amber=solid(0xffbd52)
+ b(0,0,0,1.47,.104,.506,slate);b(0,.048,.121,1.404,.032,.233,alloy)
+ b(0,.053,.015,1.405,.025,.023,brass)
+ for(const x of [-.729,.729]){
+  b(x,.014,0,.046,.16,.52,wood)
+  for(const z of [-.212,.227])b(x,.098,z,.017,.004,.017,brass)
+ }
+ const keys=[],leds=[]
+ for(let i=0;i<8;i++){
+  const x=(3.5-i)*.145
+  const k=b(x,.071,-.118,.14,.058,.261,paint(0xfff1cd))
+  keys.push(k);k.userData.note=i
+  leds.push(b(x,.077,.052,.076,.009,.016,slate))
+  if([1,2,4,5,6].includes(i))b(x+.0725,.111,-.058,.071,.048,.136,slate)
+ }
+ for(let sign of [-1,1]){
+  for(let i=0;i<17;i++)b(sign*.652,.065,-.232+i*.0202,.091,.013,.008,alloy)
+  b(sign*.652,.08,.176,.087,.031,.078,sign<0?hot:amber)
+ }
+ const tex=document.createElement('canvas');tex.width=768;tex.height=110
+ const a=tex.getContext('2d')
+ a.fillStyle='#191625';a.fillRect(0,0,768,110)
+ a.fillStyle='#f5c36b';a.font='900 61px sans-serif';a.fillText('TEZETA    /    08',36,77)
+ a.fillStyle='#62e7c2';a.fillRect(556,34,166,42)
+ const label=new T.CanvasTexture(tex);label.colorSpace=T.SRGBColorSpace
+ const face=new T.Mesh(new T.PlaneGeometry(.65,.102),new T.MeshBasicMaterial({map:label}))
+ face.rotation.set(-Math.PI/2,0,Math.PI);face.position.set(.165,.074,.155);deck.add(face)
+ for(let i=0;i<4;i++)b(-.248-i*.086,.079,.151,.065,.022,.074,[slate,slate,amber,hot][i])
+ return {deck,keys,tick(s,t){
+  deck.visible=s.jam
+  if(!s.jam)return
+  for(let i=0;i<8;i++){
+   const active=(s.lit?.[i]||0)>s.t
+   keys[i].position.y=active?.051:.071;keys[i].material.color.set(active?0xffb42c:0xfff1cd)
+   leds[i].material=active?lime:slate
+  }
+ }}
+}
+

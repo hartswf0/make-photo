@@ -1,32 +1,56 @@
 # Fare Enough!
 
-Drive the Woody with a camera in the back. One passenger, two cans, and a trip you can keep as a video.
+[Drive the night shift](https://hartswf0.github.io/make-photo/fare-enough/)
 
-- [Tex Lexington in Ethiopia on Mars](https://hartswf0.github.io/make-photo/fare-enough/?world=mars) owes somebody a drink. Watch the road before you reach the windmill. Two taps on the horn call a dust front.
-- [Etta in Up Back](https://hartswf0.github.io/make-photo/fare-enough/?world=yard) is returning a reel to the silver trailer. Ask another question when she starts talking about her sister.
-- [Makeda at the Sealed Line](https://hartswf0.github.io/make-photo/fare-enough/?world=rail) wants to cross before the count. Her bees are on that train.
+Hana is at the curb with her dog, Sir. She wants to go to the old cinema. Her mother's kitchen is in a blue can on the roof. The train passes overhead every minute.
 
-## Try the same morning twice
+Pick her up, take the side streets, or head out alone. You can stay on shift as long as you want. Come to a stop at the marker and choose **Let out** to get paid. The next fare appears up the street. If you drive away from a city pickup, **New fare** calls a different passenger nearby. Your tip depends on how you drove and what you did after a mishap.
 
-[Start with Tex and seed 9](https://hartswf0.github.io/make-photo/fare-enough/?world=mars&seed=9). Hold Go straight ahead for about two seconds. A barrel is in your lane. When a can comes off the roof, stop near it and pick it up. Wrap the ride, save it, then choose **Same setup**. This time leave the can behind. Compare the conversations and each passenger decision under **What happened**.
+## Driving
 
-A seed repeats the initial temperament, cargo layout, train timing and starting positions. The driver, the moving animal, the renderer and the timing of events can change what happens next. **New ride** draws another seed. The numbers in the ride log describe simulated characters. They have no diagnostic meaning.
+| Action | Touch | Keyboard |
+| --- | --- | --- |
+| Steer and accelerate | Hold arrows and Go | WASD or arrows |
+| Cruise until canceled | Double tap Go, tap a pedal to cancel | G |
+| Slow down, then reverse | Hold Brake | S or down arrow |
+| Pick up, ask, help, reload, apologize, let out | Center button | E |
+| Horn and radio | Right side | H and R |
+| Change view | Camera, or drag the street to orbit | C |
+| Park at the keyboard | Keys icon | K, then 1–8 |
+| Pause or switch worlds | Ⅱ | P |
+| Keep the last few seconds | ↶ | B |
+| Start or stop a recording | Rec or Stop | V |
 
-## Drive and film
+Start on Easy. Tap **Pace** in the cab guide to change to Normal or Fast. Tap the mirror to face the passengers, then tap the picture to return. The camera follows your cab until you select another view. Auto cuts between the road, reactions and the back seat. Tap the street to see who looks at the camera.
 
-Choose **Roll camera**. Hold the pedals and steering controls or use WASD / arrows. Brake through zero to reverse. Space holds the car. E asks a question or takes the action shown on the middle button. Slow down to offer help, reload a can, give water or drop someone off. Tap the picture to attract the passenger’s attention. H honks, R operates the radio, C changes cameras and P pauses. Drag to orbit. Auto looks for a reaction after a bump. The on-screen controls fade when you stop. Move the pointer or touch the screen to bring them back.
+At the keyboard, choose **Keys**, **Organ** or **Bass**. Tap **Loop**, then play your first note. You have four seconds. Head back out while it plays. You can play over a loop, stop it or clear it.
 
-**Wrap** ends the take. Leaving the cab ends it automatically after a few seconds. Each take has a five-minute limit. Save before leaving the page. Recording runs locally using the browser's canvas capture, Web Audio and MediaRecorder. The MP4 or WebM includes the shot and sound mix. Save captions as SRT and the event log as JSON. The controls, map cues and captions stay out of the recorded picture. Muting the monitor leaves sound in the recording. No microphone or upload. Capture, codecs, haptics and frame rate depend on the device. If recording is unavailable the event log and subtitles still work.
+## One shift, four places
 
-## How the encounter works
+Use **Change worlds** in the pause menu to leave the current fare. It keeps your shift total, music loop, replay buffer, saved clips and any open take. You start at the new location. Each place has its own driving area.
 
-`encounter.js` advances the car, people, moving rail crossing, speech and cargo in 1/90 second steps. Contacts use a three-circle vehicle footprint, oriented boxes, speed and direction. A passenger interrupts speech, braces, judges what happened and may ask to get out. Fear subsides. Slowing down, recovering a can or helping someone can repair trust. An apology can fail. There is no prescribed sequence of stops. The dialogue is a finite set of 126 English cues synthesized with Kokoro. They are selected and interrupted at runtime. Repeated encounters can reuse lines.
+- [Overpass](https://hartswf0.github.io/make-photo/fare-enough/?world=city) joins two imagined neighborhoods drawn from Addis and D.C. Follow the gold marks. Watch for cross traffic. Hana and Sir, Solomon and Ruth have different ideas about the right way to transport a can.
+- [Ethiopia on Mars](https://hartswf0.github.io/make-photo/fare-enough/?world=mars) puts Tex Lexington in the passenger seat. Try honking twice.
+- [Up Back](https://hartswf0.github.io/make-photo/fare-enough/?world=yard) takes Etta up the hill to the Airstream. Ask about her sister.
+- [Sealed Line](https://hartswf0.github.io/make-photo/fare-enough/?world=rail) takes Makeda to the far bank. Wait for the last car to pass. Listen for the bees.
 
-`places.js` mounts the original Mars world and the Sealed Line train and terrain modules. The yard uses the original Up Back builders for its ground, vehicles, leaves and scenery. These are driving areas adapted from the source worlds. Run `node fare-enough/tools/bind-yard.mjs` from the repository root after changing the source builders. The other games' network sessions, objectives and inventories remain separate.
+[First Drive](https://hartswf0.github.io/make-photo/fare-enough/archive/drive.html) and [Episode Studio](https://hartswf0.github.io/make-photo/fare-enough/archive/studio.html) are the two earlier editions. Each has its own entry in [Make Photo](https://hartswf0.github.io/make-photo/?q=fare).
 
-`wagon.js` fits seats, a live dashboard, a woven interior and a second camera to the Make Photo wagon and drives the existing cast, eyes, eyelids, head, expression and hand rigs. `lens.js` composes shots in real time, renders a second view of the same actor in the mirror and grades the picture. `audio.js` mixes speech, cabin, engine, weather, music and impact sound. `sound/bank.js` holds clip offsets, words and mouth movement envelopes. The ride log records speech, interruptions, cuts, contact, shifts in trust and fear, and the passenger’s exit.
+## Keep a moment
 
-Serve the **repository root** with a static HTTP server and open `/fare-enough/`. No package install or build step is required. With recent Node, run `node fare-enough/tools/check.mjs` for simulation checks. These include 294 stress runs, two controlled impacts with different responses, a passenger handoff, a truck, a walker, a water gift, a moving train and cargo after exit. These checks exercise the rules separately from the GPU.
+The camera buffers locally after you press **Drive**. Nothing goes to a server. Choose a 15, 30 or 60 second window under **Ⅱ**. The nearest complete video keyframe sets the replay length. A browser that only records MP4 uses overlapping takes with approximate lengths. **Rec** runs separately until you hit **Stop**. You can save a replay during a take.
+
+**Clips** pauses the drive. Watch each clip and download its video, subtitle file if anyone spoke, or event log. The picture, mirror, voices, live keyboard and game sounds go on the recording. The controls and captions stay off the image. Muting the monitor keeps audio in the mix. There is no microphone input.
+
+The tab holds saved clips in memory. Download them before leaving the game, refreshing or choosing Same setup. Long takes and many saved clips can use substantial memory. Rotate before recording for the best framing. Rotating outside a take starts a new replay buffer. Capture, codec, haptics and frame rate vary by browser. With no recording support you can still play and save the shift log.
+
+## Building and testing
+
+Serve the repository root with a static HTTP server. Open `/fare-enough/`. The game uses Make Photo’s local Three.js, cast, eye and expression rigs, wagon, donkey, train and terrain. The yard and city use adapted builders from Up Back and First Drive. The keyboard, mirror and dog run in the same 3D scene. You can rebuild the derived modules with `node fare-enough/tools/bind-yard.mjs` and `node fare-enough/tools/bind-city.mjs`.
+
+`encounter.js` updates the car, cargo and decisions in 1/90 second steps. `dispatch.js` chooses pickup positions and scores routes through the intersections. Contact can interrupt a line and spill cargo. Stop and pick it up, or listen to what happens if you drive away. A rider can ask to get out. The driver opens the door. English dialogue uses 240 authored cues with synthetic Kokoro voices and recorded amplitude envelopes. Lines can recur. A seed repeats the starting conditions.
+
+Run `node fare-enough/tools/check.mjs` with recent Node for the driving and passenger checks. Run `node fare-enough/tools/check-replay.mjs` with FFmpeg for a 92-second rolling capture test. This checks retention and decodes both the audio and the video of three saved clips.
 
 ## Sound and type
 
@@ -37,6 +61,6 @@ The radio arrangements and synthesized effects were made for Fare Enough. Short 
 - [Door by Sadiquecat](https://freesound.org/people/Sadiquecat/sounds/832395/)
 - [Donkeys by felix.blume](https://freesound.org/people/felix.blume/sounds/246406/)
 - [Bottles by craigsmith](https://freesound.org/people/craigsmith/sounds/487136/)
-- [Bark by qubodup](https://freesound.org/people/qubodup/sounds/827323/) in the earlier studio
+- [Bark by qubodup](https://freesound.org/people/qubodup/sounds/827323/)
 
-Barlow Condensed, DM Sans and DM Mono are bundled with their OFL notices. The [first drive](./archive/drive.html) and [episode studio](./archive/studio.html) remain accessible from Field notes.
+Barlow Condensed, DM Sans and DM Mono are bundled with their OFL notices.

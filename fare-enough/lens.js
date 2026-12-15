@@ -1,12 +1,12 @@
 // Shoot on one canvas. The conversation mirror is another lens on the same skeleton.
 import {clamp,damp} from './encounter.js'
 const T=window.THREE,V=(...v)=>new T.Vector3(...v)
-export function shoot(renderer,scene,rig,world,sim){
- const {s}=sim, mobile=matchMedia('(pointer:coarse)').matches
+export function shoot(renderer,scene,rig,world,sim,fixed=false){
+ const {s}=sim,city=s.zone==='city',mobile=matchMedia('(pointer:coarse)').matches
  const cam=new T.PerspectiveCamera(53,1,.026,6800),mirror=new T.PerspectiveCamera(25,2.76,.025,7)
  const take=new T.WebGLRenderTarget(4,4,{depthBuffer:true}),inset=new T.WebGLRenderTarget(434,158,{depthBuffer:true})
  const screen=new T.Scene(),flat=new T.OrthographicCamera(-1,1,1,-1,0,1)
- const u={plate:{value:take.texture},reverse:{value:inset.texture},size:{value:new T.Vector2()},clock:{value:0},slip:{value:0},blink:{value:0},dust:{value:0},glass:{value:0},warm:{value:s.zone==='yard'?-.05:.04},wet:{value:s.zone==='yard'?1:0},lightLeak:{value:0}}
+ const u={plate:{value:take.texture},reverse:{value:inset.texture},size:{value:new T.Vector2()},clock:{value:0},slip:{value:0},blink:{value:0},dust:{value:0},glass:{value:0},warm:{value:city?-.028:s.zone==='yard'?-.05:.04},wet:{value:s.zone==='yard'?1:0},lightLeak:{value:0}}
  screen.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:u,depthTest:false,depthWrite:false,
   vertexShader:'varying vec2 st; void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}',
   fragmentShader:`varying vec2 st;
@@ -27,8 +27,8 @@ export function shoot(renderer,scene,rig,world,sim){
    }
    col+=halo*vec3(.051,.034,.028);
    if(glass>.5){
-    float w=min(size.x*.60,min(415.,max(size.x*.254,237.)));vec2 span=vec2(w,w/2.76);
-    vec2 pp=(st-vec2(.5,1.))*size+vec2(0.,span.y*.5+max(size.y*.038,15.));
+    float w=min(size.x*.47,min(404.,max(size.x*.235,217.)));vec2 span=vec2(w,w/2.76);
+    vec2 pp=(st-vec2(.5,1.))*size+vec2(0.,span.y*.5+max(size.y*(size.x<size.y?.104:.038),15.));
     float d=box(pp,span*.5,span.y*.185);
     col*=.49+.51*smoothstep(-4.,12.,d);
     if(d<5.)col=vec3(.018,.022,.021)+vec3(.03)*smoothstep(1.,5.,d);
@@ -53,16 +53,18 @@ export function shoot(renderer,scene,rig,world,sim){
    }
    gl_FragColor=vec4(col,1.);
   }` })))
- const portrait=()=>innerHeight>innerWidth*1.14
+ const portrait=()=>H>W*1.14
  let W=1,H=1,mode=0,current='',orbit=0,pitch=0,focus=0,quality=1,last=-1
- const modes=['Auto','Chase','Windshield','Back seat','Two-shot']
+ const modes=['Chase','Windshield','Back seat','Two-shot','Auto']
  function resize(){
   let area=innerWidth*innerHeight,scale=Math.min(devicePixelRatio||1,1.6,Math.sqrt((mobile?1040000:1620000)/area))*quality
   W=2*Math.round(innerWidth*scale*.5);H=2*Math.round(innerHeight*scale*.5)
-  renderer.setSize(W,H,false);take.setSize(W,H)
+  if(fixed){W=renderer.domElement.width;H=renderer.domElement.height}
+  else renderer.setSize(W,H,false)
+  take.setSize(W,H)
   u.size.value.set(W,H)
  }
- resize()
+ resize();fixed=false
  function compose(camera,from,at,fov,inside=true,frame=0){
   const jol=Math.pow(clamp(s.shock/1.9,0,1),2)*s.jolt
   const time=u.clock.value
@@ -86,31 +88,42 @@ export function shoot(renderer,scene,rig,world,sim){
   const c=s.cab,a=s.rider,tall=portrait(),speed=Math.abs(c.v),tt=s.t
   const exit=a.state!=='aboard',hit=s.shock>1.19&&s.jolt>.32
   let view=modes[mode],live=s.voice
-  if(exit)view='Exit'
-  else if(parked)view='Portrait'
-  else if(mode===0){
-   view=tt<.71&&speed<1.3&&!hit?'Back seat':hit&&s.shock<1.66?'Impact':s.shock>0&&s.jolt>.4?'Back seat':speed>1.3||s.stationary<.72?'Chase':
-    live?.driver?'Two-shot':live||a.attention==='lens'?'Back seat':'Chase'
-   if((s.animal.given||s.walker.aid)&&tt-focus<2.25)view='Witness'
+  if(parked)view='Cover'
+  else if(s.jam)view='Piano'
+  else if(view==='Auto'){
+   if(exit)view=a.state==='waiting'?'Chase':'Exit'
+   else if(hit&&s.shock<1.66)view='Impact'
+   else if(s.shock>0&&s.jolt>.4)view='Back seat'
+   else if((s.animal.given||s.walker.aid)&&tt-focus<2.25)view='Witness'
+   else view=speed>1.3||s.stationary<.72?'Chase':live?.driver?'Two-shot':live||a.attention==='lens'?'Back seat':'Chase'
   }
   if(!parked&&view!==current){sim.note('cut',view);current=view}
   u.clock.value=t;u.slip.value=s.flash**1.6;u.blink.value=s.flash;u.dust.value=s.dust
   u.lightLeak.value=.55+.38*Math.sin(t*.44+c.z*.32)
-  const outside=['Chase','Witness','Exit','Impact'].includes(view)
+  const outside=['Chase','Witness','Exit','Impact','Cover'].includes(view)
   const show=(view==='Chase'||view==='Windshield'||view==='Impact')&&!exit
   u.glass.value=show?1:0
   const ex=s.rider.outAt?tt-s.rider.outAt:0
   const drift=Math.sin(t*.6)*.032,tip=a.lean*.32
   const fy=s.r.cast==='etta'?1.608:s.r.cast==='makeda'?1.632:1.657
-  rig.driver.group.visible=view==='Two-shot'||view==='Witness'||view==='Impact'
-  if(view==='Portrait'){
-   compose(cam,[-.165+drift,fy+.076,-.085],[.343,fy-.031,.81],tall?48:32,true,tall?.08:.202)
-   if(tall)cam.setViewOffset(W,H,-W*.064,H*.137,W,H)
+  rig.driver.group.visible=view==='Two-shot'||(!city&&(view==='Witness'||view==='Impact'))
+  rig.body.visible=!city||!outside
+  if(city){rig.sedan.visible=outside;rig.stopLight.visible=outside&&c.pitch<-.019}
+  rig.passenger.group.visible=exit||!outside||!city
+  if(view==='Piano'||(a.state==='waiting'&&Math.hypot(s.pick.x-c.x,s.pick.z-c.z)>50))rig.passenger.group.visible=false
+  if(view==='Cover'){
+   const sway=Math.sin(t*.238)
+   compose(cam,[tall?-3.2+.39*sway:-4.51+.5*sway,tall?2.44:2.12,tall?8.65:6.31],
+    [tall?.37:-1.97,tall?1.15:1.14,-2.45],tall?62:39,false)
+   if(tall)cam.setViewOffset(W,H,0,H*.18,W,H)
+  }else if(view==='Piano'){
+   const h=Math.min(2.01,1.911+.01*Math.sin(t*2))
+   compose(cam,[0,h,.097],[0,1.326,.512],tall?Math.min(146,2*Math.atan(1.11*H/W)*180/Math.PI):Math.max(49,2*Math.atan(1.21*H/W)*180/Math.PI))
   }else if(view==='Back seat'){
    const brace=clamp(s.shock*1.3+a.grip,0,1)
    const candid=a.attention==='lens'?.143:-.112+.056*Math.sin(t*.46)
-   const camX=candid+(.192-candid)*brace
-   compose(cam,[camX,fy+.062+drift+.078*brace,.03-.09*brace],[.34,fy-.035-tip*.26,.815-tip],(tall?51:32)+tip*21+6*brace,true)
+   const camX=s.r.p==='h'?.014:candid+(.192-candid)*brace
+   compose(cam,[camX,fy+.062+drift+.078*brace,.03-.09*brace],[s.r.p==='h'&&!tall?.06:.34,fy-.035-tip*.26,.815-tip],(tall?51:s.r.p==='h'?49:32)+tip*21+6*brace,true)
    if(tall)cam.setViewOffset(W,H,0,.076*H,W,H)
   }else if(view==='Two-shot'){
    compose(cam,[.3,1.684,-.94],[-.094,1.58,.13],tall?74:43,true)
@@ -123,33 +136,48 @@ export function shoot(renderer,scene,rig,world,sim){
    const side=s.rider.side<0?-1:1
    compose(cam,[side*(tall?9:6.8),2.3+s.shock*.54,view==='Impact'?-5.8:5.8],[0,1.44,-1.15],tall?63:41,false)
   }else{
-   const rev=c.v<-1.2?Math.PI:0,ang=orbit+rev-c.steer*.26,dist=tall?9.5:8.32
-   compose(cam,[Math.sin(ang)*dist,4.23+pitch+speed*.02,Math.cos(ang)*dist],[0,1.22,-3.85*Math.cos(ang)],(tall?57:44)+speed*.27,false)
+   const ang=orbit-c.steer*.132,dist=tall?9.0:7.85
+   compose(cam,[Math.sin(ang)*dist,(city?3.46:4.18)+pitch+speed*.025,Math.cos(ang)*dist],[0,1.22,-3.85*Math.cos(ang)],(tall?61:48)+speed*.27,false)
   }
   for(const g of rig.glass)g.visible=outside
   const isClose=view==='Portrait'||view==='Back seat'
   if(isClose&&quality<1&&!parked)cam.far=38
   else cam.far=6800
   cam.updateProjectionMatrix()
-  rig.passenger.group.visible=!(view==='Chase'||view==='Windshield')
+  if(view==='Windshield'&&!exit)rig.passenger.group.visible=false
+  if(view==='Piano')world.root.visible=false
   renderer.setRenderTarget(take);renderer.render(scene,cam)
   rig.passenger.group.visible=true
   world.root.visible=true
   if(show&&(tt-last>=(quality<1?1/10:1/19)||last<0)){
-   last=tt;world.root.visible=false;rig.driver.group.visible=false
+   last=tt;world.root.visible=false;rig.driver.group.visible=false;rig.body.visible=true; if(city){rig.sedan.visible=false;rig.stopLight.visible=false}
    for(const g of rig.glass)g.visible=false
-   compose(mirror,[.115,fy+.105,.022],[.34,fy+.028,.802-tip],24+tip*16)
+   compose(mirror,[.069,fy+.109,.024],[s.r.p==='h'?.035:.34,fy+.006,.812-tip],(s.r.p==='h'?32:26)+tip*16)
    renderer.setRenderTarget(inset);renderer.render(scene,mirror);world.root.visible=true
    rig.driver.group.visible=true
   }
+  rig.body.visible=true
   renderer.setRenderTarget(null);renderer.render(screen,flat)
  }
- return {draw,resize,get mode(){return modes[mode]},get current(){return current},
+ return {dispose(){take.dispose();inset.dispose();for(const o of screen.children){o.geometry.dispose();o.material.dispose()}},draw,resize,get mode(){return modes[mode]},get current(){return current},
   cycle:()=>{mode=(mode+1)%modes.length;orbit=pitch=0;return modes[mode]},
-  angle:(x,y)=>{if(mode!==1)mode=1;orbit+=x*.008;pitch=clamp(pitch+y*.014,-2.4,5)},
+  backSeat:()=>{mode=modes.indexOf('Back seat')},
+  inMirror:(x,y)=>{
+   if(!u.glass.value)return false
+   const width=Math.min(W*.47,Math.min(404,Math.max(W*.235,217)))
+   const fromTop=Math.max(H*(W<H?.104:.038),15)
+   return Math.abs(x/innerWidth-.5)*W<width*.5&&y/innerHeight*H>fromTop-6&&y/innerHeight*H<fromTop+width/2.76+6
+  },
+  angle:(x,y)=>{if(mode!==0)mode=0;orbit+=x*.008;pitch=clamp(pitch+y*.014,-2.4,5)},
+  center:()=>{mode=0;orbit=pitch=0},
+  playKey:(x,y)=>{
+   const ray=new T.Raycaster()
+   ray.setFromCamera(new T.Vector2(2*x/innerWidth-1,1-2*y/innerHeight),cam)
+   return ray.intersectObjects(rig.piano.keys,false)[0]?.object.userData.note
+  },
   witness:()=>{focus=s.t},low:fixed=>{if(quality===1){
-   quality=.63
-   if(fixed)take.setSize(Math.round(W*.63),Math.round(H*.63))
+   quality=.72;inset.setSize(304,110)
+   if(fixed)take.setSize(Math.round(W*.72),Math.round(H*.72))
    else resize()
   }}}
 }

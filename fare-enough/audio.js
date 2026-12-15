@@ -5,9 +5,13 @@ export function mix(route){
  const cache={},files={},slots={}
  let ctx,out,dest,muted=false,words,hum,rolling,air,score,swarm,wheels,swish,last=0,whistle
  const A=window.AudioContext||window.webkitAudioContext
- for(let id of [route.p,'d','foley','mix'+route.song]){
-  files[id]=fetch('./sound/'+id+'.mp3').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).catch(()=>null)
+ function sources(r){
+  return [...(r.p==='h'?['h','s','r','dog']:[r.p]),'d','foley','mix'+r.song]
  }
+ function load(r){
+  for(const id of sources(r))files[id]??=fetch('./sound/'+id+'.mp3').then(response=>{if(!response.ok)throw Error(response.status);return response.arrayBuffer()}).catch(()=>null)
+ }
+ load(route)
  function play(id,gain=1,pan=0,rate=1,repeat=false){
   if(!ctx)return
   const [name,start,d]=bank[id]
@@ -37,18 +41,30 @@ export function mix(route){
    const limit=ctx.createDynamicsCompressor();limit.threshold.value=-9;limit.knee.value=8;limit.ratio.value=6;limit.attack.value=.004;limit.release.value=.15
    out.connect(limit);const listen=ctx.createGain();listen.gain.value=muted?0:1;limit.connect(listen);listen.connect(ctx.destination);slots.monitor=listen
    if(ctx.createMediaStreamDestination){dest=ctx.createMediaStreamDestination();limit.connect(dest)}
-   await Promise.all(Object.entries(files).map(async([id,b])=>{try{const bytes=await b;if(bytes)cache[id]=await ctx.decodeAudioData(bytes)}catch{}}))
-   hum=play('motor',.105,-.13,.8,true);rolling=play('road',.08,.11,.85,true)
-   score=play('tune'+route.song,.0001,.14,1,true)
-   air=play(route.p==='e'?'rain':'wind',.058,-.16,.82,true)
-   if(route.p==='m'){swarm=play('whine',0,.46,1.31,true);wheels=play('road',.01,.47,1.19,true)}
+   await change(route)
    return !!cache[route.p]&&!!cache.d
   }catch{return false}
+ }
+ async function change(r){
+  if(!ctx||!out)return
+  load(r)
+  await Promise.all(sources(r).map(async id=>{
+   if(cache[id])return
+   try{const bytes=await files[id];if(bytes)cache[id]=await ctx.decodeAudioData(bytes)}catch{}
+  }))
+  for(const item of [words,hum,rolling,score,air,swarm,wheels])item?.stop()
+  words=swarm=wheels=null
+  hum=play('motor',.105,-.13,.8,true);rolling=play('road',.08,.11,.85,true)
+  score=play('tune'+r.song,.0001,.14,1,true)
+  air=play(r.p==='e'?'rain':'wind',.058,-.16,.82,true)
+  if(r.p==='m'){swarm=play('whine',0,.46,1.31,true);wheels=play('road',.01,.47,1.19,true)}
  }
  function event(key,e={}){
   switch(key){
    case 'silence':words?.stop();break
    case 'say':words?.stop();words=play(e.key,1,e.driver?-.24:.29);break
+   case 'bark':play('woof',.56,.24,1.19);break
+   case 'paid':play('bell',.53);tone(523,523,.23,.044);tone(784,784,.39,.045,.13);break
    case 'door':play('door',.65,.47);break
    case 'hit':
     play('bump',1,e.side*.3,.84+Math.random()*.28);tone(108,31,.48,.48)
@@ -69,43 +85,43 @@ export function mix(route){
  }
  function tick(s){
   if(!ctx)return
-  let x=Math.abs(s.cab.v),duck=s.voice?.46:1
+  let x=Math.abs(s.cab.v),duck=s.jam?.125:s.voice?.38:.85
   hum?.rate(.76+x*.047);hum?.set((.078+x*.012)*duck)
   rolling?.set((.055+x*.018)*duck);rolling?.rate(.76+.032*x)
   score?.set(s.music?(s.voice?.136:.45):0,.21)
   air?.set((.064+s.dust*.62+x*.004)*duck)
+  if(s.zone==='city'){
+   const dx=(s.t*7.8+207)%484-242-s.cab.x,dz=s.cab.z
+   const pass=Math.exp(-Math.hypot(dx*.45,dz)*.048)
+   rolling?.set((.044+x*.017+.24*pass)*duck)
+   if(pass>.51&&s.t-last>.35){last=s.t;play('hoof',.17*pass*duck,Math.sin(s.t)*.4,1.28)}
+  }
   if(swarm){swarm.set(s.buzz>0?.16:.018);swarm.rate(1.58+.13*Math.sin(s.t*6))}
   if(wheels){let p=s.train.x;wheels.set((p>-9&&p<165?.38:.06)*duck/(1+Math.abs(s.cab.z)*.06))
    if(p>-9&&p<165&&s.t-last>.235){last=s.t;play('hoof',.14*duck,.46,1.43)}}
  }
- return {event,open,tick,play,get track(){return dest?.stream.getAudioTracks()[0]},get muted(){return muted},
+ // Portable keys use the same five-note shapes as First Drive.
+ function note(i,timbre='Keys',gain=1){
+  if(!ctx)return
+  const pitch=[0,2,4,7,9,12,14,16][i],t=ctx.currentTime
+  const f=196*Math.pow(2,pitch/12)
+  const rows=timbre==='Organ'?[[1,.104,1.08],[.5,.058,1.16],[2.008,.054,1.1],[3,.029,.98],[4,.014,.71]]:
+    timbre==='Bass'?[[.25,.209,.83],[.5,.085,.42],[1,.044,.34],[2,.02,.16]]:
+    [[1,.17,1.61],[2.004,.053,.63],[3.997,.036,.255],[1.005,.048,1.78]]
+  for(const [harm,level,life] of rows){
+   const voice=ctx.createOscillator(),amp=ctx.createGain()
+   voice.connect(amp);amp.connect(out)
+   const v=level*gain,attack=timbre==='Organ'?.061:.011
+   voice.frequency.setValueAtTime(f*harm,t)
+   amp.gain.setValueAtTime(0,t);amp.gain.linearRampToValueAtTime(v,t+attack)
+   amp.gain.exponentialRampToValueAtTime(v*.57,t+life*.26)
+   amp.gain.exponentialRampToValueAtTime(.00005,t+life)
+   voice.start(t);voice.stop(t+life+.02)
+  }
+  if(timbre==='Keys')tone(f,f,.68,.022*gain,.32,'sine')
+ }
+ return {event,open,change,tick,play,note,get track(){return dest?.stream.getAudioTracks()[0]},get muted(){return muted},
   toggle(){muted=!muted;if(slots.monitor)slots.monitor.gain.value=muted?0:1;return muted},
   suspend(){ctx?.suspend()},resume(){ctx?.resume()},finish(){out?.gain.setTargetAtTime(.00001,ctx.currentTime,.05)}}
 }
 
-export function cameraRoll(canvas,mix){
- let recorder,chunks=[],format='webm',stream,finished,resolve
- function start(){
-  if(!canvas.captureStream||!window.MediaRecorder)return false
-  try{
-   stream=canvas.captureStream(30)
-   if(mix.track)stream.addTrack(mix.track)
-   const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/mp4','video/webm'].find(m=>MediaRecorder.isTypeSupported(m))
-   if(!mime)return false
-   format=mime.includes('mp4')?'mp4':'webm'
-   recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:4600000})
-   finished=new Promise(r=>resolve=r)
-   recorder.ondataavailable=e=>{if(e.data.size>0)chunks.push(e.data)}
-   recorder.onstop=()=>{
-    let video=chunks.length?new Blob(chunks,{type:recorder.mimeType}):null
-    stream.getVideoTracks().forEach(t=>t.stop())
-    resolve(video?{url:URL.createObjectURL(video),format}:null)
-   }
-   recorder.onerror=()=>resolve(null)
-   recorder.start(1000);return true
-  }catch{return false}
- }
- return {start,pause:()=>{if(recorder?.state==='recording')recorder.pause()},resume:()=>{if(recorder?.state==='paused')recorder.resume()},
-  stop:async()=>{if(!recorder||!finished)return null;if(recorder.state!=='inactive')recorder.stop()
-   return Promise.race([finished,new Promise(r=>setTimeout(()=>r(null),7000))])}}
-}
