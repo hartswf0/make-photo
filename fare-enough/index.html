@@ -6,15 +6,34 @@
 <title>Fare Enough! · Make Photo</title>
 <meta name="description" content="Pick up passengers, play the keys and save your favorite moments on a night shift across Make Photo.">
 <link rel="icon" href="../favicon.svg">
-<link rel="stylesheet" href="./film.css?v=shift2">
+<link rel="stylesheet" href="./film.css?v=garage6">
 <script type="importmap">
-{"imports":{"three":"./three.js","three/addons/":"../highland-exposure/motion-lab/vendor/three/addons/"}}
+{
+  "imports": {
+    "three": "./three.js",
+    "three/addons/": "../highland-exposure/motion-lab/vendor/three/addons/",
+    "./audio.js": "./audio.js?v=garage6",
+    "./controls.js": "./controls.js?v=garage6",
+    "./dispatch.js": "./dispatch.js?v=garage6",
+    "./encounter.js": "./encounter.js?v=garage6",
+    "./fleet.js": "./fleet.js?v=garage6",
+    "./lens.js": "./lens.js?v=garage6",
+    "./music.js": "./music.js?v=garage6",
+    "./navigation.js": "./navigation.js?v=garage6",
+    "./overpass.js": "./overpass.js?v=garage6",
+    "./places.js": "./places.js?v=garage6",
+    "./sound/bank.js": "./sound/bank.js?v=garage6",
+    "./sound/fleetbank.js": "./sound/fleetbank.js?v=garage6",
+    "./streets.js": "./streets.js?v=garage6",
+    "./wagon.js": "./wagon.js?v=garage6"
+  }
+}
 </script>
 </head>
 <body>
 <canvas id="picture" aria-label="The taxi and its passengers"></canvas>
 <main id="slate">
- <div class="ribbon"><a href="../?plate=fare">‹ &nbsp; MAKE PHOTO</a><button id="showInfo">Cab guide &nbsp; +</button></div>
+ <div class="ribbon"><a href="../?plate=fare">‹ &nbsp; MAKE PHOTO</a><button id="openBoard">8 fares ▾</button><button id="showInfo">Cab guide &nbsp; +</button></div>
  <div class="titles">
   <div class="tag"><i class="check"></i> NIGHT SHIFT &nbsp; / &nbsp; 2086</div>
   <h1>FARE<br><em>ENOUGH!</em></h1>
@@ -25,7 +44,19 @@
    <a href="?world=yard" data-zone="yard">Up Back</a>
    <a href="?world=rail" data-zone="rail">Sealed Line</a>
   </nav>
+  <div id="dispatch">
+   <div id="garage" role="group" aria-label="Choose a taxi">
+    <button data-car="checker">Checker</button><button data-car="comet">Comet</button><button data-car="line">Blue Line</button>
+   </div>
+   <div id="spec"></div>
+   <div id="passengers">
+    <button id="prev" aria-label="Previous passenger">‹</button>
+    <button id="riderChoice" aria-haspopup="dialog"><strong id="who"></strong><small id="request"></small></button>
+    <button id="next" aria-label="Next passenger">›</button>
+   </div>
+  </div>
   <button id="roll" disabled><i class="check"></i><span>Warming up…</span><b>↗</b></button>
+  <div id="links"><button id="solo" disabled>Drive solo</button><a href="./archive/drive.html">First Drive</a><a href="./archive/studio.html">Episode Studio</a></div>
   <p id="keyhelp">WASD to drive. E to pick up. K for keys.</p>
  </div>
  <div id="location"></div>
@@ -41,19 +72,21 @@
   <button id="pause" title="Pause and see controls" aria-label="Pause and see controls">Ⅱ</button></div>
  </div>
  <div id="direction"><span id="arrow">↑</span><span id="where"></span><span id="speed"></span></div>
- <div id="meter"><b id="money">$0</b><span id="ridesDone"></span></div>
+ <div id="meter"><b id="money">$0</b><span id="ridesDone"></span><span id="wish"></span></div>
+ <canvas id="map" width="240" height="240" aria-label="Route and traffic"></canvas>
  <div id="tools">
+  <button id="cab" title="Driver’s seat (F)">Cab</button>
   <button id="keysMode" aria-label="Play the keyboard" title="Play the keyboard (K)"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="15" rx="2"/><path d="M7 6v9h1V6m8 0v9h1V6M12 6v14"/></svg></button>
   <button id="camera" aria-label="Switch camera" title="Change camera (C)"><svg viewBox="0 0 26 24"><rect x="2" y="5" width="15" height="14" rx="2"/><path d="M17 10l7-4v12l-7-4Z"/></svg></button>
   <button id="radio" title="Radio (R)" aria-label="Toggle the radio"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M4 7l14-5M5 11h7m-7 4h6m-6 3h6"/><circle cx="17" cy="15" r="2.5"/></svg></button>
   <button id="horn" title="Horn (H)" aria-label="Honk the horn"><svg viewBox="0 0 26 24"><path d="M3 11v4h6l11 5V5L9 11ZM22 9q4 3 0 7M6 15l2 6h4l-2-6"/></svg></button>
  </div>
  <div id="pad">
-  <div><button data-key="left" aria-label="Steer left">‹</button><button data-key="right" aria-label="Steer right">›</button></div>
+  <div id="steering"><button data-key="left" aria-label="Steer left">‹</button><button data-key="right" aria-label="Steer right">›</button></div>
   <button id="action">Pick up</button>
-  <div><button class="pedal" data-key="brake">Brake</button><button class="pedal" data-key="forward">Go</button></div>
+  <div id="pedals"><button class="pedal" data-key="brake">Brake</button><button class="pedal" data-key="forward">Go</button></div>
  </div>
- <div id="deskhint">WASD &nbsp; Drive &nbsp; · &nbsp; E &nbsp; Interact &nbsp; · &nbsp; K &nbsp; Keys &nbsp; · &nbsp; C &nbsp; Camera</div>
+ <div id="deskhint">WASD · Drive &nbsp; E · Act &nbsp; Space · Handbrake &nbsp; F · Cab &nbsp; K · Keys</div>
  <section id="jam" hidden>
    <div class="rack"><button id="back">‹ Drive</button><button id="timbre">Keys</button><button id="loop">Loop</button><button id="erase">Clear</button></div>
    <div id="steps"></div><div id="keys" aria-label="Play the notes"></div>
@@ -61,18 +94,34 @@
 </div>
 <div id="notice" hidden></div>
 <div id="dialogue" aria-live="polite"></div>
+<dialog id="board" aria-labelledby="boardtitle">
+ <button id="dismissBoard">Close ×</button>
+ <h2 id="boardtitle">Eight fares</h2>
+ <p id="carLine"></p>
+ <div id="jobs"></div>
+ <h3>Earlier editions</h3>
+ <nav class="opts"><a href="./archive/drive.html">First Drive ↗</a><a href="./archive/studio.html">Episode Studio ↗</a></nav>
+ <h3>Meet the cast in Make Photo</h3>
+ <nav class="opts"><a href="../up-back/">Up Back ↗</a><a href="../train/">The Sealed Line ↗</a><a href="../mars/">Ethiopia on Mars ↗</a><a href="../night-post/">Night Post ↗</a></nav>
+</dialog>
 <dialog id="info">
  <button id="dismiss" autofocus>Resume</button><div class="tag">FARE ENOUGH! &nbsp;/&nbsp; 2086</div>
  <h2>Your shift</h2>
  <p id="directions"></p>
- <div class="opts"><button id="pace">Pace · Easy</button><button id="windowSize">Replay 30s</button><button id="captions">Captions on</button><button id="monitor">Sound on</button><button id="rumble">Haptics on</button></div>
- <p>Arrows or WASD to drive. Hold Brake for reverse. Tap the middle button or press E to pick up, help or let someone out. Press H for the horn and R for radio.</p>
- <p>Drag to orbit. Double tap to center. C changes cameras. Choose Auto for a film cut. Tap the mirror for the back seat and tap again to return. Tap the street for the passenger’s attention. Double tap Go or press G to cruise. Tap either pedal to cancel. K parks and opens the keyboard. Use 1–8 to play. Loop remembers four seconds, then plays along when you drive.</p>
+ <div id="taxiOpts">
+  <div class="opts" id="swap"><button data-swap="checker">Checker</button><button data-swap="comet">Comet</button><button data-swap="line">Blue Line</button></div>
+  <p class="fine">Change taxis here to try the same street with another car. Your fare and clips stay with you.</p>
+ </div>
+ <div class="opts"><button id="pace">Pace · Normal</button><button id="windowSize">Replay 30s</button><button id="captions">Captions on</button><button id="monitor">Sound on</button><button id="rumble">Haptics on</button></div>
+ <p>Arrows or WASD to drive. Hold Brake for reverse. For a sliding turn, steer and hold both pedals or press Space. Tap Pull in as you approach a stop to brake, then confirm pickup or drop-off. Tap the middle button or press E to pick up, help or let someone out. Honk to get traffic to move over. Press H for the horn and R for radio.</p>
+ <p>Cab or F takes you behind the wheel. Drag the street to orbit. Double tap to center. C changes cameras. Choose Auto for a film cut. Tap the mirror for the back seat and tap again to return. Tap the street for the passenger’s attention. Double tap Go or press G to cruise. Tap either pedal to cancel. K parks and opens the keyboard. Use 1–8 to play. Loop remembers four seconds, then plays along when you drive.</p>
  <p><b>↶</b> saves what just happened. <b>Rec</b> starts a take and <b>Stop</b> saves it. B and V do the same things. Open Clips to watch and download. Only the scene and cab audio go into the video. No microphone. Save before you leave.</p>
  <h3>Change worlds</h3>
  <p class="fine" id="switchInfo">Leave the current fare and keep your earnings, music loop, clips and any open take. Same setup restarts the page.</p>
  <nav class="opts routes"><a href="?world=city">Overpass</a><a href="?world=mars">Mars</a><a href="?world=yard">Up Back</a><a href="?world=rail">Sealed Line</a><a id="repeat" href="./">Same setup ↻</a></nav>
- <h3>From the cab</h3>
+ <h3>Play the original games</h3>
+ <p><a href="../up-back/">Up Back</a> &nbsp; <a href="../train/">The Sealed Line</a> &nbsp; <a href="../mars/">Ethiopia on Mars</a> &nbsp; <a href="../night-post/">Night Post</a></p>
+ <h3>Other editions</h3>
  <p><a href="./archive/drive.html">First Drive</a> &nbsp; <a href="./archive/studio.html">Episode Studio</a> &nbsp; <a href="../?plate=fare">Make Photo</a></p>
  <p class="fine">Original dialogue with synthetic voices. <a href="https://github.com/hartswf0/make-photo/tree/main/fare-enough#readme">Credits and build notes</a></p>
 </dialog>
@@ -103,5 +152,5 @@
 <script src="../donkey/expressions-v4.js"></script>
 <script src="../donkey/characters.js"></script>
 <script src="../mars/mars-world.js"></script>
-<script type="module">import('./main.js?v=shift3').catch(e=>{const el=document.getElementById('fail');el.hidden=false;el.textContent='Unable to open the cab. '+e.message;console.error(e)})</script>
+<script type="module">import('./main.js?v=garage6').catch(e=>{const el=document.getElementById('fail');el.hidden=false;el.textContent='Unable to open the cab. '+e.message;console.error(e)})</script>
 </body></html>

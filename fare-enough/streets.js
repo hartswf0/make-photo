@@ -381,11 +381,88 @@ export function bake(kind,side=1,variant=0,edge=0){
  if(kind==='train')makeTrain()
  if(kind==='bridge')viaduct()
  if(kind==='road')floorQ(0,0,0,1600,1600,ink,5)
- if(kind==='taxi')taxi()
+ if(kind==='checker'||kind==='taxi')taxi()
+ if(kind==='line'||kind==='comet'){
+  const bus=kind==='line',red=0xf2492e,col=bus?0x1857c4:red,L=bus?2.58:2.21
+  if(bus){
+   van(true,col)
+   box(0,2.15,.27,1.98,.082,4.24,col,2)
+   box(0,1.61,2.608,1.61,.52,.022,0x432553,4)
+   face(0,1.73,2.629,1.51,.18,0x7d526f,2)
+   for(let i=0;i<5;i++)face(0,1.44+.06*i,2.644,1.52,.012,0xdead78,1)
+   box(0,1.177,2.611,1.88,.254,.06,cream,1)
+   print('PIASSA',0,1.18,2.65,.18,ink,1,1.25)
+   for(let i=-1;i<2;i++)box(i*.53,2.07,2.62,.23,.09,.066,gold,1)
+   for(let i=-2;i<=2;i++)box(-.76,1.39+i*.29,2.722,.31,.032,.035,chrome,2)
+   for(let d of [-1,1]){
+    box(-.76+d*.147,1.33,2.716,.035,1.68,.04,chrome,2)
+    box(d*.98,.94,0,.044,.134,5.15,cream)
+    box(d*1.03,2.23,.25,.05,.056,4.35,chrome,2)
+    for(let j=-2;j<=2;j++)box(d*1.03,2.14,.25+j*1.05,.044,.18,.064,iron)
+    box(d*1.068,1.61,-2.24,.183,.33,.17,ink)
+    box(d*.84,.663,2.652,.134,.42,.03,tail,1)
+   }
+  }else{
+   floorQ(0,.018,.02,2.16,4.59,ink,1)
+   carBody([[.22,.92,-2.14,2.14],[.46,1.015,-2.22,2.21],[.69,1.015,-2.18,2.19],[.91,.96,-1.45,2.12]],red,2)
+   carBody([[.91,.94,-1.36,1.81],[1.36,.748,-.49,.84]],glass,4)
+   box(0,1.389,.17,1.47,.065,1.35,red,2)
+   for(let i=1;i<6;i++)box(0,1.36-.074*i,.87+.157*i,1.48,.05,.07,ink)
+   for(let d of [-1,1]){
+    bar([d*.84,.91,-1.36],[d*.71,1.36,-.5],.047,red,2)
+    bar([d*.89,.9,1.84],[d*.72,1.36,.83],.097,red,2)
+    bar([d*.94,.9,.54],[d*.73,1.36,.43],.057,red,2)
+    for(let z of [-1.34,1.34]){
+     tireX(d*.91,.36,z,.366,.149,tire)
+     tireX(d*1.054,.36,z,.283,.031,cream,2)
+     tireX(d*1.085,.36,z,.213,.012,ink,4)
+     tireX(d*1.097,.36,z,.105,.011,gold,1,6)
+    }
+    box(d*1.02,.346,0,.033,.123,4.2,ink,4)
+    box(d*1.06,.93,-.73,.216,.103,.16,red,2)
+    box(d*.72,1.001,1.99,.05,.315,.119,ink)
+    box(d*.68,.657,-2.188,.55,.134,.084,white,1)
+    box(d*.562,.846,-1.84,.42,.035,.5,red,2)
+    tireX(d*.733,.312,2.19,.086,.141,chrome,2)
+   }
+   box(0,1.16,1.997,2.07,.064,.316,ink,4)
+   box(0,1.192,2.09,2.07,.025,.12,red,1)
+   box(0,.59,2.201,1.93,.38,.075,ink,4)
+   box(0,.648,2.247,1.82,.044,.027,tail,1)
+   for(let d of [-1,1])for(let i=0;i<3;i++)box(d*(.46+.166*i),.60,2.26,.128,.154,.026,0xff4220,1)
+   box(0,.272,-2.206,2.113,.087,.196,ink,4)
+  }
+  box(0,.496,L+.078,.54,.211,.052,gold,1)
+  print(bus?'LINE':'27',0,.496,L+.108,.147,ink)
+  for(let d of [-1,1])for(let i=-10;i<=10;i++)
+   box(d*(bus?1.009:1.018),.71+.074*(i%2===0),i*.195,.017,.078,.193,i%2?ink:gold,4)
+  const y=bus?2.317:1.55
+  box(0,y,-.31,.895,.245,.29,gold,1)
+  box(0,y+.127,-.31,.947,.033,.315,ink,4)
+  print('TAXI',0,y,-.155,.177,ink)
+  base(0,0,0,PI);print('TAXI',0,y,.46,.177,ink)
+ }
+ if(kind==='stop')for(const d of [-1,1])face(d*.646,.635,side?2.701:2.281,.461,.153,0xffdd8d,1)
+ if(kind==='sails'){
+  for(let j=0;j<8;j++){
+   const a=PI*j*.25
+   bar([.36*cos(a),.36*sin(a),0],[2.3*cos(a),2.3*sin(a),0],.132,cream,2,5)
+   bar([1.75*cos(a),1.75*sin(a),0],[2.3*cos(a),2.3*sin(a),0],.161,hot,2,5)
+  }
+ }
+ if(kind==='trailer'){
+  carBody([[.44,1.05,-3.62,3.62],[.82,1.28,-3.85,3.85],[2.39,1.3,-3.81,3.81],[2.96,1.13,-3.43,3.43],[3.28,.77,-3.24,3.24]],0xb9bdc7,2)
+  for(const d of [-1,1]){
+   box(d*1.302,1.4,0,.029,.086,7.43,0xed453b,1)
+   for(let j=-2;j<=1;j++)box(d*1.31,2.055,j*1.24,.031,.65,1.06,glass,4)
+   for(let z of [-.47,.47])tireX(d*1.16,.458,z,.465,.175,ink,4)
+  }
+ }
+
  if(kind==='venue'){
   // A projecting marquee, with a name visible from the road in both directions.
-  const paper=[0xffc548,0x59f2d0,0xff7199][variant]
-  const word=['CINEMA','POST','TAPES'][variant]
+  const paper=[0xffc548,0x59f2d0,0xff7199,0x8ce5f2,0xff714b,0xffdf4d,0xffaa4d,0x95fbe1][variant]
+  const word=['CINEMA','POST','TAPES','AIRPORT','THEATRE','RAIL','WIND','YARD'][variant]
   box(0,4.01,0,8.2,1.42,3.4,ink,4)
   for(let j of [-1,1]){
    box(0,4.01+j*.67,0,8.32,.083,3.52,paper,1)
@@ -395,7 +472,7 @@ export function bake(kind,side=1,variant=0,edge=0){
   }
   base()
   face(0,4.03,1.705,8.19,1.13,cream,1)
-  print(['OLD CINEMA','NIGHT POST','U STREET'][variant],0,4.04,1.73,.79,iron)
+  print(['OLD CINEMA','NIGHT POST','U STREET','DULLES','HOWARD','PLATFORM','WINDMILL','UP BACK'][variant],0,4.04,1.73,.79,iron)
   for(let i=-5;i<=5;i++)face(.69*i,3.59,1.73,.095,.087,hot,1)
   for(let d of [-1,1]){
    pole(3.82*d,.15,.82,.104,3.22,iron)

@@ -150,7 +150,9 @@ export function populate(world,sim){
     tmp.position.set((swarm?c.x:5)+Math.sin(q)*(swarm?.8:1.8),swarm?Y(c.x,c.z)+1.6+.25*Math.sin(q*3.2):1.5*Math.sin(q*.8)+1, (swarm?c.z:-19)+Math.cos(q*.74)*p.k)
     tmp.scale.setScalar(swarm?.014:.036)
    }else{
-    tmp.position.set(c.x+Math.sin(p.a)*6*p.k*f,Y(c.x,c.z)+Math.max(.04,Math.sin(f*Math.PI)*p.b),c.z+Math.cos(p.a)*f*6*p.k);tmp.scale.setScalar(n*p.k*.067)
+    const hub=s.strike||c,arc=Math.min(f*1.6,1)
+    tmp.position.set(hub.x+Math.sin(p.a)*4.3*p.k*arc,Y(hub.x,hub.z)+.058+.66*(1-arc)+Math.sin(arc*Math.PI)*p.b,hub.z+Math.cos(p.a)*arc*4.3*p.k);tmp.scale.set(n*p.k*.061,n*.053,n*.175)
+    tmp.rotation.set(p.a*2+f*8,p.a+f*2,arc*4)
    }
    tmp.updateMatrix();mat.copy(tmp.matrix);motes.setMatrixAt(i,mat)
   }

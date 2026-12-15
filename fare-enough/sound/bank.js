@@ -1220,3 +1220,6 @@ export const bank={
 }
 import {streetBank} from './citybank.js'
 Object.assign(bank,streetBank)
+
+import {fleetBank} from './fleetbank.js'
+Object.assign(bank,fleetBank)

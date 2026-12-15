@@ -16,7 +16,7 @@ export function music(s,audio,sim,feedback){
    phrase.push({i,timbre,next:s.t+4})
    steps[Math.floor(4*(s.t-from))].classList.add('note')
   }
-  sound(i,timbre,1);feedback(9)
+  sim.action('note');sound(i,timbre,1);feedback(9)
  }
  for(let i=0;i<8;i++){
   const b=document.createElement('button')

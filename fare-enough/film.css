@@ -59,9 +59,9 @@ h1 em{color:var(--cab);font-style:normal}
 #dialogue:not(:empty){background:#0a0f14a8;padding:6px 12px;border-radius:5px}
 #notice,#fail{top:24%;background:#121312dd;padding:11px 14px;border-radius:7px;width:max-content;max-width:75%}
 #fail{position:fixed;left:12.5%;color:#ffcd59;z-index:6}
-#info,#print{color:var(--paper);background:#171b1a;border:1px solid #fae8ba3a;border-radius:10px;width:min(92vw,580px);margin:auto;padding:clamp(20px,5.5vmin,42px);line-height:1.55}
-#info,#print{max-height:88dvh}
-#info::backdrop,#print::backdrop{background:#070708ac;backdrop-filter:blur(7px)}
+#info,#print,#board{color:var(--paper);background:#171b1a;border:1px solid #fae8ba3a;border-radius:10px;width:min(92vw,580px);margin:auto;padding:clamp(20px,5.5vmin,42px);line-height:1.55}
+#info,#print,#board{max-height:88dvh}
+#info::backdrop,#print::backdrop,#board::backdrop{background:#070708ac;backdrop-filter:blur(7px)}
 #info .tag{margin:10px 0 27px}
 #dismiss,#continue{float:right;padding:9px 13px}
 h2{font-size:clamp(39px,6.2vmin,63px);line-height:.96;text-transform:uppercase;letter-spacing:0}
@@ -190,3 +190,119 @@ body.playing #dialogue{bottom:auto;top:15%}
 .routes a[aria-current=page]{color:var(--cab);border-color:var(--cab)}
 #hud [data-key=forward].on{background:#51e1bf;color:#112f2f}
 @media(max-width:420px){#hud [data-key=forward].on{font-size:12px}}
+
+/* Driver's card. The cab on the street changes with the selector. */
+.titles{width:min(360px,41vw);bottom:max(5vh,var(--bottom))}
+.titles h1{font-size:min(13.5vh,108px,12vw);margin:2vh 0 2.2vh}
+.bill{margin:0 0 8px;font-size:15px}
+.bill strong{display:none}
+#rides{gap:0;justify-content:space-between;margin:0 0 14px}
+#garage,#links,#passengers{display:flex;align-items:center;justify-content:space-between}
+#garage{border:1px solid #ffedcc69;border-radius:5px;overflow:hidden;background:#100f1de8}
+#garage button{font:bold 14px Words;flex:1;min-height:42px;white-space:nowrap}
+#garage button+button{border-left:1px solid #ffedcc38}
+#garage [aria-pressed=true]{background:var(--paper);color:var(--ink)}
+#swap [aria-pressed=true]{color:var(--cab);border-color:var(--cab)}
+#spec{text-transform:uppercase;letter-spacing:.055em;font:12px Numbers;color:var(--paper);margin:8px 0 12px;text-shadow:0 1px 3px black}
+#passengers{margin:0 0 9px;background:#13101ddc;border-radius:5px;border:1px solid #fee9ce5e}
+#passengers button{height:64px}
+#prev,#next{width:46px;font:32px Arial;color:var(--cab)}
+#riderChoice{flex:1;font-size:15px;display:grid;align-content:center;gap:5px}
+#riderChoice small{font:12px Numbers;color:#8de5d1}
+#links{margin-top:7px;font-size:13px}
+#links a,#links button{padding:10px 0;color:var(--paper)}
+#links a:hover,#links button:hover{color:var(--cab)}
+#links button{font-weight:bold;color:var(--cab)}
+#keyhelp{margin:4px 0}
+#map{position:absolute;left:var(--rim);bottom:calc(var(--bottom) + clamp(76px,12vmin,104px));width:clamp(89px,16vmin,140px);border:1px solid #fff0d573;border-radius:50%;background:#17142550}
+#hud #meter{flex-wrap:wrap;max-width:255px;gap:3px 8px}
+#hud #wish:empty{display:none}
+#hud #wish{width:100%;color:#99f1d9;font:12px/1.4 Numbers}
+#hud #tools #cab{padding:0;font:600 14px Words;color:var(--cab);border-color:#ffc854bb}
+#hud [data-key].held{background:var(--cab);color:#110f1e}
+#hud button[data-key=forward]{background:#ffbf23;color:#201611;border-color:#ffda72}
+#hud #deskhint{bottom:var(--bottom)}
+#notice{top:25%;font:600 15px Words}
+#hud #speed{font-size:13px}
+@media(max-aspect-ratio:4/5){
+ .titles{width:auto;bottom:var(--bottom)}
+ .titles h1{font-size:min(16vw,7.3vh);margin:1.45vh 0}
+ .bill{display:none}
+ #rides{margin:0 0 10px}
+ #spec{margin:7px 0 10px;font-size:11px}
+ #passengers button{height:56px}
+ #roll{padding:14px}
+ #links{margin-top:4px}
+ #riderChoice{font-size:14px}
+ #keyhelp{display:none}
+ #map{left:12px;bottom:calc(var(--bottom) + 80px);width:min(22vw,92px)}
+ #hud #tools{gap:6px;right:9px;bottom:calc(var(--bottom) + 77px)}
+ #hud #meter{max-width:216px}
+ #hud #wish{font-size:11px}
+ #hud #direction{top:calc(var(--top) + 18.8vh)}
+ #hud #meter{top:calc(var(--top) + 18.8vh + 34px)}
+ #dialogue{bottom:calc(var(--bottom) + min(22vw,92px) + 90px);max-width:calc(100vw - 102px);font-size:16px}
+ #notice{top:34%;font-size:14px}
+}
+@media(max-height:700px) and (min-aspect-ratio:4/5){
+ .titles h1{font-size:min(10.8vh,8.5vw);margin:9px 0}
+ .titles{bottom:3.5vh;width:min(350px,46vw)}
+ .titles .tag,#keyhelp,.bill{display:none}
+ #links{margin-top:2px}
+ #passengers button{height:55px}
+ #rides{margin:0 0 9px}
+ #garage button{min-height:37px}
+}
+@media(max-height:520px) and (min-aspect-ratio:4/5){
+ .titles{width:min(356px,48vw);bottom:9px}
+ h1 br{display:none}h1 em{margin-left:.14em}
+ .titles h1{font-size:10.6vh;line-height:.9;margin:5px 0}
+ #garage button{min-height:34px;font-size:13px}
+ #spec{font-size:10px;margin:5px 0}
+ #rides{font-size:13px;margin-bottom:6px}
+ #rides a{padding:6px 0}
+ #roll{padding:9px 12px;font-size:16px}
+ #passengers{margin-bottom:6px}
+ #passengers button{height:48px}
+ #riderChoice{font-size:14px;gap:2px}
+ #riderChoice small{font-size:11px}
+ #links{font-size:12px}
+ #hud #tools{top:calc(var(--top) + 50px)}
+ #hud #tools button{height:39px;width:39px;min-height:39px;padding:7px}
+ #hud #direction{max-width:37vw}
+ #map{bottom:calc(var(--bottom) + 62px);width:75px}
+ #hud #meter{max-width:180px}
+ #notice{top:34%;font-size:12px}
+ #dialogue{bottom:calc(var(--bottom) + 62px);font-size:15px;max-width:59vw}
+}
+@media(max-height:365px) and (min-aspect-ratio:4/5){
+ .titles h1{font-size:9vh}
+ #spec{display:none}
+ #passengers{margin:5px 0}
+ #links a,#links button{padding:6px 0}
+}
+
+#openBoard{color:var(--cab);font-weight:bold}
+#dismissBoard{float:right;padding:10px 2px 12px 13px}
+#board{overflow-y:auto;overscroll-behavior:contain}
+#board h2{font-family:inherit;font-size:clamp(22px,6vw,34px);line-height:1.4}
+#board p{margin:4px 0 16px}
+#jobs{display:grid;gap:6px}
+#jobs button{display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;background:#101312;border:1px solid #ffedcc45;min-height:63px;border-radius:5px;gap:2px 6px;padding:9px 12px}
+#jobs strong{grid-column:1/-1;font-size:15px}
+#jobs span,#jobs small{font:12px Numbers;color:#8de5d1}
+#jobs small{font-size:11px;color:#c7c4b9;text-align:right}
+#jobs button[aria-pressed=true],#jobs button:hover{color:var(--cab);border-color:var(--cab)}
+@media(max-width:365px){
+ #slate .ribbon{font-size:10px}
+ #jobs button{padding:8px}
+ #jobs small{font-size:10px}
+ #jobs span{font-size:11px}
+}
+@media(orientation:portrait){
+ #hud.inside #direction{top:calc(var(--top) + 56px)}
+ #hud.inside #meter{top:calc(var(--top) + 91px)}
+ #hud.inside #map{display:none}
+}
+
+#where.upcoming{color:#ffdc85;font-weight:bold}

@@ -2,6 +2,7 @@ import {stepControls} from '../controls.js'
 // node fare-enough/tools/check.mjs
 import assert from 'node:assert/strict'
 import {encounter,routes} from '../encounter.js'
+import {calls} from '../dispatch.js'
 import {bank} from '../sound/bank.js'
 function run(f,d,keys){for(let i=0;i<Math.round(d*90)&&!f.s.ended;i++)f.tick(1/90,keys)}
 const fresh=(zone,seed=51,walls=[])=>{
@@ -44,8 +45,8 @@ for(const zone of Object.keys(routes)){
 }
 const city=fresh('city',22)
 const drive=city.s
-for(let i=0;i<7;i++){
- assert.equal(drive.r.p,'hsr'[i%3])
+for(let i=0;i<calls.length;i++){
+ assert.equal(drive.r.p,calls[i%calls.length].p)
  drive.cab.x=drive.pick.x;drive.cab.z=drive.pick.z
  city.action('interact');run(city,.9)
  assert.equal(drive.rider.state,'aboard')
@@ -59,14 +60,14 @@ for(let i=0;i<7;i++){
 }
 const call=fresh('city',4)
 call.s.cab.z=-56;assert.equal(call.instruction()[0],'hail')
-call.action('interact');assert.equal(call.s.r.p,'s')
-const speeds=[.72,1,1.4].map(n=>{
+call.action('interact');assert.equal(call.s.r.p,'a')
+const speeds=[.64,1,1.18].map(n=>{
  const cab=fresh('city');cab.s.pace=n
  cab.s.walker.z=-99;cab.s.animal.x=-9
  run(cab,6,{forward:true})
  return +cab.s.cab.v.toFixed(2)
 })
-assert(speeds[0]<6&&speeds[0]<speeds[1]&&speeds[1]<speeds[2])
+assert(speeds[0]<11&&speeds[1]>16&&speeds[0]<speeds[1]&&speeds[1]<speeds[2])
 const fork=care=>{
  const f=fresh('mars',81)
  run(f,1.1);assert(f.s.voice)

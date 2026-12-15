@@ -1,3 +1,6 @@
+import {cars,fleet,pullIn} from './fleet.js'
+import {calls,tripIndex,turnHint} from './dispatch.js'
+import {navigatorMap} from './navigation.js'
 import {stepControls} from './controls.js'
 import {reel} from './reel.js'
 import {music} from './music.js'
@@ -10,16 +13,19 @@ const $=id=>document.getElementById(id), q=new URLSearchParams(location.search)
 let zone=Object.hasOwn(routes,q.get('world'))?q.get('world'):'city',r=routes[zone]
 const seed=q.has('seed')?(+q.get('seed')>>>0):crypto.getRandomValues(new Uint32Array(1))[0]
 const coarse=matchMedia('(pointer:coarse)').matches
+const map=navigatorMap($('map'))
+let carId=fleet.includes(q.get('car'))?q.get('car'):'checker',first=tripIndex(q.get('rider'))
 function updateCard(){
+ $('openBoard').hidden=$('dispatch').hidden=$('solo').hidden=$('taxiOpts').hidden=zone!=='city'
  $('cast').textContent=zone==='city'?r.name:r.rider;$('strap').textContent=r.strap
  $('location').textContent=zone==='city'?'CAB 04    /    FOR HIRE':r.name+'   /   '+r.to
- $('directions').textContent=zone==='city'?'Pick up Hana and her dog, or drive on your own. Follow the gold dots under the railway. Brake at the cinema and tap Let out to collect. The next fare will be a little farther up the street.':r.rider+' wants to reach the '+r.to.toLowerCase()+'. '+({
+ $('directions').textContent=zone==='city'?'Follow the gold line. Match a passenger’s request for $5 extra. Passing cleanly earns up to $3 more. Finish consecutive rides without a bump for a bigger tip.':r.rider+' wants to reach the '+r.to.toLowerCase()+'. '+({
   mars:'Honk twice to stir up the dust. The windmill is on the left.',
   rail:'Watch the crossing lights. The yellow post is on the far bank.',
   yard:'Climb past the garage and keep right. Look for the silver trailer.'})[zone]
  document.querySelector('#rides [aria-current]')?.removeAttribute('aria-current')
  document.querySelector('[data-zone="'+zone+'"]').setAttribute('aria-current','page')
- if(coarse||innerWidth<700)$('keyhelp').textContent='Hold Go to drive. Double tap Go to cruise.'
+ $('keyhelp').textContent=coarse||innerWidth<700?'Hold Go to drive. Double tap Go to cruise.':'WASD to drive. E to interact. F for the cab.'
  for(const link of document.querySelectorAll('.routes a:not(#repeat)')){
   const on=new URL(link.href).searchParams.get('world')===zone
   link.setAttribute('aria-current',on?'page':'false')
@@ -49,6 +55,7 @@ async function build(zone){
  scene.add(hemi,sun,sun.target)
  const world=await buildPlace(zone,scene)
  const sim=encounter(zone,seed,world,respond),{s}=sim
+ if(zone==='city'){s.vehicle=carId;s.traffic=world.traffic;sim.select(first)}
  const people=populate(world,sim),rig=makeWagon(scene,world,sim)
  const film=shoot(renderer,scene,rig,world,sim,filming)
  if(low)film.low(filming)
@@ -56,6 +63,48 @@ async function build(zone){
 }
 let {scene,sky,fog,sun,world,sim,s,people,rig,film}=await build(zone)
 renderer.shadowMap.enabled=zone!=='city'
+function selection(){
+ if(zone!=='city')return
+ const model=cars[carId],who=calls[first]
+ for(const b of document.querySelectorAll('[data-car],[data-swap]')){
+  b.setAttribute('aria-pressed',String((b.dataset.car||b.dataset.swap)===carId))
+ }
+ $('who').textContent=who.rider+'  →  '+who.to
+ $('request').textContent=who.task+'   +$5'
+ $('spec').textContent=model.blurb+'  /  '+Math.round(model.top*s.pace*3.6)+' km/h'
+ $('location').textContent='CAB '+model.no+'    /    '+who.from
+ $('repeat').href='?world=city&car='+carId+'&rider='+who.p+'&seed='+seed
+ if(!started&&!starting&&!$('roll').disabled)$('roll').querySelector('span').textContent='Pick up '+who.rider
+}
+function choose(id,i=first){
+ if(zone!=='city'||starting&&!started)return
+ if(!started&&first!==i){first=i;sim.select(first);world.step(0,0,s)}
+ carId=s.vehicle=id
+ selection()
+ if(started){
+  sim.note('taxi',cars[id].name);s.cab.lateral=s.cab.skid=0
+  announce(cars[id].name+' · '+cars[id].blurb)
+ }else history.replaceState(null,'',$('repeat').href)
+}
+for(const b of document.querySelectorAll('[data-car],[data-swap]'))b.onclick=()=>choose(b.dataset.car||b.dataset.swap)
+$('prev').onclick=()=>choose(carId,(first+calls.length-1)%calls.length)
+$('next').onclick=()=>choose(carId,(first+1)%calls.length)
+for(const [i,job] of calls.entries()){
+ const item=document.createElement('button')
+ const route=document.createElement('strong'),request=document.createElement('span'),source=document.createElement('small')
+ route.textContent=job.rider+' → '+job.to
+ request.textContent=job.task+'  +$5';source.textContent=job.from
+ item.append(route,request,source)
+ item.onclick=()=>{choose(carId,i);$('board').close();$('roll').focus({preventScroll:true})}
+ $('jobs').append(item)
+}
+$('dismissBoard').onclick=()=>$('board').close()
+$('openBoard').onclick=$('riderChoice').onclick=()=>{
+ if(starting)return
+ $('carLine').textContent='Choose a passenger for the '+cars[carId].name+'.'
+ for(const [i,item] of [...$('jobs').children].entries())item.setAttribute('aria-pressed',String(first===i))
+ $('board').showModal();$('board').scrollTop=0
+}
 function dispose(){
  const items=new Set([sun.shadow.map])
  const add=o=>{
@@ -101,7 +150,7 @@ async function travel(next){
   await audio.change(routes[next])
   if(s.voice)sim.note('interrupted',s.voice.id)
   sim.note('change',routes[next].name,{leaving:s.r.name})
-  for(const field of ['t','meters','trips','total','pace','music','log'])dest.s[field]=s[field]
+  for(const field of ['t','meters','trips','total','pace','music','log','chain'])dest.s[field]=s[field]
   dest.s.from=s.t
   dispose()
   zone=next;r=routes[zone]
@@ -111,7 +160,7 @@ async function travel(next){
   document.body.classList.remove('playing');$('jam').hidden=true
   updateCard()
   $('repeat').href='?world='+zone+'&seed='+seed
-  history.replaceState(null,'', $('repeat').href)
+  selection();history.replaceState(null,'', $('repeat').href)
   await prepare()
   sim.begin();audio.play('door',.43,.5)
   label.textContent=help;$('info').close();announce(r.name+' · $'+s.total,2600)
@@ -122,15 +171,22 @@ $('info').oncancel=e=>{if(changing)e.preventDefault()}
 const rec=reel(canvas,audio,sim,announce,pause,wake),jam=music(s,audio,sim,haptic)
 $('repeat').href='?world='+zone+'&seed='+seed
 
+selection()
 function announce(text,dur=1800){$('notice').textContent=text;$('notice').hidden=false;until=performance.now()+dur}
 function haptic(ms){if(rumble)try{navigator.vibrate?.(ms)}catch{}}
 function respond(type,e){
  audio.event(type,e)
- if(type==='hit'){cruise(false);haptic(e.hard?[75,25,115,55,34]:29);wake()}
+ if(type==='hit'){
+  pulling=false;cruise(false);
+  if(e.hard)announce(({traffic:'Crash',freight:'Cargo hit',donkey:'Mistletoe!',walker:'Stop to help',train:'Train strike',pier:'Bridge column',curb:'Curb strike'}[e.kind]||'Impact')+(s.rider.state==='aboard'&&sim.count()&&e.v>4.08?'  ·  Can loose!':''),1370)
+  haptic(e.hard?[75,25,115,55,34]:29);wake()}
  if(type==='storm')world.storm()
  if(type==='notice')announce(e.text)
  if(type==='bray')people.mist.bray()
- if(type==='paid'){haptic([12,35,18]);announce('$'+e.fare+' fare + $'+e.tip+' tip',2950)}
+ if(type==='bonus'){haptic([12,22,22]);announce(e.text,2000)}
+ if(type==='paid'){haptic([12,35,18]);announce('$'+e.fare+' fare + $'+e.tip+' tip'+(e.chain>1?' · '+e.chain+' clean':''),2950)}
+ if(type==='door'){pulling=false;cruise(false)}
+ if(type==='door'&&started&&['Back seat','Two-shot'].includes(film.mode))film.center()
  if(type==='aid')film.witness()
  if(type==='water'){people.mist.feed();people.mist.setLoad(0);film.witness();haptic(21)}
  if(type==='latch')haptic([18,40,28])
@@ -138,7 +194,7 @@ function respond(type,e){
  if(type==='skid')haptic([18,20,18])
 }
 function wake(){lastTouch=performance.now();$('hud').classList.remove('away')}
-let cruising=false,lastGo=-1000
+let cruising=false,lastGo=-1000,pulling=false
 const go=document.querySelector('[data-key="forward"]')
 function cruise(value){
  cruising=value;go.classList.toggle('on',cruising);go.textContent=cruising?'Cruise':'Go'
@@ -149,10 +205,17 @@ function release(){cruise(false);lastGo=-1000;held.clear();for(const key in inpu
 function controls(){
  const down=new Set(held.values())
  const val=k=>+(inputs[k]||down.has(k)||0)
- return {turn:val('right')-val('left'),forward:val('forward')||cruising,brake:val('brake'),hold:val('hold')}
+ if(pulling){
+  if(s.cab.v<.17){s.cab.v=0;pulling=false}
+  else return {pulling:true,turn:val('right')-val('left')}
+ }
+ const both=val('forward')&&val('brake')
+ const turn=val('right')-val('left')
+ return {turn,forward:val('forward')||cruising,brake:val('brake')&&!both,hold:val('hold')||!!both}
 }
 for(const b of pedals){
  b.onpointerdown=e=>{e.preventDefault();wake()
+ if(b.dataset.key==='brake'||b.dataset.key==='forward')pulling=false
  if(b.dataset.key==='forward'){
   const now=performance.now()
   if(cruising){cruise(false);lastGo=-1000}
@@ -160,7 +223,13 @@ for(const b of pedals){
   else lastGo=now
  }else if(b.dataset.key==='brake'){cruise(false);lastGo=-1000}
  b.setPointerCapture(e.pointerId);held.set(e.pointerId,b.dataset.key);b.classList.add('held')}
- b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{held.delete(e.pointerId);b.classList.remove('held')}
+ b.onpointermove=e=>{
+  if(!held.has(e.pointerId)||b.parentElement.id!=='steering')return
+  const rect=$('steering').getBoundingClientRect(),key=e.clientX<rect.left+rect.width*.5?'left':'right'
+  held.set(e.pointerId,key)
+  for(const el of b.parentElement.children)el.classList.toggle('held',[...held.values()].includes(el.dataset.key))
+ }
+ b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{held.delete(e.pointerId);for(const el of pedals)el.classList.toggle('held',[...held.values()].includes(el.dataset.key))}
  b.onclick=e=>{if(e.detail===0){inputs[b.dataset.key]=true;setTimeout(()=>inputs[b.dataset.key]=false,300)}}
 }
 let drag
@@ -180,7 +249,7 @@ canvas.onpointermove=e=>{
 canvas.onpointerup=()=>{if(drag&&drag[2]<7){
   const [x,y]=drag
   if(film.inMirror(x,y)){film.backSeat();sim.action('lens');announce('Back seat · Tap to return',1200)}
-  else if(film.mode==='Back seat')film.center()
+  else if(film.mode==='Back seat')film.backSeat()
   else sim.action('lens')
  }
  drag=null}
@@ -188,20 +257,26 @@ canvas.onpointercancel=()=>drag=null
 canvas.ondblclick=()=>{if(!s.jam)film.center()}
 function park(){
  if(!started||paused)return
- wake();release();drag=null;s.jam=!s.jam
+ wake();release();pulling=false;drag=null;s.jam=!s.jam
  document.body.classList.toggle('playing',s.jam)
  $('jam').hidden=!s.jam
  if(s.jam)sim.action('jam')
  haptic(13)
 }
 $('keysMode').onclick=$('back').onclick=park
+function withinBrake(){return !!pullIn(s)}
 function cmd(which){
  if(!started||paused||s.jam)return
  wake()
- if(which==='camera'){announce(film.cycle(),1150);haptic(12)}
+ if(which==='interact'&&pulling)return
+ if(which==='interact'&&withinBrake()){
+  cruise(false);release();pulling=true;haptic(19);return
+ }
+ if(which==='cab'){film.cab();haptic(12)}
+ else if(which==='camera'){announce(film.cycle(),1150);haptic(12)}
  else{sim.action(which);if(which==='radio')$('radio').classList.toggle('on',s.music)}
 }
-for(const k of ['camera','horn','radio','action'])$(k).onclick=()=>cmd(k==='action'?'interact':k)
+for(const k of ['cab','camera','horn','radio','action'])$(k).onclick=()=>cmd(k==='action'?'interact':k)
 addEventListener('keydown',e=>{
  const k=e.key.toLowerCase()
  if(!started||e.metaKey||e.ctrlKey||e.altKey)return
@@ -215,15 +290,15 @@ addEventListener('keydown',e=>{
   if(s.jam&&/^[1-8]$/.test(k))jam.tap(+k-1)
  }
  if(s.jam)return
- if(bindings[k]){if(['forward','brake','hold'].includes(bindings[k]))cruise(false);e.preventDefault();inputs[bindings[k]]=true;if(!e.repeat)wake()}
- else if(!e.repeat&&({h:1,c:1,e:1,r:1})[k])cmd(({h:'horn',c:'camera',e:'interact',r:'radio'})[k])
+ if(bindings[k]){if(e.repeat&&!inputs[bindings[k]])return;if(['forward','brake','hold'].includes(bindings[k])&&!e.repeat){cruise(false);pulling=false};e.preventDefault();inputs[bindings[k]]=true;if(!e.repeat)wake()}
+ else if(!e.repeat&&({h:1,c:1,e:1,r:1,f:1})[k])cmd(({f:'cab',h:'horn',c:'camera',e:'interact',r:'radio'})[k])
 })
 addEventListener('keyup',e=>{inputs[bindings[e.key.toLowerCase()]]=false})
 addEventListener('blur',release)
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&started&&!paused)pause('info')})
 function pause(id){
  if(document.querySelector('dialog[open]'))return
- if(started){paused=true;rec.pause();audio.suspend();release();drag=null}
+ if(started){paused=true;pulling=false;rec.pause();audio.suspend();release();drag=null}
  $('dismiss').textContent=started?'Resume ↗':'Close ×';$(id).showModal()
 }
 $('showInfo').onclick=$('pause').onclick=()=>pause('info');$('dismiss').onclick=()=>$('info').close()
@@ -231,8 +306,8 @@ for(const id of ['info','print'])$(id).addEventListener('close',()=>{
  if(paused){audio.resume();rec.resume();lt=logicalTime=performance.now();wake();paused=false}
 })
 $('pace').onclick=()=>{
- const n=s.pace===.72?'Normal':s.pace===1?'Fast':'Easy'
- s.pace=({Easy:.72,Normal:1,Fast:1.4})[n];$('pace').textContent='Pace · '+n
+ const n=s.pace===.64?'Normal':s.pace===1?'Fast':'Easy'
+ s.pace=({Easy:.64,Normal:1,Fast:1.18})[n];$('pace').textContent='Pace · '+n;selection()
 }
 for(const a of document.querySelectorAll('#info a:not([href^="https"])'))a.onclick=async e=>{
  if(changing){e.preventDefault();return}
@@ -248,7 +323,11 @@ $('rumble').onclick=()=>{rumble=!rumble;$('rumble').textContent=rumble?'Haptics 
 function overlay(now){
  rec.update()
  if(changeSize&&!rec.working&&!changing)fit()
- const [k,title]=sim.instruction(),ctx=k!=='chat'&&k!=='call',c=s.cab,d=s.dest
+ map(s)
+ $('cab').textContent=film.mode==='Windshield'?'Road':'Cab'
+ $('wish').textContent=sim.wish()
+ $('hud').classList.toggle('inside',film.mode==='Back seat'||film.mode==='Two-shot')
+ const [k,actionLabel]=sim.instruction(),title=pulling?'Braking':withinBrake()?'Pull in':actionLabel,ctx=pulling||title==='Pull in'||k!=='chat'&&k!=='call',c=s.cab,d=s.dest
  if($('action').textContent!==title){$('action').textContent=title;wake()}
  $('action').classList.toggle('glow',ctx)
  const target=s.guide?.target||d
@@ -257,11 +336,15 @@ function overlay(now){
   const meters=Math.round(s.guide?.meters??Math.hypot(d.x-c.x,d.z-c.z))
   const angle=wrap(Math.atan2(target.x-c.x,c.z-target.z)-c.h)
   $('arrow').style.transform='rotate('+angle+'rad)'
-  $('where').textContent=d.name+' · '+meters+' m'
+  const hint=turnHint(c,s.guide)
+  $('where').textContent=hint?(innerWidth>545&&innerHeight>520?d.name+' · ':'')+hint:d.name+' · '+meters+' m'
+  $('where').classList.toggle('upcoming',!!hint)
  }
  const aboard=s.rider.state==='aboard'
+ $('meter').classList.toggle('mission',!!$('wish').textContent)
  $('money').textContent=aboard?'$'+s.fare:'$'+s.total
  $('ridesDone').textContent=s.trips?s.trips+(s.trips===1?' fare':' fares')+(aboard?' · $'+s.total:''):aboard?'Meter':'For hire'
+ $('speed').hidden=false
  $('speed').textContent=(c.v<-.1?'R ':'')+Math.round(Math.abs(c.v)*3.6)+' km/h'
  const v=s.voice
  const line=cc&&v?v.words:''
@@ -311,11 +394,13 @@ function frame(now){
  }
  people.tick(dt,t,!started);rig.tick(dt,t,!started);film.draw(t,!started)
  if(gl.fenceSync){fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush()}
- if(!frames++){$('roll').disabled=false;$('roll').querySelector('span').textContent='Drive'}
+ if(!frames++){$('solo').disabled=$('roll').disabled=false;$('roll').querySelector('span').textContent='Drive';selection()}
 }
-$('roll').onclick=async()=>{
+$('solo').onclick=()=>start(false)
+$('roll').onclick=()=>start(zone==='city')
+async function start(withFare){
  if(starting)return
- $('showInfo').disabled=true
+ $('solo').disabled=$('showInfo').disabled=true
  starting=true;$('roll').disabled=true;$('roll').querySelector('span').textContent='Checking sound…'
  const [hasAudio]=await Promise.all([audio.open(),prepare()])
  if(document.hidden)await new Promise(resolve=>document.addEventListener('visibilitychange',resolve,{once:true}))
@@ -323,7 +408,7 @@ $('roll').onclick=async()=>{
  rec.start();filming=rec.locked
  if(!hasAudio)announce('Voice audio unavailable · Captions on',3900)
  audio.play('door',.5,.55)
- started=true;lt=logicalTime=performance.now();setInterval(advance,1000/50);lastShadow=-2;sim.begin();world.step(.001,0,s);haptic(18)
+ started=true;lt=logicalTime=performance.now();setInterval(advance,1000/50);lastShadow=-2;sim.begin();if(withFare)sim.action('interact');world.step(.001,0,s);haptic(18)
 }
 let changeSize=false
 function fit(){

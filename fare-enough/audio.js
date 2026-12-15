@@ -1,3 +1,4 @@
+import {cars} from './fleet.js'
 import {bank} from './sound/bank.js'
 import {clamp} from './encounter.js'
 // All speech, radio and contact sound is on one recordable bus. No microphone.
@@ -6,7 +7,7 @@ export function mix(route){
  let ctx,out,dest,muted=false,words,hum,rolling,air,score,swarm,wheels,swish,last=0,whistle
  const A=window.AudioContext||window.webkitAudioContext
  function sources(r){
-  return [...(r.p==='h'?['h','s','r','dog']:[r.p]),'d','foley','mix'+r.song]
+  return [...(r.p==='h'?['h','s','r','dog','fleet','t','e','m']:[r.p]),'d','foley','mix'+r.song]
  }
  function load(r){
   for(const id of sources(r))files[id]??=fetch('./sound/'+id+'.mp3').then(response=>{if(!response.ok)throw Error(response.status);return response.arrayBuffer()}).catch(()=>null)
@@ -64,9 +65,13 @@ export function mix(route){
    case 'silence':words?.stop();break
    case 'say':words?.stop();words=play(e.key,1,e.driver?-.24:.29);break
    case 'bark':play('woof',.56,.24,1.19);break
+   case 'bonus':tone(660,660,.17,.069);tone(990,990,.22,.043,.086);break
    case 'paid':play('bell',.53);tone(523,523,.23,.044);tone(784,784,.39,.045,.13);break
    case 'door':play('door',.65,.47);break
    case 'hit':
+    if(e.kind==='traffic'){play('horn',.35,-e.side*.53,.71);play('bag',.58,e.side*.26,.66)}
+    if(e.kind==='curb'||e.kind==='parked car')play('skid',.5,e.side*.52,.64)
+
     play('bump',1,e.side*.3,.84+Math.random()*.28);tone(108,31,.48,.48)
     if(e.hard){play('crash',.79,e.side*.52,.78+Math.random()*.26);tone(2690,2510,.71,.029,.084);tone(53,40,.34,.4,.18)}
     if(e.kind==='walker'||e.kind==='freight')play('boing',.53,.38,1.28)
@@ -86,7 +91,9 @@ export function mix(route){
  function tick(s){
   if(!ctx)return
   let x=Math.abs(s.cab.v),duck=s.jam?.125:s.voice?.38:.85
-  hum?.rate(.76+x*.047);hum?.set((.078+x*.012)*duck)
+  const gear=x<7.7?0:x<14?1:2
+  const pitch=cars[s.vehicle].pitch*(.74+.089*x-.274*gear)
+  hum?.rate(pitch);hum?.set((.104+Math.min(.155,x*.013))*duck)
   rolling?.set((.055+x*.018)*duck);rolling?.rate(.76+.032*x)
   score?.set(s.music?(s.voice?.136:.45):0,.21)
   air?.set((.064+s.dust*.62+x*.004)*duck)

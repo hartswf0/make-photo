@@ -2,9 +2,19 @@
 
 [Drive the night shift](https://hartswf0.github.io/make-photo/fare-enough/)
 
-Hana is at the curb with her dog, Sir. She wants to go to the old cinema. Her mother's kitchen is in a blue can on the roof. The train passes overhead every minute.
+Pick a taxi, open **8 fares**, then choose a passenger. The yellow button puts them in the back seat. **Drive solo** leaves the first passenger at the curb. Each shift lasts as long as you want. The camera stays where you put it.
 
-Pick her up, take the side streets, or head out alone. You can stay on shift as long as you want. Come to a stop at the marker and choose **Let out** to get paid. The next fare appears up the street. If you drive away from a city pickup, **New fare** calls a different passenger nearby. Your tip depends on how you drove and what you did after a mishap.
+Follow the gold line and watch for the turn cue. Tap **Pull in** to brake near your stop. Press **Let out** to get paid. The next fare appears up the street. Drive away from a pickup and tap **New fare** to call another passenger. Each request pays an extra $5. Earn up to $3 more for clean passes and a larger tip for consecutive trips without a bump.
+
+## Three test rides
+
+Each link sets up a repeatable first trip. Switch cars under **Ⅱ** to compare handling without interrupting your fare. **Same setup** restarts the page and clears unsaved clips.
+
+| Ride | What to try |
+| --- | --- |
+| [Checker with Hana and Sir](https://hartswf0.github.io/make-photo/fare-enough/?world=city&car=checker&rider=h&seed=17) | Honk twice. Hold Go, squeeze past the bus, watch the crossing and stop at the old cinema. |
+| [Comet with Dani](https://hartswf0.github.io/make-photo/fare-enough/?world=city&car=comet&rider=a&seed=93) | Overtake on the way to Dulles. Try a handbrake turn under the railway or go one block farther. |
+| [Blue Line with Lee](https://hartswf0.github.io/make-photo/fare-enough/?world=city&car=line&rider=l&seed=17) | Park, make a four-note loop, then carry it across town to Howard Theatre. |
 
 ## Driving
 
@@ -15,13 +25,15 @@ Pick her up, take the side streets, or head out alone. You can stay on shift as 
 | Slow down, then reverse | Hold Brake | S or down arrow |
 | Pick up, ask, help, reload, apologize, let out | Center button | E |
 | Horn and radio | Right side | H and R |
+| Handbrake turn | Steer with both pedals down | Steer and hold Space |
+| Windshield or chase view | Cab or Road | F |
 | Change view | Camera, or drag the street to orbit | C |
 | Park at the keyboard | Keys icon | K, then 1–8 |
 | Pause or switch worlds | Ⅱ | P |
 | Keep the last few seconds | ↶ | B |
 | Start or stop a recording | Rec or Stop | V |
 
-Start on Easy. Tap **Pace** in the cab guide to change to Normal or Fast. Tap the mirror to face the passengers, then tap the picture to return. The camera follows your cab until you select another view. Auto cuts between the road, reactions and the back seat. Tap the street to see who looks at the camera.
+At Normal pace the Checker reaches 59 km/h, the Comet 81 and the Blue Line 51. Tap **Pace** in the cab guide for Fast or Easy. Cruise tops out around 35 km/h. Hold Go for full power. Honk early to make a little room in traffic. Tap the mirror to face the passengers, then tap the picture to return. The camera follows your cab until you select another view. Auto cuts between the road, reactions and the back seat. Tap the street to see who looks at the camera.
 
 At the keyboard, choose **Keys**, **Organ** or **Bass**. Tap **Loop**, then play your first note. You have four seconds. Head back out while it plays. You can play over a loop, stop it or clear it.
 
@@ -29,7 +41,7 @@ At the keyboard, choose **Keys**, **Organ** or **Bass**. Tap **Loop**, then play
 
 Use **Change worlds** in the pause menu to leave the current fare. It keeps your shift total, music loop, replay buffer, saved clips and any open take. You start at the new location. Each place has its own driving area.
 
-- [Overpass](https://hartswf0.github.io/make-photo/fare-enough/?world=city) joins two imagined neighborhoods drawn from Addis and D.C. Follow the gold marks. Watch for cross traffic. Hana and Sir, Solomon and Ruth have different ideas about the right way to transport a can.
+- [Overpass](https://hartswf0.github.io/make-photo/fare-enough/?world=city) joins two imagined neighborhoods drawn from Addis and D.C. Follow the gold marks. Watch for cross traffic. Hana and Sir, Dani, Etta, Lee, Makeda, Solomon, Tex and Ruth can all ride here. The three out-of-town routes use the Woody wagon.
 - [Ethiopia on Mars](https://hartswf0.github.io/make-photo/fare-enough/?world=mars) puts Tex Lexington in the passenger seat. Try honking twice.
 - [Up Back](https://hartswf0.github.io/make-photo/fare-enough/?world=yard) takes Etta up the hill to the Airstream. Ask about her sister.
 - [Sealed Line](https://hartswf0.github.io/make-photo/fare-enough/?world=rail) takes Makeda to the far bank. Wait for the last car to pass. Listen for the bees.
@@ -38,7 +50,7 @@ Use **Change worlds** in the pause menu to leave the current fare. It keeps your
 
 ## Keep a moment
 
-The camera buffers locally after you press **Drive**. Nothing goes to a server. Choose a 15, 30 or 60 second window under **Ⅱ**. The nearest complete video keyframe sets the replay length. A browser that only records MP4 uses overlapping takes with approximate lengths. **Rec** runs separately until you hit **Stop**. You can save a replay during a take.
+The camera buffers locally once you start driving. Nothing goes to a server. Choose a 15, 30 or 60 second window under **Ⅱ**. The nearest complete video keyframe sets the replay length. A browser that only records MP4 uses overlapping takes with approximate lengths. **Rec** runs separately until you hit **Stop**. You can save a replay during a take.
 
 **Clips** pauses the drive. Watch each clip and download its video, subtitle file if anyone spoke, or event log. The picture, mirror, voices, live keyboard and game sounds go on the recording. The controls and captions stay off the image. Muting the monitor keeps audio in the mix. There is no microphone input.
 
@@ -48,9 +60,9 @@ The tab holds saved clips in memory. Download them before leaving the game, refr
 
 Serve the repository root with a static HTTP server. Open `/fare-enough/`. The game uses Make Photo’s local Three.js, cast, eye and expression rigs, wagon, donkey, train and terrain. The yard and city use adapted builders from Up Back and First Drive. The keyboard, mirror and dog run in the same 3D scene. You can rebuild the derived modules with `node fare-enough/tools/bind-yard.mjs` and `node fare-enough/tools/bind-city.mjs`.
 
-`encounter.js` updates the car, cargo and decisions in 1/90 second steps. `dispatch.js` chooses pickup positions and scores routes through the intersections. Contact can interrupt a line and spill cargo. Stop and pick it up, or listen to what happens if you drive away. A rider can ask to get out. The driver opens the door. English dialogue uses 240 authored cues with synthetic Kokoro voices and recorded amplitude envelopes. Lines can recur. A seed repeats the starting conditions.
+`encounter.js` updates the car, cargo and decisions in 1/90 second steps. `dispatch.js` chooses pickup positions and scores routes through the intersections. Contact can interrupt a line and spill cargo. Stop and pick it up, or listen to what happens if you drive away. A rider can ask to get out. The driver opens the door. English dialogue uses 336 authored cues with synthetic Kokoro voices and recorded amplitude envelopes. Lines can recur. A seed repeats the starting conditions.
 
-Run `node fare-enough/tools/check.mjs` with recent Node for the driving and passenger checks. Run `node fare-enough/tools/check-replay.mjs` with FFmpeg for a 92-second rolling capture test. This checks retention and decodes both the audio and the video of three saved clips.
+Run `node fare-enough/tools/check.mjs` with recent Node for the driving and passenger checks. Run `node fare-enough/tools/road-test.mjs` for full-throttle trips, turning, collision responses, braking and all eight passenger requests. Run `node fare-enough/tools/check-replay.mjs` with FFmpeg for a 92-second rolling capture test. This checks retention and decodes both the audio and the video of three saved clips.
 
 ## Sound and type
 

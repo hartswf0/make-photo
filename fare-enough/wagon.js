@@ -1,3 +1,4 @@
+import {cars,fleet} from './fleet.js'
 import {combine} from './batch.js'
 import {damp,clamp} from './encounter.js'
 import {bank} from './sound/bank.js'
@@ -41,6 +42,8 @@ export function makeWagon(scene,world,sim){
  const textile=weave(),light=solid(0xffcc58),lamp=solid(0xfb693f)
  const roof=body.children.filter(o=>o.isGroup&&o.position.y>2.25&&o.children.length===9)
  // The stock exterior's dark greenhouse is a filled loft. Open it up and fit the camera car.
+ const underbody=body.children[0]
+ underbody.userData.live=true
  body.children[2].visible=false
  const glass=[]
  body.traverse(o=>{
@@ -50,9 +53,12 @@ export function makeWagon(scene,world,sim){
   else o.castShadow=o.receiveShadow=true
  })
  for(let i=0;i<roof.length;i++){roof[i].visible=i%2===0;roof[i].scale.setScalar(1.38);roof[i].position.z=.31}
+ const frontSeats=new T.Group();body.add(frontSeats)
  const jars=roof.filter((_,i)=>i%2===0)
  box(body,trim,0,2.085,.58,1.86,.12,3.29)
- box(body,wood,0,1.115,1.2,1.78,.4,1.95)
+ box(body,wood,0,.829,1.375,1.78,.23,1.45)
+ box(body,velvet,0,.977,1.25,1.70,.119,1.23)
+ box(body,trim,0,.469,.22,1.76,.075,3.7)
  for(let sign of [-1,1]){
   box(body,trim,sign*.86,1.945,.59,.065,.116,2.98)
   for(let z of [.04,1.8])box(body,trim,sign*.835,1.64,z,.06,.66,.075)
@@ -61,9 +67,9 @@ export function makeWagon(scene,world,sim){
   box(body,velvet,sign*.412,1.39,1.24,.789,.51,.156).rotation.x=-.09
   box(body,velvet,sign*.412,1.67,1.29,.385,.269,.14)
   for(let n=0;n<8;n++)box(body,trim,sign*.412+(n-3.5)*.092,1.4,1.155,.006,.39,.012).rotation.x=-.09
-  box(body,trim,sign*.417,1.217,.063,.61,.53,.15).rotation.x=-.1
-  box(body,tan,sign*.417,1.543,.12,.36,.249,.137)
-  box(body,textile,sign*.417,1.535,.048,.36,.105,.008)
+  box(frontSeats,trim,sign*.417,1.217,.063,.61,.53,.15).rotation.x=-.1
+  box(frontSeats,tan,sign*.417,1.543,.12,.36,.249,.137)
+  box(frontSeats,textile,sign*.417,1.535,.048,.36,.105,.008)
   box(body,textile,sign*.412,1.672,1.216,.387,.18,.012)
  }
  box(body,trim,0,1.955,2.01,1.82,.17,.08)
@@ -75,6 +81,41 @@ export function makeWagon(scene,world,sim){
  box(wheel,trim,0,0,0,.334,.039,.03)
  box(body,trim,.079,1.459,-.838,.31,.122,.13)
  for(let j=0;j<16;j++)box(body,light,-.05+j*.016,1.48,-.77,.009,.032,.008)
+ // Instrument binnacle. The gauge, theatre lights and wheel are part of the
+ // car itself, so they move and record with the same suspension as the cabin.
+ const readout=document.createElement('canvas');readout.width=640;readout.height=172
+ const ink=readout.getContext('2d'),display=new T.CanvasTexture(readout)
+ display.colorSpace=T.SRGBColorSpace
+ const dials=new T.Mesh(new T.PlaneGeometry(.51,.14),new T.MeshBasicMaterial({map:display}))
+ dials.position.set(-.386,1.47,-.752);dials.rotation.x=-.19;body.add(dials)
+ box(body,trim,-.386,1.47,-.838,.56,.176,.126)
+ const badgeColor=paint(0xfab530)
+ box(body,badgeColor,0,1.383,-.737,1.52,.012,.018)
+ box(wheel,trim,0,-.076,0,.044,.156,.022)
+ box(wheel,badgeColor,0,0,.024,.076,.048,.018)
+ // Knobs and slats surround the mechanical fare meter.
+ for(let x of [-.045,.21]){
+  const knob=new T.Mesh(new T.CylinderGeometry(.028,.028,.042,12),trim)
+  knob.position.set(x,1.433,-.757);knob.rotation.x=Math.PI/2;body.add(knob)
+ }
+ for(let j=0;j<5;j++)box(body,trim,.49,1.301+.016*j,-.725,.217,.007,.008)
+ let digits=''
+ function instruments(c){
+  const km=Math.round(Math.abs(c.v)*3.6),n=km+'/'+s.fare+'/'+s.vehicle+'/'+s.music+'/'+s.rider.state
+  if(n===digits)return
+  digits=n
+  const accent=s.vehicle==='comet'?'#ff784d':s.vehicle==='line'?'#75ebff':'#ffbe35'
+  badgeColor.color.set(accent)
+  ink.fillStyle='#11171d';ink.fillRect(0,0,640,172)
+  ink.fillStyle=accent;ink.font='bold 86px monospace';ink.textAlign='right';ink.fillText((c.v<-.2?'R':'')+km,235,107)
+  ink.font='bold 24px monospace';ink.fillText('KM/H',231,137)
+  ink.fillStyle='#8ef9bf';ink.textAlign='left'
+  ink.font='bold 26px monospace';ink.fillText(cars[s.vehicle].name.toUpperCase()+'   '+cars[s.vehicle].no,369,43)
+  ink.font='bold 43px monospace';ink.fillText(s.rider.state==='aboard'?'$'+s.fare+'.00':'FOR HIRE',369,100)
+  ink.fillStyle=accent;ink.font='bold 21px monospace';ink.fillText(s.music?'FM   102.1':'TAPE    A',369,139)
+  for(let n=0;n<16;n++){ink.fillStyle=km>=n*6?(n>11?'#ff5829':accent):'#374148';ink.fillRect(30+n*5,134-n*7,40-n*2,4)}
+  display.needsUpdate=true
+ }
  const brass=paint(0xd29535,.3)
  const charm=new T.Group();body.add(charm);charm.position.set(.126,2.032,-.76)
  box(charm,trim,0,-.117,0,.004,.233,.004)
@@ -96,12 +137,29 @@ export function makeWagon(scene,world,sim){
  g.addColorStop(0,'#000e');g.addColorStop(.58,'#0009');g.addColorStop(1,'#0000');a.fillStyle=g;a.fillRect(0,0,128,128)
  const shadow=new T.Mesh(new T.PlaneGeometry(3.65,7.1),new T.MeshBasicMaterial({transparent:true,map:new T.CanvasTexture(shade),depthWrite:false,opacity:.93}))
  shadow.rotation.x=-Math.PI/2;shadow.position.y=.047;root.add(shadow)
- wheel.userData.live=true;combine(body);for(const w of car.wheels)combine(w.spin)
+ wheel.userData.live=true;car.hoodMesh.userData.live=true;combine(body);for(const w of car.wheels)combine(w.spin)
  const driver=window.CAST_2086.make(T,'yared_krar',{coatHex:0x23545c,satchel:false,pose:'idle',beard:false,hair:'croppedCoily',shirtHex:0xe8bb6e})
  const city=s.zone==='city',people=new Map()
- const sedan=city?world.prop(root,'taxi'):null,stopLight=city?world.prop(root,'brake'):null
+ const bodies={},lamps={}
+ if(city)for(const id of fleet){
+  bodies[id]=world.prop(root,id);bodies[id].visible=false
+  lamps[id]=world.prop(root,id==='checker'?'brake':'stop',0,0,0,+(id==='line'));lamps[id].visible=false
+ }
+ const hoodPaint=car.hoodMesh.material.clone()
+ car.hoodMesh.material=hoodPaint
+ let sedan,stopLight,selected
+ function mount(){
+  if(selected===s.vehicle)return
+  if(sedan){sedan.visible=false;stopLight.visible=false}
+  selected=s.vehicle
+  sedan=bodies[selected];stopLight=lamps[selected]
+  if(city){
+   hoodPaint.color.setHex(({checker:0xe9a42a,line:0x235fcd,comet:0xf2492e})[selected])
+   sedan.visible=true
+  }
+ }
  const sir=city?world.terrier(body):null
- const duos={h:{coatHex:0xec9d39,hair:'shashWrap',wrapHex:0xd55336},s:{hair:'croppedCoily',outer:'duster',hairHex:0x857777,coatHex:0x314250},r:{hair:'cornrowBraids',coatHex:0x147872}}
+ const duos={a:{coatHex:0x4e67bf,hair:'cornrowBraids',shirtHex:0xffeeac},l:{coatHex:0xa74331,hair:'croppedCoily',shirtHex:0x267670,beard:true},h:{coatHex:0xec9d39,hair:'shashWrap',wrapHex:0xd55336},s:{hair:'croppedCoily',outer:'duster',hairHex:0x857777,coatHex:0x314250},r:{hair:'cornrowBraids',coatHex:0x147872}}
  let passenger,cast
  function character(){
   if(cast===s.r.p)return
@@ -124,7 +182,7 @@ export function makeWagon(scene,world,sim){
  root.add(key,back);key.position.set(.774,1.785,.243);back.position.set(-.45,1.85,1.084)
  let gaze=0,nod=0,reach=0,tilt=0,driverLook=0
  const tick=(dt,t,parked)=>{
-  character()
+  mount();character()
   const c=s.cab,a=s.rider,y=world.Y(c.x,c.z),fX=Math.sin(c.h),fZ=-Math.cos(c.h)
   const h=(dx,dz)=>world.Y(c.x+dx*Math.cos(c.h)+dz*fX,c.z+dx*Math.sin(c.h)+dz*fZ)
   const hill=Math.atan2(h(0,1.62)-h(0,-1.62),3.24),camber=Math.atan2(h(1,0)-h(-1,0),2)
@@ -137,7 +195,7 @@ export function makeWagon(scene,world,sim){
    sedan.position.y=body.position.y;sedan.rotation.copy(body.rotation)
    stopLight.position.copy(sedan.position);stopLight.rotation.copy(sedan.rotation)
   }
-  piano.tick(s,t)
+  piano.tick(s,t);instruments(c)
   sir?.tick(s,t)
   for(let i=0;i<s.cans.length;i++){
    const o=s.cans[i],j=jars[i]
@@ -145,7 +203,7 @@ export function makeWagon(scene,world,sim){
     if(city){
      if(j.parent!==sedan)sedan.add(j)
      j.visible=a.state==='aboard'
-     j.position.set(o.sign*.614,1.85,.35);j.scale.setScalar(.91)
+     j.position.set(o.sign*.566,cars[s.vehicle].roof,.385);j.scale.setScalar(.91)
      j.rotation.set(a.lean*.41,.11*o.sign,-c.roll*3)
      continue
     }
@@ -162,7 +220,7 @@ export function makeWagon(scene,world,sim){
     }
    }
   }
-  wheel.rotation.z=-c.steer*.91
+  wheel.rotation.z=-c.steer*1.44
   lamp.color.set(c.pitch<-.026||a.lean>.1?0xff3312:0x74180e)
   charm.rotation.x=-c.pitch*3.1+Math.sin(t*4.2)*.026+a.lean*1.45
   charm.rotation.z=c.roll*3+Math.cos(t*3)*.035+a.side*a.lean*.4
@@ -176,12 +234,12 @@ export function makeWagon(scene,world,sim){
   reach=damp(reach,clamp(a.grip*2.25+Math.min(s.shock*.49,.83)+Math.abs(c.roll)*1.7,0,1),13,dt)
   tilt=damp(tilt,a.side*.044+c.roll*.72+Math.sin(t*1.16)*.046,4.5,dt)
   driverLook=damp(driverLook,s.voice&&!s.voice.driver&&Math.abs(c.v)<3?-.53:reply?-.36:-c.steer*.38,4.1,dt)
-  driver.update(dt,t,{pose:'drive',steerAngle:c.steer,lodDist:2,neckLean:{pitch:reply*.08+a.lean*.35,yaw:driverLook,roll:-c.roll*.5}})
+  if(s.showDriver||!city||parked)driver.update(dt,t,{pose:'drive',steerAngle:c.steer,lodDist:2,neckLean:{pitch:reply*.08+a.lean*.35,yaw:driverLook,roll:-c.roll*.5}})
   if(a.state==='aboard'){
    if(passenger.group.parent!==body)body.add(passenger.group)
    // Lock feet to the moving deck. Cancel any terrain function from walking.
    passenger.place(.343,.84,Math.PI)
-   passenger.group.position.y=.46
+   passenger.group.position.y=.46+(s.r.p==='e'?.048:s.r.p==='m'?.024:0)
    body.updateWorldMatrix(true,false)
    const toCab=(x,y,z)=>passenger.group.localToWorld(new T.Vector3(x,y,z))
 
@@ -209,7 +267,7 @@ export function makeWagon(scene,world,sim){
   passenger.scionEyes?.setGaze(yaw,raise)
   passenger.scionLids?.setState({open:1.24-a.fear*.14,wideEyes:.25+a.grip*.64,gazeX:yaw,gazeY:raise,blink:Math.sin(passenger.state.blink*Math.PI)})
  }
- return {root,body,car,people,get passenger(){return passenger},driver,glass,tick,piano,sedan,stopLight,sir}
+ return {root,body,car,underbody,people,get passenger(){return passenger},driver,glass,tick,piano,frontSeats,get sedan(){return sedan},get stopLight(){return stopLight},sir}
 }
 
 // Portable eight-note keyboard on a folding shelf between the two benches.

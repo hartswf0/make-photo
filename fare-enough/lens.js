@@ -56,6 +56,10 @@ export function shoot(renderer,scene,rig,world,sim,fixed=false){
  const portrait=()=>H>W*1.14
  let W=1,H=1,mode=0,current='',orbit=0,pitch=0,focus=0,quality=1,last=-1
  const modes=['Chase','Windshield','Back seat','Two-shot','Auto']
+ let returnTo=0,lean=0,prevTime=0
+ const setMode=i=>{mode=i;orbit=pitch=0;s.showDriver=i===3||i===4;return modes[i]}
+ const backSeat=()=>{if(mode===2)return setMode(returnTo);returnTo=mode;return setMode(2)}
+ const cabinFov=(h,base)=>Math.max(base,Math.atan(h*H/W)*360/Math.PI)
  function resize(){
   let area=innerWidth*innerHeight,scale=Math.min(devicePixelRatio||1,1.6,Math.sqrt((mobile?1040000:1620000)/area))*quality
   W=2*Math.round(innerWidth*scale*.5);H=2*Math.round(innerHeight*scale*.5)
@@ -103,14 +107,17 @@ export function shoot(renderer,scene,rig,world,sim,fixed=false){
   const outside=['Chase','Witness','Exit','Impact','Cover'].includes(view)
   const show=(view==='Chase'||view==='Windshield'||view==='Impact')&&!exit
   u.glass.value=show?1:0
+  rig.underbody.visible=outside
+  rig.piano.deck.visible=view==='Piano'||(view==='Back seat'&&!exit)
+  rig.frontSeats.visible=view!=='Piano'&&view!=='Two-shot'&&view!=='Windshield'&&view!=='Back seat'
   const ex=s.rider.outAt?tt-s.rider.outAt:0
   const drift=Math.sin(t*.6)*.032,tip=a.lean*.32
-  const fy=s.r.cast==='etta'?1.608:s.r.cast==='makeda'?1.632:1.657
+  const fy=1.65
   rig.driver.group.visible=view==='Two-shot'||(!city&&(view==='Witness'||view==='Impact'))
   rig.body.visible=!city||!outside
-  if(city){rig.sedan.visible=outside;rig.stopLight.visible=outside&&c.pitch<-.019}
+  if(city){rig.sedan.visible=outside;rig.stopLight.visible=outside&&!!c.braking}
   rig.passenger.group.visible=exit||!outside||!city
-  if(view==='Piano'||(a.state==='waiting'&&Math.hypot(s.pick.x-c.x,s.pick.z-c.z)>50))rig.passenger.group.visible=false
+  if((a.state==='waiting'&&Math.hypot(s.pick.x-c.x,s.pick.z-c.z)>50))rig.passenger.group.visible=false
   if(view==='Cover'){
    const sway=Math.sin(t*.238)
    compose(cam,[tall?-3.2+.39*sway:-4.51+.5*sway,tall?2.44:2.12,tall?8.65:6.31],
@@ -120,39 +127,60 @@ export function shoot(renderer,scene,rig,world,sim,fixed=false){
    const h=Math.min(2.01,1.911+.01*Math.sin(t*2))
    compose(cam,[0,h,.097],[0,1.326,.512],tall?Math.min(146,2*Math.atan(1.11*H/W)*180/Math.PI):Math.max(49,2*Math.atan(1.21*H/W)*180/Math.PI))
   }else if(view==='Back seat'){
-   const brace=clamp(s.shock*1.3+a.grip,0,1)
-   const candid=a.attention==='lens'?.143:-.112+.056*Math.sin(t*.46)
-   const camX=s.r.p==='h'?.014:candid+(.192-candid)*brace
-   compose(cam,[camX,fy+.062+drift+.078*brace,.03-.09*brace],[s.r.p==='h'&&!tall?.06:.34,fy-.035-tip*.26,.815-tip],(tall?51:s.r.p==='h'?49:32)+tip*21+6*brace,true)
-   if(tall)cam.setViewOffset(W,H,0,.076*H,W,H)
+   const brace=clamp(s.shock*.77+a.grip,0,1)
+   const duo=s.r.p==='h'&&!tall
+   const center=exit?0:duo?.024:.294
+   const x=exit?0:duo?-.008:a.attention==='lens'?.218:.028+.048*Math.sin(t*.45)
+   // The rear lens clears both front headrests and backs away on a lurch.
+   compose(cam,[x,fy+.06+drift+.052*brace,-.177-.14*brace],
+    [center,fy-.067-tip*.33,.856-tip],cabinFov(tall?.34:duo?.715:.42,exit?56:duo?46:38)+tip*19+4*brace,true)
+   if(tall)cam.setViewOffset(W,H,0,.054*H,W,H)
   }else if(view==='Two-shot'){
-   compose(cam,[.3,1.684,-.94],[-.094,1.58,.13],tall?74:43,true)
+   compose(cam,[-.103,1.735,-.879],[-.224,1.614,.177],cabinFov(.67,46),true)
   }else if(view==='Windshield'){
    rig.driver.group.visible=false
-   compose(cam,[-.355,1.724,-.303],[-.323,1.035,-6.8],tall?54:46,true)
+   compose(cam,[-.359,1.737,-.034],[-.337,.87,-7.1],tall?72:61,true)
   }else if(view==='Exit'){
    compose(cam,[5.7+ex*.29,1.35,-4.15],[1.2+ex*.62,1.22,.55],tall?59:38,false)
   }else if(view==='Witness'||view==='Impact'){
    const side=s.rider.side<0?-1:1
    compose(cam,[side*(tall?9:6.8),2.3+s.shock*.54,view==='Impact'?-5.8:5.8],[0,1.44,-1.15],tall?63:41,false)
   }else{
-   const ang=orbit-c.steer*.132,dist=tall?9.0:7.85
-   compose(cam,[Math.sin(ang)*dist,(city?3.46:4.18)+pitch+speed*.025,Math.cos(ang)*dist],[0,1.22,-3.85*Math.cos(ang)],(tall?61:48)+speed*.27,false)
+   lean=damp(lean,-c.steer*.156+c.lateral*.019,7,clamp(t-prevTime,0,.14))
+   const ang=orbit+lean,dist=(tall?8.48:7.81)+Math.min(speed,20)*.049
+   let arm=dist
+   if(city){
+    // Shorten the boom when reversing around a corner. A parked camera
+    // on the far side of a building makes a crash impossible to read.
+    const x=Math.sin(ang-c.h),z=Math.cos(ang-c.h)
+    for(let i=2.75;i<dist;i+=.33){
+     const bx=c.x+i*x,bz=c.z+i*z,dx=Math.abs(bx-64*Math.round(bx/64)),dz=Math.abs(bz-64*Math.round(bz/64))
+     if((dx>7.45&&dz>7.45)||(Math.abs(bz)<1.42&&Math.abs(bx-8-16*Math.round((bx-8)/16))<1.12)){arm=Math.max(2.75,i-.43);break}
+    }
+   }
+   const height=(city?(s.vehicle==='line'?4.3:3.86):4.48)+pitch+speed*.041+(dist-arm)*.15
+   compose(cam,[Math.sin(ang)*arm,city?Math.min(5.02,height):height,Math.cos(ang)*arm],[0,1.11,-3.6*Math.cos(ang)*arm/dist],(tall?63:50)+speed*.48,false)
   }
+  // The slate runs on wall time, while each ride starts at simulation time zero.
+  prevTime=parked?0:t
   for(const g of rig.glass)g.visible=outside
   const isClose=view==='Portrait'||view==='Back seat'
   if(isClose&&quality<1&&!parked)cam.far=38
   else cam.far=6800
   cam.updateProjectionMatrix()
   if(view==='Windshield'&&!exit)rig.passenger.group.visible=false
-  if(view==='Piano')world.root.visible=false
+  if(view==='Piano'){
+   world.root.visible=false
+   if(exit)rig.passenger.group.visible=false
+  }
   renderer.setRenderTarget(take);renderer.render(scene,cam)
   rig.passenger.group.visible=true
   world.root.visible=true
   if(show&&(tt-last>=(quality<1?1/10:1/19)||last<0)){
    last=tt;world.root.visible=false;rig.driver.group.visible=false;rig.body.visible=true; if(city){rig.sedan.visible=false;rig.stopLight.visible=false}
    for(const g of rig.glass)g.visible=false
-   compose(mirror,[.069,fy+.109,.024],[s.r.p==='h'?.035:.34,fy+.006,.812-tip],(s.r.p==='h'?32:26)+tip*16)
+   rig.frontSeats.visible=false;rig.underbody.visible=false
+   compose(mirror,[.008,fy+.094,-.124],[s.r.p==='h'?.035:.34,fy-.022,.812-tip],(s.r.p==='h'?31:24)+tip*28)
    renderer.setRenderTarget(inset);renderer.render(scene,mirror);world.root.visible=true
    rig.driver.group.visible=true
   }
@@ -160,16 +188,16 @@ export function shoot(renderer,scene,rig,world,sim,fixed=false){
   renderer.setRenderTarget(null);renderer.render(screen,flat)
  }
  return {dispose(){take.dispose();inset.dispose();for(const o of screen.children){o.geometry.dispose();o.material.dispose()}},draw,resize,get mode(){return modes[mode]},get current(){return current},
-  cycle:()=>{mode=(mode+1)%modes.length;orbit=pitch=0;return modes[mode]},
-  backSeat:()=>{mode=modes.indexOf('Back seat')},
+  cycle:()=>{if(mode===1)returnTo=1;return setMode((mode+1)%modes.length)},
+  backSeat,cab:()=>setMode(mode===1?0:1),
   inMirror:(x,y)=>{
    if(!u.glass.value)return false
    const width=Math.min(W*.47,Math.min(404,Math.max(W*.235,217)))
    const fromTop=Math.max(H*(W<H?.104:.038),15)
    return Math.abs(x/innerWidth-.5)*W<width*.5&&y/innerHeight*H>fromTop-6&&y/innerHeight*H<fromTop+width/2.76+6
   },
-  angle:(x,y)=>{if(mode!==0)mode=0;orbit+=x*.008;pitch=clamp(pitch+y*.014,-2.4,5)},
-  center:()=>{mode=0;orbit=pitch=0},
+  angle:(x,y)=>{if(mode!==0)setMode(0);orbit+=x*.008;pitch=clamp(pitch+y*.014,-2.4,5)},
+  center:()=>setMode(0),
   playKey:(x,y)=>{
    const ray=new T.Raycaster()
    ray.setFromCamera(new T.Vector2(2*x/innerWidth-1,1-2*y/innerHeight),cam)
