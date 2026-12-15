@@ -1,3 +1,4 @@
+import {stepControls} from './controls.js'
 import {reel} from './reel.js'
 import {music} from './music.js'
 import {routes,encounter,wrap} from './encounter.js'
@@ -272,16 +273,13 @@ const tint=new T.Color(0xcb956e)
 // Advance the encounter and audio from their own clock, independently of GPU throughput.
 let spare=0,frames=0,slow=0,logicalTime=0
 function advance(){
- if(!started||paused)return
+ if(!started||paused||document.hidden)return
  const now=performance.now(),diff=Math.min(30,(now-logicalTime)/1000)
  logicalTime=now
  if(diff<=0)return
- const keys=controls()
+ const keys=controls(),onCruise=cruising
  if(held.size||Object.values(inputs).some(Boolean))wake()
- spare+=diff
- while(spare>=1/90){
-  sim.tick(1/90,spare>.35?{hold:true}:keys);spare-=1/90
- }
+ spare=stepControls(sim,spare+diff,keys,onCruise)
 
  world.step(diff,s.t,s);audio.tick(s)
  jam.tick()
@@ -299,7 +297,7 @@ function frame(now){
  lt=now
  let dt=Math.min(diff,.12)
  if(started){advance();overlay(now)}
- if(!low&&frames>0&&diff>.08&&++slow>2){
+ if(!low&&frames>0&&diff>.08&&(diff>.65||++slow>2)){
   low=true;renderer.shadowMap.enabled=false;film.low(filming)
  }
  if(now>until)$('notice').hidden=true

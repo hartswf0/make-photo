@@ -1,3 +1,4 @@
+import {stepControls} from '../controls.js'
 // node fare-enough/tools/check.mjs
 import assert from 'node:assert/strict'
 import {encounter,routes} from '../encounter.js'
@@ -109,3 +110,17 @@ exit.action('interact');run(exit,2)
 assert.equal(exit.loose().y,0,'cargo must settle even after exit')
 assert(paths.size>50)
 console.log({speeds,overpassFares:drive.trips,uniqueExchanges:paths.size,heard:lines.size,voices:Object.values(bank).filter(k=>k.length>4).length,outcomes,stoppedAndHelped:yes.s.rider.state,ignoredLoss:no.s.rider.state})
+
+// Thirty frames per second and one frame per second must cover the same
+// street, with identical freight and steering inputs.
+const cruiseAt=hz=>{
+ const sim=fresh('city',9)
+ let spare=0
+ for(let i=0;i<6*hz;i++)spare=stepControls(sim,spare+1/hz,{forward:1},true)
+ return sim.s
+}
+const fastFrames=cruiseAt(30),slowFrames=cruiseAt(1)
+assert(slowFrames.cab.v>5&&slowFrames.meters>23)
+assert.equal(slowFrames.cab.z,fastFrames.cab.z)
+assert.equal(slowFrames.cab.v,fastFrames.cab.v)
+console.log('six seconds of cruise at both frame rates',slowFrames.meters.toFixed(2),'m')
