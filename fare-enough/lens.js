@@ -1,3 +1,4 @@
+import {headView} from './head-view.js'
 // Shoot on one canvas. The conversation mirror is another lens on the same skeleton.
 import {clamp,damp} from './encounter.js'
 const T=window.THREE,V=(...v)=>new T.Vector3(...v)
@@ -158,8 +159,8 @@ export function shoot(renderer,scene,rig,world,sim,fixed=false){
      if((dx>7.45&&dz>7.45)||(Math.abs(bz)<1.42&&Math.abs(bx-8-16*Math.round((bx-8)/16))<1.12)){arm=Math.max(2.75,i-.43);break}
     }
    }
-   const height=(city?(s.vehicle==='line'?4.3:3.86):4.48)+pitch+speed*.041+(dist-arm)*.15
-   compose(cam,[Math.sin(ang)*arm,city?Math.min(5.02,height):height,Math.cos(ang)*arm],[0,1.11,-3.6*Math.cos(ang)*arm/dist],(tall?63:50)+speed*.48,false)
+   const height=(city?(s.vehicle==='lounge'?5.7:s.vehicle==='line'||s.vehicle==='loop'?4.55:3.86):4.48)+pitch+speed*.041+(dist-arm)*.15
+   compose(cam,[Math.sin(ang)*arm,city?Math.min(s.vehicle==='lounge'?6.5:5.02,height):height,Math.cos(ang)*arm],[0,1.11,-3.6*Math.cos(ang)*arm/dist],(tall?63:50)+speed*.48,false)
   }
   // The slate runs on wall time, while each ride starts at simulation time zero.
   prevTime=parked?0:t
@@ -168,6 +169,7 @@ export function shoot(renderer,scene,rig,world,sim,fixed=false){
   if(isClose&&quality<1&&!parked)cam.far=38
   else cam.far=6800
   cam.updateProjectionMatrix()
+  if(view!=='Piano')headView(cam,!outside)
   if(view==='Windshield'&&!exit)rig.passenger.group.visible=false
   if(view==='Piano'){
    world.root.visible=false

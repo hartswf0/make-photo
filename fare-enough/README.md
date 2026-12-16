@@ -1,5 +1,9 @@
 # Fare Enough!
 
+Overpass has 11 vehicles. Pick one from the vehicle menu. Head track requests the front camera on tap and estimates head motion locally. Recenter from the pause menu. The new exteriors share the game's cabin and passenger scenes, including the chair and scooter. City handling uses the existing street solver.
+
+[Crash lab](./lab/) · [Garage](./lab/?garage=1) · [Head tracking test](./lab/#depth) · [Original IMPACT](./lab/impact.html)
+
 [Drive the night shift](https://hartswf0.github.io/make-photo/fare-enough/)
 
 Pick a taxi, open **8 fares**, then choose a passenger. The yellow button puts them in the back seat. **Drive solo** leaves the first passenger at the curb. Each shift lasts as long as you want. The camera stays where you put it.

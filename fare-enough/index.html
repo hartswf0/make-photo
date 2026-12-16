@@ -6,26 +6,26 @@
 <title>Fare Enough! · Make Photo</title>
 <meta name="description" content="Pick up passengers, play the keys and save your favorite moments on a night shift across Make Photo.">
 <link rel="icon" href="../favicon.svg">
-<link rel="stylesheet" href="./film.css?v=garage6">
+<link rel="stylesheet" href="./film.css?v=fleet9">
 <script type="importmap">
 {
   "imports": {
     "three": "./three.js",
     "three/addons/": "../highland-exposure/motion-lab/vendor/three/addons/",
-    "./audio.js": "./audio.js?v=garage6",
-    "./controls.js": "./controls.js?v=garage6",
-    "./dispatch.js": "./dispatch.js?v=garage6",
-    "./encounter.js": "./encounter.js?v=garage6",
-    "./fleet.js": "./fleet.js?v=garage6",
-    "./lens.js": "./lens.js?v=garage6",
-    "./music.js": "./music.js?v=garage6",
-    "./navigation.js": "./navigation.js?v=garage6",
-    "./overpass.js": "./overpass.js?v=garage6",
-    "./places.js": "./places.js?v=garage6",
-    "./sound/bank.js": "./sound/bank.js?v=garage6",
-    "./sound/fleetbank.js": "./sound/fleetbank.js?v=garage6",
-    "./streets.js": "./streets.js?v=garage6",
-    "./wagon.js": "./wagon.js?v=garage6"
+    "./audio.js": "./audio.js?v=fleet9",
+    "./controls.js": "./controls.js?v=fleet9",
+    "./dispatch.js": "./dispatch.js?v=fleet9",
+    "./encounter.js": "./encounter.js?v=fleet9",
+    "./fleet.js": "./fleet.js?v=fleet9",
+    "./lens.js": "./lens.js?v=fleet9",
+    "./music.js": "./music.js?v=fleet9",
+    "./navigation.js": "./navigation.js?v=fleet9",
+    "./overpass.js": "./overpass.js?v=fleet9",
+    "./places.js": "./places.js?v=fleet9",
+    "./sound/bank.js": "./sound/bank.js?v=fleet9",
+    "./sound/fleetbank.js": "./sound/fleetbank.js?v=fleet9",
+    "./streets.js": "./streets.js?v=fleet9",
+    "./wagon.js": "./wagon.js?v=fleet9"
   }
 }
 </script>
@@ -46,7 +46,7 @@
   </nav>
   <div id="dispatch">
    <div id="garage" role="group" aria-label="Choose a taxi">
-    <button data-car="checker">Checker</button><button data-car="comet">Comet</button><button data-car="line">Blue Line</button>
+    <select aria-label="Vehicle" data-fleet></select><button data-track>Head track</button>
    </div>
    <div id="spec"></div>
    <div id="passengers">
@@ -56,7 +56,7 @@
    </div>
   </div>
   <button id="roll" disabled><i class="check"></i><span>Warming up…</span><b>↗</b></button>
-  <div id="links"><button id="solo" disabled>Drive solo</button><a href="./archive/drive.html">First Drive</a><a href="./archive/studio.html">Episode Studio</a></div>
+  <div id="links"><button id="solo" disabled>Drive solo</button><a id="labLink" href="./lab/">F.A.R.E. Lab ↗</a><a href="./lab/#depth">Depth test ↗</a></div>
   <p id="keyhelp">WASD to drive. E to pick up. K for keys.</p>
  </div>
  <div id="location"></div>
@@ -68,7 +68,7 @@
    <button id="take" title="Start or stop a take (V)"><i class="rec"></i><b>Rec</b></button>
   </div>
   <div class="cluster">
-   <button id="clips" title="Watch and save clips">Clips <b id="badge">0</b></button>
+   <button data-track hidden>Stop cam</button><button id="clips" title="Watch and save clips">Clips <b id="badge">0</b></button>
   <button id="pause" title="Pause and see controls" aria-label="Pause and see controls">Ⅱ</button></div>
  </div>
  <div id="direction"><span id="arrow">↑</span><span id="where"></span><span id="speed"></span></div>
@@ -109,8 +109,8 @@
  <h2>Your shift</h2>
  <p id="directions"></p>
  <div id="taxiOpts">
-  <div class="opts" id="swap"><button data-swap="checker">Checker</button><button data-swap="comet">Comet</button><button data-swap="line">Blue Line</button></div>
-  <p class="fine">Change taxis here to try the same street with another car. Your fare and clips stay with you.</p>
+  <div class="opts" id="swap"><select aria-label="Change vehicle" data-fleet></select><button data-track>Head track</button><button id="neutral">Recenter</button></div>
+  <p class="fine">Head track uses the front camera on this device. Tap Stop cam to release it. Change vehicles here to try the same street with another car. Your fare and clips stay with you.</p>
  </div>
  <div class="opts"><button id="pace">Pace · Normal</button><button id="windowSize">Replay 30s</button><button id="captions">Captions on</button><button id="monitor">Sound on</button><button id="rumble">Haptics on</button></div>
  <p>Arrows or WASD to drive. Hold Brake for reverse. For a sliding turn, steer and hold both pedals or press Space. Tap Pull in as you approach a stop to brake, then confirm pickup or drop-off. Tap the middle button or press E to pick up, help or let someone out. Honk to get traffic to move over. Press H for the horn and R for radio.</p>
@@ -152,5 +152,5 @@
 <script src="../donkey/expressions-v4.js"></script>
 <script src="../donkey/characters.js"></script>
 <script src="../mars/mars-world.js"></script>
-<script type="module">import('./main.js?v=garage6').catch(e=>{const el=document.getElementById('fail');el.hidden=false;el.textContent='Unable to open the cab. '+e.message;console.error(e)})</script>
+<script type="module">import('./main.js?v=fleet9').catch(e=>{const el=document.getElementById('fail');el.hidden=false;el.textContent='Unable to open the cab. '+e.message;console.error(e)})</script>
 </body></html>

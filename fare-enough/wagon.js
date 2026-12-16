@@ -1,3 +1,4 @@
+import {makeLabVehicle,ids} from './lab-models.js'
 import {cars,fleet} from './fleet.js'
 import {combine} from './batch.js'
 import {damp,clamp} from './encounter.js'
@@ -141,7 +142,7 @@ export function makeWagon(scene,world,sim){
  const driver=window.CAST_2086.make(T,'yared_krar',{coatHex:0x23545c,satchel:false,pose:'idle',beard:false,hair:'croppedCoily',shirtHex:0xe8bb6e})
  const city=s.zone==='city',people=new Map()
  const bodies={},lamps={}
- if(city)for(const id of fleet){
+ if(city)for(const id of fleet.slice(0,3)){
   bodies[id]=world.prop(root,id);bodies[id].visible=false
   lamps[id]=world.prop(root,id==='checker'?'brake':'stop',0,0,0,+(id==='line'));lamps[id].visible=false
  }
@@ -152,9 +153,13 @@ export function makeWagon(scene,world,sim){
   if(selected===s.vehicle)return
   if(sedan){sedan.visible=false;stopLight.visible=false}
   selected=s.vehicle
+  if(city&&!bodies[selected]&&ids.includes(selected)){
+   const v=makeLabVehicle(root,selected)
+   bodies[selected]=v.root;lamps[selected]=v.lamps;v.root.userData.paint=v.color
+  }
   sedan=bodies[selected];stopLight=lamps[selected]
   if(city){
-   hoodPaint.color.setHex(({checker:0xe9a42a,line:0x235fcd,comet:0xf2492e})[selected])
+   hoodPaint.color.setHex(({checker:0xe9a42a,line:0x235fcd,comet:0xf2492e})[selected]??sedan.userData.paint)
    sedan.visible=true
   }
  }
@@ -182,7 +187,7 @@ export function makeWagon(scene,world,sim){
  root.add(key,back);key.position.set(.774,1.785,.243);back.position.set(-.45,1.85,1.084)
  let gaze=0,nod=0,reach=0,tilt=0,driverLook=0
  const tick=(dt,t,parked)=>{
-  mount();character()
+  mount();character();sedan?.userData.roll?.(dt,s.cab)
   const c=s.cab,a=s.rider,y=world.Y(c.x,c.z),fX=Math.sin(c.h),fZ=-Math.cos(c.h)
   const h=(dx,dz)=>world.Y(c.x+dx*Math.cos(c.h)+dz*fX,c.z+dx*Math.sin(c.h)+dz*fZ)
   const hill=Math.atan2(h(0,1.62)-h(0,-1.62),3.24),camber=Math.atan2(h(1,0)-h(-1,0),2)

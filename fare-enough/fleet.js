@@ -6,7 +6,19 @@ export const cars={
  line:{name:'Blue Line',no:'12',blurb:'Heavy minibus',top:14.1,launch:5.9,brake:12.6,grip:12,lock:1.60,axle:1.68,radius:1.043,mass:2.35,roof:2.37,pitch:.79},
  woody:{name:'Woody',no:'09',blurb:'All terrain',top:14,launch:6.3,brake:12.9,grip:9,lock:1.71,axle:1.64,radius:1.04,mass:1.56,roof:2.3,pitch:.89}
 }
-export const fleet=['checker','comet','line']
+// Overpass uses the city solver, with separate tuning from the lab.
+const extra=[
+ ['obsidian','Obsidian','Wedge van',18,6.5,13,10,1.5,1.55,1.03,1.98,1.82,.83],
+ ['night','Night Train','High-roof estate',21,8.5,15,9,1.8,1.55,.96,1.54,1.75,1.05],
+ ['ochre','Ochre','Trail wagon',17,7.4,15,12,2,1.35,.95,1.13,1.94,.92],
+ ['enough','Enough','Electric scooter',16,9,16,10,2.4,.68,.42,.205,1.21,1.5],
+ ['lounge','Living Room','Lounge truck',12,4,10,12,1.18,2.55,1.32,7.54,3.32,.6],
+ ['seat','Hot Seat','Suspension chair',13,7,15,10,2.7,.47,.58,.168,1.64,1.42],
+ ['loop','Loop','Park shuttle',14,5.6,13,12,1.72,1.36,1.07,2.38,2.59,.78],
+ ['feed','Feed','Social minivan',18,7.1,14,10,1.66,1.48,1.01,1.7,1.92,.89]
+]
+extra.forEach(([id,name,blurb,top,launch,brake,grip,lock,axle,radius,mass,roof,pitch],i)=>{cars[id]={name,blurb,no:String(51+i),top,launch,brake,grip,lock,axle,radius,mass,roof,pitch}})
+export const fleet=['checker','comet','line',...extra.map(row=>row[0])]
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
 const approach=(x,y,amount)=>x+clamp(y-x,-amount,amount)
 const ease=(x,y,k,dt)=>y+(x-y)*Math.exp(-k*dt)

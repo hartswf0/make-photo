@@ -63,7 +63,14 @@ async function build(zone){
 }
 let {scene,sky,fog,sun,world,sim,s,people,rig,film}=await build(zone)
 renderer.shadowMap.enabled=zone!=='city'
+const selectors=[...document.querySelectorAll('[data-fleet]')]
+for(const menu of selectors){
+ for(const id of fleet)menu.add(new Option(cars[id].name,id))
+ menu.onchange=()=>choose(menu.value)
+}
 function selection(){
+ for(const menu of selectors)menu.value=carId
+ $('labLink').href='./lab/?vehicle='+Math.max(0,fleet.indexOf(carId)-2)+'#paris'
  if(zone!=='city')return
  const model=cars[carId],who=calls[first]
  for(const b of document.querySelectorAll('[data-car],[data-swap]')){

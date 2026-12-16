@@ -306,3 +306,10 @@ body.playing #dialogue{bottom:auto;top:15%}
 }
 
 #where.upcoming{color:#ffdc85;font-weight:bold}
+
+[data-fleet]{pointer-events:auto;min-height:40px;max-width:60%;flex:1;min-width:0;background:var(--paper);color:var(--ink);border:0;padding:0 8px;font:bold 15px Words}
+#garage [data-track]{flex:0 0 40%;color:var(--cab)}
+#hud [data-track]{font-size:11px;padding:4px 7px}
+#hud [data-track][hidden]{display:none}
+#swap{flex-wrap:wrap}
+#swap [data-fleet]{min-width:125px}
