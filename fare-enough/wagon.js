@@ -185,10 +185,24 @@ export function makeWagon(scene,world,sim){
  const piano=keyboard(body)
  const key=new T.PointLight(0xffcb90,1.5,2.37,1.65),back=new T.PointLight(0x7debfb,1.28,1.72,1.5)
  root.add(key,back);key.position.set(.774,1.785,.243);back.position.set(-.45,1.85,1.084)
+ // Relative inertia acts on the existing poses. Limit torso travel and settle after a stop.
+ let lastSpeed=null,lastHeading=0,brace=0,sway=0,forwardRate=0,sideRate=0
  let gaze=0,nod=0,reach=0,tilt=0,driverLook=0
  const tick=(dt,t,parked)=>{
   mount();character();sedan?.userData.roll?.(dt,s.cab)
   const c=s.cab,a=s.rider,y=world.Y(c.x,c.z),fX=Math.sin(c.h),fZ=-Math.cos(c.h)
+  if(lastSpeed!==null && dt>0 && dt<.14 && !parked){
+   forwardRate+=Math.max(-4,Math.min(6,(lastSpeed-c.v)*.68))
+   sideRate+=Math.max(-3,Math.min(3,Math.sin(c.h-lastHeading)*c.v*.54))
+   const n=Math.ceil(dt*120),step=dt/n
+   for(let k=0;k<n;k++){
+    forwardRate-=(brace*97+forwardRate*12)*step
+    sideRate-=(sway*94+sideRate*13)*step
+    brace=Math.max(-.09,Math.min(.27,brace+forwardRate*step))
+    sway=Math.max(-.19,Math.min(.19,sway+sideRate*step))
+   }
+  }else if(parked||dt>=.14) brace=sway=forwardRate=sideRate=0
+  lastSpeed=c.v;lastHeading=c.h
   const h=(dx,dz)=>world.Y(c.x+dx*Math.cos(c.h)+dz*fX,c.z+dx*Math.sin(c.h)+dz*fZ)
   const hill=Math.atan2(h(0,1.62)-h(0,-1.62),3.24),camber=Math.atan2(h(1,0)-h(-1,0),2)
   root.position.set(c.x,y+.025,c.z);root.rotation.set(hill,-c.h,camber,'YXZ')
@@ -239,7 +253,7 @@ export function makeWagon(scene,world,sim){
   reach=damp(reach,clamp(a.grip*2.25+Math.min(s.shock*.49,.83)+Math.abs(c.roll)*1.7,0,1),13,dt)
   tilt=damp(tilt,a.side*.044+c.roll*.72+Math.sin(t*1.16)*.046,4.5,dt)
   driverLook=damp(driverLook,s.voice&&!s.voice.driver&&Math.abs(c.v)<3?-.53:reply?-.36:-c.steer*.38,4.1,dt)
-  if(s.showDriver||!city||parked)driver.update(dt,t,{pose:'drive',steerAngle:c.steer,lodDist:2,neckLean:{pitch:reply*.08+a.lean*.35,yaw:driverLook,roll:-c.roll*.5}})
+  if(s.showDriver||!city||parked)driver.update(dt,t,{pose:'drive',steerAngle:c.steer,lodDist:2,neckLean:{pitch:brace*.82+reply*.08+a.lean*.35,yaw:driverLook,roll:sway-c.roll*.5}})
   if(a.state==='aboard'){
    if(passenger.group.parent!==body)body.add(passenger.group)
    // Lock feet to the moving deck. Cancel any terrain function from walking.
@@ -250,12 +264,12 @@ export function makeWagon(scene,world,sim){
 
    const talk=amp*.4+Math.sin(t*5.36)*amp*.25
    passenger.update(dt,t,{pose:'tableauCustom',pelDrop:-.372,pelSwayX:.014*Math.sin(t*.79)-c.roll*.3,
-    pelFwdZ:.007+reach*.064,worldFootL:toCab(.139,.08,.33),worldFootR:toCab(-.155,.09,.307),
-    spinePitch:.045+nod*.57+a.lean*.93+reach*.12,spineRoll:tilt,spineYaw:gaze*.19,chestYaw:gaze*.15,
+    pelFwdZ:brace*.15+.007+reach*.064,worldFootL:toCab(.139,.08,.33),worldFootR:toCab(-.155,.09,.307),
+    spinePitch:brace+.045+nod*.57+a.lean*.93+reach*.12,spineRoll:sway+tilt,spineYaw:gaze*.19,chestYaw:gaze*.15,
     localHandL:[.161+.169*reach,.663+reach*.263+.05*Math.sin(t*2.24),.22+.294*reach],
     localHandR:[-.159-.091*reach+.081*talk,.654+.25*reach+talk*.34+.027*Math.sin(t*2.8),.24+reach*.271+talk*.143],
     palmLocalL:[.05,-.7,.31],palmLocalR:[.3,-.83,.09],curlR:.28+.33*reach,curlL:.3+.43*a.fear,
-    lodDist:1.1,neckLean:{yaw:gaze*.75,pitch:nod+a.lean*.62+.043*Math.cos(t*1.76)-.063,roll:tilt*.7+.037*Math.sin(t*2.1)}})
+    lodDist:1.1,neckLean:{yaw:gaze*.75,pitch:brace*.45+nod+a.lean*.62+.043*Math.cos(t*1.76)-.063,roll:tilt*.7+.037*Math.sin(t*2.1)}})
   }else{
    if(passenger.group.parent!==scene)scene.add(passenger.group)
    const wait=a.state==='waiting',u=wait?0:s.t-a.outAt,dist=1.55+Math.max(0,u-.42)*.94

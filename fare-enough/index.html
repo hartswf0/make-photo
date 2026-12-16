@@ -6,26 +6,26 @@
 <title>Fare Enough! · Make Photo</title>
 <meta name="description" content="Pick up passengers, play the keys and save your favorite moments on a night shift across Make Photo.">
 <link rel="icon" href="../favicon.svg">
-<link rel="stylesheet" href="./film.css?v=fleet9">
+<link rel="stylesheet" href="./film.css?v=highway10">
 <script type="importmap">
 {
   "imports": {
     "three": "./three.js",
     "three/addons/": "../highland-exposure/motion-lab/vendor/three/addons/",
-    "./audio.js": "./audio.js?v=fleet9",
-    "./controls.js": "./controls.js?v=fleet9",
-    "./dispatch.js": "./dispatch.js?v=fleet9",
-    "./encounter.js": "./encounter.js?v=fleet9",
-    "./fleet.js": "./fleet.js?v=fleet9",
-    "./lens.js": "./lens.js?v=fleet9",
-    "./music.js": "./music.js?v=fleet9",
-    "./navigation.js": "./navigation.js?v=fleet9",
-    "./overpass.js": "./overpass.js?v=fleet9",
-    "./places.js": "./places.js?v=fleet9",
-    "./sound/bank.js": "./sound/bank.js?v=fleet9",
-    "./sound/fleetbank.js": "./sound/fleetbank.js?v=fleet9",
-    "./streets.js": "./streets.js?v=fleet9",
-    "./wagon.js": "./wagon.js?v=fleet9"
+    "./audio.js": "./audio.js?v=highway10",
+    "./controls.js": "./controls.js?v=highway10",
+    "./dispatch.js": "./dispatch.js?v=highway10",
+    "./encounter.js": "./encounter.js?v=highway10",
+    "./fleet.js": "./fleet.js?v=highway10",
+    "./lens.js": "./lens.js?v=highway10",
+    "./music.js": "./music.js?v=highway10",
+    "./navigation.js": "./navigation.js?v=highway10",
+    "./overpass.js": "./overpass.js?v=highway10",
+    "./places.js": "./places.js?v=highway10",
+    "./sound/bank.js": "./sound/bank.js?v=highway10",
+    "./sound/fleetbank.js": "./sound/fleetbank.js?v=highway10",
+    "./streets.js": "./streets.js?v=highway10",
+    "./wagon.js": "./wagon.js?v=highway10"
   }
 }
 </script>
@@ -56,7 +56,7 @@
    </div>
   </div>
   <button id="roll" disabled><i class="check"></i><span>Warming up…</span><b>↗</b></button>
-  <div id="links"><button id="solo" disabled>Drive solo</button><a id="labLink" href="./lab/">F.A.R.E. Lab ↗</a><a href="./lab/#depth">Depth test ↗</a></div>
+  <div id="links"><button id="solo" disabled>Drive solo</button><a id="labLink" href="./lab/">F.A.R.E. Lab ↗</a><a data-highway href="./lab/highway.html">Highway ↗</a></div>
   <p id="keyhelp">WASD to drive. E to pick up. K for keys.</p>
  </div>
  <div id="location"></div>
@@ -100,7 +100,7 @@
  <p id="carLine"></p>
  <div id="jobs"></div>
  <h3>Earlier editions</h3>
- <nav class="opts"><a href="./archive/drive.html">First Drive ↗</a><a href="./archive/studio.html">Episode Studio ↗</a></nav>
+ <nav class="opts"><a href="./lab/#depth">Depth test ↗</a><a href="./archive/drive.html">First Drive ↗</a><a href="./archive/studio.html">Episode Studio ↗</a></nav>
  <h3>Meet the cast in Make Photo</h3>
  <nav class="opts"><a href="../up-back/">Up Back ↗</a><a href="../train/">The Sealed Line ↗</a><a href="../mars/">Ethiopia on Mars ↗</a><a href="../night-post/">Night Post ↗</a></nav>
 </dialog>
@@ -118,6 +118,7 @@
  <p><b>↶</b> saves what just happened. <b>Rec</b> starts a take and <b>Stop</b> saves it. B and V do the same things. Open Clips to watch and download. Only the scene and cab audio go into the video. No microphone. Save before you leave.</p>
  <h3>Change worlds</h3>
  <p class="fine" id="switchInfo">Leave the current fare and keep your earnings, music loop, clips and any open take. Same setup restarts the page.</p>
+ <nav class="opts"><a data-highway href="./lab/highway.html">Highway crash test ↗</a><a href="./lab/highway.html?rig=excavator">Excavator ↗</a></nav>
  <nav class="opts routes"><a href="?world=city">Overpass</a><a href="?world=mars">Mars</a><a href="?world=yard">Up Back</a><a href="?world=rail">Sealed Line</a><a id="repeat" href="./">Same setup ↻</a></nav>
  <h3>Play the original games</h3>
  <p><a href="../up-back/">Up Back</a> &nbsp; <a href="../train/">The Sealed Line</a> &nbsp; <a href="../mars/">Ethiopia on Mars</a> &nbsp; <a href="../night-post/">Night Post</a></p>
@@ -152,5 +153,5 @@
 <script src="../donkey/expressions-v4.js"></script>
 <script src="../donkey/characters.js"></script>
 <script src="../mars/mars-world.js"></script>
-<script type="module">import('./main.js?v=fleet9').catch(e=>{const el=document.getElementById('fail');el.hidden=false;el.textContent='Unable to open the cab. '+e.message;console.error(e)})</script>
+<script type="module">import('./main.js?v=highway10').catch(e=>{const el=document.getElementById('fail');el.hidden=false;el.textContent='Unable to open the cab. '+e.message;console.error(e)})</script>
 </body></html>

@@ -52,3 +52,11 @@ The nine vehicle IDs in order are Taxi, Obsidian, Night Train, Ochre, Enough, Li
 Mass, steering rate, drive force, axle spacing, rotational inertia and collision dimensions vary. The scooter and chair start 35 cm left in Keep the Change. Enough starts 50 cm right in Hammer. Trading Paint adjusts the other lane to the width of the selected vehicle. In What if, set offset to zero to see how a narrow body can miss the post.
 
 Every vehicle uses four effective tire patches and five breakaway pieces. The scooter pairs the patches close to its centre line and the truck combines its tandem wheels into one rear axle for the dynamics. The scooter balances automatically. Enclosed vehicles share a simplified cockpit. Trim, mirrors and the spare tire can extend outside the collision box. All masses and handling values are fictional.
+
+## Highway
+
+Open [Living Room](highway.html?rig=loungetrk&mode=free) and press **Test**. The truck starts at 21 m/s toward a fixed wall. The view pauses 0.20 s after contact. Change the belt setting and repeat. The readout reports the strongest recent contact for each occupant and peak chassis velocity change. The side-facing sofa has no airbag. Inside makes the body transparent. Press Play to watch recovery or reset for free driving.
+
+In [Excavator](highway.html?rig=excavator), hold DIG or Space until the bucket fills, release to lift, move Swing and hold the tip button. Reach changes the cutting radius. The payload counts discrete pieces. Reset restores the pile.
+
+Highway runs separately at 120 Hz. Its 13-point occupants respond to the vehicle's change in linear and angular velocity. Plane constraints approximate cabin surfaces. The belt limits pelvic and upper body travel. A rapid forward impulse can inflate a front bag. These are game approximations, with no injury or safety prediction. The chair and open lounge allow exits. Highway uses its own vehicles and cast. The city and garage open the corresponding model when available, otherwise the sofa comparison. The original lab replays stay in the lab.

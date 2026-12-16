@@ -69,6 +69,8 @@ for(const menu of selectors){
  menu.onchange=()=>choose(menu.value)
 }
 function selection(){
+ const highwayRig={comet:'coupe',line:'brubaker',obsidian:'stealth',night:'wagon',ochre:'africar',lounge:'loungetrk',seat:'mechchair',loop:'shuttle',feed:'cluttervan'}[carId]||'loungetrk'
+ document.querySelectorAll('[data-highway]').forEach(a=>a.href='./lab/highway.html?rig='+highwayRig)
  for(const menu of selectors)menu.value=carId
  $('labLink').href='./lab/?vehicle='+Math.max(0,fleet.indexOf(carId)-2)+'#paris'
  if(zone!=='city')return

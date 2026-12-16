@@ -70,7 +70,7 @@ dialog label{display:block;margin:15px 0}dialog input{height:32px;touch-action:n
 <div id=read></div><div id=buttons><button class=hot id=play>Play</button><button id=freeze>Impact</button><button id=what>What if?</button><button id=driveIt>Drive</button><button id=speedBtn>½×</button></div></div>
 <button id=exit hidden class=hot>Recall</button>
 <div id=tools hidden><button id=center>Recenter</button><button id=lean>Drag to lean</button><button id=vector>Vectors on</button><button id=record>Record view</button><button id=json>Save case data</button><button id=sound>Mute</button><button id=full>Fullscreen</button><button id=about>About & checks</button></div>
-<dialog id=menu><div class=row><h2 style="flex:3">Demonstrations</h2><button class=close>Close</button></div><a href="../?world=city" style="display:block;color:#ffcd37;margin-bottom:16px">Drive a shift in Fare Enough ↗</a><div id=runs></div><a href="impact.html" id=classic>Open IMPACT · Original five tests</a></dialog>
+<dialog id=menu><div class=row><h2 style="flex:3">Demonstrations</h2><button class=close>Close</button></div><a href="../?world=city" style="display:block;color:#ffcd37;margin-bottom:16px">Drive a shift in Fare Enough ↗</a><div class=row style="margin-bottom:14px"><button onclick="location.href='highway.html?rig=loungetrk&mode=free'">Highway · Sofa test</button><button onclick="location.href='highway.html?rig=excavator'">Excavator</button></div><div id=runs></div><a href="impact.html" id=classic>Open IMPACT · Original five tests</a></dialog>
 <dialog id=edit><div class=row><h2 style="flex:3">What if?</h2><button class=close>Close</button></div><p>Change the approach. The lab runs the same scene again and keeps the original for comparison.</p>
 <div id=fields></div><p id=outcome></p><div class=row><button id=original>Original A</button><button id=branch class=hot>Run B</button></div></dialog>
 <dialog id=details><div class=row><h2 style="flex:4">State of Affairs</h2><button class=close>Close</button></div><small>Sachverhalt / Totaled Recall</small><pre id=state></pre><p id=legend><span>Cyan</span> shows your velocity. White follows the second car. <em>Orange</em> marks the selected impact and the direction of the normal impulse on your vehicle.</p><button id=saveCase class=hot>Save case data</button></dialog>
@@ -99,7 +99,7 @@ dialog label{display:block;margin:15px 0}dialog input{height:32px;touch-action:n
 #shop .close{float:right}#shop small{color:var(--y)}
 @media(max-height:520px) and (orientation:landscape){#shop[open]{grid-template-columns:1fr 45%;grid-template-rows:auto 1fr}#shop section{padding:9px}#shop section:last-child{grid-area:1/2/3/3}#list button{min-height:39px;font-size:11px}#model{font-size:27px}#spec{font-size:11px}}
 </style>
-<dialog id=shop><section><button class=close>Close</button><small>F.A.R.E. LAB &nbsp; / &nbsp; GARAGE</small><div id=model></div><div id=spec></div></section><div id=spin></div><section><small>DRAG TO ROTATE &nbsp; · &nbsp; SELECTION RESTARTS DEMO</small><div id=list style="margin-top:9px"></div><div class=row><button id=useRig>Run demo</button><button id=goRig class=hot>Drive</button></div></section></dialog>
+<dialog id=shop><section><button class=close>Close</button><small>F.A.R.E. LAB &nbsp; / &nbsp; GARAGE</small><div id=model></div><div id=spec></div></section><div id=spin></div><section><small>DRAG TO ROTATE &nbsp; · &nbsp; SELECTION RESTARTS DEMO</small><div id=list style="margin-top:9px"></div><div class=row><button id=highway>Highway</button><button id=useRig>Run demo</button><button id=goRig class=hot>Drive</button></div></section></dialog>
 <footer id=drive>
 <div id=wheel><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg><div id=knob><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="2"/><path d="M2 11l8 1m4 0 8-1M12 14v8"/><path stroke="#ffda32" stroke-width="3" d="M11 2h2"/></svg></div><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></div>
 <button id=drift>DRIFT</button><div class=flex></div><button id=brake><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h14"/></svg>BRAKE<small>REV</small></button><button id=gas><svg viewBox="0 0 24 24"><path d="m5 12 7-7 7 7M5 20l7-7 7 7"/></svg>GAS</button>
@@ -1077,6 +1077,7 @@ function applyRig(i){
 }
 applyRig(current)
 function browse(i){
+ $('highway').onclick=()=>location.href='highway.html?rig='+['loungetrk','stealth','wagon','africar','loungetrk','loungetrk','mechchair','shuttle','cluttervan'][i]
  if(park.has(candidate))park.get(candidate).base.removeFromParent()
  candidate=i;let g=getRig(i),k=equip(car(),i);k.x=k.z=0;g.base.visible=g.carRoot.visible=true;g.display(k,0);showroom.add(g.base)
  let a=rigs[i];ring.scale.setScalar(hypot(a.W,a.L)*1.1)
