@@ -2706,7 +2706,7 @@ this.limbs.uArmL = makeLimb(0.055, 0.048, 0.26, suitMat);
                             const rear=lounge?-1.44:s.cabinZ-s.cabinLen*.49
                             if(p.z<rear+r){p.z=rear+r;touch('Rear wall',i,'z')}
                             if(!lounge){
-                                const lo=machine?xlo:seat.x<0?xlo:0,hi=machine?xhi:seat.x>0?xhi:0
+                                const lo=machine||seat.x<=0?xlo:0,hi=machine||seat.x>=0?xhi:0
                                 if(p.x<lo+r||p.x>hi-r){touch('Side',i,'x');p.x=THREE.MathUtils.clamp(p.x,lo+r,hi-r)}
                             }
                         }
@@ -4676,6 +4676,10 @@ this.excavatorTools = {
                     const backWall = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.72, 2.94), shelfWoodMat);
                     backWall.position.set(1.06, 0.64, -0.04);
                     backWall.castShadow = true;
+                    for(let z of [-1.475,1.465]){
+                        const partition=new THREE.Mesh(new THREE.BoxGeometry(2.18,1.5,.07),shelfWoodMat)
+                        partition.position.set(0,.71,z);partition.userData.keep=true;this.sprungBody.add(partition)
+                    }
                     backWall.userData.keep=true;this.sprungBody.add(backWall);
 
                     // Cubby grid ribs inside the loft lounge
@@ -6569,7 +6573,7 @@ function stepDetachedPartsAndProps(dt) {
             btn.classList.toggle('active-cyan', mode !== 'OFF');
 
             if (mode === 'OFF') {
-                kooima.rawX = 0;
+                kooima.rawZ=.60;kooima.rawX = 0;
                 kooima.rawY = 0;
                 handleViewportResize();
             } else if (mode === 'TILT') {
@@ -6640,7 +6644,7 @@ function stepDetachedPartsAndProps(dt) {
                 kooima.needsCalib = true;
             } catch (err) {
                 // Fallback gracefully to TILT without throwing any popup over the windshield
-                setParallaxMode(1);
+                if(PARALLAX_MODES[parallaxIndex]==='FACE')setParallaxMode(1);
             }
         }
 
@@ -6652,7 +6656,7 @@ function stepDetachedPartsAndProps(dt) {
 
             const res = kooima.faceLandmarker.detectForVideo(v, performance.now());
             if (res.faceLandmarks && res.faceLandmarks.length > 0) {
-                const lm = res.faceLandmarks[0];
+                kooima.seen=performance.now();const lm = res.faceLandmarks[0];
                 const le = lm[33], re = lm[263];
                 const midX = 1.0 - (le.x + re.x) * 0.5;
                 const midY = 0.5 - (le.y + re.y) * 0.5;
@@ -6675,7 +6679,10 @@ function stepDetachedPartsAndProps(dt) {
 
         function updateWindshieldCamera(realDt) {
             if (!playerCar) return;
-            try{sampleHiddenFaceTracker()}catch{setParallaxMode(0)}
+            try{sampleHiddenFaceTracker()
+            if(parallaxIndex===2&&performance.now()-(kooima.seen||0)>220){
+                kooima.rawX*=.91;kooima.rawY*=.91;kooima.rawZ+=(.6-kooima.rawZ)*.09
+            }}catch{setParallaxMode(0)}
 
             const viewport = document.getElementById('windshield-viewport');
             const aspect = Math.max(0.4, viewport.clientWidth / Math.max(1, viewport.clientHeight));
@@ -6973,7 +6980,7 @@ function stepDetachedPartsAndProps(dt) {
         const labels=['Excavator','Stealth van','Estate','Safari 4×4','Lounge truck','Mech chair','Hopper','Brubaker','Shuttle','Feed van','Africar','Coupe','Pickup','SUV + trailer']
         const options=new URLSearchParams(location.search)
         let elapsed=0,hitTime=null,peak=0
-        const pause=v=>{freeze=v;ui('freeze').textContent=v?'Play':'Pause'}
+        const pause=v=>{if(!v&&!trial)testWall.visible=false;freeze=v;ui('freeze').textContent=v?'Play':'Pause'}
         const testWall=new THREE.Mesh(new THREE.BoxGeometry(8,3.5,.6),new THREE.MeshStandardMaterial({color:0xe69333}))
         testWall.position.set(.32,1.75,-35);testWall.visible=false
         function setupHighway(){
@@ -7011,8 +7018,9 @@ function stepDetachedPartsAndProps(dt) {
         function insideView(aspect){
             const a=playerCar.occupants.at(-1),body=playerCar.sprungBody
             let target=a.ejected?a.p[1].clone():body.localToWorld(a.seatOffset.clone().add(new THREE.Vector3(0,.34,.26)))
-            let side=a.seatOffset.x>0?1:-1
-            const offset=new THREE.Vector3(side*(aspect<.8?3.85:2.55),.55+(parallaxIndex?kooima.rawY*4:0),.56).applyAxisAngle(_UP_AXIS,viewOrbit.yawOffset+(parallaxIndex?kooima.rawX*4:0)).applyQuaternion(playerCar.quat)
+            if(a.sofa&&!a.ejected)target=body.localToWorld(new THREE.Vector3(.22,.64,.12))
+            let side=a.sofa?-1:a.seatOffset.x>0?1:-1
+            const offset=new THREE.Vector3(side*Math.max(a.sofa?2.86:2.15,(a.sofa?3.68:2.1)/aspect),(a.sofa?.22:.55)+(parallaxIndex?kooima.rawY*4:0),.56).applyAxisAngle(_UP_AXIS,viewOrbit.yawOffset+(parallaxIndex?kooima.rawX*4:0)).applyQuaternion(playerCar.quat)
             camera.near=.04;camera.aspect=aspect;camera.fov=48;camera.updateProjectionMatrix()
             camera.position.copy(target).add(offset);camera.up.copy(_UP_AXIS).applyQuaternion(playerCar.quat);camera.lookAt(target)
         }
@@ -7055,6 +7063,7 @@ function stepDetachedPartsAndProps(dt) {
             // Adapt left console switch label between Hydraulic Excavator Scoop/Toss and Wheeled E-Brake/Drift
             const ebBtn = document.getElementById('btn-ebrake');
             if (ebBtn) {
+                ebBtn.setAttribute('aria-label',excav?'Dig, release to lift':'Emergency Brake and Drift Lock')
                 const mainSpan = ebBtn.querySelector('.eb-main');
                 const subSpan = ebBtn.querySelector('.eb-sub');
                 if (RIG_SPECS[rigKey].isExcavator) {
