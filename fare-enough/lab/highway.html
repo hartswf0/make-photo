@@ -483,7 +483,7 @@
 <nav><a href="./">Lab</a><a id="town" href="../?world=city">Fare</a><select aria-label="Highway vehicle" id="machines"></select>
 <select id="belts" aria-label="Occupant restraints"><option value="full">Belt + bag</option><option value="belt">Belt only</option><option value="free">Unbelted</option></select>
 <button id="run">Test</button><button id="freeze">Pause</button><button id="inside">Inside</button></nav>
-<div id="kit"><label>Swing<input id="swing" type="range" min="-.52" max="1.45" step=".01" value="0"></label><label>Reach<input id="reach" type="range" min="3.5" max="4.28" step=".01" value="3.93"></label><button id="dump">Hold to tip</button></div>
+<div id="kit"><label>Swing<input id="swing" type="range" min="-.52" max="1.45" step=".01" value="0"></label><label>Reach<input id="reach" type="range" min="3.5" max="4.28" step=".01" value="3.93"></label><button id="dump">Tip load</button></div>
 <div id="readout"></div>
 </section>
 
@@ -621,8 +621,8 @@
         // 1. VEHICLE CHASSIS & POWERTRAIN SPECIFICATIONS
         // ==========================================================================
                 const ui=id=>document.getElementById(id),earthMat=new THREE.MeshStandardMaterial({color:0xb76832,roughness:1})
-        let earth,soil=[],dumpHeld=false,freeze=false,inspect=false,trial=false
-        const unit=.20
+        let autoDig=false,autoTip=false,earth,soil=[],dumpHeld=false,freeze=false,inspect=false,trial=false
+        let lagCount=0;const unit=.20
         function stockpile(on){
             if(!earth){
                 earth=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(.133,0),earthMat,600)
@@ -665,7 +665,7 @@
                 if(o.y<=base){o.vy=0;o.y=base}
                 columns.set(index,o.y+unit)
             }
-            rig.load.visible=rig.units>0;rig.load.scale.y=rig.units/48;rig.load.position.y=-.31+.17*rig.load.scale.y
+            if(!rig.units&&dumping)autoTip=false;rig.load.visible=rig.units>0;rig.load.scale.y=rig.units/48;rig.load.position.y=-.31+.17*rig.load.scale.y
         }
 
  const RIG_ORDER = [
@@ -1200,8 +1200,8 @@
             sunLight = new THREE.DirectionalLight(0xfff4e4, 1.24);
             sunLight.position.set(36, 56, -24);
             sunLight.castShadow = true;
-            sunLight.shadow.mapSize.width = 2048;
-            sunLight.shadow.mapSize.height = 2048;
+            sunLight.shadow.mapSize.width = 1024;
+            sunLight.shadow.mapSize.height = 1024;
             sunLight.shadow.camera.near = 6;
             sunLight.shadow.camera.far = 165;
             const sd = 40;
@@ -2567,6 +2567,9 @@
                 this.bag=sculpt(this.group,0xffefd3,0,0,0,1,1,1)
                 this.strap=makeLimb(.022,.022,1,darkJointMat)
                 this.bag.visible=this.strap.visible=false
+                this.limbs.neck=makeLimb(.064,.077,1,new THREE.MeshStandardMaterial({color:skin}))
+                this.limbs.yoke=makeLimb(.082,.082,1,suitMat)
+                for(let i of [4,7,9,11])this.extras.push([i,sculpt(this.group,0x22242c,0,0,0,.053,.054,.054)])
 
 this.limbs.uArmL = makeLimb(0.055, 0.048, 0.26, suitMat);
                 this.limbs.fArmL = makeLimb(0.046, 0.038, 0.24, darkJointMat);
@@ -3119,6 +3122,7 @@ applyAnatomicalHingeLimits() {
                 mesh.position.copy(pA).add(pB).multiplyScalar(0.5);
                 _v2.copy(pB).sub(pA);
                 const len = _v2.length();
+                mesh.scale.y=len/mesh.geometry.parameters.height;
                 if (len > 0.001) {
                     _v2.divideScalar(len);
                     mesh.quaternion.setFromUnitVectors(_UP_AXIS, _v2);
@@ -3130,6 +3134,8 @@ applyAnatomicalHingeLimits() {
                 const L = this.limbs; for(let [i,o] of this.extras)o.position.copy(p[i])
 
                 this.orientSegment(L.torso, p[0], p[1]);
+                this.orientSegment(L.neck,p[1],p[2]);
+                this.orientSegment(L.yoke,p[3],p[6]);
                 L.pelvis.position.copy(p[0]);
                 L.pelvis.quaternion.copy(L.torso.quaternion);
 
@@ -5727,10 +5733,10 @@ this.excavatorTools = {
                 if (!this.excavatorRig || !this.excavatorTools) return;
                 const rig = this.excavatorRig;
 
-                                const held=control.ebrake||control.keys.boomDown
+                                const held=autoDig||control.ebrake||control.keys.boomDown
                 const prevPhase=rig.digPhase
                 rig.digPhase=THREE.MathUtils.clamp(prevPhase+dt*(held&&!control.keys.boomUp?-.84:.69),0,1)
-                const p=rig.digPhase
+                const p=rig.digPhase;if(p===0||control.keys.boomUp)autoDig=false
                 const approach=(a,b,v)=>a+THREE.MathUtils.clamp(b-a,-v,v)
                 const smooth=(v)=>THREE.MathUtils.smoothstep(v,0,1)
                 const lift=smooth((p-.26)/.74)
@@ -5744,7 +5750,7 @@ this.excavatorTools = {
                 const angle=Math.atan2(level,reach)+Math.atan2(B*Math.sin(bend),A+B*Math.cos(bend))
                 rig.boomPivot.rotation.x=-angle
                 rig.stickPivot.rotation.x=bend
-                const dumping=dumpHeld&&p>.45
+                const dumping=(dumpHeld||autoTip)&&p>.45
                 rig.curl=approach(rig.curl||0,dumping?1.38:-.71*smooth(p/.3),dt*3.4)
                 rig.bucketPivot.rotation.x=rig.curl+angle-bend
                 const link=(z,y,a)=>new THREE.Vector3(0,y,z).applyAxisAngle(new THREE.Vector3(1,0,0),a)
@@ -6998,7 +7004,7 @@ function stepDetachedPartsAndProps(dt) {
                 for(let a of playerCar.occupants)a.lastV.copy(playerCar.vel)
             }
             const tip=ui('dump')
-            tip.onpointerdown=e=>{tip.setPointerCapture(e.pointerId);dumpHeld=true}
+            tip.onpointerdown=e=>{tip.setPointerCapture(e.pointerId);autoTip=dumpHeld=true}
             tip.onlostpointercapture=tip.onpointerup=tip.onpointercancel=()=>dumpHeld=false
             addEventListener('pagehide',()=>setParallaxMode(0))
             addEventListener('blur',()=>{dumpHeld=false;control.ebrake=control.gimbalActive=false;for(let k in control.keys)control.keys[k]=false})
@@ -7008,7 +7014,7 @@ function stepDetachedPartsAndProps(dt) {
             let line
             if(rig){
                 drawSoil()
-                line=Math.round(100*rig.units/48)+'% full · Hold DIG, release to lift, swing, then tip'
+                line=Math.round(100*rig.units/48)+'% full · Tap DIG, swing, then tap Tip'
             }else{
                 const info=playerCar.occupants.map((a,i)=>(a.sofa?'Sofa':i?'Rider':'Driver')+' '+(a.ejected?'off seat':a.timer>0?a.contact:a.balance<.6?'bracing':'seated')+(a.deployed?' + bag':''))
                 line=info.join(' · ')+' · '+(hitTime===null?'Test = 76 km/h':('Δv '+peak.toFixed(1)+' m/s'))
@@ -7042,7 +7048,7 @@ function stepDetachedPartsAndProps(dt) {
             inspect=false;ui('inside').classList.remove('active')
             ui('kit').hidden=!excav;ui('run').hidden=ui('belts').hidden=excav
             ui('machines').selectedIndex=rigIndex;ui('town').href='../?world=city&car='+(routes[RIG_ORDER[rigIndex]]||'checker')
-            ui('swing').value=0;ui('reach').value=3.93;stockpile(excav)
+            ui('swing').value=0;ui('reach').value=3.93;stockpile(excav);autoDig=autoTip=false
             viewOrbit.pitchOffset=excav?.51:.24
             try{history.replaceState(null,'','?rig='+RIG_ORDER[rigIndex]+'&mode='+ui('belts').value)}catch{}
             
@@ -7068,7 +7074,7 @@ function stepDetachedPartsAndProps(dt) {
                 const subSpan = ebBtn.querySelector('.eb-sub');
                 if (RIG_SPECS[rigKey].isExcavator) {
                     if (mainSpan) mainSpan.textContent = 'DIG';
-                    if (subSpan) subSpan.textContent = 'HOLD / RELEASE TO LIFT';
+                    if (subSpan) subSpan.textContent = 'TAP CYCLE / HOLD LOW';
                 } else {
                     if (mainSpan) mainSpan.textContent = 'E-BRAKE / DRIFT';
                     if (subSpan) subSpan.textContent = 'HOLD REAR AXLE LOCK [SPACE]';
@@ -7121,7 +7127,7 @@ function stepDetachedPartsAndProps(dt) {
             };
             btnEbrake.addEventListener('pointerdown', (e) => {
                 try { btnEbrake.setPointerCapture(e.pointerId); } catch (err) {}
-                setEbrake(true, e);
+                setEbrake(true, e);if(playerCar.excavatorRig)autoDig=true;
             });
             btnEbrake.addEventListener('pointerup', (e) => setEbrake(false, e));
             btnEbrake.addEventListener('pointercancel', (e) => setEbrake(false, e));
@@ -7222,6 +7228,11 @@ function stepDetachedPartsAndProps(dt) {
         function frameLoop(now) {
             requestAnimationFrame(frameLoop);
 
+            lagCount=now-lastFrameTime>80?lagCount+1:0; if(lagCount===8&&renderer.getPixelRatio()>.85){
+                renderer.shadowMap.enabled=false
+                renderer.setPixelRatio(Math.min(.84,850/Math.max(innerWidth,innerHeight)))
+                handleViewportResize()
+            }
             const rawDt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
             lastFrameTime = now;
 
