@@ -466,56 +466,40 @@
     <video id="offscreen-head-video" autoplay playsinline muted></video>
 
     <div id="cockpit-shell"><style>
-#lane,#drive{display:none}
+#lane,#drive,#cab{display:none}
 .box #lane,.box:not(.instruments) #drive{display:flex}
-.box:not(.instruments) #instrument-console,.box:not(.instruments) #strip{display:none}
-#lane,#drive{--a:#ffc046;--g:#63e2cd;color:#e8edf1;background:#10151a;align-items:center;gap:6px;padding:6px max(8px,env(safe-area-inset-right));font:600 11px system-ui;flex:none}
-#lane{padding-top:max(6px,env(safe-area-inset-top));border-bottom:1px solid #343f47}
-#lane button,#drive button{font:inherit;color:inherit;background:#1a222a;border:1px solid #39454e;min-height:40px;cursor:pointer;touch-action:none;border-radius:4px;padding:0 10px;white-space:nowrap;user-select:none}
-#lane button[aria-pressed=true],#drive button[aria-pressed=true]{color:var(--g);border-color:var(--g)}
-#lane strong{font:900 italic 16px system-ui;letter-spacing:-.5px;color:var(--a);margin:0 6px}
-#route{flex:1;font:600 12px monospace;text-align:center;color:var(--g)}
-#drive{padding-bottom:max(7px,env(safe-area-inset-bottom));justify-content:center;border-top:1px solid #35414a}
-#drive .rack,#drive .pedals{flex:1;display:grid;gap:5px;max-width:330px;min-width:0;height:clamp(118px,21dvh,164px)}
-#drive .rack{grid-template-rows:1fr 40px;grid-template-columns:1fr 1fr}
-#drive #wheel{position:relative;grid-column:1/3;overflow:hidden;background:linear-gradient(90deg,#29343e,#141b21 48%,#141b21 52%,#29343e)}
-#wheel:before{content:'';position:absolute;left:9%;right:9%;top:42%;height:14%;background:repeating-linear-gradient(to right,#778793 0 1px,transparent 1px 5%);border-top:1px solid #68747b}
-#wheel:after{content:'';position:absolute;top:13%;height:56%;left:calc(50% + var(--turn,0%) - 6px);width:12px;border-radius:3px;background:var(--a)}
-#wheel span,#power span{position:absolute;left:0;bottom:6px;right:0;letter-spacing:1px;font:700 10px monospace}
-#drive .pedals{grid-template-columns:42fr 58fr}
-#drive .pedals button{position:relative;padding:0;overflow:hidden;font:800 12px system-ui}
-#drive #power{background:linear-gradient(to top,#197767 var(--gas,0%),transparent 0),#15322f;border-color:#386b64;color:#aeffef}
-#drive #foot{background:linear-gradient(to top,#993d28 var(--brake,0%),transparent 0),#331f1d;color:#ffb194;border-color:#70473d}
-#drive #slide:active{color:var(--a)}
-#power:before{content:'↑ +';position:absolute;left:0;right:0;top:6px}
-#drive #gauge{padding:0 5px;width:clamp(87px,25vw,218px);background:none;border:0;min-height:92px;font:600 10px monospace;color:#99a7b4}
-#gauge b{display:block;font:850 italic clamp(30px,8vw,50px)/1 system-ui;color:#fff;font-variant-numeric:tabular-nums}
-#gauge i{display:block;height:5px;background:linear-gradient(90deg,var(--ink,#63e2cd) var(--use,0%),#33404a 0);margin:4px auto;max-width:144px}
-#gauge em{display:block;color:#ccd8e1;font-style:normal;font-size:10px}
-#lane #again{color:var(--a)}
-@media(max-width:800px){#lane strong{display:none}#lane button,#drive button{padding:0 5px}#lane,#drive{gap:4px;padding-left:4px;padding-right:4px}#route{font-size:10px}}
-@media(max-width:575px){#lane{display:grid!important;grid-template-columns:repeat(6,1fr)}body:not(.box) #lane{display:none!important}#route{grid-row:2;grid-column:1/-1}#lane button{font-size:11px;padding:0 2px;min-width:0}#drive .pedals button{font-size:10px}}
-@media(max-height:510px){#drive .rack,#drive .pedals{height:96px}#drive .rack{grid-template-rows:1fr 34px}#drive .rack button,#lane button{min-height:32px}#drive,#lane{padding-block:3px}#gauge b{font-size:30px}.box.instruments #lane{display:none}.box.instruments #lane #detail{display:block;position:fixed;right:4px;bottom:133px;z-index:10}.box.instruments #lane{display:contents}.box.instruments #lane>*:not(#detail){display:none}}
-@media(max-width:575px){#lane.silent{grid-template-columns:repeat(5,1fr)}}
-.box.instruments #lane>*:not(#detail):not(strong){display:none}
-.box.instruments #lane #detail{margin-left:auto;color:#ffc046}
-@media(max-height:510px){.box.instruments #lane strong{display:none}}
-@media(max-width:380px){.box #instrument-console{grid-template-columns:1fr 1fr 1fr}.box .console-center{grid-template-columns:1fr}.box .chassis-diag-box{display:none}}
-body.box #lane{display:flex!important;flex-wrap:wrap;gap:4px}
-#lane #fleet{flex:1;min-width:84px;max-width:195px;height:40px;border:0;background:#10151a;color:#ffc046;font:700 14px system-ui}
-#lane #route[hidden],body.box:not(.instruments) #lane :is(#rain,#pulse,#lines,#lens),body.box.instruments #lane :is(#again,#fleet,#route,#hold){display:none!important}
-body.box.instruments #lane :is(#rain,#lines,#pulse:not([hidden]),#lens,#detail){display:block;position:static;padding:0 8px}
-body.box #drive .rack{grid-template-rows:1fr}
-body.box #drive :is(.rack,.pedals){height:clamp(84px,15dvh,122px)}
-#lane #again{margin-left:auto}
-@media(max-width:575px){#lane #route{flex-basis:100%;order:6}#lane button{padding:0 7px}}
-@media(max-height:510px){body.box #drive :is(.rack,.pedals){height:72px}#lane #fleet{height:32px}}
-#contact{display:grid;grid-template-columns:1fr 1fr;gap:3px;max-width:100px;margin:5px auto}
-#gauge #contact i{width:100%;margin:0}
+.box:not(.instruments) :is(#strip,#instrument-console),.box:not(.instruments) #lane :is(#rain,#pulse,#lines,#lens),.box.instruments #lane :is(#again,#fleet,#route,#hold),#lane [hidden]{display:none!important}
+#lane{background:#10151a;align-items:center;gap:6px;padding:6px max(10px,env(safe-area-inset-right));padding-top:max(7px,env(safe-area-inset-top));z-index:6;font:600 12px system-ui}
+.box:not(.instruments) #lane{position:absolute;inset:0 0 auto;background:linear-gradient(#060a10d9,transparent);pointer-events:none}
+#lane :is(button,select){pointer-events:auto;min-height:40px;padding:0 12px;cursor:pointer;touch-action:manipulation;color:#eff5fa;font:inherit;border:1px solid #ffffff27;background:#10161dc9;border-radius:24px}
+#lane #fleet{font-weight:700;background:transparent;border:0;color:#ffc35b;max-width:39vw}
+#lane>*{transition:opacity .18s}
+.box.rolling:not(.instruments) #lane :is(#again,#detail,#fleet){opacity:0;visibility:hidden;pointer-events:none}
+#lane #again,#lane #hold{width:40px;padding:0;display:grid;place-items:center}
+#again{margin-left:auto}
+#lane #route{position:absolute;top:100%;left:50%;transform:translateX(-50%);background:#070e15c9;border-radius:10px;font:11px monospace;padding:5px 9px;text-align:center;max-width:92vw;width:max-content;color:#83ecd4}
+#detail{margin-left:3px}
+.instruments #detail{margin-left:auto}
+#lane [aria-pressed=true],#lane #detail{color:#ffce76}
+#drive{--size:clamp(164px,min(56vw,28dvh),248px);position:absolute;z-index:5;bottom:max(3dvh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:var(--size);height:var(--size);align-items:center;justify-content:center;isolation:isolate;pointer-events:none}
+#drive #wheel{pointer-events:auto;position:absolute;inset:0;border:1px solid #e0e8ec82;border-radius:50%;touch-action:none;cursor:grab;padding:0;background:radial-gradient(circle,#12191ff5 0 38%,#070b10e8 39% 40%,#333b42f7 41%,#20272eea 63%,#12191ff5 68%,#45505a 69%,#12171c 71%);box-shadow:0 10px 26px #0009,inset 0 2px 3px #ffffff32;outline-offset:3px;-webkit-tap-highlight-color:transparent}
+#drive #wheel:active{cursor:grabbing}
+#wheel svg{display:block;width:100%;height:100%;pointer-events:none}
+#rotor{transform-origin:center;transform:rotate(var(--angle,0deg))}
+#puck{position:absolute;left:var(--px,50%);top:var(--py,50%);transform:translate(-50%,-50%);width:16%;height:16%;border:2px solid white;border-radius:50%;box-shadow:0 2px 10px #0009;background:#ffb837cc;opacity:0}
+#wheel.held #puck{opacity:1}
+#gauge{position:relative;color:#c8d3dd;font:700 9px monospace;letter-spacing:1px;text-align:center;pointer-events:none}
+#pace{display:block;color:white;font:800 calc(var(--size)*.15)/1 system-ui;letter-spacing:-1px}
+#contact{display:grid;grid-template-columns:1fr 1fr;gap:2px;width:calc(var(--size)*.21);margin:5px auto 0}
+#contact i{height:3px;background:linear-gradient(90deg,var(--ink,#63e2cd) var(--use,0%),#394149 0)}
 #contact i:nth-child(odd){transform:scaleX(-1)}
-body.box #lane #route[hidden]{display:none!important}
+#feel{position:absolute;left:50%;top:-14px;transform:translateX(-50%);white-space:nowrap;font:700 9px monospace;color:#ffc35b}
+#cab{pointer-events:none;position:absolute;inset:0;z-index:2;width:100%;height:100%}
+.box.driver:not(.instruments) #cab{display:block}
+@media(max-height:520px){#drive{--size:clamp(135px,43dvh,192px);left:auto;right:max(4vw,env(safe-area-inset-right));transform:none}#lane{padding-block:3px}#lane :is(button,select){min-height:34px;padding-inline:8px}}
+@media(max-width:380px){#lane :is(button,select){padding-inline:7px}.box #instrument-console{grid-template-columns:1fr 1fr 1fr}.box .console-center{grid-template-columns:1fr}.box .chassis-diag-box{display:none}}
 </style>
-<header id="lane"><select id="fleet" aria-label="Change vehicle"></select><button id="again">Retry</button><button id="lens">Cam</button><span id="route"></span><button id="lines" aria-pressed="false">Line</button><button id="rain">Dry</button><button id="pulse" aria-pressed="false">Buzz</button><button id="hold">Pause</button><button id="detail">Dash</button></header>
+<header id="lane"><select id="fleet" aria-label="Change vehicle"></select><button id="again" aria-label="Retry"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11a8 8 0 1 1 1 5M4 4v7h7"/></svg></button><button id="lens">Cam</button><span id="route"></span><button id="lines" aria-pressed="false">Line</button><button id="rain">Dry</button><button id="pulse" aria-pressed="false">Buzz</button><button id="hold" aria-label="Pause">Ⅱ</button><button id="detail">Dash</button></header>
 <style>
 #strip{padding:max(6px,env(safe-area-inset-top)) 8px 5px;background:#10151a;border-bottom:1px solid #38414a}
 #strip nav,#kit{display:flex;gap:5px;align-items:center;justify-content:center}
@@ -650,10 +634,34 @@ body.box #lane #route[hidden]{display:none!important}
                 <span class="gimbal-corner-lbl gc-BR">STEER</span>
                 <canvas id="gimbal-canvas" width="180" height="180"></canvas>
             </div>
-        </footer><div id="drive">
- <div class="rack"><button id="wheel" aria-label="Slide sideways to steer"><span>‹ STEER ›</span></button></div>
- <button id="gauge" aria-label="Open detailed instruments"><b id="pace">0</b> MPH <span id="contact" title="Bar width shows weight. Amber and red indicate tire saturation."><i id="load0"></i><i id="load1"></i><i id="load2"></i><i id="load3"></i></span><em id="feel">LOAD · F/R</em></button>
- <div class="pedals"><button id="foot">BRAKE<br>REV</button><button id="power">GAS<span>SLIDE ↑</span></button></div>
+        </footer><svg id="cab" viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true">
+<defs>
+<linearGradient id="vinyl" x2="0" y2="1"><stop stop-color="#475360"/><stop offset=".28" stop-color="#232c36"/><stop offset="1" stop-color="#080d14"/></linearGradient>
+<linearGradient id="metal" x2="0" y2="1"><stop stop-color="#eefaff" stop-opacity=".53"/><stop offset="1" stop-color="#18212b" stop-opacity=".75"/></linearGradient>
+<pattern id="slats" width="9" height="10" patternUnits="userSpaceOnUse"><path stroke="#52606c" stroke-width="2" d="M1 0v10"/></pattern>
+</defs>
+<path fill="#0a1018" d="M0 0H1000V38Q500 2 0 38Z"/>
+<path fill="#111820" stroke="#36424e" stroke-width="4" d="M0 0L87 12 0 338ZM1000 0L913 12 1000 338Z"/>
+<path fill="var(--paint,#c17134)" d="M0 450L88 409Q490 391 913 409L1000 450V500H0Z"/>
+<path fill="url(#metal)" d="M0 450L88 409Q490 391 913 409L1000 450V500H0Z"/>
+<path fill="none" stroke="#141b23" stroke-width="5" d="M60 444L428 417H182M551 436L935 419H679"/>
+<path fill="url(#vinyl)" stroke="#111820" stroke-width="6" d="M-8 435Q490 409 1008 435V608H-8Z"/>
+<path fill="#10161e" d="M0 501Q500 472 1000 501V600H0Z"/>
+<path stroke="var(--paint,#c17134)" fill="none" stroke-width="3" d="M0 505Q500 476 1000 505"/>
+<g stroke="#02060a" stroke-width="7" fill="url(#slats)"><rect x="30" y="532" width="185" height="36" rx="6"/><rect x="785" y="532" width="185" height="36" rx="6"/></g>
+</svg>
+<div id="drive">
+<button id="wheel" aria-label="Drive wheel. Hold up for gas, slide sideways to steer, pull down to brake and hold to reverse.">
+<svg viewBox="0 0 200 200" fill="none" stroke-linecap="round">
+ <circle cx="100" cy="100" r="92" stroke="#a5b7bf" stroke-width="3" stroke-dasharray=".4 7.628"/>
+ <path d="M35 49 A83 83 0 0 1 165 49" stroke="#74f0cb" stroke-width="3"/>
+ <path d="M42 160 A83 83 0 0 0 158 160" stroke="#fa8969" stroke-width="3"/>
+ <g stroke="#d8e1e8" stroke-width="3"><path d="M32 93l-7 7 7 7M168 93l7 7-7 7"/></g>
+ <g text-anchor="middle" font-family="system-ui" font-size="10" letter-spacing="1.5" font-weight="750">
+ <text x="100" y="36" fill="#95ffe1">GAS</text><text x="100" y="172" fill="#ffad92">BRAKE</text></g>
+ <g id="rotor"><path d="M100 5V19" stroke="#ffbd45" stroke-width="5"/><circle cx="100" cy="48" r="3" fill="#ffbd45"/></g>
+</svg><span id="puck"></span></button>
+<div id="gauge"><b id="pace">0</b> MPH <span id="contact"><i id="load0"></i><i id="load1"></i><i id="load2"></i><i id="load3"></i></span><em id="feel"></em></div>
 </div>
 
     </div>
@@ -1116,7 +1124,7 @@ body.box #lane #route[hidden]{display:none!important}
         // 2. SIMULATION CONSTANTS, GLOBAL STATE & SCRATCH MATH ALLOCATIONS
         // ==========================================================================
         const FIXED_DT = 1.0 / 120.0;
-        const CAM_MODES = ['CHASE', 'HOOD', 'BARRIER'];
+        const CAM_MODES = ['DRIVER','CHASE', 'HOOD', 'BARRIER'];
         const PARALLAX_MODES = ['OFF', 'TILT', 'FACE'];
 
         let scene = null;
@@ -1143,7 +1151,7 @@ body.box #lane #route[hidden]{display:none!important}
         let rapierActive = false;
 
         let rigIndex = 0;
-        let camIndex = 0;
+        let camIndex = 0, driverView=false;
         let parallaxIndex = 0;
         let slowMo = false;
         let lastFrameTime = 0;
@@ -6524,8 +6532,14 @@ function stepDetachedPartsAndProps(dt) {
             const cg=s.wheelbase/2-L*(1-bias), b=L*bias
             const omega=2*Math.PI*hz, frontWeight=bias-.035*tow
             const input=control.steerCmd,lock=Math.min(s.maxSteerRad,Math.atan(L*mu*10/(u*u+10))+.045*Math.min(1,L/2.4))
-            const target=-input*lock+c.steeringPullBias*.45
-            c.steerAngle+=cl((target-c.steerAngle)*(input?6*rack:22),-rack,rack)*dt
+            // Close the loop at the rack. Countersteer residual yaw through the tire patches.
+            // Keep the driver in charge during deliberate slides and impacts.
+            const assistance=hand||u<3||c.impactWindowDV>1?0:THREE.MathUtils.smoothstep(speed,3,9)
+            const requestYaw=-input*Math.min(speed*Math.tan(lock)/L,mu*9.1/(speed+.1))
+            const catchAngle=cl((requestYaw-r)*.15,-.095,.095)*assistance
+            const target=cl(-input*lock+catchAngle+c.steeringPullBias*.45,-s.maxSteerRad,s.maxSteerRad)
+            const rackRate=rack*(Math.abs(input)<.02?3.6:2.7)
+            c.steerAngle+=cl(target-c.steerAngle,-rackRate*dt,rackRate*dt)
             const reverse=control.reverseGear&&brk>0
             const pedal=reverse?-brk:thr, brake=reverse?0:brk
             const request=pedal*force*(boost?1.27:1)*(.4+.6*c.health.engine)*
@@ -6571,7 +6585,7 @@ function stepDetachedPartsAndProps(dt) {
                 const ceiling=brake?.96:front?.9:cl(.94-.42*Math.abs(input)-4*Math.abs(alpha),.08,.92)
                 const longitudinal=locked?-grip*.993*Math.tanh(patch*3):cl(demand,-grip*ceiling,grip*ceiling)
                 const reserve=Math.sqrt(Math.max(0,grip*grip-longitudinal*longitudinal))
-                const lateral=-reserve*Math.tanh(alpha*(front?s.cornerStiffF*.68:s.cornerStiffR*.89))
+                const lateral=-reserve*Math.tanh(alpha*(front?s.cornerStiffF*.90:s.cornerStiffR*1.12))
                 const X=lateral*cs+longitudinal*sn,Z=longitudinal*cs-lateral*sn
                 fx+=X;fz+=Z;moment+=z*X-x*Z
                 const use=Math.hypot(longitudinal,lateral)/Math.max(1,grip)
@@ -6612,7 +6626,7 @@ function stepDetachedPartsAndProps(dt) {
         const roadRig=()=>!!setups[playerCar?.rigKey]
         let poolShadow,stage=null, trace=null,previous=[],samples=[],gate=0,cleared=0,startTime=null,finishTime=0
         let showLine=false,feelOn=false,lastPulse=0,surfaceBand=0,lastShock=0,reverseWait=0
-        const fingers={wheel:null,power:null,foot:null}
+        const fingers={wheel:null}
         let stick=0,gas=0,braking=0
         const cl=(x,a,b)=>Math.min(b,Math.max(a,x))
         function buzz(pattern,urgent=false){
@@ -6624,6 +6638,7 @@ function stepDetachedPartsAndProps(dt) {
         }
         function releaseRoad(){
             stick=gas=braking=reverseWait=0
+            ui('wheel').classList.remove('held')
             for(const name in fingers) fingers[name]=null
             for(const k in control.keys)control.keys[k]=false
             control.joyX=control.joyY=control.steerCmd=control.brakeCmd=control.throttleCmd=0
@@ -6653,37 +6668,38 @@ function stepDetachedPartsAndProps(dt) {
             }
             trace=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xffbd40,transparent:true,opacity:.87}))
             scene.add(trace)
-            for(const name in fingers){
-                let pad=ui(name),origin
-                function move(e){
-                    if(fingers[name]!==e.pointerId)return
-                    const rect=pad.getBoundingClientRect()
-                    if(name==='wheel'){
-                        const t=(e.clientX-rect.left)/rect.width-.5
-                        stick=Math.sign(t)*cl((Math.abs(t)-.035)/.38,0,1)
-                    }
-                    if(name==='power')gas=cl(.73+(origin-e.clientY)/100,.08,1)
-                    if(name==='foot'){control.ebrake=e.clientX<rect.left-14; braking=control.ebrake?0:cl(.87+(origin-e.clientY)/90,.12,1)}
-                }
-                pad.onpointerdown=e=>{
-                    if(fingers[name]!==null)return
-                    e.preventDefault();pad.setPointerCapture(e.pointerId);fingers[name]=e.pointerId;origin=e.clientY;move(e)
-
-                }
-                pad.onpointermove=move
-                pad.onlostpointercapture=pad.onpointerup=pad.onpointercancel=e=>{
-                    if(fingers[name]!==e.pointerId)return
-                    fingers[name]=null
-                    if(name==='wheel')stick=0
-                    if(name==='power')gas=0
-                    if(name==='foot')braking=0
-                    if(name==='foot')control.ebrake=!!control.keys.space
-                }
+            const pad=ui('wheel')
+            let rect
+            function move(e){
+                if(fingers.wheel!==e.pointerId)return
+                const x=2*(e.clientX-rect.left)/rect.width-1,y=1-2*(e.clientY-rect.top)/rect.height
+                // Radial power around the upper rim keeps throttle steady through a turn.
+                // The horizontal band coasts. Passing below it gives proportional braking.
+                const radius=Math.hypot(x,y),scale=Math.max(1,radius/.84)
+                stick=Math.sign(x)*cl((Math.abs(x)-.043)/.70,0,1)
+                gas=cl((radius-.09)/.89,0,1)*THREE.MathUtils.smoothstep(y,.065,.32)
+                braking=cl((-y-.09)/.70,0,1)
+                pad.style.setProperty('--px',50+50*x/scale+'%')
+                pad.style.setProperty('--py',50-50*y/scale+'%')
+                control.joyX=stick
             }
+            pad.onpointerdown=e=>{
+                if(fingers.wheel!==null||freeze||trial||e.button!==0)return
+                e.preventDefault();rect=pad.getBoundingClientRect()
+                fingers.wheel=e.pointerId;pad.setPointerCapture(e.pointerId)
+                pad.classList.add('held');move(e)
+            }
+            pad.onpointermove=move
+            pad.onlostpointercapture=pad.onpointerup=pad.onpointercancel=e=>{
+                if(fingers.wheel!==e.pointerId)return
+                fingers.wheel=null;stick=gas=braking=control.joyX=control.joyY=0
+                pad.classList.remove('held')
+            }
+            pad.oncontextmenu=e=>e.preventDefault()
             ui('again').onclick=()=>resetRigAndHighway()
             ui('lens').onclick=()=>ui('btn-cam').click()
             ui('hold').onclick=()=>pause(!freeze)
-            ui('gauge').onclick=ui('detail').onclick=()=>{
+            ui('detail').onclick=()=>{
                 releaseRoad()
                 const open=document.body.classList.toggle('instruments')
                 if(open&&!freeze){pause(true);ui('detail').dataset.resume='yes'}
@@ -6755,11 +6771,13 @@ function stepDetachedPartsAndProps(dt) {
                 else if(band>surfaceBand&&c.speedMS>4)buzz(band===2?[12,24,8]:7)
                 lastShock=peak;surfaceBand=band
             }
-            ui('hold').textContent=freeze?'Play':'Pause'
+            document.body.classList.toggle('rolling',!freeze&&!testing&&c.speedMS>2)
+            if(ui('hold').textContent!==(freeze?'▶':'Ⅱ')){
+                ui('hold').textContent=freeze?'▶':'Ⅱ'
+                ui('hold').setAttribute('aria-label',freeze?'Play':'Pause')
+            }
             const pace=String(Math.round(c.speedMPH));if(ui('pace').textContent!==pace)ui('pace').textContent=pace
-            ui('wheel').style.setProperty('--turn',control.steerCmd*40+'%')
-            ui('power').style.setProperty('--gas',control.throttleCmd*100+'%')
-            ui('foot').style.setProperty('--brake',control.brakeCmd*100+'%')
+            ui('wheel').style.setProperty('--angle',control.steerCmd*85+'deg')
             // Plan view. Width is wheel load, colour is fraction of the friction circle spent.
             for(let i=0;i<4;i++){
                 const wheel=c.wheelAssemblies[i], tandem=i>=2?c.wheelAssemblies[i+2]:null
@@ -6769,7 +6787,7 @@ function stepDetachedPartsAndProps(dt) {
                 tile.style.setProperty('--use',Math.round(cl(weight/(c.spec.mass*9.81)*200,0,100))+'%')
                 tile.style.setProperty('--ink',used>.92?'#ff794f':used>.76?'#ffbd40':'#63e2cd')
             }
-            ui('feel').textContent=testing?'LAB':control.reverseGear?'REVERSE':!c.grounded?'AIR':control.ebrake?'DRIFT':band===2?(f>r?'FRONT LIMIT':'REAR LIMIT'):band?'LOADED':'LOAD · F/R'
+            ui('feel').textContent=testing?'LAB':control.reverseGear?'REVERSE':!c.grounded?'AIR':control.ebrake?'DRIFT':band===2?(f>r?'FRONT LIMIT':'REAR LIMIT'):band?'GRIP':''
             const hideRoute=!testing&&!showLine
             if(ui('route').hidden!==hideRoute){ui('route').hidden=hideRoute;handleViewportResize()}
             ui('contact').style.display=testing?'none':'grid'
@@ -6838,9 +6856,9 @@ function initAnalogGimbal() {
                 const targetKY = braking?-braking:gas?gas:(k.up ? (k.shift ? 1.0 : 0.78) : 0) - (k.down ? 0.92 : 0);
 
                 if(roadRig()){
-                    const response=fingers.wheel!==null?32:targetKX===0?21:targetKX*control.joyX<0?14:7.4
-                    control.joyX+=(targetKX-control.joyX)*(1-Math.exp(-response*dt))
-                    if(!targetKX&&Math.abs(control.joyX)<.003)control.joyX=0
+                    // Touch gives absolute wheel position. Only digital keys need a ramp.
+                    const rate=targetKX===0?22:control.joyX*targetKX<0?18:9
+                    control.joyX=fingers.wheel!==null?targetKX:control.joyX+cl(targetKX-control.joyX,-dt*rate,dt*rate)
                 }else if (targetKX !== 0) {
                     control.joyX = THREE.MathUtils.lerp(control.joyX, targetKX, Math.min(1, dt * 8.5));
                 } else {
@@ -6848,7 +6866,8 @@ function initAnalogGimbal() {
                     if (Math.abs(control.joyX) < 0.005) control.joyX = 0;
                 }
 
-                if (targetKY !== 0) {
+                if(roadRig()&&fingers.wheel!==null){control.joyY=targetKY}
+                else if (targetKY !== 0) {
                     control.joyY = THREE.MathUtils.lerp(control.joyY, targetKY, Math.min(1, dt * 10.0));
                 } else {
                     control.joyY = THREE.MathUtils.lerp(control.joyY, 0, Math.min(1, dt * 14.0));
@@ -6858,7 +6877,7 @@ function initAnalogGimbal() {
 
             // Non-linear progressive steering curve (fine precision near center, full lock at rim)
             const sx = control.joyX;
-            control.steerCmd = roadRig()?sx*(.57+.43*sx*sx):Math.sign(sx) * Math.pow(Math.abs(sx), 1.35);
+            control.steerCmd = roadRig()?sx*(.94+.06*sx*sx):Math.sign(sx) * Math.pow(Math.abs(sx), 1.35);
 
             if(roadRig()&&control.joyY>-.05)reverseWait=0;
             if (control.joyY >= 0) {
@@ -6973,7 +6992,7 @@ function initAnalogGimbal() {
                 viewOrbit.lastX = e.clientX;
                 viewOrbit.lastY = e.clientY;
                 viewOrbit.yawOffset -= dx * 0.0065;
-                viewOrbit.pitchOffset = THREE.MathUtils.clamp(viewOrbit.pitchOffset + dy * 0.005, 0.06, 1.05);
+                if(!driverView)viewOrbit.pitchOffset = THREE.MathUtils.clamp(viewOrbit.pitchOffset + dy * 0.005, 0.06, 1.05);
                 viewOrbit.holdTimer = 3.0;
             });
 
@@ -7128,6 +7147,25 @@ function initAnalogGimbal() {
                 viewOrbit.shake = 0;
             }
 
+            driverView=roadRig()&&!inspect&&camIndex===0&&!playerCar.occupants[0]?.ejected
+            document.body.classList.toggle('driver',!!driverView)
+            if(driverView){
+                const c=playerCar,s=c.spec
+                if(!viewOrbit.dragging)viewOrbit.yawOffset*=Math.exp(-realDt*17)
+                const head=parallaxIndex?kooima.rawX:0
+                const eye=new THREE.Vector3((c.occupants[0]?.seatOffset.x??0)-head,s.height*.32+(parallaxIndex?kooima.rawY:0),
+                    c.occupants[0]?.seatOffset.z??s.cabinZ)
+                eye.applyMatrix4(c.sprungBody.matrixWorld)
+                camera.position.copy(eye).add(shakeOffset)
+                camera.aspect=aspect;camera.near=.065
+                camera.fov=cl(THREE.MathUtils.radToDeg(2*Math.atan(.88/aspect)),55,88)
+                camera.updateProjectionMatrix()
+                // Keep the horizon tied to the chassis. Transmit a fraction of suspension travel.
+                const aim=new THREE.Quaternion().setFromEuler(new THREE.Euler(-.109-c.bodyPitch*.49,
+                    Math.PI+cl(viewOrbit.yawOffset,-1.25,1.25)+c.steerAngle*.14,-c.bodyRoll*.40,'YXZ'))
+                camera.quaternion.copy(c.quat).multiply(aim)
+                return
+            }
             if(inspect){insideView(aspect);return}camera.up.copy(_UP_AXIS)
             camera.near=.15
             const camMode = CAM_MODES[camIndex];
@@ -7188,12 +7226,12 @@ function initAnalogGimbal() {
                 let hDiff = carHeading - velHeading;
                 while (hDiff > Math.PI) hDiff -= Math.PI * 2;
                 while (hDiff < -Math.PI) hDiff += Math.PI * 2;
-                targetYaw += hDiff * (roadRig()?.68:.32);
+                targetYaw += hDiff * (roadRig()?.91:.32);
 
                 let yDiff = targetYaw - viewOrbit.camYaw;
                 while (yDiff > Math.PI) yDiff -= Math.PI * 2;
                 while (yDiff < -Math.PI) yDiff += Math.PI * 2;
-                viewOrbit.camYaw += yDiff * Math.min(1, realDt * (roadRig()?9.2:5.5));
+                viewOrbit.camYaw += yDiff * Math.min(1, realDt * (roadRig()?28:5.5));
 
                 const totalYaw = (playerCar.spec.isExcavator?1.12:0)+ viewOrbit.camYaw + viewOrbit.yawOffset;
                 let baseDist = (isPortrait ? 9.6 : 7.6) + (playerCar.spec.hasTrailer ? 2.6 : 0) + (playerCar.spec.isExcavator ? 3.2 : 0);
@@ -7231,8 +7269,8 @@ function initAnalogGimbal() {
                 lookTarget.set(focusX, focusY, focusZ);
             }
 
-            viewOrbit.camPos.lerp(anchorPos, Math.min(1, realDt * 12.0));
-            viewOrbit.camLook.lerp(lookTarget, Math.min(1, realDt * 16.0));
+            viewOrbit.camPos.lerp(anchorPos, roadRig()&&camMode==="CHASE"?1:Math.min(1, realDt * 12.0));
+            viewOrbit.camLook.lerp(lookTarget, roadRig()&&camMode==="CHASE"?1:Math.min(1, realDt * 16.0));
 
             // Optional Kooima Off-Axis Asymmetric Frustum when 3D TILT or FACE is active
             if (PARALLAX_MODES[parallaxIndex] !== 'OFF') {
@@ -7458,6 +7496,13 @@ function initAnalogGimbal() {
             camera.position.copy(target).add(offset);camera.up.copy(_UP_AXIS).applyQuaternion(playerCar.quat);camera.lookAt(target)
         }
         function paintFrame(){
+            if(driverView){
+                // Exterior shells are opaque. Cull them only during this render pass.
+                const hidden=[playerCar.root,...playerCar.occupants.filter(a=>!a.ejected).map(a=>a.group)].filter(o=>o.visible)
+                for(const o of hidden)o.visible=false
+                try{renderer.render(scene,camera)}finally{for(const o of hidden)o.visible=true}
+                return
+            }
             if(!inspect){renderer.render(scene,camera);return}
             const swapped=[]
             playerCar.sprungBody.traverse(o=>{
@@ -7473,6 +7518,9 @@ function initAnalogGimbal() {
             const course=!!setups[RIG_ORDER[rigIndex]]&&wallTest!==true
             elapsed=peak=0;hitTime=null;testWall.visible=trial=false;pause(false)
             const excav=RIG_ORDER[rigIndex]==='excavator'
+            if(excav&&camIndex===0)camIndex=1
+            ui('lens').textContent=ui('val-cam').textContent=CAM_MODES[camIndex]
+            ui('cab').style.setProperty('--paint','#'+RIG_SPECS[RIG_ORDER[rigIndex]].paintHex.toString(16).padStart(6,'0'))
             inspect=false;ui('inside').classList.remove('active')
             ui('kit').hidden=!excav;ui('run').hidden=ui('belts').hidden=excav
             ui('fleet').selectedIndex=ui('machines').selectedIndex=rigIndex;ui('town').href='../?world=city&car='+(routes[RIG_ORDER[rigIndex]]||'checker')
@@ -7592,7 +7640,9 @@ function initAnalogGimbal() {
             // Camera Selector Switch (CHASE | HOOD | BARRIER)
             const cycleCam = () => {inspect=false;ui('inside').classList.remove('active');
                 camIndex = (camIndex + 1) % CAM_MODES.length;
-                document.getElementById('val-cam').textContent = CAM_MODES[camIndex];
+                if(!roadRig()&&!camIndex)camIndex=1
+                viewOrbit.yawOffset=0;viewOrbit.holdTimer=0
+                document.getElementById('val-cam').textContent = CAM_MODES[camIndex];ui('lens').textContent=CAM_MODES[camIndex]
             };
             document.getElementById('btn-cam').addEventListener('click', cycleCam);
 
