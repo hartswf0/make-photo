@@ -4,16 +4,20 @@ import {navigatorMap} from './navigation.js'
 import {stepControls} from './controls.js'
 import {reel} from './reel.js'
 import {music} from './music.js'
-import {routes,encounter,wrap} from './encounter.js'
+import {routes,encounter,wrap,demos} from './encounter.js'
 import {buildPlace,populate} from './places.js'
 import {makeWagon} from './wagon.js'
 import {shoot} from './lens.js'
 import {mix} from './audio.js'
+import {pull,strain,intact,bill,pieceNames} from './damage.js'
+import {recorder} from './recall.js'
 const $=id=>document.getElementById(id), q=new URLSearchParams(location.search)
 let zone=Object.hasOwn(routes,q.get('world'))?q.get('world'):'city',r=routes[zone]
 const seed=q.has('seed')?(+q.get('seed')>>>0):crypto.getRandomValues(new Uint32Array(1))[0]
 const coarse=matchMedia('(pointer:coarse)').matches
 const map=navigatorMap($('map'))
+// ?demo=head-on, offset or paint starts the shift staged for that crash.
+const demo=zone==='city'&&Object.hasOwn(demos,q.get('demo'))?q.get('demo'):null
 let carId=fleet.includes(q.get('car'))?q.get('car'):'checker',first=tripIndex(q.get('rider'))
 function updateCard(){
  $('openBoard').hidden=$('dispatch').hidden=$('solo').hidden=$('taxiOpts').hidden=zone!=='city'
@@ -83,7 +87,7 @@ function selection(){
  $('spec').textContent=model.blurb+'  /  '+Math.round(model.top*s.pace*3.6)+' km/h'
  $('location').textContent='CAB '+model.no+'    /    '+who.from
  $('repeat').href='?world=city&car='+carId+'&rider='+who.p+'&seed='+seed
- if(!started&&!starting&&!$('roll').disabled)$('roll').querySelector('span').textContent='Pick up '+who.rider
+ if(!started&&!starting&&!$('roll').disabled)$('roll').querySelector('span').textContent=demo?'Drive · '+demos[demo][0].split(' · ')[0]:'Pick up '+who.rider
 }
 function choose(id,i=first){
  if(zone!=='city'||starting&&!started)return
@@ -164,7 +168,7 @@ async function travel(next){
   dispose()
   zone=next;r=routes[zone]
   ;({scene,sky,fog,sun,world,sim,s,people,rig,film}=dest)
-  rec.connect(sim);jam.connect(sim)
+  rec.connect(sim);jam.connect(sim);tape.move(scene)
   renderer.shadowMap.enabled=!low&&zone!=='city';lastShadow=-2
   document.body.classList.remove('playing');$('jam').hidden=true
   updateCard()
@@ -177,18 +181,28 @@ async function travel(next){
  finally{changing=false;$('dismiss').disabled=false}
 }
 $('info').oncancel=e=>{if(changing)e.preventDefault()}
-const rec=reel(canvas,audio,sim,announce,pause,wake),jam=music(s,audio,sim,haptic)
+const rec=reel(canvas,audio,sim,announce,pause,wake),jam=music(s,audio,sim,haptic),tape=recorder(scene)
+let frozen=null
 $('repeat').href='?world='+zone+'&seed='+seed
 
 selection()
-function announce(text,dur=1800){$('notice').textContent=text;$('notice').hidden=false;until=performance.now()+dur}
+function announce(text,dur=1800,tap=false){$('notice').textContent=text;$('notice').hidden=false;$('notice').classList.toggle('tap',tap);until=performance.now()+dur}
+$('notice').onclick=()=>{if($('notice').classList.contains('tap'))recall()}
 function haptic(ms){if(rumble)try{navigator.vibrate?.(ms)}catch{}}
 function respond(type,e){
  audio.event(type,e)
  if(type==='hit'){
   pulling=false;cruise(false);
-  if(e.hard)announce(({traffic:'Crash',freight:'Cargo hit',donkey:'Mistletoe!',walker:'Stop to help',train:'Train strike',pier:'Bridge column',curb:'Curb strike'}[e.kind]||'Impact')+(s.rider.state==='aboard'&&sim.count()&&e.v>4.08?'  ·  Can loose!':''),1370)
+  const bent=zone==='city'&&s.crashAt===s.t&&!['freight','donkey','walker'].includes(e.kind)
+  if(e.hard)announce(({traffic:'Crash',freight:'Cargo hit',donkey:'Mistletoe!',walker:'Stop to help',train:'Train strike',pier:'Bridge column',curb:'Curb strike'}[e.kind]||'Impact')+(s.rider.state==='aboard'&&sim.count()&&e.v>4.08?'  ·  Can loose!':'')+(bent?'  ·  Recall ↶':''),bent?2600:1370,bent)
   haptic(e.hard?[75,25,115,55,34]:29);wake()}
+ if(type==='dent'&&(e.e>0||e.v>2.5)){
+  // Chips in the cab's paint, plus the other car's when there is one.
+  world.burst?.(e.x,e.z,e.e>0?14:5,e.e>0?(rig.sedan?.userData.paint??0xffae0c):0xffd27a,2+e.v*.3,e.nx,e.nz)
+  if(e.car>=0)world.burst?.(e.x,e.z,6,[0xe84f34,0x35ab9c][s.traffic[e.car].paint]??0x235fcd,2+e.v*.3,-e.nx,-e.nz)
+ }
+ if(type==='piece'){announce(pieceNames[e.i]+' gone',1500);haptic([40,30,40])}
+ if(type==='recall')recall()
  if(type==='storm')world.storm()
  if(type==='notice')announce(e.text)
  if(type==='bray')people.mist.bray()
@@ -211,6 +225,35 @@ function cruise(value){
 const inputs={},held=new Map(),bindings={w:'forward',s:'brake',a:'left',d:'right',arrowup:'forward',arrowdown:'brake',arrowleft:'left',arrowright:'right',' ':'hold'}
 const pedals=[...document.querySelectorAll('[data-key]')]
 function release(){cruise(false);lastGo=-1000;held.clear();for(const key in inputs)inputs[key]=false;pedals.forEach(b=>b.classList.remove('held'))}
+// Totaled Recall borrows the driving controls. Arrows scrub, Go plays at quarter
+// speed, Brake returns to the hit and the middle button goes back to the shift.
+const stopPedal=document.querySelector('[data-key="brake"]')
+function recall(){
+ if(!started||paused||frozen||s.jam||zone!=='city')return
+ if(tape.length<4){announce('Nothing on the tape yet');return}
+ const hit=tape.worst(s)
+ pulling=false;release();rec.pause();audio.suspend();drag=null
+ tape.open(s);tape.trace(hit);tape.marks.visible=true;s.focus=hit
+ frozen={hit,T:hit?Math.max(tape.from,hit.t-1/6):tape.to,playing:false,view:film.mode}
+ film.view('Table');document.body.classList.add('recall');go.textContent='Play';stopPedal.textContent=hit?'Hit':'Start'
+ announce(hit?'Totaled Recall  ·  a sixth of a second before contact':'Totaled Recall  ·  no contact on the tape',2600);wake()
+}
+function thaw(){
+ if(!frozen)return
+ tape.close(s);tape.marks.visible=false;s.focus=null;film.view(frozen.view);frozen=null
+ document.body.classList.remove('recall');go.textContent='Go';stopPedal.textContent='Brake'
+ release();audio.resume();rec.resume();lt=logicalTime=performance.now();wake()
+}
+function transport(key){
+ if(key==='forward'){frozen.playing=!frozen.playing;if(frozen.playing&&frozen.T>=tape.to-.02)frozen.T=tape.from;go.textContent=frozen.playing?'Pause':'Play'}
+ else if(key==='brake'){frozen.playing=false;go.textContent='Play';frozen.T=frozen.hit?Math.max(tape.from,frozen.hit.t-1/6):tape.from}
+}
+// A night can end in debt to the body shop, so the meter prints a sign.
+const money=n=>(n<0?'−$':'$')+Math.abs(n)
+function wearLine(){
+ const k=s.wear,p=pull(k),n=intact(k)
+ $('wear').textContent=zone==='city'&&(strain(k)>.02||n<5)?(Math.abs(p)>.012?'Pulls '+(p<0?'left':'right')+' · ':'')+n+'/5 panels':''
+}
 function controls(){
  const down=new Set(held.values())
  const val=k=>+(inputs[k]||down.has(k)||0)
@@ -224,6 +267,7 @@ function controls(){
 }
 for(const b of pedals){
  b.onpointerdown=e=>{e.preventDefault();wake()
+ if(frozen&&['forward','brake'].includes(b.dataset.key)){transport(b.dataset.key);return}
  if(b.dataset.key==='brake'||b.dataset.key==='forward')pulling=false
  if(b.dataset.key==='forward'){
   const now=performance.now()
@@ -265,7 +309,7 @@ canvas.onpointerup=()=>{if(drag&&drag[2]<7){
 canvas.onpointercancel=()=>drag=null
 canvas.ondblclick=()=>{if(!s.jam)film.center()}
 function park(){
- if(!started||paused)return
+ if(!started||paused||frozen)return
  wake();release();pulling=false;drag=null;s.jam=!s.jam
  document.body.classList.toggle('playing',s.jam)
  $('jam').hidden=!s.jam
@@ -277,6 +321,12 @@ function withinBrake(){return !!pullIn(s)}
 function cmd(which){
  if(!started||paused||s.jam)return
  wake()
+ if(frozen){
+  if(which==='interact')thaw()
+  else if(which==='camera')announce(film.cycle(),1150)
+  else if(which==='cab')film.cab()
+  return
+ }
  if(which==='interact'&&pulling)return
  if(which==='interact'&&withinBrake()){
   cruise(false);release();pulling=true;haptic(19);return
@@ -291,6 +341,15 @@ addEventListener('keydown',e=>{
  if(!started||e.metaKey||e.ctrlKey||e.altKey)return
  if(k==='p'){if(!e.repeat&&!changing){if(paused)document.querySelector('dialog[open]')?.close();else pause('info')}return}
  if(paused)return
+ if(k==='t'&&!e.repeat)return frozen?thaw():recall()
+ if(frozen){
+  const key=bindings[k]
+  if(key==='left'||key==='right'){e.preventDefault();inputs[key]=true}
+  else if(key&&!e.repeat){e.preventDefault();transport(key)}
+  else if(!e.repeat&&(k==='e'||k==='escape'))thaw()
+  else if(!e.repeat&&(k==='c'||k==='f'))cmd(k==='c'?'camera':'cab')
+  return
+ }
  if(!e.repeat){
   if(k==='v')return rec.take()
   if(k==='b')return rec.save()
@@ -307,10 +366,14 @@ addEventListener('blur',release)
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&started&&!paused)pause('info')})
 function pause(id){
  if(document.querySelector('dialog[open]'))return
+ thaw()
+ if(zone==='city'){const cost=bill(s.wear);$('shop').textContent=cost?'Body shop · $'+cost:'Body shop';$('shop').disabled=!cost}
  if(started){paused=true;pulling=false;rec.pause();audio.suspend();release();drag=null}
  $('dismiss').textContent=started?'Resume ↗':'Close ×';$(id).showModal()
 }
-$('showInfo').onclick=$('pause').onclick=()=>pause('info');$('dismiss').onclick=()=>$('info').close()
+$('showInfo').onclick=$('pause').onclick=()=>pause('info');$('demoLink').onclick=e=>{e.preventDefault();pause('info');$('demos').scrollIntoView({block:'start'})};$('dismiss').onclick=()=>$('info').close()
+$('recallBtn').onclick=()=>{$('info').close();setTimeout(recall,80)}
+$('shop').onclick=()=>{const cost=sim.repair();$('shop').textContent=cost?'Paid $'+cost:'Body shop';$('shop').disabled=true;wearLine();if(s.rider.state!=='aboard')$('money').textContent=money(s.total)}
 for(const id of ['info','print'])$(id).addEventListener('close',()=>{
  if(paused){audio.resume();rec.resume();lt=logicalTime=performance.now();wake();paused=false}
 })
@@ -320,6 +383,7 @@ $('pace').onclick=()=>{
 }
 for(const a of document.querySelectorAll('#info a:not([href^="https"])'))a.onclick=async e=>{
  if(changing){e.preventDefault();return}
+ if(started&&zone==='city'&&a.dataset.demo){e.preventDefault();$('info').close();setTimeout(()=>stage(a.dataset.demo),80);return}
  if(started&&a.matches('.routes a:not(#repeat)')){
   e.preventDefault();return travel(new URL(a.href).searchParams.get('world'))
  }
@@ -333,6 +397,16 @@ function overlay(now){
  rec.update()
  if(changeSize&&!rec.working&&!changing)fit()
  map(s)
+ wearLine()
+ if(frozen){
+  const h=frozen.hit,rel=frozen.T-(h?h.t:tape.to),c=s.cab
+  $('action').textContent='Resume';$('action').classList.add('glow')
+  $('direction').hidden=false;$('arrow').style.transform='none';$('arrow').textContent='↶'
+  $('where').textContent='State of affairs · '+(rel<0?'−':'+')+Math.abs(rel).toFixed(2)+' s'+(h?' · '+(h.j/1000).toFixed(1)+' kN·s':'');$('where').classList.remove('upcoming')
+  $('speed').hidden=false;$('speed').textContent=Math.round(Math.hypot(c.v,c.lateral)*3.6)+' km/h'
+  return
+ }
+ if($('arrow').textContent!=='↑')$('arrow').textContent='↑'
  $('cab').textContent=film.mode==='Windshield'?'Road':'Cab'
  $('wish').textContent=sim.wish()
  $('hud').classList.toggle('inside',film.mode==='Back seat'||film.mode==='Two-shot')
@@ -351,7 +425,7 @@ function overlay(now){
  }
  const aboard=s.rider.state==='aboard'
  $('meter').classList.toggle('mission',!!$('wish').textContent)
- $('money').textContent=aboard?'$'+s.fare:'$'+s.total
+ $('money').textContent=aboard?'$'+s.fare:money(s.total)
  $('ridesDone').textContent=s.trips?s.trips+(s.trips===1?' fare':' fares')+(aboard?' · $'+s.total:''):aboard?'Meter':'For hire'
  $('speed').hidden=false
  $('speed').textContent=(c.v<-.1?'R ':'')+Math.round(Math.abs(c.v)*3.6)+' km/h'
@@ -365,13 +439,14 @@ const tint=new T.Color(0xcb956e)
 // Advance the encounter and audio from their own clock, independently of GPU throughput.
 let spare=0,frames=0,slow=0,logicalTime=0
 function advance(){
- if(!started||paused||document.hidden)return
+ if(!started||paused||frozen||document.hidden)return
  const now=performance.now(),diff=Math.min(30,(now-logicalTime)/1000)
  logicalTime=now
  if(diff<=0)return
  const keys=controls(),onCruise=cruising
  if(held.size||Object.values(inputs).some(Boolean))wake()
  spare=stepControls(sim,spare+diff,keys,onCruise)
+ tape.keep(s)
 
  world.step(diff,s.t,s);audio.tick(s)
  jam.tick()
@@ -389,6 +464,13 @@ function frame(now){
  lt=now
  let dt=Math.min(diff,.12)
  if(started){advance();overlay(now)}
+ if(frozen){
+  const down=new Set(held.values()),scrub=+(inputs.right||down.has('right')||0)-+(inputs.left||down.has('left')||0)
+  if(scrub){frozen.playing=false;go.textContent='Play';frozen.T+=scrub*dt*.8}
+  else if(frozen.playing){frozen.T+=dt*.25;if(frozen.T>=tape.to){frozen.playing=false;go.textContent='Play'}}
+  frozen.T=Math.max(tape.from,Math.min(tape.to,frozen.T))
+  tape.show(s,frozen.T);tape.evidence(s,frozen.hit,frozen.T);world.step(0,s.t,s);dt=1e-6
+ }
  if(!low&&frames>0&&diff>.08&&(diff>.65||++slow>2)){
   low=true;renderer.shadowMap.enabled=false;film.low(filming)
  }
@@ -406,7 +488,7 @@ function frame(now){
  if(!frames++){$('solo').disabled=$('roll').disabled=false;$('roll').querySelector('span').textContent='Drive';selection()}
 }
 $('solo').onclick=()=>start(false)
-$('roll').onclick=()=>start(zone==='city')
+$('roll').onclick=()=>start(zone==='city'&&!demo)
 async function start(withFare){
  if(starting)return
  $('solo').disabled=$('showInfo').disabled=true
@@ -418,6 +500,12 @@ async function start(withFare){
  if(!hasAudio)announce('Voice audio unavailable · Captions on',3900)
  audio.play('door',.5,.55)
  started=true;lt=logicalTime=performance.now();setInterval(advance,1000/50);lastShadow=-2;sim.begin();if(withFare)sim.action('interact');world.step(.001,0,s);haptic(18)
+ if(demo)stage(demo)
+}
+function stage(name){
+ if(frozen)thaw()
+ const text=sim.stage(name);if(!text)return
+ tape.clear();world.step(0,0,s);announce(text,5200);haptic(18)
 }
 let changeSize=false
 function fit(){
@@ -439,4 +527,6 @@ canvas.addEventListener('webglcontextlost',e=>{
  $('fail').hidden=false;$('fail').textContent='Graphics paused. Download your clips before reloading.'
 })
 canvas.addEventListener('webglcontextrestored',()=>{$('fail').hidden=true})
+// ?probe exposes the live objects to the console and to tools. Nothing reads it in play.
+if(q.has('probe'))globalThis.probe=()=>({sim,s,film,world,rig,rec,tape,frozen,recall,thaw})
 world.step(.001,0,s);frame(performance.now())

@@ -1,5 +1,6 @@
 // Physical dimensions are in metres. Acceleration, steering response, lateral
 // grip and momentum transfer are independent of the passenger's timetable.
+import {pull,rub} from './damage.js'
 export const cars={
  checker:{name:'Checker',no:'04',blurb:'Quick turns',top:16.4,launch:7.5,brake:14.8,grip:11,lock:1.87,axle:1.59,radius:1.07,mass:1.28,roof:1.86,pitch:1},
  comet:{name:'Comet',no:'27',blurb:'Fast, loose rear',top:22.4,launch:10.2,brake:16.8,grip:7.3,lock:2.07,axle:1.21,radius:1.0,mass:.91,roof:1.58,pitch:1.29},
@@ -22,11 +23,14 @@ export const fleet=['checker','comet','line',...extra.map(row=>row[0])]
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
 const approach=(x,y,amount)=>x+clamp(y-x,-amount,amount)
 const ease=(x,y,k,dt)=>y+(x-y)*Math.exp(-k*dt)
-export const limit=s=>cars[s.vehicle].top*s.pace*({yard:.71,rail:.87}[s.zone]||1)
+// A dragging wheel takes up to three tenths off the top speed.
+export const limit=s=>cars[s.vehicle].top*s.pace*({yard:.71,rail:.87}[s.zone]||1)*(1-.3*(s.wear?rub(s.wear):0))
 export function integrate(s,dt,keys){
  const c=s.cab,p=cars[s.vehicle],v0=c.v,speed=Math.abs(v0),turn=clamp(keys.turn||0,-1,1)
  const go=!!keys.forward,stop=!!keys.brake,slide=!!keys.hold&&!!turn&&!s.jam&&speed>3
  const top=limit(s),slow=keys.cruising?Math.min(9.7,top*.7):top
+ // Bent toe steers the car on its own. It fades in from walking pace.
+ const k=s.wear,drag=k?rub(k):0,tug=k?pull(k)*clamp(speed/5,0,1):0
  c.steer=ease(c.steer,turn,turn?10.8:17,dt)
  c.reverse=stop&&v0<=.08?c.reverse+dt:0
  c.braking=stop||!!keys.hold
@@ -36,20 +40,21 @@ export function integrate(s,dt,keys){
   else if(slide)c.v=approach(v0,0,dt*(go?3.5:6.4))
   else if(stop)c.v=approach(v0,c.reverse>.49?-6:0,dt*(v0>0?p.brake:p.launch*.72))
   else if(go){
-   const pull=p.launch*(1-.43*clamp(v0/top,0,1)**2)*(1-.20*Math.abs(c.steer))
+   const pull=p.launch*(1-.43*clamp(v0/top,0,1)**2)*(1-.20*Math.abs(c.steer))*(1-.3*drag)
    c.v=approach(v0,slow,dt*(v0<0?p.brake:v0>slow?4.5:pull))
-  }else c.v=approach(v0,0,dt*(1.17+.103*speed))
+  }else c.v=approach(v0,0,dt*(1.17+.103*speed+2.2*drag))
  }
  if(c.v>top)c.v=approach(c.v,top,dt*5)
  // Yaw rises sharply at parking speed, then levels out. Retain lateral
  // momentum for an instant under load so a quick flick can slide the tail.
  const load=clamp(speed/14,0,1)
- const yaw=c.steer*Math.sign(c.v)*Math.min(speed*.312,p.lock)*(1-.13*load)*(slide?1.52:1)
+ const yaw=(c.steer+tug)*Math.sign(c.v)*Math.min(speed*.312,p.lock)*(1-.13*load)*(slide?1.52:1)
  const old=c.h
  c.h+=dt*(yaw+c.skid)
  if(s.zone==='city'&&!turn&&!slide&&Math.abs(c.steer)<.075&&speed>1){
   const axis=Math.round(c.h/(Math.PI*.5))*Math.PI*.5
-  if(Math.abs(c.h-axis)<.16)c.h=ease(c.h,axis,5.1,dt)
+  // The street stops holding a car whose front wheels no longer agree.
+  if(Math.abs(c.h-axis)<.16)c.h=ease(c.h,axis,5.1*Math.max(0,1-5*Math.abs(tug)),dt)
  }
  const dh=c.h-old
  const traction=p.grip*(slide?.27:s.zone==='yard'?.71:s.zone==='mars'?.81:1)

@@ -1,4 +1,4 @@
-import {headView} from './head-view.js'
+import {headView,eye} from './head-view.js'
 // Shoot on one canvas. The conversation mirror is another lens on the same skeleton.
 import {clamp,damp} from './encounter.js'
 const T=window.THREE,V=(...v)=>new T.Vector3(...v)
@@ -56,7 +56,7 @@ export function shoot(renderer,scene,rig,world,sim,fixed=false){
   }` })))
  const portrait=()=>H>W*1.14
  let W=1,H=1,mode=0,current='',orbit=0,pitch=0,focus=0,quality=1,last=-1
- const modes=['Chase','Windshield','Back seat','Two-shot','Auto']
+ const modes=['Chase','Windshield','Back seat','Two-shot','Auto','Table']
  let returnTo=0,lean=0,prevTime=0
  const setMode=i=>{mode=i;orbit=pitch=0;s.showDriver=i===3||i===4;return modes[i]}
  const backSeat=()=>{if(mode===2)return setMode(returnTo);returnTo=mode;return setMode(2)}
@@ -89,6 +89,32 @@ export function shoot(renderer,scene,rig,world,sim,fixed=false){
   if(frame)camera.setViewOffset(W,H,-W*frame,0,W,H)
   camera.updateProjectionMatrix()
  }
+ // Table is a window, not a camera on a boom. The picture plane stands in the world
+ // above the street and the frustum is sheared to the viewer's eye, so the model
+ // keeps still behind the glass while the head, the phone or a drag moves around it.
+ let heading=null,stamp=0
+ const R=V(),U=V(),N=V(),F=V(),basis=new T.Matrix4()
+ function table(t){
+  const c=s.cab,e=eye(),aspect=W/H,dt=clamp(t-stamp,0,.1);stamp=t
+  heading=heading===null?c.h:heading+Math.atan2(Math.sin(c.h-heading),Math.cos(c.h-heading))*(1-Math.exp(-3*dt))
+  const a=heading+orbit,rest=1.6,deep=.8,ahead=1.5+Math.abs(c.v)*.12
+  const fx=Math.sin(a),fz=-Math.cos(a),unit=(portrait()?22:48)/(2*aspect*(1+deep/rest))
+  // The viaduct deck runs along z=0 between 4.6 and 6.1 m, with the train above it.
+  // When the sight line would cross it, the eye drops to 4.1 m and looks under.
+  // The drop starts 8 m early, so no tilt on the way down looks through the deck.
+  const reach=(deep+rest)*unit,low=Math.asin(Math.min(.9,3.5/reach)),z0=c.z+fz*ahead,z1=z0-fz*reach*Math.cos(low)
+  const under=city?clamp(1-Math.max(0,Math.min(z0,z1)-3,-Math.max(z0,z1)-3)/8,0,1):0
+  const tilt=clamp(1-pitch*.12,.45,1.45)*(1-under)+low*under
+  N.set(-fx*Math.cos(tilt),Math.sin(tilt),-fz*Math.cos(tilt));R.set(Math.cos(a),0,Math.sin(a));U.crossVectors(N,R)
+  F.set(c.x+fx*ahead,world.Y(c.x,c.z)+.6,c.z+fz*ahead)
+  // In Totaled Recall the table centres on the contact while the cab is near it.
+  if(s.focus){const w=clamp(1-Math.hypot(s.focus.x-c.x,s.focus.z-c.z)/26,0,1);F.x+=(s.focus.x-F.x)*w;F.z+=(s.focus.z-F.z)*w}
+  const ex=e?e[0]*1.2:0,ey=e?e[1]*.8:0,ez=rest*(e?1+e[2]*.4:1),near=.8,k=near/ez
+  cam.position.copy(F).addScaledVector(N,(deep+ez)*unit).addScaledVector(R,ex*unit).addScaledVector(U,ey*unit)
+  cam.quaternion.setFromRotationMatrix(basis.makeBasis(R,U,N));cam.updateMatrixWorld(true)
+  cam.projectionMatrix.makePerspective((-aspect-ex)*k,(aspect-ex)*k,(1-ey)*k,(-1-ey)*k,near,cam.far)
+  cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()
+ }
  function draw(t,parked=false){
   const c=s.cab,a=s.rider,tall=portrait(),speed=Math.abs(c.v),tt=s.t
   const exit=a.state!=='aboard',hit=s.shock>1.19&&s.jolt>.32
@@ -105,7 +131,7 @@ export function shoot(renderer,scene,rig,world,sim,fixed=false){
   if(!parked&&view!==current){sim.note('cut',view);current=view}
   u.clock.value=t;u.slip.value=s.flash**1.6;u.blink.value=s.flash;u.dust.value=s.dust
   u.lightLeak.value=.55+.38*Math.sin(t*.44+c.z*.32)
-  const outside=['Chase','Witness','Exit','Impact','Cover'].includes(view)
+  const outside=['Chase','Witness','Exit','Impact','Cover','Table'].includes(view)
   const show=(view==='Chase'||view==='Windshield'||view==='Impact')&&!exit
   u.glass.value=show?1:0
   rig.underbody.visible=outside
@@ -169,7 +195,8 @@ export function shoot(renderer,scene,rig,world,sim,fixed=false){
   if(isClose&&quality<1&&!parked)cam.far=38
   else cam.far=6800
   cam.updateProjectionMatrix()
-  if(view!=='Piano')headView(cam,!outside)
+  if(view==='Table'){headView(cam,false,false);cam.clearViewOffset();table(t)}
+  else if(view!=='Piano')headView(cam,!outside)
   if(view==='Windshield'&&!exit)rig.passenger.group.visible=false
   if(view==='Piano'){
    world.root.visible=false
@@ -198,8 +225,9 @@ export function shoot(renderer,scene,rig,world,sim,fixed=false){
    const fromTop=Math.max(H*(W<H?.104:.038),15)
    return Math.abs(x/innerWidth-.5)*W<width*.5&&y/innerHeight*H>fromTop-6&&y/innerHeight*H<fromTop+width/2.76+6
   },
-  angle:(x,y)=>{if(mode!==0)setMode(0);orbit+=x*.008;pitch=clamp(pitch+y*.014,-2.4,5)},
-  center:()=>setMode(0),
+  angle:(x,y)=>{if(mode!==0&&mode!==5)setMode(0);orbit+=x*.008;pitch=clamp(pitch+y*.014,-2.4,5)},
+  center:()=>setMode(mode===5?5:0),
+  view:name=>{const i=modes.indexOf(name);return i<0?modes[mode]:setMode(i)},
   playKey:(x,y)=>{
    const ray=new T.Raycaster()
    ray.setFromCamera(new T.Vector2(2*x/innerWidth-1,1-2*y/innerHeight),cam)

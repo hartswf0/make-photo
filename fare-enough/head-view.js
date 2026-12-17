@@ -9,6 +9,7 @@ function stop(msg='Head track'){
 }
 async function toggle(){
  if(active){stop();return}
+ if(tilting)tilt()
  const id=++generation;active=true;status('Cancel')
  try{
  const src=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:480},height:{ideal:360}},audio:false})
@@ -32,7 +33,41 @@ buttons.forEach(b=>b.onclick=toggle)
 document.getElementById('neutral').onclick=()=>{baseline=null;target.fill(0)}
 addEventListener('pagehide',()=>stop())
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&active)stop()})
-export function headView(cam,inside){
+// Tilt uses the device's motion sensor in place of the camera. It moves the same pose.
+let tilting=false,zero=null,felt=false
+const levers=[...document.querySelectorAll('[data-tilt]')]
+const label=t=>{for(const b of levers){b.textContent=t;b.setAttribute('aria-pressed',String(tilting))}}
+function lean(e){
+ if(e.beta==null||!tilting)return
+ felt=true
+ const a=screen.orientation?.angle||0,rad=Math.PI/180,clamp=v=>Math.max(-1,Math.min(1,v))
+ let x=e.gamma,y=e.beta
+ if(a===90){x=e.beta;y=-e.gamma}else if(a===270){x=-e.beta;y=e.gamma}
+ zero??=[x,y]
+ // Turning the right edge away puts the eye left of the screen's normal.
+ target[0]=clamp(-Math.tan(clamp((x-zero[0])*rad))*1.6);target[1]=clamp(Math.tan(clamp((y-zero[1])*rad))*1.6);target[2]=target[3]=0
+}
+async function tilt(){
+ if(tilting){tilting=false;removeEventListener('deviceorientation',lean);target.fill(0);label('Tilt view');return}
+ if(active)stop()
+ try{
+  const D=window.DeviceOrientationEvent
+  if(!D)throw 0
+  if(D.requestPermission&&await D.requestPermission()!=='granted')throw 0
+  tilting=true;zero=null;felt=false;addEventListener('deviceorientation',lean);label('Tilt on')
+  setTimeout(()=>{if(tilting&&!felt){tilting=false;removeEventListener('deviceorientation',lean);label('No tilt sensor')}},1600)
+ }catch{label('Tilt blocked')}
+}
+levers.forEach(b=>b.onclick=tilt)
+document.getElementById('neutral').addEventListener('click',()=>{zero=null})
+// The estimated eye for the Table view: right, up, back and turn, each within ±1.
+export const eye=()=>tilting||active&&seen?pose:null
+export function headView(cam,inside,apply=true){
+ if(tilting){
+  for(let j=0;j<4;j++)pose[j]+=(target[j]-pose[j])*.32
+  if(apply){cam.translateX(pose[0]*(inside?.26:1.4));cam.translateY(pose[1]*(inside?.15:.8))}
+  return
+ }
  if(!active||!stream||!detector)return
  const now=performance.now()
  if(video.readyState>=2&&video.currentTime!==previous&&now-last>=40){
@@ -53,6 +88,7 @@ export function headView(cam,inside){
  }
  if(now-seen>240){target.fill(0);status('Find face')}
  for(let j=0;j<4;j++)pose[j]+=(target[j]-pose[j])*.32
+ if(!apply)return
  cam.translateX(pose[0]*(inside?.26:1.4));cam.translateY(pose[1]*(inside?.15:.8))
  cam.translateZ(pose[2]*(inside?.21:1.8));cam.rotateY(pose[3]*(inside?.72:.38));cam.rotateX(pose[1]*.12)
 }

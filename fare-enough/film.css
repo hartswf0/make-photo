@@ -313,3 +313,9 @@ body.playing #dialogue{bottom:auto;top:15%}
 #hud [data-track][hidden]{display:none}
 #swap{flex-wrap:wrap}
 #swap [data-fleet]{min-width:125px}
+
+#notice.tap{pointer-events:auto;cursor:pointer}
+#hud #wear{flex-basis:100%;color:#ffb86b}
+#hud #wear:empty{display:none}
+body.recall #hud #tools :is(#keysMode,#radio,#horn){display:none}
+body.recall #hud .cluster:first-child{visibility:hidden}

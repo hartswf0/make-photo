@@ -164,15 +164,17 @@ function custom(id,base,body,carRoot,dentMat,shell){
  return {tires,pieces,stripe}
 }
 export const ids=['','obsidian','night','ochre','enough','lounge','seat','loop','feed']
-export function makeLabVehicle(parent,name){
- const id=ids.indexOf(name),spec=rigs[id],root=group(parent),body=group(root),offstage=new T.Group(),lamps=group(parent)
- const {tires,stripe}=custom(id,offstage,body,root,material,box)
+// The city passes a kit: a dent material, subdivided shells and a group for loose pieces.
+export function makeLabVehicle(parent,name,kit){
+ const id=ids.indexOf(name),spec=rigs[id],root=group(parent),body=group(root),offstage=kit?.yard||new T.Group(),lamps=group(parent)
+ const {tires,stripe,pieces}=custom(id,offstage,body,root,kit?.dentMat||material,kit?.shell||box)
  stripe.visible=false
+ for(const p of pieces)p.loose.visible=false
  const bulb=new T.MeshBasicMaterial({color:0xff4d26})
  for(let s of [-1,1])box(lamps,bulb,s*spec.W*.69,id===5?1.18:id===6?.66:id===4?.68:.78,spec.L+.062,spec.W*.43,.074,.055)
  root.userData.roll=(dt,c)=>{
   body.rotation.set(c.pitch||0,0,id===4?-.35*c.steer*Math.min(1,Math.abs(c.v)/5):c.roll||0)
   for(let g of tires){g.rotation.y=g.position.z<0?-c.steer*.51:0;g.children[0].rotation.x-=dt*c.v/spec.r}
  }
- return {root,lamps,color:spec.col}
+ return {root,lamps,color:spec.col,pieces,stripe}
 }

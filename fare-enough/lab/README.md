@@ -28,6 +28,7 @@ The title refers to the courtroom model in Wittgenstein’s September 1914 noteb
 - Flight and Hammer take place in the proving pit.
 - Depth study puts a pink marker in front of the screen plane. Drag sideways to compare it with the recessed knot.
 - Open dist/impact.html for the original five driving tests, including free drive and the timed slalom.
+- Open [proving-ground.html](proving-ground.html) for five more demos on one page: fares, four lanes of traffic, a curb street, barrier protocols and the proving table. Add `#fare`, `#paint`, `#curb`, `#barrier` or `#table` to open one directly.
 
 ## Controls
 

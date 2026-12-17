@@ -141,9 +141,9 @@ export function makeWagon(scene,world,sim){
  wheel.userData.live=true;car.hoodMesh.userData.live=true;combine(body);for(const w of car.wheels)combine(w.spin)
  const driver=window.CAST_2086.make(T,'yared_krar',{coatHex:0x23545c,satchel:false,pose:'idle',beard:false,hair:'croppedCoily',shirtHex:0xe8bb6e})
  const city=s.zone==='city',people=new Map()
- const bodies={},lamps={}
+ const bodies={},lamps={},skins={}
  if(city)for(const id of fleet.slice(0,3)){
-  bodies[id]=world.prop(root,id);bodies[id].visible=false
+  skins[id]=world.skin(root,id);bodies[id]=skins[id].mesh;bodies[id].visible=false
   lamps[id]=world.prop(root,id==='checker'?'brake':'stop',0,0,0,+(id==='line'));lamps[id].visible=false
  }
  const hoodPaint=car.hoodMesh.material.clone()
@@ -154,8 +154,8 @@ export function makeWagon(scene,world,sim){
   if(sedan){sedan.visible=false;stopLight.visible=false}
   selected=s.vehicle
   if(city&&!bodies[selected]&&ids.includes(selected)){
-   const v=makeLabVehicle(root,selected)
-   bodies[selected]=v.root;lamps[selected]=v.lamps;v.root.userData.paint=v.color
+   const v=world.labSkin(root,selected)
+   bodies[selected]=v.root;lamps[selected]=v.lamps;v.root.userData.paint=v.color;skins[selected]=v
   }
   sedan=bodies[selected];stopLight=lamps[selected]
   if(city){
@@ -187,7 +187,7 @@ export function makeWagon(scene,world,sim){
  root.add(key,back);key.position.set(.774,1.785,.243);back.position.set(-.45,1.85,1.084)
  // Relative inertia acts on the existing poses. Limit torso travel and settle after a stop.
  let lastSpeed=null,lastHeading=0,brace=0,sway=0,forwardRate=0,sideRate=0
- let gaze=0,nod=0,reach=0,tilt=0,driverLook=0
+ let gaze=0,nod=0,reach=0,tilt=0,driverLook=0,vent=0
  const tick=(dt,t,parked)=>{
   mount();character();sedan?.userData.roll?.(dt,s.cab)
   const c=s.cab,a=s.rider,y=world.Y(c.x,c.z),fX=Math.sin(c.h),fZ=-Math.cos(c.h)
@@ -212,6 +212,14 @@ export function makeWagon(scene,world,sim){
   for(const w of car.wheels){w.mount.rotation.y=w.front?-c.steer*.51:0;w.spin.rotation.x-=dt*c.v/.388}
   if(city){
    sedan.position.y=body.position.y;sedan.rotation.copy(body.rotation)
+   // The record shows on the outside and from the driver's seat: dents, hinged
+   // pieces, a list toward the crushed corner and the hood in the windshield.
+   const k=s.wear,cr=k.cr,hood=k.panels[0],lift=hood.state===1?hood.q*.9:0
+   skins[selected]?.show(k)
+   if(!parked&&dt>1e-4&&cr[0]+cr[1]>.9&&(vent+=dt)>.11){vent=0;world.steam?.(c.x+fX*k.L*.85,c.z+fZ*k.L*.85,fX*c.v,fZ*c.v)}
+   sedan.rotation.x+=.026*(cr[2]+cr[3]-cr[0]-cr[1]);sedan.rotation.z+=.04*(cr[0]+cr[2]-cr[1]-cr[3]);sedan.position.y-=.055*Math.max(...cr)
+   car.hoodMesh.visible=hood.state<2;car.hoodMesh.rotation.x=lift
+   car.hoodMesh.position.set(0,1.24-(1.24*Math.cos(lift)+.8*Math.sin(lift)),-.8-(1.24*Math.sin(lift)-.8*Math.cos(lift)))
    stopLight.position.copy(sedan.position);stopLight.rotation.copy(sedan.rotation)
   }
   piano.tick(s,t);instruments(c)

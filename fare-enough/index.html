@@ -6,26 +6,29 @@
 <title>Fare Enough! · Make Photo</title>
 <meta name="description" content="Pick up passengers, play the keys and save your favorite moments on a night shift across Make Photo.">
 <link rel="icon" href="../favicon.svg">
-<link rel="stylesheet" href="./film.css?v=highway10">
+<link rel="stylesheet" href="./film.css?v=demos1">
 <script type="importmap">
 {
   "imports": {
     "three": "./three.js",
     "three/addons/": "../highland-exposure/motion-lab/vendor/three/addons/",
-    "./audio.js": "./audio.js?v=highway10",
-    "./controls.js": "./controls.js?v=highway10",
-    "./dispatch.js": "./dispatch.js?v=highway10",
-    "./encounter.js": "./encounter.js?v=highway10",
-    "./fleet.js": "./fleet.js?v=highway10",
-    "./lens.js": "./lens.js?v=highway10",
-    "./music.js": "./music.js?v=highway10",
-    "./navigation.js": "./navigation.js?v=highway10",
-    "./overpass.js": "./overpass.js?v=highway10",
-    "./places.js": "./places.js?v=highway10",
-    "./sound/bank.js": "./sound/bank.js?v=highway10",
-    "./sound/fleetbank.js": "./sound/fleetbank.js?v=highway10",
-    "./streets.js": "./streets.js?v=highway10",
-    "./wagon.js": "./wagon.js?v=highway10"
+    "./audio.js": "./audio.js?v=demos1",
+    "./controls.js": "./controls.js?v=demos1",
+    "./damage.js": "./damage.js?v=demos1",
+    "./dispatch.js": "./dispatch.js?v=demos1",
+    "./encounter.js": "./encounter.js?v=demos1",
+    "./fleet.js": "./fleet.js?v=demos1",
+    "./lens.js": "./lens.js?v=demos1",
+    "./music.js": "./music.js?v=demos1",
+    "./navigation.js": "./navigation.js?v=demos1",
+    "./overpass.js": "./overpass.js?v=demos1",
+    "./places.js": "./places.js?v=demos1",
+    "./recall.js": "./recall.js?v=demos1",
+    "./sound/bank.js": "./sound/bank.js?v=demos1",
+    "./sound/fleetbank.js": "./sound/fleetbank.js?v=demos1",
+    "./streets.js": "./streets.js?v=demos1",
+    "./wagon.js": "./wagon.js?v=demos1",
+    "./wreck.js": "./wreck.js?v=demos1"
   }
 }
 </script>
@@ -56,7 +59,7 @@
    </div>
   </div>
   <button id="roll" disabled><i class="check"></i><span>Warming up…</span><b>↗</b></button>
-  <div id="links"><button id="solo" disabled>Drive solo</button><a id="labLink" href="./lab/">F.A.R.E. Lab ↗</a><a data-highway href="./lab/highway.html">Highway ↗</a></div>
+  <div id="links"><button id="solo" disabled>Drive solo</button><a id="demoLink" href="#demos">Crash demos</a><a id="labLink" href="./lab/">F.A.R.E. Lab ↗</a><a data-highway href="./lab/highway.html">Highway ↗</a></div>
   <p id="keyhelp">WASD to drive. E to pick up. K for keys.</p>
  </div>
  <div id="location"></div>
@@ -72,7 +75,7 @@
   <button id="pause" title="Pause and see controls" aria-label="Pause and see controls">Ⅱ</button></div>
  </div>
  <div id="direction"><span id="arrow">↑</span><span id="where"></span><span id="speed"></span></div>
- <div id="meter"><b id="money">$0</b><span id="ridesDone"></span><span id="wish"></span></div>
+ <div id="meter"><b id="money">$0</b><span id="ridesDone"></span><span id="wish"></span><span id="wear"></span></div>
  <canvas id="map" width="240" height="240" aria-label="Route and traffic"></canvas>
  <div id="tools">
   <button id="cab" title="Driver’s seat (F)">Cab</button>
@@ -86,7 +89,7 @@
   <button id="action">Pick up</button>
   <div id="pedals"><button class="pedal" data-key="brake">Brake</button><button class="pedal" data-key="forward">Go</button></div>
  </div>
- <div id="deskhint">WASD · Drive &nbsp; E · Act &nbsp; Space · Handbrake &nbsp; F · Cab &nbsp; K · Keys</div>
+ <div id="deskhint">WASD · Drive &nbsp; E · Act &nbsp; Space · Handbrake &nbsp; F · Cab &nbsp; K · Keys &nbsp; T · Recall</div>
  <section id="jam" hidden>
    <div class="rack"><button id="back">‹ Drive</button><button id="timbre">Keys</button><button id="loop">Loop</button><button id="erase">Clear</button></div>
    <div id="steps"></div><div id="keys" aria-label="Play the notes"></div>
@@ -109,9 +112,15 @@
  <h2>Your shift</h2>
  <p id="directions"></p>
  <div id="taxiOpts">
-  <div class="opts" id="swap"><select aria-label="Change vehicle" data-fleet></select><button data-track>Head track</button><button id="neutral">Recenter</button></div>
-  <p class="fine">Head track uses the front camera on this device. Tap Stop cam to release it. Change vehicles here to try the same street with another car. Your fare and clips stay with you.</p>
+  <div class="opts" id="swap"><select aria-label="Change vehicle" data-fleet></select><button data-track>Head track</button><button data-tilt>Tilt view</button><button id="neutral">Recenter</button></div>
+  <div class="opts"><button id="recallBtn">Totaled Recall</button><button id="shop">Body shop</button></div>
+  <p class="fine">A hard hit bends the car and it stays bent: the steering pulls, pieces come loose, the top speed drops. Totaled Recall stops the street a sixth of a second before the strongest hit of the last twelve seconds. Arrows scrub, Go plays, Brake returns to the hit, the middle button resumes. The body shop takes its price from your total. Camera reaches Table, a window you can look around with Head track, Tilt or a drag. Head track uses the front camera on this device. Tap Stop cam to release it. Change vehicles here to try the same street with another car. Your fare and clips stay with you.</p>
  </div>
+ <h3 id="demos">Crash demos</h3>
+ <p class="fine">On this street, with these controls. Each one hands you the cab a few seconds before a hit.</p>
+ <nav class="opts"><a data-demo="head-on" href="?world=city&amp;demo=head-on">Head-on</a><a data-demo="offset" href="?world=city&amp;demo=offset">Offset hit</a><a data-demo="paint" href="?world=city&amp;demo=paint">Trading paint</a></nav>
+ <p class="fine">On the proving ground, a separate page with its own controls.</p>
+ <nav class="opts"><a href="./lab/proving-ground.html#fare">Fare Enough ↗</a><a href="./lab/proving-ground.html#paint">Trading Paint ↗</a><a href="./lab/proving-ground.html#curb">Curb Your Enthusiasm ↗</a><a href="./lab/proving-ground.html#barrier">Keep the Change ↗</a><a href="./lab/proving-ground.html#table">Paris, 1914 ↗</a></nav>
  <div class="opts"><button id="pace">Pace · Normal</button><button id="windowSize">Replay 30s</button><button id="captions">Captions on</button><button id="monitor">Sound on</button><button id="rumble">Haptics on</button></div>
  <p>Arrows or WASD to drive. Hold Brake for reverse. For a sliding turn, steer and hold both pedals or press Space. Tap Pull in as you approach a stop to brake, then confirm pickup or drop-off. Tap the middle button or press E to pick up, help or let someone out. Honk to get traffic to move over. Press H for the horn and R for radio.</p>
  <p>Cab or F takes you behind the wheel. Drag the street to orbit. Double tap to center. C changes cameras. Choose Auto for a film cut. Tap the mirror for the back seat and tap again to return. Tap the street for the passenger’s attention. Double tap Go or press G to cruise. Tap either pedal to cancel. K parks and opens the keyboard. Use 1–8 to play. Loop remembers four seconds, then plays along when you drive.</p>
@@ -153,5 +162,5 @@
 <script src="../donkey/expressions-v4.js"></script>
 <script src="../donkey/characters.js"></script>
 <script src="../mars/mars-world.js"></script>
-<script type="module">import('./main.js?v=highway10').catch(e=>{const el=document.getElementById('fail');el.hidden=false;el.textContent='Unable to open the cab. '+e.message;console.error(e)})</script>
+<script type="module">import('./main.js?v=demos1').catch(e=>{const el=document.getElementById('fail');el.hidden=false;el.textContent='Unable to open the cab. '+e.message;console.error(e)})</script>
 </body></html>
