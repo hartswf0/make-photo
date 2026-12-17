@@ -1,6 +1,7 @@
 // The old cities now share one traversable grid. Nothing follows a moving road plane.
 import {makeTraffic,transit as flow} from './fleet.js'
 import {bake,vertexShader,fragmentShader} from './streets.js'
+import {bodywork} from './wreck.js'
 const T=window.THREE
 const mod=(x,n)=>(x%n+n)%n
 export function city(root,walls){
@@ -41,6 +42,8 @@ export function city(root,walls){
  prop(root,'trailer',-70.3,0,-96)
  walls.push({x:-70.3,z:-96,hx:1.32,hz:3.84,ext:4.2,kind:'trailer'})
  const meshes=traffic.map(o=>prop(root,o.model,0,0,0,o.paint))
+ // A struck car trades its shared mesh for one that can bend.
+ const shop=bodywork(mat.uniforms.u,root),skins=[]
  walls.push(...traffic)
  const transit=(s,dt)=>flow(traffic,s,dt)
  // Parked cars and a few striped drums leave a choice of lane.
@@ -105,6 +108,8 @@ export function city(root,walls){
   }
   wind.rotation.z=t*1.37
   traffic.forEach((o,i)=>{
+   if(o.wear&&!skins[i]){skins[i]=shop.skin(root,o.model,o.paint);root.remove(meshes[i]);meshes[i]=skins[i].mesh}
+   skins[i]?.show(o.wear)
    const mesh=meshes[i]
    mesh.visible=Math.abs(x-o.x)<124&&Math.abs(z-o.z)<124
    if(mesh.visible){
@@ -121,7 +126,7 @@ export function city(root,walls){
    halo.material.color.setHex(s.rider.state==='waiting'?0x49ecc8:0xffbe23)
    halo.scale.setScalar(.99+.048*Math.sin(t*4))
   }
-  skidMarks(s.cab);trail(s)
+  skidMarks(s.cab);trail(s);shop.tick(dt)
  }
  // Sir from Eight Seconds. The ears lift for the horn, bumps and live notes.
  function terrier(parent){
@@ -141,5 +146,5 @@ export function city(root,walls){
   }
   return {g,tick}
  }
- return {step,prop,terrier,transit,traffic}
+ return {step,prop,terrier,transit,traffic,skin:shop.skin,labSkin:shop.labSkin,burst:shop.burst,steam:shop.steam}
 }

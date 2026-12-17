@@ -36,6 +36,7 @@ Each link sets up a repeatable first trip. Switch cars under **Ⅱ** to compare 
 | Pause or switch worlds | Ⅱ | P |
 | Keep the last few seconds | ↶ | B |
 | Start or stop a recording | Rec or Stop | V |
+| Totaled Recall, after bent metal | Center button, or tap the crash notice | T |
 
 At Normal pace the Checker reaches 59 km/h, the Comet 81 and the Blue Line 51. Tap **Pace** in the cab guide for Fast or Easy. Cruise tops out around 35 km/h. Hold Go for full power. Honk early to make a little room in traffic. Tap the mirror to face the passengers, then tap the picture to return. The camera follows your cab until you select another view. Auto cuts between the road, reactions and the back seat. Tap the street to see who looks at the camera.
 
@@ -60,13 +61,52 @@ The camera buffers locally once you start driving. Nothing goes to a server. Cho
 
 The tab holds saved clips in memory. Download them before leaving the game, refreshing or choosing Same setup. Long takes and many saved clips can use substantial memory. Rotate before recording for the best framing. Rotating outside a take starts a new replay buffer. Capture, codec, haptics and frame rate vary by browser. With no recording support you can still play and save the shift log.
 
+## Crash demos
+
+**Crash demos** on the title screen opens the list in the cab guide. During a shift, Ⅱ opens it too.
+
+Three run on this street with the normal controls. Each puts the cab a few seconds before a hit. A link starts the shift with the demo staged. In a shift, the demo is staged where you are.
+
+- [Head-on](https://hartswf0.github.io/make-photo/fare-enough/?world=city&demo=head-on): an oncoming car in your lane. Hold Go, then tap Recall.
+- [Offset hit](https://hartswf0.github.io/make-photo/fare-enough/?world=city&demo=offset): the same car, 0.9 m to one side. Afterward, take your hands off the arrows. The cab pulls toward the crushed corner.
+- [Trading paint](https://hartswf0.github.io/make-photo/fare-enough/?world=city&demo=paint): a car in the next lane at your speed. Hold Go and tap the named arrow once. The doors trade paint and do not dent.
+
+Five more are on the proving ground, `lab/proving-ground.html`, a separate page with its own controls and a link back. Add the demo's name after `#` to open it directly:
+
+- [Fare Enough](https://hartswf0.github.io/make-photo/fare-enough/lab/proving-ground.html#fare): fares on a loop. Each impact comes out of the tip.
+- [Trading Paint](https://hartswf0.github.io/make-photo/fare-enough/lab/proving-ground.html#paint): four lanes of traffic.
+- [Curb Your Enthusiasm](https://hartswf0.github.io/make-photo/fare-enough/lab/proving-ground.html#curb): bulb-outs and medians. A clipped curb bends a wheel.
+- [Keep the Change](https://hartswf0.github.io/make-photo/fare-enough/lab/proving-ground.html#barrier): barrier tests by protocol and speed.
+- [Paris, 1914](https://hartswf0.github.io/make-photo/fare-enough/lab/proving-ground.html#table): the proving table, with no score.
+
+## Bent metal in the city
+
+A hit above the yield impulse bends the cab and it stays bent. `damage.js` is the lab's model as a pure record: four corner crush values, eight dents and five pieces (hood, front bumper, boot, two doors). `encounter.js` writes to it at each contact and `fleet.js` reads it back. A crushed front corner pulls the steering toward that side, rubbing metal lowers the top speed and adds drag, a latched hood lifts with speed, and a sheared piece stays on the road where it fell. Traffic you hit keeps its own record. A side contact below yield leaves no dent. The notice says **Paint traded**. The meter shows what is left, for example `Pulls left · 3/5 panels`.
+
+**Totaled Recall** uses the driving controls. After bent metal the center button reads **Recall** for nine seconds once the cab is nearly stopped. You can also tap the crash notice or press T. The street stops a sixth of a second before the strongest hit of the last twelve seconds, in Table view.
+
+| While stopped | Touch | Keyboard |
+| --- | --- | --- |
+| Scrub back and forward | Hold the arrows | A and D, or arrows |
+| Play or pause at quarter speed | Go | W |
+| Return to the hit | Brake | S |
+| Look around | Drag the street, Head track or Tilt view | |
+| Other views | Camera | C and F |
+| Resume the shift | Center button | E, T or Esc |
+
+Cyan is the cab's velocity and path. White is the other car. Orange is the contact normal, scaled by impulse. The readout gives time from contact and the impulse in kN·s. As in the lab, this shows what the model computed. It does not establish liability.
+
+**Table** is one more stop on the Camera button. It is the lab's off-axis window placed over the street: the picture plane is fixed in the world and the projection follows your eye. Drag, **Head track** or **Tilt view** in the cab guide move the eye. Tilt uses the phone's motion sensor and asks for permission on iOS. **Body shop** in the cab guide straightens the cab and takes its price from the night's total.
+
+`wreck.js` draws all of this without new art. It splits long edges in the baked body, tags each vertex with a piece, bends the vertices in the street shader, and draws loose pieces from the same triangles. It builds its shader from the street shader's text and throws at load if that text changes.
+
 ## Building and testing
 
 Serve the repository root with a static HTTP server. Open `/fare-enough/`. The game uses Make Photo’s local Three.js, cast, eye and expression rigs, wagon, donkey, train and terrain. The yard and city use adapted builders from Up Back and First Drive. The keyboard, mirror and dog run in the same 3D scene. You can rebuild the derived modules with `node fare-enough/tools/bind-yard.mjs` and `node fare-enough/tools/bind-city.mjs`.
 
 `encounter.js` updates the car, cargo and decisions in 1/90 second steps. `dispatch.js` chooses pickup positions and scores routes through the intersections. Contact can interrupt a line and spill cargo. Stop and pick it up, or listen to what happens if you drive away. A rider can ask to get out. The driver opens the door. English dialogue uses 336 authored cues with synthetic Kokoro voices and recorded amplitude envelopes. Lines can recur. A seed repeats the starting conditions.
 
-Run `node fare-enough/tools/check.mjs` with recent Node for the driving and passenger checks. Run `node fare-enough/tools/road-test.mjs` for full-throttle trips, turning, collision responses, braking and all eight passenger requests. Run `node fare-enough/tools/check-replay.mjs` with FFmpeg for a 92-second rolling capture test. This checks retention and decodes both the audio and the video of three saved clips.
+Run `node fare-enough/tools/check.mjs` with recent Node for the driving and passenger checks. Run `node fare-enough/tools/road-test.mjs` for full-throttle trips, turning, collision responses, braking and all eight passenger requests. Run `node fare-enough/tools/check-wreck.mjs` for offset wall hits, steering pull, the yield gate, a traffic hit and demo staging. Add `&probe` to the address to reach the simulation, tape and camera from the console as `probe()`. Run `node fare-enough/tools/check-replay.mjs` with FFmpeg for a 92-second rolling capture test. This checks retention and decodes both the audio and the video of three saved clips.
 
 ## Sound and type
 

@@ -2,6 +2,13 @@
 import {cars,integrate,limit,shunt} from './fleet.js'
 import {bank} from './sound/bank.js'
 import {calls,nextCall,routeTo} from './dispatch.js'
+import {wear,strike,settle,bill,mend} from './damage.js'
+// Crash demos: the line each one shows, the cab's sideways offset, and whether it runs alongside.
+export const demos={
+ 'head-on':['Head-on · hold Go, then tap Recall',0,0],
+ offset:['Offset hit · hold Go, then let go of the arrows',.9,0],
+ paint:['Trading paint · hold Go, tap {arrow} into the car beside you',2.3,1]
+}
 export const routes={
  city:{...calls[0],name:'Overpass',song:0,origin:[.38,38],link:'fare-enough/',bounds:[-196,196,-196,196],strap:'Addis Ababa to Washington, D.C.'},
  mars:{name:'Ethiopia on Mars',cast:'tex',rider:'Tex Lexington',p:'t',song:0,origin:[0,22],goal:[-5,-55],to:'Windmill',link:'mars/',bounds:[-170,170,-390,135],strap:'Water for a dead man'},
@@ -37,7 +44,7 @@ export function encounter(zone,seed,world,output=()=>{}){
   animal.x=-5.3;animal.z=12;walker.z=-25
  }
  const state={pace:1,vehicle:city?'checker':'woody',dispatched:false,chain:0,style:0,rideHits:0,passes:0,notes:0,honks:0,bonus:false,noise:false,broken:false,call:0,trips:0,total:0,fare:city?0:3,tip:0,tripM:0,from:0,guide:null,jam:false,barkUntil:0,seed,zone,r,cab,rider,goal,animal,walker,train,freight,cans,t:0,meters:0,contacts:0,hard:0,nearMiss:0,
-  music:false,buzz:0,dust:0,shock:0,flash:0,jolt:0,ended:false,offer:0,log:[],said:{},voice:null,
+  music:false,buzz:0,dust:0,shock:0,flash:0,jolt:0,ended:false,wear:wear(city?'checker':'woody'),crashAt:-99,hits:[],offer:0,log:[],said:{},voice:null,
   demand:0,moved:false,stationary:0,questions:0,storm:false,opening:rnd()<.5?'intro':'intro2',dest:goal}
  const s=state,journal=s.log
  if(city){s.pick=nextCall(s,0);s.dest=s.pick;rider.state='waiting';s.guide=routeTo(cab,s.dest)}
@@ -101,15 +108,17 @@ export function encounter(zone,seed,world,output=()=>{}){
   return '+$5  '+r.task+(r.p==='l'?' · '+s.notes+'/4':r.p==='h'&&s.honks?' · 1/2':'')
  }
  function instruction(){
-  const nearby=loose()
-  if(rider.state==='waiting')return dist(cab,s.pick)<8.6?['pick','Pick up']:city&&dist(cab,s.pick)>28?['hail','New fare']:['call','Locate']
-  if(!onBoard())return ['call','Next fare']
+  // For nine seconds after bent metal, a slow cab can look at what happened.
+  const nearby=loose(),fresh=s.crashAt>s.t-9&&Math.abs(cab.v)<5
+  if(rider.state==='waiting')return dist(cab,s.pick)<8.6?['pick','Pick up']:fresh?['recall','Recall']:city&&dist(cab,s.pick)>28?['hail','New fare']:['call','Locate']
+  if(!onBoard())return fresh?['recall','Recall']:['call','Next fare']
   if(dist(cab,goal)<8.15)return ['drop','Let out']
   if(walker.down&&dist(cab,walker)<9)return ['aid','Help him']
   if(nearby&&dist(nearby,cab)<6.3)return ['recover','Load can']
   if(dist(cab,animal)<7.5&&!animal.given&&count()>0)return ['give','Give water']
   if((rider.insists||rider.trust<.42||rider.fear>.48)&&s.t-lastHeld>3)return ['sorry','Apologize']
   if(rider.insists)return ['drop','Let out']
+  if(fresh)return ['recall','Recall']
   return ['chat',s.questions?'Ask more':'Ask']
  }
  function leave(reason){
@@ -164,6 +173,7 @@ export function encounter(zone,seed,world,output=()=>{}){
  function action(which){
   if(s.ended)return
   const [type]=instruction()
+  if(which==='interact'&&type==='recall'){emit('recall');return}
   if(which==='interact'&&!onBoard()){
    if(type==='pick'){
     if(Math.abs(cab.v)>1.65){emit('notice',{text:'Brake to pick up'});return}
@@ -250,13 +260,55 @@ export function encounter(zone,seed,world,output=()=>{}){
   s.storm=true;note('weather','Dust front released');emit('storm')
  }
  const toss=(p,v,sign)=>{p.vx=Math.sin(cab.h)*v+sign*2.7;p.vz=-Math.cos(cab.h)*v+sign*.6;p.spin=4*sign;p.vy=1.6+Math.abs(v)*.16}
+ // The overlap test leaves the contact normal and which of the five circles touched.
+ // Impulse uses the lab's scale: closing speed times this car's share of the two
+ // masses, per 1280 kg. A wall takes no share. Soft things do not bend metal.
+ let touch=null
+ function bend(kind,v,side){
+  if(!city||['walker','donkey','freight'].includes(kind))return null
+  const body=s.wear,spec=cars[s.vehicle],sn=Math.sin(cab.h),cs=Math.cos(cab.h),lean=Math.sqrt(Math.max(0,1-side*side))
+  const n=touch&&s.t-touch.t<.03?touch:{nx:-sn*lean-cs*side,nz:cs*lean-sn*side,off:spec.axle,o:null}
+  const along=n.nx*sn-n.nz*cs,across=n.nx*cs+n.nz*sn
+  let x=clamp(-across*spec.radius*1.1,-body.W,body.W),z=clamp(along*spec.radius*1.3-n.off,-body.L,body.L)
+  // The circles cannot tell an offset hit from a square one. Where the obstacle
+  // overlaps the body's width, or its length for a side hit, can.
+  if(n.o){
+   const o=n.o,dx=o.x-cab.x,dz=o.z-cab.z,u=Math.cos(o.ry||0),w=Math.sin(o.ry||0)
+   const span=(ax,az)=>o.hx!=null?o.hx*Math.abs(u*ax-w*az)+o.hz*Math.abs(w*ax+u*az):o.r||0
+   if(Math.abs(along)>.5){
+    const c=dx*cs+dz*sn,r=span(cs,sn),lo=Math.max(-body.W,c-r),hi=Math.min(body.W,c+r)
+    if(lo<hi)x=(lo+hi)/2
+   }else{
+    const c=dx*sn-dz*cs,r=span(sn,-cs),lo=Math.max(-body.L,c-r),hi=Math.min(body.L,c+r)
+    if(lo<hi)z=-(lo+hi)/2
+    x=(across<0?1:-1)*body.W
+   }
+  }
+  const other=kind==='traffic'&&n.o?.mass?n.o:null,share=other?other.mass/(spec.mass+other.mass):1
+  const j=1536*v*share,out=strike(body,x,z,j),wx=cab.x+cs*x-sn*z,wz=cab.z+sn*x+cs*z
+  let car=-1
+  if(other){
+   other.wear??=wear(other.model);car=(s.traffic||[]).indexOf(other)
+   const a=other.yaw+other.ry,c2=Math.cos(a),s2=Math.sin(a),dx=wx-other.x,dz=wz-other.z,k=other.wear
+   const lx=clamp(dx*c2-dz*s2,-k.W,k.W),lz=clamp(dx*s2+dz*c2,-k.L,k.L)
+   strike(k,lx,lz,1536*v*(1-share))
+   // Below the yield line two doors only exchange paint.
+   if(!out.e&&Math.abs(across)>.55){body.paint=[Math.sign(x)||1,z,other.paint];k.paint=[Math.sign(lx)||1,lz,2];emit('notice',{text:'Paint traded'});note('paint',other.model)}
+  }
+  if(out.e>0)s.crashAt=s.t
+  s.hits.push({t:s.t,x:wx,z:wz,nx:n.nx,nz:n.nz,j,v,kind,car,e:out.e});if(s.hits.length>24)s.hits.shift()
+  if(out.e>0)note('dent',kind,{kNs:+(j/1000).toFixed(2),pull:+((body.cr[1]-body.cr[0])*.23).toFixed(3)})
+  emit('dent',{kind,j,e:out.e,x:wx,z:wz,nx:n.nx,nz:n.nz,v,latched:out.latched,loose:out.loose,car})
+  return out
+ }
  function impact(kind,v,side=0,object=null){
   if(v<.48)return
   const hard=v>4.0||['train','walker','donkey'].includes(kind)
   if(object&&kind==='freight'){toss(object,v*.91,side||1);object.y=.08}
   if(s.t-lastHit<(hard?.6:.38)&&!['walker','donkey','train'].includes(kind))return
-  if(v<1.55&&!hard){emit('tap');s.flash=Math.max(s.flash,.25);lastHit=s.t;s.contacts++;s.rideHits++;note('tap',kind);return}
+  if(v<1.55&&!hard){emit('tap');s.flash=Math.max(s.flash,.25);lastHit=s.t;s.contacts++;s.rideHits++;note('tap',kind);bend(kind,v,side);return}
   lastHit=s.t;s.contacts++;s.rideHits++
+  bend(kind,v,side);if(hard)s.crashAt=s.t
   const strength=clamp(v/9,.24,1.35)
   if(hard)s.hard++
   rider.vel+=Math.min(12,17*strength);rider.hurt=clamp(rider.hurt+strength*.35,0,1)
@@ -304,7 +356,12 @@ export function encounter(zone,seed,world,output=()=>{}){
  }
  let scrape=-2,slideTime=0,skidAt=-2
  function drive(dt,keys){
+  // A different car is a different body. The old record stays with the old car.
+  if(s.wear.id!==s.vehicle)s.wear=wear(s.vehicle)
   const spec=cars[s.vehicle],{sn,cs,speed,v0,stop}=integrate(s,dt,keys)
+  const off=settle(s.wear,dt,{x:cab.x,z:cab.z,h:cab.h,v:cab.v},(cab.v-v0)/dt,cab.lateral*3)
+  if(off!=null){emit('piece',{i:off});note('piece','Lost a piece',{i:off})}
+  for(const o of s.traffic||[])if(o.wear)settle(o.wear,dt,{x:o.x,z:o.z,h:-o.yaw-o.ry,v:o.speed})
   let vx=sn*cab.v+cs*cab.lateral,vz=-cs*cab.v+sn*cab.lateral
   if(cab.sliding||speed>9&&Math.abs(cab.steer)>.81)slideTime+=dt
   else slideTime=0
@@ -319,10 +376,10 @@ export function encounter(zone,seed,world,output=()=>{}){
   const startX=cab.x-vx*dt,startZ=cab.z-vz*dt
   let nearest=null
   function test(o,kind,range=spec.radius){
-   let best=null
+   let best=null,at=0
    for(const offset of [spec.axle,spec.axle*.48,0,-spec.axle*.48,-spec.axle]){
     const hit=wall(cab.x+sn*offset,cab.z-cs*offset,range,o)
-    if(hit&&(!best||best[2]<hit[2]))best=hit
+    if(hit&&(!best||best[2]<hit[2])){best=hit;at=offset}
    }
    if(!best){
     if(kind==='traffic'&&city&&onBoard()){
@@ -337,6 +394,7 @@ export function encounter(zone,seed,world,output=()=>{}){
     }
     return
    }
+   touch={nx:best[0],nz:best[1],off:at,o,t:s.t}
    const [nx,nz,depth]=best,closing=Math.max(0,-(vx-(kind==='train'?train.v:(o.vx||0)))*nx-(vz-(o.vz||0))*nz)
    const side=-(nx*cs+nz*sn)
    if(kind==='freight'){
@@ -367,7 +425,7 @@ export function encounter(zone,seed,world,output=()=>{}){
     impact(kind,speed,side);cab.v*=-.22;cab.skid=-side*.45
    }
    cab.x+=nx*(depth+.005);cab.z+=nz*(depth+.005)
-   if(closing>.01&&(!nearest||closing>nearest.closing))nearest={kind,side,closing}
+   if(closing>.01&&(!nearest||closing>nearest.closing))nearest={kind,side,closing,at:touch}
   }
   for(const o of world.walls)if(Math.abs(o.z-cab.z)<(o.ext||o.r||1)+4&&Math.abs(o.x-cab.x)<(o.ext||o.r||1)+4)test(o,o.kind||'wall')
   if(zone==='rail'&&Math.abs(cab.z)<5.5)test({x:train.x-76,z:0,hx:85,hz:1.56},'train')
@@ -376,6 +434,7 @@ export function encounter(zone,seed,world,output=()=>{}){
   for(const o of freight)if(o.y<1.9)test(o,'freight')
   if(nearest&&!['train','donkey','walker','traffic'].includes(nearest.kind)){
    const {kind,side,closing}=nearest
+   touch=nearest.at
    if(closing>.48)impact(kind,closing,side)
    // A glancing collision keeps the component along the wall.
    if(Math.abs(side)>.46){
@@ -492,7 +551,30 @@ export function encounter(zone,seed,world,output=()=>{}){
   }
   debris(dt);talk()
  }
- return {s,begin,action,tick,impact,instruction,note,loose,count,wish,
+ // The body shop takes its price from the shift total and returns a straight car.
+ function repair(){
+  const cost=bill(s.wear);if(!cost)return 0
+  mend(s.wear);s.total-=cost;s.crashAt=-99;note('shop','Body shop',{cost});emit('notice',{text:'Body shop  ·  −$'+cost});return cost
+ }
+ // Crash demos stage the cab against a real car on the street. The street is
+ // seeded, so a link repeats. Each returns the line the notice shows.
+ function stage(name){
+  const d=demos[name];if(!city||!d)return null
+  const o=(s.traffic||[]).filter(o=>o.north&&o.model!=='bus'&&o.speed>4&&Math.abs(o.z)>60&&Math.abs(o.z)<150).sort((a,b)=>Math.abs(a.z)-Math.abs(b.z))[0]
+  if(!o)return null
+  let [text,off,along]=d;const sg=Math.sign(o.vz)||1
+  if(!along)Object.assign(cab,{x:o.x+off,z:o.z+sg*55,h:sg>0?0:Math.PI,v:0,lateral:0,steer:0,skid:0})
+  else{
+   // A pace behind the car in the next strip of road, at its speed. The street holds
+   // a cab straight until you steer, so the touch is yours. A tap trades paint.
+   const side=Math.sign(o.street*64-o.x)||1,h=sg>0?Math.PI:0
+   Object.assign(cab,{x:o.x+side*off,z:o.z-sg*3,h,v:o.speed,lateral:0,steer:0,skid:0})
+   text=text.replace('{arrow}',-side*Math.cos(h)>0?'›':'‹')
+  }
+  mend(s.wear);s.crashAt=-99;s.hits.length=0;note('demo',name)
+  return text
+ }
+ return {s,begin,action,tick,impact,instruction,note,loose,count,wish,repair,stage,
   select(i){if(city&&rider.state==='waiting'&&calls[i])dispatch(i,true)}
  }
 }
