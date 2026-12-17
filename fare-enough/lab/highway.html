@@ -476,6 +476,8 @@
 #again{margin-left:auto}
 #lane #route{position:absolute;top:100%;left:50%;transform:translateX(-50%);background:#070e15c9;border-radius:10px;font:11px monospace;padding:5px 9px;text-align:center;max-width:92vw;width:max-content;color:#83ecd4}
 #detail{margin-left:3px}
+.box:not(.instruments) #lane #detail{font-size:0;width:40px;padding:0;background:#10161dc9 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23ffda61' stroke-width='2'%3E%3Cpath d='M3 18a9 9 0 1 1 18 0H3Zm9-3 5-6'/%3E%3C/svg%3E") center no-repeat}
+#trackLink svg{display:block;margin:auto}
 .instruments #detail{margin-left:auto}
 #lane [aria-pressed=true],#lane #detail{color:#ffce76}
 #drive{--size:clamp(164px,min(56vw,28dvh),248px);position:absolute;z-index:5;bottom:max(3dvh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:var(--size);height:var(--size);align-items:center;justify-content:center;isolation:isolate;pointer-events:none}
@@ -496,7 +498,7 @@
 @media(max-height:520px){#drive{--size:clamp(135px,43dvh,192px);left:auto;right:max(4vw,env(safe-area-inset-right));transform:none}#lane{padding-block:3px}#lane :is(button,select){min-height:34px;padding-inline:8px}}
 @media(max-width:380px){#lane :is(button,select){padding-inline:7px}.box #instrument-console{grid-template-columns:1fr 1fr 1fr}.box .console-center{grid-template-columns:1fr}.box .chassis-diag-box{display:none}}
 </style>
-<header id="lane"><select id="fleet" aria-label="Change vehicle"></select><button id="again" aria-label="Retry"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11a8 8 0 1 1 1 5M4 4v7h7"/></svg></button><button id="lens">Cam</button><span id="route"></span><button id="lines" aria-pressed="false">Line</button><button id="rain">Dry</button><button id="pulse" aria-pressed="false">Buzz</button><button id="hold" aria-label="Pause">Ⅱ</button><button id="detail">Dash</button></header>
+<header id="lane"><select id="fleet" aria-label="Change vehicle"></select><button id="again" aria-label="Retry"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11a8 8 0 1 1 1 5M4 4v7h7"/></svg></button><button id="lens">Cam</button><span id="route"></span><button id="lines" aria-pressed="false">Line</button><button id="rain">Dry</button><button id="pulse" aria-pressed="false">Buzz</button><button id="hold" aria-label="Pause">Ⅱ</button><button id="detail" aria-label="Toggle dashboard">Dash</button></header>
 <style>
 #strip{padding:max(6px,env(safe-area-inset-top)) 8px 5px;background:#10151a;border-bottom:1px solid #38414a}
 #strip nav,#kit{display:flex;gap:5px;align-items:center;justify-content:center}
@@ -685,15 +687,16 @@
  <button id="defaults">Reset B</button>
 </div>
 <div id="drive">
-<button id="wheel" aria-label="Drive wheel. Hold up for gas, slide sideways to steer, pull down to brake and hold to reverse.">
+<button id="wheel" aria-label="Drive wheel. Hold up for gas, slide sideways to steer, ease toward center to brake, lift to slow. Press down again at rest for reverse.">
 <svg viewBox="0 0 200 200" fill="none" stroke-linecap="round">
  <circle cx="100" cy="100" r="78" stroke="#fffef0" stroke-opacity=".62" stroke-width="1.6"/>
  <circle cx="100" cy="100" r="80" stroke="#fffef0" stroke-width="7" stroke-dasharray=".65 13.313"/>
  <g fill="#fffdf1" stroke="#193f46" stroke-width="1.3">
   <circle cx="22" cy="100" r="15"/><circle cx="178" cy="100" r="15"/>
-  <circle cx="100" cy="22" r="18" fill="#ffda61"/><circle cx="100" cy="178" r="16"/>
+  <circle cx="100" cy="22" r="18" fill="#ffda61"/><circle cx="100" cy="178" r="16" fill="#ff9376"/>
  </g>
- <path d="M25 94l-6 6 6 6M175 94l6 6-6 6M93 24l7-8 7 8M100 16v13M94 175l6 6 6-6" stroke="#163f46" stroke-width="3"/>
+ <path d="M25 94l-6 6 6 6M175 94l6 6-6 6M93 24l7-8 7 8M100 16v13M94 178h12" stroke="#163f46" stroke-width="3"/>
+ <path id="pressure" d="M53 147 A66 66 0 0 0 147 147" stroke="#ff6947" pathLength="100" stroke-width="5" stroke-dasharray="0 100"/>
  <g id="rotor"><path d="M100 44V52" stroke="#ffda61" stroke-width="6"/></g>
 </svg><span id="puck"></span></button>
 <div id="gauge"><b id="pace">0</b> MPH <span id="contact"><i id="load0"></i><i id="load1"></i><i id="load2"></i><i id="load3"></i></span><em id="feel"></em></div>
@@ -6713,14 +6716,22 @@ function stepDetachedPartsAndProps(dt) {
             const settle=(correction-1)*(r*.4+v/Math.max(speed,4)*.5)*(1-Math.abs(input))**2
             const catchAngle=cl((requestYaw-r)*.15*correction-settle,-.11,.11)*assistance
             const target=cl(-input*lock+catchAngle+c.steeringPullBias*.45,-s.maxSteerRad,s.maxSteerRad)
-            const rackRate=rack*(Math.abs(input)<.02?3.6*correction:2.7*trim.gain*.01)
+            const rackRate=rack*(slot==="A"?1:1.32)*(Math.abs(input)<.02?3.6*correction:2.7*trim.gain*.01)
             c.steerAngle+=cl(target-c.steerAngle,-rackRate*dt,rackRate*dt)
             const reverse=control.reverseGear&&brk>0
+            // One-pedal lift requests a vehicle-independent deceleration at the wheels.
+            const active=slot!=='A'
+            const lifting=liftBrake&&!hand&&!thr&&!brk&&!trial
+            if(lifting)brk=mass*1.95/s.brakeForce
             const pedal=reverse?-brk:thr, brake=reverse?0:brk
             const request=pedal*force*(boost?1.27:1)*(.4+.6*c.health.engine)*
                 cl(((reverse?9:s.topSpeedMS)-speed)/3,0,1)/Math.hypot(1,speed/knee)
             c.push=(c.push||0)+(request-(c.push||0))*Math.min(1,dt*(brake?50:pedal?9*hz:18))
-            const stop=Math.sign(u)*Math.min(s.brakeForce*brake,mass*speed/dt)
+            // Hydraulic pressure builds across substeps and bleeds off faster on throttle.
+            const pressure=active?THREE.MathUtils.lerp(c.pressure||0,brake,1-Math.exp(-dt*(brake?46:85))):brake
+            c.pressure=pressure<.001?0:pressure
+            if(brake)c.push=0
+            const stop=Math.sign(u)*Math.min(s.brakeForce*c.pressure,mass*speed/dt)
             let fx=0,fz=0,moment=0,lift=0,pitch=0,roll=0,slip=0,alphaF=0
             c.frontUse=c.rearUse=0
             c.heave??=0;c.bounce??=0
@@ -6754,13 +6765,18 @@ function stepDetachedPartsAndProps(dt) {
                 const alpha=Math.atan2(side*cs-long*sn,Math.max(2,Math.abs(patch)))
                 const grip=load*mu*(wet?.69:1)*(grass?(s.offroadMaster?.94:.65):1)*
                     (.54+.46*health)*cl(1.11-.11*load/(9.81*m),.73,1.1)
-                const demand=share*(c.push*(front?drive:1-drive)-stop*(front?brakes:1-brakes))
+                // Blend mechanical bias with each corner's dynamic share of normal load.
+                const fixedBias=share*(front?brakes:1-brakes)
+                const split=active?.28*fixedBias+.72*load/(mass*9.81):fixedBias
+                const demand=share*c.push*(front?drive:1-drive)-stop*split
                 const locked=hand&&!front
                 // Traction control backs off rear drive as sideslip builds. A locked rear bypasses it.
-                const ceiling=brake?.96:front?.9:cl(.94-.42*Math.abs(input)-4*Math.abs(alpha),.08,.92)
+                // Reserve cornering force during trail braking. Stay inside the friction circle.
+                const absLimit=active?cl(.984-.26*Math.abs(input)-1.6*Math.abs(alpha),.53,.984):.96
+                const ceiling=brake?absLimit:front?.9:cl(.94-.42*Math.abs(input)-4*Math.abs(alpha),.08,.92)
                 const longitudinal=locked?-grip*.993*Math.tanh(patch*3):cl(demand,-grip*ceiling,grip*ceiling)
                 const reserve=Math.sqrt(Math.max(0,grip*grip-longitudinal*longitudinal))
-                const lateral=-reserve*Math.tanh(alpha*(front?s.cornerStiffF*.90:s.cornerStiffR*(1.12+(correction-1)*.46)))
+                const lateral=-reserve*Math.tanh(alpha*(front?s.cornerStiffF*(active?1.07:.90):s.cornerStiffR*((active?1.31:1.12)+(correction-1)*.46)))
                 const X=lateral*cs+longitudinal*sn,Z=longitudinal*cs-lateral*sn
                 fx+=X;fz+=Z;moment+=z*X-x*Z
                 const use=Math.hypot(longitudinal,lateral)/Math.max(1,grip)
@@ -6801,6 +6817,7 @@ function stepDetachedPartsAndProps(dt) {
         const routePoints=island?[[-23,-72],[-19,-44],[-27,-14],[-19,16],[-27,46],[-23,76]]:[[-2.3,-105],[2.3,-73],[5.95,-32],[3,10],[4.35,51],[3,95],[7,138],[4,185]]
         const roadRig=()=>!!setups[playerCar?.rigKey]
         let poolShadow,stage=null, trace=null,previous=[],samples=[],gate=0,cleared=0,startTime=null,finishTime=0
+        let liftBrake=false,backAllowed=false
         let showLine=island,feelOn=false,lastPulse=0,surfaceBand=0,lastShock=0,reverseWait=0
         const fingers={wheel:null}
         let stick=0,gas=0,braking=0
@@ -6813,7 +6830,7 @@ function stepDetachedPartsAndProps(dt) {
             }
         }
         function releaseRoad(){
-            stick=gas=braking=reverseWait=0
+            liftBrake=backAllowed=false;stick=gas=braking=reverseWait=0
             ui('wheel').classList.remove('held')
             for(const name in fingers) fingers[name]=null
             for(const k in control.keys)control.keys[k]=false
@@ -6858,11 +6875,14 @@ function stepDetachedPartsAndProps(dt) {
                 if(fingers.wheel!==e.pointerId)return
                 const x=2*(e.clientX-rect.left)/rect.width-1,y=1-2*(e.clientY-rect.top)/rect.height
                 // Radial power around the upper rim keeps throttle steady through a turn.
-                // The horizontal band coasts. Passing below it gives proportional braking.
+                // Roll back through neutral to squeeze the brakes without losing lateral authority.
                 const radius=Math.hypot(x,y),scale=Math.max(1,radius/.84)
-                stick=Math.sign(x)*cl((Math.abs(x)-.067)/.70,0,1)
-                gas=cl((radius-.06)/.88,0,1)*THREE.MathUtils.smoothstep(y,.055,.31)
-                braking=cl((-y-.09)/.70,0,1)
+                stick=Math.sign(x)*cl((Math.abs(x)-.052)/.69,0,1)
+                gas=cl((radius-.06)/.88,0,1)*THREE.MathUtils.smoothstep(y,.24,.57)
+                const squeeze=cl((.22-y)/.64,0,1)
+                if(!braking&&squeeze)buzz(8)
+                braking=squeeze*(.7+.3*squeeze)
+                if(y>-.42)backAllowed=false
                 pad.style.setProperty('--px',50+50*x/scale+'%')
                 pad.style.setProperty('--py',50-50*y/scale+'%')
                 control.joyX=stick
@@ -6870,12 +6890,16 @@ function stepDetachedPartsAndProps(dt) {
             pad.onpointerdown=e=>{
                 if(fingers.wheel!==null||freeze||trial||e.button!==0)return
                 e.preventDefault();rect=pad.getBoundingClientRect()
+                liftBrake=false;reverseWait=0
+                backAllowed=playerCar.speedMS<.28
                 fingers.wheel=e.pointerId;pad.setPointerCapture(e.pointerId)
                 pad.classList.add('held');move(e)
             }
             pad.onpointermove=move
             pad.onlostpointercapture=pad.onpointerup=pad.onpointercancel=e=>{
                 if(fingers.wheel!==e.pointerId)return
+                liftBrake=roadRig()&&courseActive
+                backAllowed=false;reverseWait=0
                 fingers.wheel=null;stick=gas=braking=control.joyX=control.joyY=0
                 pad.classList.remove('held')
             }
@@ -6943,7 +6967,10 @@ function stepDetachedPartsAndProps(dt) {
         }
         function roadHUD(c){
             if(!roadRig()||!stage)return
-            c.stopLens?.color.set(control.brakeCmd>.06||control.ebrake?0xff3823:0x991419)
+            const squeeze=control.ebrake?1:control.reverseGear?0:cl(c.pressure||0,0,1)
+            ui('pressure').setAttribute('stroke-dasharray',100*squeeze+' 100')
+            ui('pressure').setAttribute('stroke-dashoffset',-50*(1-squeeze))
+            c.stopLens?.color.set(squeeze>.06?0xff3823:0x991419)
             poolShadow.scale.set(c.spec.width/1.8,1,c.spec.length/4.34)
             poolShadow.visible=c.grounded&&!inspect
             poolShadow.position.set(c.pos.x,.018,c.pos.z)
@@ -6973,12 +7000,12 @@ function stepDetachedPartsAndProps(dt) {
                 tile.style.setProperty('--use',Math.round(cl(weight/(c.spec.mass*9.81)*200,0,100))+'%')
                 tile.style.setProperty('--ink',used>.92?'#ff794f':used>.76?'#ffbd40':'#63e2cd')
             }
-            ui('feel').textContent=testing?'LAB':control.reverseGear?'REVERSE':!c.grounded?'AIR':control.ebrake?'DRIFT':band===2?(f>r?'FRONT LIMIT':'REAR LIMIT'):band?'GRIP':''
+            ui('feel').textContent=control.reverseGear?'R':''
             const hideRoute=!testing&&!showLine
             if(ui('route').hidden!==hideRoute){ui('route').hidden=hideRoute;handleViewportResize()}
             ui('contact').style.display=testing?'none':'grid'
             const count=cleared+'/'+routePoints.length
-            const route=island&&!testing&&showLine?(finishTime?lastPass:startTime===null?(lastPass?'Last '+lastPass:'Slalom ahead · Circles left'):count+'  ·  '+Math.round(routePoints[gate][1]-c.pos.z)+' m') : testing?ui('readout').textContent:!showLine?'Free drive':finishTime?count+' · '+finishTime.toFixed(2)+' s · Retry':!showLine?'Free drive':startTime===null?(previous.length?'Amber = last run':'Thread the mint gates'):(count+' · '+Math.max(0,Math.round(routePoints[gate][1]-c.pos.z))+' m')
+            const route=island&&!testing&&showLine?(finishTime?lastPass:startTime===null?(lastPass?'Last '+lastPass:'0/6'):count+'  ·  '+Math.round(routePoints[gate][1]-c.pos.z)+' m') : testing?ui('readout').textContent:!showLine?'Free drive':finishTime?count+' · '+finishTime.toFixed(2)+' s · Retry':!showLine?'Free drive':startTime===null?(previous.length?'↺ 0/'+routePoints.length:'0/'+routePoints.length):(count+' · '+Math.max(0,Math.round(routePoints[gate][1]-c.pos.z))+' m')
             if(ui('route').textContent!==route)ui('route').textContent=route
         }
 function initAnalogGimbal() {
@@ -7038,6 +7065,7 @@ function initAnalogGimbal() {
             // Smooth self-centering return when thumbstick is released, or smooth keyboard ramp
             const k = control.keys;
             if (!control.gimbalActive) {
+                if(k.down||k.up)liftBrake=false
                 const targetKX = fingers.wheel!==null?stick:(k.right ? 1 : 0) - (k.left ? 1 : 0);
                 const targetKY = braking?-braking:gas?gas:(k.up ? (k.shift ? 1.0 : 0.78) : 0) - (k.down ? 0.92 : 0);
 
@@ -7063,7 +7091,7 @@ function initAnalogGimbal() {
 
             // Non-linear progressive steering curve (fine precision near center, full lock at rim)
             const sx = control.joyX;
-            control.steerCmd = roadRig()?sx*(.94+.06*sx*sx):Math.sign(sx) * Math.pow(Math.abs(sx), 1.35);
+            control.steerCmd = roadRig()?sx*(slot==="A"?.94+.06*sx*sx:1.05-.05*sx*sx):Math.sign(sx) * Math.pow(Math.abs(sx), 1.35);
 
             if(roadRig()&&control.joyY>-.05)reverseWait=0;
             if (control.joyY >= 0) {
@@ -7081,7 +7109,7 @@ function initAnalogGimbal() {
                     const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(playerCar.quat);
                     const u = playerCar.vel.dot(fwd);
                     if(roadRig()){
-                        reverseWait=u<.25&&control.brakeCmd>.15?reverseWait+dt:0
+                        reverseWait=(fingers.wheel===null||backAllowed)&&u<.25&&control.brakeCmd>.15?reverseWait+dt:0
                         control.reverseGear=reverseWait>.34
                     }else if (u < 0.85) {
                         control.reverseGear = true;
@@ -7719,7 +7747,8 @@ function initAnalogGimbal() {
             viewOrbit.pitchOffset=excav?.51:island?.47:.24
             const url='?rig='+RIG_ORDER[rigIndex]+'&mode='+ui('belts').value
             ui('trackLink').href=url+(island?'':'&track=pad')
-            ui('trackLink').textContent=island?'Road':'Arena'
+            ui('trackLink').setAttribute('aria-label',island?'Highway':'Tuning island')
+            ui('trackLink').innerHTML='<svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"><path d="'+(island?'M4 21L8 3M20 21L16 3M12 3v4m0 3v4m0 3v4':'M3 21h18M6 21L11 3h2l5 18M9 11h6M8 15h8')+'"/></svg>'
             loadTune(RIG_ORDER[rigIndex])
             try{history.replaceState(null,'',url+(island?'&track=pad':''))}catch{}
             
