@@ -9,10 +9,7 @@
 <style>
         /* ==========================================================================
            AUTOMOTIVE INSTRUMENT CLUSTER UI
-           - Zero floating elements over the 3D windshield
-           - Zero rounded pill buttons (border-radius: 0 everywhere)
-           - Zero backdrop-blur / glassmorphism / emojis
-           - Strict 100dvh two-zone vertical split: Windshield (Top) + Console (Bottom)
+           Lab instruments use square corners. The road wheel floats over the driver view.
            ========================================================================== */
         :root {
             --bg-void: #0a0a0c;
@@ -32,7 +29,7 @@
 
         * {
             box-sizing: border-box;
-            border-radius: 0 !important;
+            border-radius: 0;
             -webkit-tap-highlight-color: transparent;
             user-select: none;
             -webkit-user-select: none;
