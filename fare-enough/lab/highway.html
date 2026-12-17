@@ -4795,12 +4795,22 @@ this.excavatorTools = {
                 if (arch === 'brubaker' || arch === 'stealth') {
                     const isBrubaker = arch === 'brubaker';
                     // Single-box monolithic wedge hull with boat-prow undercut chin & tapered Kamm-tail stern
-                    const hullGeo = new THREE.BoxGeometry(s.width * 0.96, s.height * 0.88, s.length * 0.96, 12, 7, 16);
+                    const hullGeo = new THREE.BoxGeometry(s.width * 0.96, s.height * 0.88, s.length * 0.96, 12, 7, isBrubaker?42:16);
                     const hp = hullGeo.attributes.position;
                     for (let i = 0; i < hp.count; i++) {
                         let x = hp.getX(i), y = hp.getY(i), z = hp.getZ(i);
                         const normY = (y + s.height * 0.44) / (s.height * 0.88); // 0 bottom -> 1 roof
 
+                        if(isBrubaker){
+                            // Map each longitudinal slice continuously to prevent faces folding over the roof.
+                            const front=s.length*.48-1.15*Math.max(0,(normY-.36)/.64)-.32*Math.max(0,(.34-normY)/.34)
+                            const back=-s.length*.48+.48*Math.max(0,(normY-.42)/.58)+.28*Math.max(0,(.34-normY)/.34)
+                            z=THREE.MathUtils.lerp(back,front,.5+z/(s.length*.96))
+                            x*=1-.13*Math.max(0,(normY-.46)/.54)
+                            const radial=Math.hypot(Math.abs(z)-s.wheelbase*.5,y+.5174)
+                            if(radial<.452&&Math.abs(x)>.63)x=Math.sign(x)*THREE.MathUtils.lerp(.636,Math.abs(x),THREE.MathUtils.smoothstep(radial,.374,.452))
+                            hp.setXYZ(i,x,y,z);continue
+                        }
                         // Extreme raked one-piece wedge windshield from nose beltline straight to roof header
                         if (z > 0.35 && normY > 0.36) {
                             const rakeT = (normY - 0.36) / 0.64;
@@ -4859,11 +4869,50 @@ this.excavatorTools = {
                         fBeam.position.set(0, -0.24, halfL + 0.16);
                         this.sprungBody.add(fBeam);
 
-                        // Black targa roof insert & dark rear window bezel
-                        const roofCap = new THREE.Mesh(new THREE.BoxGeometry(s.width * 0.72, 0.05, 2.35), darkTrimMat);
-                        roofCap.position.set(0, 0.61, -0.36);
-                        this.sprungBody.add(roofCap);
-                    } else {
+                                                // Hatch glass, channel bumper, lamps and rear deck follow the wedge profile.
+                        const tint=new THREE.MeshStandardMaterial({color:0x182939,metalness:.32,roughness:.19,side:THREE.DoubleSide})
+                        const trim=new THREE.MeshStandardMaterial({color:0x12181c,roughness:.48})
+                        const glint=new THREE.MeshStandardMaterial({color:0x586979,roughness:.32})
+                        const amber=new THREE.MeshBasicMaterial({color:0xff9725})
+                        const lamp=this.stopLens=new THREE.MeshBasicMaterial({color:0x9a1516})
+                        const slab=(mat,x,y,z,w,h,l,rx=0,rz=0)=>{
+                            let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,l),mat)
+                            m.position.set(x,y,z);m.rotation.set(rx,0,rz);this.sprungBody.add(m);return m
+                        }
+                        // rear slope dz / dy = 0.48 / (0.58 * hull height)
+                        const rake=Math.atan(.48/(.58*s.height*.88))
+                        const hatch=(y,extra=0)=>-s.length*.48+(y-.06285)*Math.tan(rake)-.025-extra
+                        slab(trim,0,.398,hatch(.398),1.523,.733,.041,rake)
+                        slab(tint,0,.399,hatch(.399,.029),1.454,.664,.032,rake)
+                        for(let i=0;i<5;i++){
+                            const y=.206+i*.082
+                            slab(glint,0,y,hatch(y,.051),1.42,.006,.009,rake)
+                        }
+                        slab(trim,0,.73,-1.72,1.56,.055,.16)
+                        slab(trim,0,.777,-.342,1.35,.039,2.19)
+                        for(let i=0;i<5;i++)slab(glint,0,.799,-1.25+i*.088,.98,.009,.033)
+                        slab(trim,0,-.034,-2.107,1.77,.203,.095)
+                        slab(woodBeamMat,0,-.247,-2.078,1.87,.106,.18)
+                        slab(glint,0,-.194,-2.085,1.9,.026,.19)
+                        slab(new THREE.MeshBasicMaterial({color:0xffcb52}),0,-.023,-2.164,.337,.108,.017)
+                        for(let side of [-1,1]){
+                            slab(lamp,.601*side,-.028,-2.167,.286,.106,.04)
+                            slab(amber,.801*side,-.028,-2.167,.075,.106,.04)
+                            slab(trim,side*.92,.03,-.03,.038,.063,3.96)
+                            slab(trim,side*1.008,.243,.952,.18,.11,.175)
+                            slab(glint,side*1.008,.243,.86,.142,.073,.015)
+                            const sideGlass=new THREE.BufferGeometry()
+                            const points=[[.169,-1.876],[.169,1.736],[.683,.955],[.683,-1.53]]
+                            sideGlass.setAttribute('position',new THREE.Float32BufferAttribute(points.flatMap(([y,z])=>[side*(.936-(y-.1114)*.183),y,z]),3))
+                            sideGlass.setIndex([0,1,2,0,2,3]);sideGlass.computeVertexNormals()
+                            this.sprungBody.add(new THREE.Mesh(sideGlass,tint))
+                            slab(trim,side*.889,.427,.25,.032,.544,.055,0,side*.181)
+                        }
+                        this.windshieldMesh.position.set(0,.362,1.551)
+                        this.windshieldMesh.rotation.x=-Math.atan(1.15/(.64*s.height*.88))
+                        this.windshieldMesh.material=tint.clone()
+                        this.windshieldMesh.scale.y=1.053
+} else {
                         // Stealth Van: Blacked-out slotted rectangular front grille, front tow shackle & stepped roof ridge
                         const slotGrille = new THREE.Mesh(new THREE.BoxGeometry(s.width * 0.82, 0.22, 0.08), darkTrimMat);
                         slotGrille.position.set(0, 0.02, halfL - 0.04);
@@ -6474,7 +6523,7 @@ function stepDetachedPartsAndProps(dt) {
         }
         const routePoints=[[-2.3,-105],[2.3,-73],[5.95,-32],[3,10],[4.35,51],[3,95],[7,138],[4,185]]
         const isBox=()=>playerCar?.rigKey==='brubaker'
-        let stage=null, trace=null,previous=[],samples=[],gate=0,cleared=0,startTime=null,finishTime=0
+        let poolShadow,stage=null, trace=null,previous=[],samples=[],gate=0,cleared=0,startTime=null,finishTime=0
         let showLine=true,feelOn=false,lastPulse=0,surfaceBand=0,lastShock=0,reverseWait=0
         const fingers={wheel:null,power:null,foot:null,slide:null}
         let stick=0,gas=0,braking=0
@@ -6494,6 +6543,14 @@ function stepDetachedPartsAndProps(dt) {
             control.gimbalActive=control.reverseGear=control.ebrake=control.overdrive=false
         }
         function initRoad(){
+            const shadeGeo=new THREE.PlaneGeometry(2.52,5.1)
+            shadeGeo.rotateX(-Math.PI/2)
+            poolShadow=new THREE.Mesh(shadeGeo,new THREE.ShaderMaterial({
+                transparent:true,depthWrite:false,
+                vertexShader:'varying vec2 p;void main(){p=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+                fragmentShader:'varying vec2 p;void main(){float f=1.-smoothstep(.47,1.,max(abs(p.x),abs(p.y)));gl_FragColor=vec4(.025,.03,.055,.79*f);}'
+            }))
+            scene.add(poolShadow)
             stage=new THREE.Group();scene.add(stage)
             for(const [x,z] of routePoints){
                 const group=new THREE.Group(),paint=new THREE.MeshBasicMaterial({color:0x5ce6cf})
@@ -6576,7 +6633,7 @@ function stepDetachedPartsAndProps(dt) {
             samples=[];gate=cleared=finishTime=lastShock=surfaceBand=0;startTime=null
             trace.geometry.dispose();trace.geometry=new THREE.BufferGeometry().setFromPoints(previous)
             for(const g of stage.children)g.userData.paint.color.set(0x5ce6cf)
-            stage.visible=course;trace.visible=course&&previous.length>0
+            poolShadow.visible=false;stage.visible=course;trace.visible=course&&previous.length>0
         }
         function scoreRoad(c){
             if(!stage||!courseActive||finishTime)return
@@ -6593,6 +6650,10 @@ function stepDetachedPartsAndProps(dt) {
         }
         function roadHUD(c){
             if(!isBox()||!stage)return
+            c.stopLens.color.set(control.brakeCmd>.06||control.ebrake?0xff3823:0x991419)
+            poolShadow.visible=c.grounded&&!inspect
+            poolShadow.position.set(c.pos.x,.018,c.pos.z)
+            poolShadow.rotation.y=new THREE.Euler().setFromQuaternion(c.quat,'YXZ').y
             const testing=!courseActive||inspect
             stage.visible=!testing&&showLine;trace.visible=stage.visible&&previous.length>0
             const f=c.grounded?c.frontUse||0:0,r=c.grounded?c.rearUse||0:0
@@ -6603,7 +6664,7 @@ function stepDetachedPartsAndProps(dt) {
                 lastShock=peak;surfaceBand=band
             }
             ui('hold').textContent=freeze?'Play':'Pause'
-            ui('pace').textContent=Math.round(c.speedMPH)
+            const pace=String(Math.round(c.speedMPH));if(ui('pace').textContent!==pace)ui('pace').textContent=pace
             ui('wheel').style.setProperty('--turn',control.steerCmd*40+'%')
             ui('power').style.setProperty('--gas',control.throttleCmd*100+'%')
             ui('foot').style.setProperty('--brake',control.brakeCmd*100+'%')
@@ -6614,7 +6675,7 @@ function stepDetachedPartsAndProps(dt) {
             ui('feel').textContent=control.reverseGear?'REVERSE':!c.grounded?'AIR':control.ebrake?'DRIFT':band===2?(f>r?'FRONT LIMIT':'REAR LIMIT'):band?'LOADED':'GRIP · F/R'
             const count=cleared+'/'+routePoints.length
             const route=testing?ui('readout').textContent:!showLine?'Free drive':finishTime?count+' · '+finishTime.toFixed(2)+' s · Retry':!showLine?'Free drive':startTime===null?(previous.length?'Amber = last run':'Thread the mint gates'):(count+' · '+Math.max(0,Math.round(routePoints[gate][1]-c.pos.z))+' m')
-            ui('route').textContent=route
+            if(ui('route').textContent!==route)ui('route').textContent=route
         }
 function initAnalogGimbal() {
             gimbalCanvas = document.getElementById('gimbal-canvas');
@@ -6980,8 +7041,8 @@ function initAnalogGimbal() {
                 const s = playerCar.spec;
                 const hoodEyeLocal = new THREE.Vector3(
                     0,
-                    s.height * 0.48,
-                    s.cabinZ + s.cabinLen * 0.24
+                    isBox()?.944:s.height * 0.48,
+                    isBox()?1.04:s.cabinZ + s.cabinLen * 0.24
                 );
                 const hoodLookLocal = new THREE.Vector3(0, s.height * 0.28, s.length * 3.5);
 
@@ -7003,9 +7064,9 @@ function initAnalogGimbal() {
 
             if (camMode === 'BARRIER') {
                 // Track vehicle streaking into the Concrete Jersey Barrier Blunt Nose (Z = +26m)
-                const zFollow = THREE.MathUtils.clamp(carPos.z * 0.22 + 20.0, 13.0, 38.0);
+                const zFollow = isBox()?Math.floor((carPos.z+144)/32)*32-117:THREE.MathUtils.clamp(carPos.z * 0.22 + 20.0, 13.0, 38.0);
                 anchorPos.set(isPortrait ? 8.2 : 6.8, 2.5, zFollow);
-                lookTarget.set(carPos.x * 0.35, Math.max(0.9, carPos.y * 0.7), THREE.MathUtils.clamp(carPos.z, 10, 44));
+                lookTarget.set(carPos.x * 0.35, Math.max(0.9, carPos.y * 0.7), isBox()?carPos.z:THREE.MathUtils.clamp(carPos.z, 10, 44));
             } else {
                 // Dynamic Chase Camera aligned smoothly with velocity vector during drifts!
                 if (!viewOrbit.dragging) {
@@ -7497,12 +7558,12 @@ function initAnalogGimbal() {
         function frameLoop(now) {
             requestAnimationFrame(frameLoop);
 
-            lagCount=now-lastFrameTime>80?lagCount+1:0; if(lagCount===8&&renderer.getPixelRatio()>.85){
+            lagCount=now-lastFrameTime>80?lagCount+1:0; if(lagCount===6&&renderer.getPixelRatio()>.85){
                 renderer.shadowMap.enabled=false
                 renderer.setPixelRatio(Math.min(.84,850/Math.max(innerWidth,innerHeight)))
                 handleViewportResize()
             }
-            const rawDt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+            const rawDt = Math.min(isBox()?.095:.05, Math.max(0.001, (now - lastFrameTime) / 1000));
             lastFrameTime = now;
 
             processDriverControls(rawDt);
