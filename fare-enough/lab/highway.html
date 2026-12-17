@@ -1271,7 +1271,7 @@
                     void main() {
                         vec4 wp = modelMatrix * vec4(position, 1.0);
                         vPos = wp.xyz;
-                        gl_Position = projectionMatrix * viewMatrix * wp;
+                        gl_Position = (projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0)).xyww;
                     }
                 `,
                 fragmentShader: `
