@@ -466,6 +466,44 @@
     <video id="offscreen-head-video" autoplay playsinline muted></video>
 
     <div id="cockpit-shell"><style>
+#lane,#drive{display:none}
+.box #lane,.box:not(.instruments) #drive{display:flex}
+.box:not(.instruments) #instrument-console,.box:not(.instruments) #strip{display:none}
+#lane,#drive{--a:#ffc046;--g:#63e2cd;color:#e8edf1;background:#10151a;align-items:center;gap:6px;padding:6px max(8px,env(safe-area-inset-right));font:600 11px system-ui;flex:none}
+#lane{padding-top:max(6px,env(safe-area-inset-top));border-bottom:1px solid #343f47}
+#lane button,#drive button{font:inherit;color:inherit;background:#1a222a;border:1px solid #39454e;min-height:40px;cursor:pointer;touch-action:none;border-radius:4px;padding:0 10px;white-space:nowrap;user-select:none}
+#lane button[aria-pressed=true],#drive button[aria-pressed=true]{color:var(--g);border-color:var(--g)}
+#lane strong{font:900 italic 16px system-ui;letter-spacing:-.5px;color:var(--a);margin:0 6px}
+#route{flex:1;font:600 12px monospace;text-align:center;color:var(--g)}
+#drive{padding-bottom:max(7px,env(safe-area-inset-bottom));justify-content:center;border-top:1px solid #35414a}
+#drive .rack,#drive .pedals{flex:1;display:grid;gap:5px;max-width:330px;min-width:0;height:clamp(118px,21dvh,164px)}
+#drive .rack{grid-template-rows:1fr 40px;grid-template-columns:1fr 1fr}
+#drive #wheel{position:relative;grid-column:1/3;overflow:hidden;background:linear-gradient(90deg,#29343e,#141b21 48%,#141b21 52%,#29343e)}
+#wheel:before{content:'';position:absolute;left:9%;right:9%;top:42%;height:14%;background:repeating-linear-gradient(to right,#778793 0 1px,transparent 1px 5%);border-top:1px solid #68747b}
+#wheel:after{content:'';position:absolute;top:13%;height:56%;left:calc(50% + var(--turn,0%) - 6px);width:12px;border-radius:3px;background:var(--a)}
+#wheel span,#power span{position:absolute;left:0;bottom:6px;right:0;letter-spacing:1px;font:700 10px monospace}
+#drive .pedals{grid-template-columns:42fr 58fr}
+#drive .pedals button{position:relative;padding:0;overflow:hidden;font:800 12px system-ui}
+#drive #power{background:linear-gradient(to top,#197767 var(--gas,0%),transparent 0),#15322f;border-color:#386b64;color:#aeffef}
+#drive #foot{background:linear-gradient(to top,#993d28 var(--brake,0%),transparent 0),#331f1d;color:#ffb194;border-color:#70473d}
+#drive #slide:active{color:var(--a)}
+#power:before{content:'↑ +';position:absolute;left:0;right:0;top:6px}
+#drive #gauge{padding:0 5px;width:clamp(87px,25vw,218px);background:none;border:0;min-height:92px;font:600 10px monospace;color:#99a7b4}
+#gauge b{display:block;font:850 italic clamp(30px,8vw,50px)/1 system-ui;color:#fff;font-variant-numeric:tabular-nums}
+#gauge i{display:block;height:5px;background:linear-gradient(90deg,var(--ink,#63e2cd) var(--use,0%),#33404a 0);margin:4px auto;max-width:144px}
+#gauge em{display:block;color:#ccd8e1;font-style:normal;font-size:10px}
+#lane #again{color:var(--a)}
+@media(max-width:800px){#lane strong{display:none}#lane button,#drive button{padding:0 5px}#lane,#drive{gap:4px;padding-left:4px;padding-right:4px}#route{font-size:10px}}
+@media(max-width:575px){#lane{display:grid!important;grid-template-columns:repeat(6,1fr)}body:not(.box) #lane{display:none!important}#route{grid-row:2;grid-column:1/-1}#lane button{font-size:11px;padding:0 2px;min-width:0}#drive .pedals button{font-size:10px}}
+@media(max-height:510px){#drive .rack,#drive .pedals{height:96px}#drive .rack{grid-template-rows:1fr 34px}#drive .rack button,#lane button{min-height:32px}#drive,#lane{padding-block:3px}#gauge b{font-size:30px}.box.instruments #lane{display:none}.box.instruments #lane #detail{display:block;position:fixed;right:4px;bottom:133px;z-index:10}.box.instruments #lane{display:contents}.box.instruments #lane>*:not(#detail){display:none}}
+@media(max-width:575px){#lane.silent{grid-template-columns:repeat(5,1fr)}}
+.box.instruments #lane>*:not(#detail):not(strong){display:none}
+.box.instruments #lane #detail{margin-left:auto;color:#ffc046}
+@media(max-height:510px){.box.instruments #lane strong{display:none}}
+@media(max-width:380px){.box #instrument-console{grid-template-columns:1fr 1fr 1fr}.box .console-center{grid-template-columns:1fr}.box .chassis-diag-box{display:none}}
+</style>
+<header id="lane"><strong>BRUBAKER</strong><button id="again">Retry</button><button id="lens">Cam</button><span id="route"></span><button id="rain">Dry</button><button id="pulse" aria-pressed="false">Buzz</button><button id="hold">Pause</button><button id="detail">Dash</button></header>
+<style>
 #strip{padding:max(6px,env(safe-area-inset-top)) 8px 5px;background:#10151a;border-bottom:1px solid #38414a}
 #strip nav,#kit{display:flex;gap:5px;align-items:center;justify-content:center}
 #strip :is(button,a,select){font:600 12px system-ui;color:white;background:#202932;border:1px solid #455059;min-height:38px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer;min-width:0}
@@ -599,7 +637,12 @@
                 <span class="gimbal-corner-lbl gc-BR">STEER</span>
                 <canvas id="gimbal-canvas" width="180" height="180"></canvas>
             </div>
-        </footer>
+        </footer><div id="drive">
+ <div class="rack"><button id="wheel" aria-label="Slide sideways to steer"><span>‹ STEER ›</span></button><button id="slide">Drift</button><button id="lines" aria-pressed="true">Line</button></div>
+ <button id="gauge" aria-label="Open detailed instruments"><b id="pace">0</b> MPH <i id="front"></i><i id="rear"></i><em id="feel">GRIP · F/R</em></button>
+ <div class="pedals"><button id="foot">BRAKE<br>REV</button><button id="power">GAS<span>SLIDE ↑</span></button></div>
+</div>
+
     </div>
 
     <script>
@@ -1330,7 +1373,7 @@
             const road = new THREE.Mesh(new THREE.PlaneGeometry(roadW, roadL), asphaltMat);
             road.rotation.x = -Math.PI / 2;
             road.receiveShadow = true;
-            scene.add(road);
+            scene.add(road);asphalt=asphaltMat;
 
             // Outer W-Beam Steel Highway Guardrails & Concrete Curbs
             const concreteMat = new THREE.MeshStandardMaterial({
@@ -2395,7 +2438,7 @@
                 const skidAmt = (car.grounded && onAsphalt && car.speedMS > 3.0 && car.slipRatio > 0.22)
                     ? THREE.MathUtils.clamp((car.slipRatio - 0.20) * 0.40 * Math.min(1, car.speedMS / 12), 0, 0.30)
                     : 0.0;
-                this.skidFilter.frequency.setTargetAtTime((1080 + car.slipRatio * 480) * pitchScale, now, 0.04);
+                this.skidFilter.frequency.setTargetAtTime(((car.rigKey==="brubaker"&&wet?755:1080) + car.slipRatio * 480) * pitchScale, now, 0.04);
                 this.skidGain.gain.setTargetAtTime(skidAmt, now, 0.04);
 
                 // Metal-on-Concrete / Asphalt Scrape Loop
@@ -5945,6 +5988,13 @@ if (pushSpd > 3.2) {
                     }
 
                     if(trial&&!this.isTraffic){thr=brk=targetSteer=0;ebrk=ovr=false}
+                    const box=this.rigKey==='brubaker'&&!this.isTraffic&&courseActive
+                    let alphaF,lockupSlip,b
+                    if(box){
+                        const result=driveBox(this,s,dt,u,v,r,thr,brk,ebrk,ovr,surfaceGripScale,fwd,right)
+                        ;({alphaF,lockupSlip,b}=result)
+                        longAccelG=result.ax/9.81;latAccelG=result.ay/9.81
+                    }else{
                     this.steerAngle = THREE.MathUtils.lerp(this.steerAngle, targetSteer, Math.min(1, dt * 15.0));
 
                     // Powertrain 6-Speed Torque-Multiplied Launch & Hydraulic Braking Force
@@ -5990,11 +6040,11 @@ if (pushSpd > 3.2) {
                     // PACEJKA-STYLE 2-AXLE BICYCLE TIRE SLIP & DRIFT DYNAMICS
                     // ==============================================================
                     const a = s.wheelbase * 0.48;
-                    const b = s.wheelbase * 0.52;
+                    b = s.wheelbase * 0.52;
                     const effU = Math.max(2.4, Math.abs(u));
                     const dirSign = u >= -0.1 ? 1 : -1;
 
-                    const alphaF = Math.atan2(v + a * r, effU) - (this.steerAngle * dirSign);
+                    alphaF = Math.atan2(v + a * r, effU) - (this.steerAngle * dirSign);
                     const alphaR = Math.atan2(v - b * r, effU);
 
                     // Dynamic Weight Transfer
@@ -6043,9 +6093,10 @@ if (pushSpd > 3.2) {
                     this.vel.z = fwd.z * finalU + right.z * newV;
 
                     const rearSlipMag = Math.abs(alphaR) + (ebrk && Math.abs(u) > 3.0 ? 0.45 : 0);
-                    const lockupSlip = (brk > 0.82 && Math.abs(u) > 7.0) ? 0.32 : 0;
+                    lockupSlip = (brk > 0.82 && Math.abs(u) > 7.0) ? 0.32 : 0;
                     this.slipRatio = THREE.MathUtils.clamp((rearSlipMag + lockupSlip) * 1.45, 0, 1.0);
 
+                    }
                     if (skidPool && !onGrassShoulder && this.slipRatio > 0.26 && this.speedMS > 3.5) {
                         const carYaw = Math.atan2(fwd.x, fwd.z);
                         for (let w = 0; w < 4; w++) {
@@ -6060,7 +6111,7 @@ if (pushSpd > 3.2) {
                         dustPuffs.spawn(_v1, this.vel, onGrassShoulder ? 1.25 : 0.95);
                     }
 
-                    this.wheelSpin += (finalU * dt) / s.wheelRadius;
+                    this.wheelSpin += (this.vel.dot(fwd) * dt) / s.wheelRadius;
                 } else {
                     this.grounded = false;
                     this.speedMS = Math.hypot(this.vel.x, this.vel.z);
@@ -6368,7 +6419,204 @@ function stepDetachedPartsAndProps(dt) {
         let gimbalCtx = null;
         let gimbalCanvas = null;
 
-        function initAnalogGimbal() {
+        let wet=false,asphalt=null,courseActive=false;
+        // Local +Z is forward. Positive yaw turns toward +X (screen left).
+        // Resolve the two axle forces in the wheel frame; integration below is in world space.
+        function driveBox(c,s,dt,u,v,r,thr,brk,hand,boost,surface,fwd,right){
+            const {clamp,smoothstep,lerp}=THREE.MathUtils
+            const speed=Math.abs(u),L=s.wheelbase,a=L*.52,b=L-a
+            const mu=surface*(wet?.72:1.08)
+            const input=control.steerCmd
+            // Approximate wheel angle for a requested lateral acceleration, with slip allowance.
+            const lock=Math.min(s.maxSteerRad,Math.atan(L*11/(speed*speed+9))+.066)
+            const steer=-input*lock+c.steeringPullBias
+            c.steerAngle+=clamp((steer-c.steerAngle)*(1-Math.exp(-dt*(input?18:24))),-2.7*dt,2.7*dt)
+            const d=c.steerAngle,cos=Math.cos(d),sin=Math.sin(d)
+            const rev=control.reverseGear&&brk>0
+            const pedal=rev?-brk:thr
+            const torque=(boost?9.4:7.65)*(.4+.6*c.health.engine)/(1+(speed/31)**2)
+            const power=pedal*torque*clamp(((rev?10:s.topSpeedMS)-speed)/3,0,1)
+            const brake=rev?0:brk
+            const drag=(.15+speed*(surface<1?.24:.031)+.00043*u*u+.15*speed*(1-c.health.susp.reduce((x,y)=>x+y,0)/4))*Math.tanh(u*3)
+            const stop=Math.sign(u)*Math.min(brake*11.5,speed/dt)
+            const transfer=clamp((c.lastAx||0)*s.cgHeight/L,-1.65,1.45)
+            const loads=[9.81*b/L-transfer,9.81*a/L+transfer]
+            const front=mu*loads[0]*(.55+.45*Math.min(...c.health.susp.slice(0,2)))
+            const rear=mu*loads[1]*(.55+.45*Math.min(...c.health.susp.slice(2,4)))
+            const vf=v+a*r,vr=v-b*r
+            const alphaF=Math.atan2(vf*cos-u*sin,Math.max(2,Math.abs(u*cos+vf*sin)))
+            const alphaR=Math.atan2(vr,Math.max(2,speed))
+            // Reserve some cornering force under power. The handbrake deliberately spends rear grip.
+            const xf=clamp(power*.38-stop*.61,-front*.96,front*.91)
+            const xr=clamp(power*.62-stop*.39-(hand?Math.tanh(u*3)*9:0),-rear*(hand?.99:.95),rear*.92)
+            const capF=Math.sqrt(Math.max(0,front*front-xf*xf)),capR=Math.sqrt(Math.max(0,rear*rear-xr*xr))
+            const yf=-capF*Math.tanh(9.6*alphaF),yr=-capR*Math.tanh(12*alphaR)
+            const sideF=yf*cos+xf*sin
+            const ax=xf*cos-yf*sin+xr-drag
+            c.lastAx=lerp(c.lastAx||0,ax,dt*10)
+            const dyn=smoothstep(speed,2,5)
+            const desired=u*Math.tan(d)/L
+            const yawAcc=(a*sideF-b*yr)/(s.length*s.length*.092)
+            const yaw=lerp(desired,r+dt*(yawAcc-r*(hand?.45:1.28)),dyn)
+            c.angVel.y=clamp(yaw,-4,4)
+            const ay=lerp(clamp((b*desired-v)*12,-9,9),sideF+yr,dyn)
+            let forward=u+ax*dt
+            if((brake||hand||!pedal)&&u*forward<=0)forward=0
+            if(!pedal&&Math.abs(forward)<.05)forward=0
+            const lateral=v+ay*dt
+            c.vel.x=fwd.x*forward+right.x*lateral
+            c.vel.z=fwd.z*forward+right.z*lateral
+            c.frontUse=Math.hypot(yf,xf)/front;c.rearUse=Math.hypot(yr,xr)/rear
+            c.slipRatio=clamp(Math.max(Math.abs(alphaF)*1.7,Math.abs(alphaR)*2.8,hand?.68:0,brake*.26)*dyn,0,1)
+            c.latG=Math.abs(ay)/9.81
+            c.sideG=ay/9.81
+            return {alphaF,lockupSlip:brake*.28,b,ax,ay}
+        }
+        const routePoints=[[-2.3,-105],[2.3,-73],[5.95,-32],[3,10],[4.35,51],[3,95],[7,138],[4,185]]
+        const isBox=()=>playerCar?.rigKey==='brubaker'
+        let stage=null, trace=null,previous=[],samples=[],gate=0,cleared=0,startTime=null,finishTime=0
+        let showLine=true,feelOn=false,lastPulse=0,surfaceBand=0,lastShock=0,reverseWait=0
+        const fingers={wheel:null,power:null,foot:null,slide:null}
+        let stick=0,gas=0,braking=0
+        const cl=(x,a,b)=>Math.min(b,Math.max(a,x))
+        function buzz(pattern,urgent=false){
+            const now=performance.now()
+            if(feelOn&&navigator.vibrate&&(urgent||now-lastPulse>240)){
+                lastPulse=now
+                try{navigator.vibrate(pattern)}catch{}
+            }
+        }
+        function releaseRoad(){
+            stick=gas=braking=reverseWait=0
+            for(const name in fingers) fingers[name]=null
+            for(const k in control.keys)control.keys[k]=false
+            control.joyX=control.joyY=control.steerCmd=control.brakeCmd=control.throttleCmd=0
+            control.gimbalActive=control.reverseGear=control.ebrake=control.overdrive=false
+        }
+        function initRoad(){
+            stage=new THREE.Group();scene.add(stage)
+            for(const [x,z] of routePoints){
+                const group=new THREE.Group(),paint=new THREE.MeshBasicMaterial({color:0x5ce6cf})
+                const block=(x,y,w,h,l,m)=>{let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,l),m);o.position.set(x,y,0);group.add(o)}
+                group.position.set(x,0,z)
+                for(let d of [-1,1]){
+                    block(d*2.6,.51,.14,1.02,.16,paint)
+                    block(d*2.6,.74,.15,.14,.17,new THREE.MeshBasicMaterial({color:0x10191d}))
+                    block(d*2.6,.028,.24,.025,1.7,paint)
+                }
+                block(0,.026,5.2,.024,.19,paint)
+                group.userData.paint=paint;stage.add(group)
+            }
+            trace=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xffbd40,transparent:true,opacity:.87}))
+            scene.add(trace)
+            for(const name in fingers){
+                let pad=ui(name),origin
+                function move(e){
+                    if(fingers[name]!==e.pointerId)return
+                    const rect=pad.getBoundingClientRect()
+                    if(name==='wheel'){
+                        const t=(e.clientX-rect.left)/rect.width-.5
+                        stick=Math.sign(t)*cl((Math.abs(t)-.035)/.38,0,1)
+                    }
+                    if(name==='power')gas=cl(.73+(origin-e.clientY)/100,.08,1)
+                    if(name==='foot')braking=cl(.87+(origin-e.clientY)/90,.12,1)
+                }
+                pad.onpointerdown=e=>{
+                    if(fingers[name]!==null)return
+                    e.preventDefault();pad.setPointerCapture(e.pointerId);fingers[name]=e.pointerId;origin=e.clientY;move(e)
+                    if(name==='slide')control.ebrake=true
+                }
+                pad.onpointermove=move
+                pad.onlostpointercapture=pad.onpointerup=pad.onpointercancel=e=>{
+                    if(fingers[name]!==e.pointerId)return
+                    fingers[name]=null
+                    if(name==='wheel')stick=0
+                    if(name==='power')gas=0
+                    if(name==='foot')braking=0
+                    if(name==='slide')control.ebrake=control.keys.space
+                }
+            }
+            ui('again').onclick=()=>resetRigAndHighway()
+            ui('lens').onclick=()=>ui('btn-cam').click()
+            ui('hold').onclick=()=>pause(!freeze)
+            ui('gauge').onclick=ui('detail').onclick=()=>{
+                releaseRoad()
+                const open=document.body.classList.toggle('instruments')
+                ui('detail').textContent=open?'Drive':'Dash'
+                handleViewportResize()
+            }
+            ui('lines').onclick=()=>{
+                showLine=!showLine;ui('lines').setAttribute('aria-pressed',showLine)
+            }
+            ui('rain').onclick=()=>{
+                wet=!wet;paintRoad();ui('rain').textContent=wet?'Wet':'Dry';ui('rain').setAttribute('aria-pressed',wet)
+            }
+            const tap=ui('pulse')
+            if(!navigator.vibrate){tap.disabled=true;tap.hidden=true;ui('lane').classList.add('silent')}
+            tap.onclick=()=>{
+                feelOn=!feelOn;tap.setAttribute('aria-pressed',feelOn);tap.textContent=feelOn?'Buzz on':'Buzz'
+                if(feelOn)buzz(16,true);else navigator.vibrate?.(0)
+            }
+            addEventListener('blur',releaseRoad)
+            document.addEventListener('visibilitychange',()=>{if(document.hidden&&isBox()){releaseRoad();pause(true)}})
+        }
+        function paintRoad(){
+            if(!asphalt)return
+            const rain=courseActive&&wet
+            asphalt.color.set(rain?0x8699ad:0xffffff);asphalt.roughness=rain?.34:.86
+        }
+        function resetRoad(course){
+            courseActive=course;paintRoad()
+            if(!stage)return
+            releaseRoad()
+            document.body.classList.toggle('box',isBox())
+            if(!isBox()){document.body.classList.remove('instruments');ui('detail').textContent='Dash'}
+            if(samples.length>3)previous=samples
+            if(!isBox())previous=[]
+            samples=[];gate=cleared=finishTime=lastShock=surfaceBand=0;startTime=null
+            trace.geometry.dispose();trace.geometry=new THREE.BufferGeometry().setFromPoints(previous)
+            for(const g of stage.children)g.userData.paint.color.set(0x5ce6cf)
+            stage.visible=course;trace.visible=course&&previous.length>0
+        }
+        function scoreRoad(c){
+            if(!stage||!courseActive||finishTime)return
+            if(startTime===null){if(c.speedMS<.2)return;startTime=elapsed}
+            const last=samples.at(-1)
+            if(samples.length<3000&&(!last||Math.hypot(c.pos.x-last.x,c.pos.z-last.z)>.65))samples.push(new THREE.Vector3(c.pos.x,.058,c.pos.z))
+            const [x,z]=routePoints[gate]
+            if(c.pos.z>=z){
+                const clean=Math.abs(c.pos.x-x)<1.64
+                if(clean){cleared++;buzz(9)}
+                stage.children[gate++].userData.paint.color.set(clean?0xffffff:0xff7641)
+                if(gate===routePoints.length){finishTime=elapsed-startTime;if(showLine)pause(true)}
+            }
+        }
+        function roadHUD(c){
+            if(!isBox()||!stage)return
+            const testing=!courseActive||inspect
+            stage.visible=!testing&&showLine;trace.visible=stage.visible&&previous.length>0
+            const f=c.grounded?c.frontUse||0:0,r=c.grounded?c.rearUse||0:0
+            const use=Math.max(f,r),band=use>.92?2:use>.76?1:0
+            if(!freeze){
+                if(peak>lastShock)buzz([26,35,13],true)
+                else if(band>surfaceBand&&c.speedMS>4)buzz(band===2?[12,24,8]:7)
+                lastShock=peak;surfaceBand=band
+            }
+            ui('hold').textContent=freeze?'Play':'Pause'
+            ui('pace').textContent=Math.round(c.speedMPH)
+            ui('wheel').style.setProperty('--turn',control.steerCmd*40+'%')
+            ui('power').style.setProperty('--gas',control.throttleCmd*100+'%')
+            ui('foot').style.setProperty('--brake',control.brakeCmd*100+'%')
+            for(const [el,u] of [['front',f],['rear',r]]){
+                ui(el).style.setProperty('--use',Math.round(u*100)+'%')
+                ui(el).style.setProperty('--ink',u>.92?'#ff794f':u>.76?'#ffbd40':'#63e2cd')
+            }
+            ui('feel').textContent=control.reverseGear?'REVERSE':!c.grounded?'AIR':control.ebrake?'DRIFT':band===2?(f>r?'FRONT LIMIT':'REAR LIMIT'):band?'LOADED':'GRIP · F/R'
+            const count=cleared+'/'+routePoints.length
+            const route=testing?ui('readout').textContent:!showLine?'Free drive':finishTime?count+' · '+finishTime.toFixed(2)+' s · Retry':!showLine?'Free drive':startTime===null?(previous.length?'Amber = last run':'Thread the mint gates'):(count+' · '+Math.max(0,Math.round(routePoints[gate][1]-c.pos.z))+' m')
+            ui('route').textContent=route
+        }
+function initAnalogGimbal() {
             gimbalCanvas = document.getElementById('gimbal-canvas');
             gimbalCtx = gimbalCanvas.getContext('2d');
 
@@ -6382,7 +6630,7 @@ function stepDetachedPartsAndProps(dt) {
                 let dy = -(e.clientY - cy) / maxR; // Up = +1.0 throttle, Down = -1.0 brake/reverse
 
                 const mag = Math.hypot(dx, dy);
-                if (mag > 1.0) {
+                if(isBox()){dx=cl(dx,-1,1);dy=cl(dy,-1,1)}else if (mag > 1.0) {
                     dx /= mag;
                     dy /= mag;
                 }
@@ -6425,10 +6673,14 @@ function stepDetachedPartsAndProps(dt) {
             // Smooth self-centering return when thumbstick is released, or smooth keyboard ramp
             const k = control.keys;
             if (!control.gimbalActive) {
-                const targetKX = (k.right ? 1 : 0) - (k.left ? 1 : 0);
-                const targetKY = (k.up ? (k.shift ? 1.0 : 0.78) : 0) - (k.down ? 0.92 : 0);
+                const targetKX = fingers.wheel!==null?stick:(k.right ? 1 : 0) - (k.left ? 1 : 0);
+                const targetKY = braking?-braking:gas?gas:(k.up ? (k.shift ? 1.0 : 0.78) : 0) - (k.down ? 0.92 : 0);
 
-                if (targetKX !== 0) {
+                if(isBox()){
+                    const response=fingers.wheel!==null?32:targetKX===0?21:targetKX*control.joyX<0?14:7.4
+                    control.joyX+=(targetKX-control.joyX)*(1-Math.exp(-response*dt))
+                    if(!targetKX&&Math.abs(control.joyX)<.003)control.joyX=0
+                }else if (targetKX !== 0) {
                     control.joyX = THREE.MathUtils.lerp(control.joyX, targetKX, Math.min(1, dt * 8.5));
                 } else {
                     control.joyX = THREE.MathUtils.lerp(control.joyX, 0, Math.min(1, dt * 14.0));
@@ -6445,8 +6697,9 @@ function stepDetachedPartsAndProps(dt) {
 
             // Non-linear progressive steering curve (fine precision near center, full lock at rim)
             const sx = control.joyX;
-            control.steerCmd = Math.sign(sx) * Math.pow(Math.abs(sx), 1.35);
+            control.steerCmd = isBox()?sx*(.57+.43*sx*sx):Math.sign(sx) * Math.pow(Math.abs(sx), 1.35);
 
+            if(isBox()&&control.joyY>-.05)reverseWait=0;
             if (control.joyY >= 0) {
                 control.throttleCmd = control.joyY;
                 control.brakeCmd = 0;
@@ -6461,7 +6714,10 @@ function stepDetachedPartsAndProps(dt) {
                 if (playerCar) {
                     const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(playerCar.quat);
                     const u = playerCar.vel.dot(fwd);
-                    if (u < 0.85) {
+                    if(isBox()){
+                        reverseWait=u<.25&&control.brakeCmd>.15?reverseWait+dt:0
+                        control.reverseGear=reverseWait>.34
+                    }else if (u < 0.85) {
                         control.reverseGear = true;
                     }
                 }
@@ -6762,7 +7018,7 @@ function stepDetachedPartsAndProps(dt) {
 
                 const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(playerCar.quat);
                 const carHeading = Math.atan2(fwd.x, fwd.z);
-                const velHeading = playerCar.speedMS > 3.5
+                const velHeading = playerCar.speedMS > 3.5 && (!isBox()||playerCar.vel.dot(fwd)>1)
                     ? Math.atan2(playerCar.vel.x, playerCar.vel.z)
                     : carHeading;
 
@@ -6771,12 +7027,12 @@ function stepDetachedPartsAndProps(dt) {
                 let hDiff = carHeading - velHeading;
                 while (hDiff > Math.PI) hDiff -= Math.PI * 2;
                 while (hDiff < -Math.PI) hDiff += Math.PI * 2;
-                targetYaw += hDiff * 0.32;
+                targetYaw += hDiff * (isBox()?.68:.32);
 
                 let yDiff = targetYaw - viewOrbit.camYaw;
                 while (yDiff > Math.PI) yDiff -= Math.PI * 2;
                 while (yDiff < -Math.PI) yDiff += Math.PI * 2;
-                viewOrbit.camYaw += yDiff * Math.min(1, realDt * 5.5);
+                viewOrbit.camYaw += yDiff * Math.min(1, realDt * (isBox()?9.2:5.5));
 
                 const totalYaw = (playerCar.spec.isExcavator?1.12:0)+ viewOrbit.camYaw + viewOrbit.yawOffset;
                 let baseDist = (isPortrait ? 9.6 : 7.6) + (playerCar.spec.hasTrailer ? 2.6 : 0) + (playerCar.spec.isExcavator ? 3.2 : 0);
@@ -6798,7 +7054,12 @@ function stepDetachedPartsAndProps(dt) {
                 }
 
                 if(playerCar.excavatorTools){const pt=playerCar.excavatorTools.bucket.pos;focusX=(focusX+pt.x)/2;focusZ=(focusZ+pt.z)/2;baseDist=isPortrait?12.7:8.9}
-                    const hDist = baseDist * Math.cos(viewOrbit.pitchOffset);
+                    if(isBox()){
+                    const lead=1.55+Math.min(2.6,playerCar.speedMS*.082)
+                    focusX+=Math.sin(carHeading)*lead;focusZ+=Math.cos(carHeading)*lead
+                    baseDist=isPortrait?7.8:6.4
+                }
+                const hDist = baseDist * Math.cos(viewOrbit.pitchOffset);
                 const vDist = baseDist * Math.sin(viewOrbit.pitchOffset) + 1.05;
 
                 anchorPos.set(
@@ -6986,7 +7247,10 @@ function stepDetachedPartsAndProps(dt) {
         const labels=['Excavator','Stealth van','Estate','Safari 4×4','Lounge truck','Mech chair','Hopper','Brubaker','Shuttle','Feed van','Africar','Coupe','Pickup','SUV + trailer']
         const options=new URLSearchParams(location.search)
         let elapsed=0,hitTime=null,peak=0
-        const pause=v=>{if(!v&&!trial)testWall.visible=false;freeze=v;ui('freeze').textContent=v?'Play':'Pause'}
+        const pause=v=>{
+            if(audioEngine?.masterGain)audioEngine.masterGain.gain.setTargetAtTime(v||audioEngine.muted?0:.56,audioEngine.ctx.currentTime,.035)
+            if(v&&isBox())releaseRoad()
+            if(!v&&!trial)testWall.visible=false;freeze=v;ui('freeze').textContent=v?'Play':'Pause'}
         const testWall=new THREE.Mesh(new THREE.BoxGeometry(8,3.5,.6),new THREE.MeshStandardMaterial({color:0xe69333}))
         testWall.position.set(.32,1.75,-35);testWall.visible=false
         function setupHighway(){
@@ -6999,7 +7263,7 @@ function stepDetachedPartsAndProps(dt) {
             ui('freeze').onclick=()=>pause(!freeze)
             ui('inside').onclick=()=>{inspect=!inspect;ui('inside').classList.toggle('active',inspect)}
             ui('run').onclick=()=>{
-                resetRigAndHighway();testWall.visible=trial=true;inspect=true;ui('inside').classList.add('active')
+                resetRigAndHighway(true);testWall.visible=trial=true;inspect=true;ui('inside').classList.add('active')
                 playerCar.vel.z=21
                 for(let a of playerCar.occupants)a.lastV.copy(playerCar.vel)
             }
@@ -7042,7 +7306,8 @@ function stepDetachedPartsAndProps(dt) {
         }
         const ghost=new THREE.MeshBasicMaterial({color:0x7ed4ed,transparent:true,opacity:.065,depthWrite:false})
 
-        function resetRigAndHighway() {
+        function resetRigAndHighway(wallTest=false) {
+            const course=RIG_ORDER[rigIndex]==="brubaker"&&wallTest!==true
             elapsed=peak=0;hitTime=null;testWall.visible=trial=false;pause(false)
             const excav=RIG_ORDER[rigIndex]==='excavator'
             inspect=false;ui('inside').classList.remove('active')
@@ -7064,7 +7329,7 @@ function stepDetachedPartsAndProps(dt) {
 
             const rigKey = RIG_ORDER[rigIndex];
             // Spawn aligned cleanly down the center approach so full throttle rockets straight toward the work zone & Jersey barrier!
-            playerCar = new StructuralVehicle(rigKey, new THREE.Vector3(0.32, 0.88, -54), 0, null, false);
+            playerCar = new StructuralVehicle(rigKey, new THREE.Vector3(course?-2.3:.32,.88,course?-136:-54), 0, null, false);
 
             // Adapt left console switch label between Hydraulic Excavator Scoop/Toss and Wheeled E-Brake/Drift
             const ebBtn = document.getElementById('btn-ebrake');
@@ -7088,6 +7353,8 @@ function stepDetachedPartsAndProps(dt) {
             viewOrbit.camPos.set(0.32, 3.4, -64);
             viewOrbit.camLook.set(0.32, 1.2, -54);
 
+            if(course){viewOrbit.camPos.set(-2.3,3.4,-144);viewOrbit.camLook.set(-2.3,1.2,-134)}
+            resetRoad(course);
             handleViewportResize();document.getElementById('val-rig').textContent = RIG_SPECS[rigKey].label;
             updateChassisDiagramSVG(playerCar);
         }
@@ -7174,6 +7441,8 @@ function stepDetachedPartsAndProps(dt) {
             // Desktop Keyboard Controls
             window.addEventListener('keydown', (e) => {
                 if (audioEngine) audioEngine.unlock();
+                if(e.target?.matches?.('select,input'))return
+                if(isBox()&&e.code==='KeyP'&&!e.repeat){pause(!freeze);return}
                 if (e.repeat && ['KeyR', 'KeyT', 'KeyC', 'KeyM'].includes(e.code)) return;
                 switch (e.code) {
                     case 'KeyW': case 'ArrowUp':    control.keys.up = true; break;
@@ -7241,7 +7510,7 @@ function stepDetachedPartsAndProps(dt) {
             const simDt = freeze?0:rawDt * (slowMo||trial&&hitTime!==null ? 0.25 : 1.0);
             accumulator = Math.min(accumulator + simDt, 0.10);
 
-            while (accumulator >= FIXED_DT) {
+            while (!freeze && accumulator >= FIXED_DT) {
                 if (playerCar) playerCar.step120Hz(FIXED_DT);
                 for (let i = 0; i < trafficCars.length; i++) {
                     if (trafficCars[i].isParkedObstacle && trafficCars[i].speedMS < 0.05 && trafficCars[i].grounded) {
@@ -7251,7 +7520,7 @@ function stepDetachedPartsAndProps(dt) {
                         trafficCars[i].step120Hz(FIXED_DT);
                     }
                 }
-                solveCarToCarImpacts();elapsed+=FIXED_DT
+                solveCarToCarImpacts();elapsed+=FIXED_DT;scoreRoad(playerCar)
                 for(const c of [playerCar,...trafficCars]){c.root.position.copy(c.pos);c.root.quaternion.copy(c.quat);c.sprungBody.updateWorldMatrix(true,false)}
                 if(trial&&hitTime!==null&&elapsed-hitTime>=.20){trial=false;pause(true);accumulator=FIXED_DT}
                 stepDetachedPartsAndProps(FIXED_DT);
@@ -7267,17 +7536,17 @@ function stepDetachedPartsAndProps(dt) {
             if (sparkLines) sparkLines.update(simDt);
             if (dustPuffs) dustPuffs.update(simDt);
             if (glassShards) glassShards.update(simDt);
-            if (audioEngine && playerCar) audioEngine.updateFrame(playerCar, rawDt);
+            if (!freeze && audioEngine && playerCar) audioEngine.updateFrame(playerCar, rawDt);
 
             updateWindshieldCamera(rawDt);
-            updateDigitalBinnacle();updatePanel();paintFrame();
+            updateDigitalBinnacle();updatePanel();roadHUD(playerCar);paintFrame();
         }
 
         window.onload = function () {
             audioEngine = new PhysicsAudioEngine();
             initRendererAndHighway();
             initAnalogGimbal();
-            bindConsoleHardwareControls();setupHighway();
+            bindConsoleHardwareControls();setupHighway();initRoad();
             resetRigAndHighway();
             
             lastFrameTime = performance.now();
