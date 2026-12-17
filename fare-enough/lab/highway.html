@@ -647,16 +647,54 @@
 <path stroke="var(--paint,#c17134)" fill="none" stroke-width="3" d="M0 505Q500 476 1000 505"/>
 <g stroke="#02060a" stroke-width="7" fill="url(#slats)"><rect x="30" y="532" width="185" height="36" rx="6"/><rect x="785" y="532" width="185" height="36" rx="6"/></g>
 </svg>
+<style>
+#tools,#trim{display:none}
+.box:not(.instruments) #tools{position:absolute;z-index:7;bottom:max(18px,env(safe-area-inset-bottom));left:14px;display:flex;gap:8px;align-items:center}
+#tools :is(button,a),#defaults{box-sizing:border-box;background:#fffdf1;color:#143d43;display:grid;place-items:center;min-width:42px;height:42px;border-radius:40px;border:1px solid #24444755;box-shadow:0 2px 6px #001a2545;font:700 13px system-ui;text-decoration:none;cursor:pointer}
+#tools #bank{background:#ffda61;font-size:17px}
+#tools a{padding:0 12px}
+.box:not(.instruments) #trim:not([hidden]){display:grid;position:absolute;z-index:8;bottom:max(70px,calc(52px + env(safe-area-inset-bottom)));left:12px;width:min(42vw,210px);color:#fffdf5;background:#082d37e8;border:1px solid #c9edeb55;padding:10px;border-radius:16px;gap:4px;font:600 11px system-ui}
+#trim label{display:block}
+#trim output{float:right;color:#ffda61;font:11px monospace}
+#trim input{display:block;width:100%;height:27px;accent-color:#ffda61;touch-action:none}
+#trim #defaults{height:30px;font-size:11px}
+#tuneTitle{color:#96f4de;margin-bottom:4px}
+#drive{--size:clamp(144px,min(43vw,26dvh),190px);left:auto;right:max(18px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));transform:none}
+#drive #wheel{background:transparent;border:0;box-shadow:none;filter:drop-shadow(0 1px 2px #00151c99)}
+#drive #wheel.held{background:#113f4a0d}
+#drive #puck{width:13%;height:13%;background:#ffda61b3;border:2px solid ivory}
+#gauge{text-shadow:0 1px 4px #000,0 0 7px #00141b;color:#fff;font:700 10px monospace}
+#pace{font-size:25px}
+#feel{color:#ffe393}
+#lane #fleet{background:#103741ce;color:#fffbe9}
+#lane #route{background:#0e3542c9;color:white;white-space:nowrap}
+.box.rolling:not(.instruments) #tools a{display:none}
+@media(max-width:350px){#drive{--size:134px;right:10px}#tools{gap:3px!important;left:5px!important}#tools a{padding:0 7px}}
+@media(max-height:530px){#drive{--size:clamp(130px,40dvh,180px)}.box:not(.instruments) #trim:not([hidden]){grid-template-columns:1fr 1fr;width:min(320px,52vw);gap:5px 12px}#trim #tuneTitle{grid-column:1/-1}#trim input{height:22px}}
+</style>
+<div id="tools">
+ <button id="adjust" aria-label="Tune steering" aria-expanded="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 5h20M2 12h20M2 19h20"/><g fill="#fffdf1"><circle cx="8" cy="5" r="2.5"/><circle cx="16" cy="12" r="2.5"/><circle cx="9" cy="19" r="2.5"/></g></svg></button>
+ <button id="bank">B</button><a id="trackLink">Arena</a>
+</div>
+<div id="trim" hidden>
+ <b id="tuneTitle"></b>
+ <label>Steering <output id="out-gain"></output><input id="set-gain" type="range" min="75" max="150"></label>
+ <label>Return <output id="out-return"></output><input id="set-return" type="range" min="75" max="150"></label>
+ <label>Grip <output id="out-grip"></output><input id="set-grip" type="range" min="75" max="150"></label>
+ <label>Damping <output id="out-damping"></output><input id="set-damping" type="range" min="75" max="150"></label>
+ <button id="defaults">Reset B</button>
+</div>
 <div id="drive">
 <button id="wheel" aria-label="Drive wheel. Hold up for gas, slide sideways to steer, pull down to brake and hold to reverse.">
 <svg viewBox="0 0 200 200" fill="none" stroke-linecap="round">
- <circle cx="100" cy="100" r="92" stroke="#a5b7bf" stroke-width="3" stroke-dasharray=".4 7.628"/>
- <path d="M35 49 A83 83 0 0 1 165 49" stroke="#74f0cb" stroke-width="3"/>
- <path d="M42 160 A83 83 0 0 0 158 160" stroke="#fa8969" stroke-width="3"/>
- <g stroke="#d8e1e8" stroke-width="3"><path d="M32 93l-7 7 7 7M168 93l7 7-7 7"/></g>
- <g text-anchor="middle" font-family="system-ui" font-size="10" letter-spacing="1.5" font-weight="750">
- <text x="100" y="36" fill="#95ffe1">GAS</text><text x="100" y="172" fill="#ffad92">BRAKE</text></g>
- <g id="rotor"><path d="M100 5V19" stroke="#ffbd45" stroke-width="5"/><circle cx="100" cy="48" r="3" fill="#ffbd45"/></g>
+ <circle cx="100" cy="100" r="78" stroke="#fffef0" stroke-opacity=".62" stroke-width="1.6"/>
+ <circle cx="100" cy="100" r="80" stroke="#fffef0" stroke-width="7" stroke-dasharray=".65 13.313"/>
+ <g fill="#fffdf1" stroke="#193f46" stroke-width="1.3">
+  <circle cx="22" cy="100" r="15"/><circle cx="178" cy="100" r="15"/>
+  <circle cx="100" cy="22" r="18" fill="#ffda61"/><circle cx="100" cy="178" r="16"/>
+ </g>
+ <path d="M25 94l-6 6 6 6M175 94l6 6-6 6M93 24l7-8 7 8M100 16v13M94 175l6 6 6-6" stroke="#163f46" stroke-width="3"/>
+ <g id="rotor"><path d="M100 44V52" stroke="#ffda61" stroke-width="6"/></g>
 </svg><span id="puck"></span></button>
 <div id="gauge"><b id="pace">0</b> MPH <span id="contact"><i id="load0"></i><i id="load1"></i><i id="load2"></i><i id="load3"></i></span><em id="feel"></em></div>
 </div>
@@ -1307,7 +1345,12 @@
             });
             scene.add(new THREE.Mesh(skyGeo, skyMat));
 
-            buildProceduralHighway();
+            if(island){
+                skyMat.uniforms.horizon.value.setRGB(.65,.83,.87)
+                skyMat.uniforms.mid.value.setRGB(.22,.55,.76)
+                skyMat.uniforms.zenith.value.setRGB(.05,.26,.50)
+                buildIsland()
+            }else buildProceduralHighway();
             initSkidSparksAndDustPools();
 
             window.addEventListener('resize', handleViewportResize);
@@ -1369,6 +1412,136 @@
             return tex;
         }
 
+        // Closed island. World units are metres. Paint is batched into one surface.
+        function buildIsland(){
+            scene.fog=new THREE.FogExp2(0xa3d5da,.0039)
+            const solid=(geo,color,x,y,z)=>{
+                const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,flatShading:true}))
+                m.position.set(x,y,z);scene.add(m);m.castShadow=m.receiveShadow=true;return m
+            }
+            const box=(x,y,z,w,h,d,col)=>solid(new THREE.BoxGeometry(w,h,d),col,x,y,z)
+            const sea=new THREE.Mesh(new THREE.PlaneGeometry(1200,1200),new THREE.ShaderMaterial({
+                vertexShader:'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+                fragmentShader:`varying vec2 p;void main(){
+                    float r=sin(p.y*2.+sin(p.x*.7))+sin(p.x*1.3+p.y*3.5);
+                    vec3 water=mix(vec3(.008,.24,.31),vec3(.02,.65,.64),smoothstep(-2.,2.,r)*.55);
+                    gl_FragColor=vec4(mix(water,vec3(.65,.81,.85),smoothstep(110.,450.,length(p))),1.);
+                }`}))
+            sea.rotation.x=-Math.PI/2;sea.position.y=-2;scene.add(sea)
+            box(0,-1.24,0,164,2.4,276,0x729c68)
+            const cv=document.createElement('canvas');cv.width=1536;cv.height=2560
+            const g=cv.getContext('2d')
+            g.fillStyle='#475360';g.fillRect(0,0,1536,2560)
+            for(let i=0;i<85000;i++){g.fillStyle=i%2?'#ffffff0c':'#00000013';g.fillRect(Math.random()*1536,Math.random()*2560,2,2)}
+            // Looking along +Z, +X is screen left.
+            g.translate(768,1280);g.scale(10,10)
+            function line(x,z,X,Z,color,w=.17,dash=[]){
+                g.beginPath();g.moveTo(x,z);g.lineTo(X,Z);g.strokeStyle=color;g.lineWidth=w;g.setLineDash(dash);g.stroke()
+            }
+            for(let d of [-1,1]){
+                line(d*70,-121,d*70,121,'#f4cc65',.35)
+                line(-70,121*d,70,121*d,'#f4cc65',.35)
+                line(-23+10*d,-117,-23+10*d,112,'#d5e2e2',.25)
+                line(-23+8*d,-117,-23+8*d,112,'#d5e2e2',.2,[2,3])
+                for(let z=-90;z<100;z+=10)line(-23+10*d,z,-23+11.5*d,z,'#f5eac7',.27)
+            }
+            for(const rad of [8,16,24,32]){
+                g.beginPath();g.arc(29,0,rad,0,Math.PI*2);g.setLineDash([])
+                g.lineWidth=.32;g.strokeStyle='#f5e6b5';g.stroke()
+                g.setLineDash([1.5,2]);g.beginPath();g.arc(29,0,rad-2,0,Math.PI*2);g.strokeStyle='#75ccca';g.stroke()
+            }
+            line(-59,-110,-59,110,'#ffffff',.25,[4,4])
+            for(let z=-90;z<=100;z+=10)line(-54,z,-49,z,'#f7c642',.4)
+            function stencil(txt,x,z,size){
+                g.save();g.translate(x,z);g.scale(-1,-1);g.textAlign='center';g.font='900 '+size+'px sans-serif'
+                g.fillStyle='#eef1df';g.fillText(txt,0,0);g.restore()
+            }
+            stencil('SLALOM',-23,-86,3.2);stencil('BRAKE',-59,-86,3.2);stencil('SKIDPAD',29,-40,5)
+            for(let i=0;i<20;i++)for(let j=0;j<2;j++){g.fillStyle=(i+j)%2?'#fbf5de':'#172638';g.fillRect(-33+i,76+j,1,1)}
+            let prev=[-23,-96]
+            for(let [x,z] of routePoints){line(...prev,x,z,'#78ede1',.23,[1,1]);prev=[x,z]}
+            const tex=new THREE.CanvasTexture(cv);if(THREE.SRGBColorSpace)tex.colorSpace=THREE.SRGBColorSpace;else tex.encoding=THREE.sRGBEncoding;tex.anisotropy=4
+            asphalt=new THREE.MeshStandardMaterial({map:tex,roughness:.88})
+            const road=new THREE.Mesh(new THREE.PlaneGeometry(153.6,256),asphalt)
+            road.rotation.x=-Math.PI/2;road.receiveShadow=true;scene.add(road)
+            // White and vermilion blocks share one draw call and four continuous colliders.
+            const blocks=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshStandardMaterial(),420)
+            const t=new THREE.Object3D();let n=0
+            function wall(x,z,w,d,count){
+                staticColliders.push({minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2,minY:-1,maxY:.86,isJersey:true})
+                for(let i=0;i<count;i++){
+                    let q=(i+.5)/count-.5
+                    t.position.set(x+(w>d?w*q:0),.42,z+(d>w?d*q:0))
+                    t.scale.set(w>d?w/count:w,.84,d>w?d/count:d);t.updateMatrix()
+                    blocks.setMatrixAt(n,t.matrix);blocks.setColorAt(n++,new THREE.Color(i%4?0xf3f0db:0xe35432))
+                }
+            }
+            for(let d of [-1,1]){wall(76*d,0,1.5,256,128);wall(0,127*d,152,1.5,76)}
+            blocks.count=n;scene.add(blocks)
+            // A beacon and boathouses give each end a distinct bearing.
+            for(let i=0;i<6;i++)solid(new THREE.CylinderGeometry(4-i*.34,4.34-i*.34,4,16),i%2?0xfaf5dc:0xdf4931,-31,2+4*i,132)
+            for(let y of [24,27])solid(new THREE.CylinderGeometry(3.4,3.4,.55,16),0x173241,-31,y,132)
+            solid(new THREE.CylinderGeometry(2,2,3,12),0xffcf49,-31,25.5,132).material.emissive.setHex(0xffaa22)
+            solid(new THREE.ConeGeometry(3.5,3,16),0xdb4023,-31,29,132)
+            for(let i=0;i<4;i++){
+                const x=6+i*18
+                box(x,3,132,16,6,8,0xe8dfc7);box(x,2.7,127.85,12,5,.25,0x224857)
+                box(x,6.35,132,17,.75,9,[0xfcbf35,0xda5933,0x258888,0xffbc42][i])
+            }
+            const trees=new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,7),new THREE.MeshStandardMaterial({flatShading:true}),120)
+            for(let i=0;i<120;i++){
+                let h=5+4*Math.sin(i*1.78)+4
+                t.position.set(i<80?(i%2?79:-79):i*3.7-368,h/2-.2,i<80?Math.floor(i/2)*6.5-126:-132)
+                t.scale.set(2.9,h,2.9);t.updateMatrix();trees.setMatrixAt(i,t.matrix)
+                trees.setColorAt(i,new THREE.Color(i%3?0x1b755f:0x49936c))
+            }
+            scene.add(trees)
+            for(let i=0;i<16;i++){
+                const a=i*2.399
+                solid(new THREE.DodecahedronGeometry(22+i%5*9,0),0x456777,Math.cos(a)*225,-16,Math.sin(a)*248).scale.y=.7
+            }
+        }
+        // A is the previous highway rack. B stays editable per vehicle.
+        const standard={gain:100,return:100,grip:100,damping:100}
+        const preset={gain:114,return:134,grip:106,damping:112}
+        let slot='B',tune={...preset},tuneKey='',lastPass='',passSlot=''
+        function saveTune(){
+            try{localStorage.setItem(tuneKey,JSON.stringify({slot,tune}))}catch{}
+        }
+        function loadTune(key){
+            if(tuneKey==='fare-rack-v1-'+key)return
+            tuneKey='fare-rack-v1-'+key;tune={...preset};slot='B'
+            try{
+                const data=JSON.parse(localStorage.getItem(tuneKey))
+                if(data?.slot==='A')slot='A'
+                for(const k in tune)if(Number.isFinite(data?.tune?.[k]))tune[k]=cl(data.tune[k],75,150)
+            }catch{}
+            lastPass='';previous=[];samples=[]
+            drawTune()
+        }
+        function drawTune(){
+            ui('bank').textContent=slot
+            ui('bank').setAttribute('aria-label','Setup '+slot+'. Tap to compare')
+            for(const k in tune){
+                const knob=ui('set-'+k)
+                knob.value=(slot==='A'?standard:tune)[k]
+                ui('out-'+k).textContent=knob.value+'%'
+            }
+            ui('tuneTitle').textContent=slot==='A'?'A · Original   /   Edit to B':'B · Custom'
+        }
+        function bindTune(){
+            ui('bank').onclick=()=>{slot=slot==='A'?'B':'A';saveTune();drawTune()}
+            ui('adjust').onclick=()=>{
+                ui('trim').hidden=!ui('trim').hidden
+                ui('adjust').setAttribute('aria-expanded',!ui('trim').hidden)
+            }
+            ui('defaults').onclick=()=>{slot='B';tune={...preset};saveTune();drawTune()}
+            for(const k in tune)ui('set-'+k).oninput=e=>{
+                const val=Number(e.target.value)
+                if(slot==='A')slot='B'
+                tune[k]=val;drawTune();saveTune()
+            }
+        }
         function buildProceduralHighway() {
             // Outer Verge Terrain
             const earth = new THREE.Mesh(
@@ -2452,7 +2625,7 @@
                 this.engGain.gain.setTargetAtTime(engVol, now, 0.035);
 
                 // Asphalt Tire Slip Screech
-                const onAsphalt = Math.abs(car.pos.x) <= 13.8;
+                const onAsphalt = island||Math.abs(car.pos.x) <= 13.8;
                 const skidAmt = (car.grounded && onAsphalt && car.speedMS > 3.0 && car.slipRatio > 0.22)
                     ? THREE.MathUtils.clamp((car.slipRatio - 0.20) * 0.40 * Math.min(1, car.speedMS / 12), 0, 0.30)
                     : 0.0;
@@ -3151,7 +3324,7 @@ applyAnatomicalHingeLimits() {
                                 if (fallVy > 3.5) {
                                     this.muscleTone = Math.max(0.02, this.muscleTone - fallVy * 0.09);
                                 }
-                                const isGrass = Math.abs(pt.x) > 13.8;
+                                const isGrass = !island&&Math.abs(pt.x)>13.8;
                                 const slideKeep = isGrass ? 0.78 : 0.87;
                                 const vx = (pt.x - old.x) * slideKeep;
                                 const vz = (pt.z - old.z) * slideKeep;
@@ -5814,7 +5987,7 @@ this.excavatorTools = {
                 // 4) Coulomb Sliding Friction & Rollover Settling Damping on Roof / Flank
                 const hSpd = Math.hypot(this.vel.x, this.vel.z);
                 if (hSpd > 0.01) {
-                    const onDirt = Math.abs(this.pos.x) > 13.8;
+                    const onDirt = !island&&Math.abs(this.pos.x)>13.8;
                     const slideMu = onDirt ? 0.92 : 0.64;
                     const decel = Math.min(hSpd, slideMu * 9.81 * dt * 1.5);
                     this.vel.x -= (this.vel.x / hSpd) * decel;
@@ -5991,7 +6164,7 @@ if (pushSpd > 3.2) {
 
                 const rideHeight = this.rideHeight;
                 const upright = up.y > 0.52;
-                const onGrassShoulder = Math.abs(this.pos.x) > 13.8;
+                const onGrassShoulder = !island&&Math.abs(this.pos.x)>13.8;
                 // Africar's wide-track 12-inch Hydragas suspension was built for unpaved tracks (near-full grip off-road!)
                 const surfaceGripScale = onGrassShoulder ? (s.offroadMaster ? 0.94 : 0.70) : 1.0;
 
@@ -6433,7 +6606,7 @@ function stepDetachedPartsAndProps(dt) {
 
                     const hSpd = Math.hypot(p.vel.x, p.vel.z);
                     if (hSpd > 0.01) {
-                        const mu = Math.abs(p.pos.x) > 13.8 ? 0.92 : 0.65;
+                        const mu = !island&&Math.abs(p.pos.x)>13.8 ? 0.92 : 0.65;
                         const decel = Math.min(hSpd, mu * 19.62 * dt);
                         p.vel.x -= (p.vel.x / hSpd) * decel;
                         p.vel.z -= (p.vel.z / hSpd) * decel;
@@ -6522,20 +6695,25 @@ function stepDetachedPartsAndProps(dt) {
         }
         // +Z forward, +X left. Velocities are at the mass centre, meshes at the axle midpoint.
         function driveChassis(c,s,dt,u,v,r,thr,brk,hand,boost,fwd,right){
-            const [bias,drive,brakes,hz,damping,bar,travel,mu,force,radius,rack,knee]=setups[c.rigKey]
+            const [bias,drive,brakes,hz,baseDamping,bar,travel,baseMu,force,radius,rack,knee]=setups[c.rigKey]
+            const trim=slot==='A'?standard:tune
+            const mu=baseMu*trim.grip*.01,damping=baseDamping*trim.damping*.01
             const tow=c.trailer?.hitched?1:0
             const mass=s.mass, speed=Math.abs(u), track=s.trackWidth, height=s.cgHeight
             const L=s.wheelbase-(s.tandemRear?.52:0)
             const cg=s.wheelbase/2-L*(1-bias), b=L*bias
             const omega=2*Math.PI*hz, frontWeight=bias-.035*tow
-            const input=control.steerCmd,lock=Math.min(s.maxSteerRad,Math.atan(L*mu*10/(u*u+10))+.045*Math.min(1,L/2.4))
+            const input=cl(control.steerCmd*trim.gain*.01,-1,1),lock=Math.min(s.maxSteerRad,Math.atan(L*mu*10/(u*u+10))+.045*Math.min(1,L/2.4))
             // Close the loop at the rack. Countersteer residual yaw through the tire patches.
             // Keep the driver in charge during deliberate slides and impacts.
             const assistance=hand||u<3||c.impactWindowDV>1?0:THREE.MathUtils.smoothstep(speed,3,9)
             const requestYaw=-input*Math.min(speed*Math.tan(lock)/L,mu*9.1/(speed+.1))
-            const catchAngle=cl((requestYaw-r)*.15,-.095,.095)*assistance
+            // On release, also aim the wheels into lateral scrub. Both terms act through tire force.
+            const correction=trim.return*.01
+            const settle=(correction-1)*(r*.4+v/Math.max(speed,4)*.5)*(1-Math.abs(input))**2
+            const catchAngle=cl((requestYaw-r)*.15*correction-settle,-.11,.11)*assistance
             const target=cl(-input*lock+catchAngle+c.steeringPullBias*.45,-s.maxSteerRad,s.maxSteerRad)
-            const rackRate=rack*(Math.abs(input)<.02?3.6:2.7)
+            const rackRate=rack*(Math.abs(input)<.02?3.6*correction:2.7*trim.gain*.01)
             c.steerAngle+=cl(target-c.steerAngle,-rackRate*dt,rackRate*dt)
             const reverse=control.reverseGear&&brk>0
             const pedal=reverse?-brk:thr, brake=reverse?0:brk
@@ -6552,7 +6730,7 @@ function stepDetachedPartsAndProps(dt) {
                 const m=mass*share*(front?frontWeight:1-frontWeight)
                 const roadX=c.pos.x+x*right.x+w.baseZ*fwd.x
                 const roadZ=c.pos.z+x*right.z+w.baseZ*fwd.z
-                const grass=Math.abs(roadX)>13.8
+                const grass=!island&&Math.abs(roadX)>13.8
                 const health=c.health.susp[w.idx]
                 // Low pavement undulation, larger shoulder corrugations. Axles cross the same profile.
                 const road=(grass?.018:.002)*Math.sin(.88*roadZ+roadX*.16)+(grass?.009:.001)*Math.sin(2.7*roadZ)
@@ -6582,7 +6760,7 @@ function stepDetachedPartsAndProps(dt) {
                 const ceiling=brake?.96:front?.9:cl(.94-.42*Math.abs(input)-4*Math.abs(alpha),.08,.92)
                 const longitudinal=locked?-grip*.993*Math.tanh(patch*3):cl(demand,-grip*ceiling,grip*ceiling)
                 const reserve=Math.sqrt(Math.max(0,grip*grip-longitudinal*longitudinal))
-                const lateral=-reserve*Math.tanh(alpha*(front?s.cornerStiffF*.90:s.cornerStiffR*1.12))
+                const lateral=-reserve*Math.tanh(alpha*(front?s.cornerStiffF*.90:s.cornerStiffR*(1.12+(correction-1)*.46)))
                 const X=lateral*cs+longitudinal*sn,Z=longitudinal*cs-lateral*sn
                 fx+=X;fz+=Z;moment+=z*X-x*Z
                 const use=Math.hypot(longitudinal,lateral)/Math.max(1,grip)
@@ -6592,7 +6770,7 @@ function stepDetachedPartsAndProps(dt) {
                 slip=Math.max(slip,Math.abs(alpha)*(front?1.7:2.8))
                 if(!locked)w.rotation=(w.rotation||0)+patch*dt/s.wheelRadius
             }
-            const drag=(.015*mass*9.81+.41*s.width*s.height*u*u+mass*speed*(Math.abs(c.pos.x)>13.8?.19:.015))*Math.tanh(u*3)
+            const drag=(.015*mass*9.81+.41*s.width*s.height*u*u+mass*speed*(!island&&Math.abs(c.pos.x)>13.8?.19:.015))*Math.tanh(u*3)
             const ax=(fz-drag)/(mass+900*tow),ay=fx/mass
             // Spring reactions oppose inertia about the CG. No prescribed body lean or axle transfer.
             c.bounce+=dt*(9.81-lift/mass)
@@ -6619,10 +6797,11 @@ function stepDetachedPartsAndProps(dt) {
             c.slipRatio=cl(Math.max(slip,hand?.68:0,brake*.26)*blend,0,1)
             return {alphaF,lockupSlip:brake*.28,b,ax,ay}
         }
-        const routePoints=[[-2.3,-105],[2.3,-73],[5.95,-32],[3,10],[4.35,51],[3,95],[7,138],[4,185]]
+        const island=new URLSearchParams(location.search).get('track')==='pad'
+        const routePoints=island?[[-23,-72],[-19,-44],[-27,-14],[-19,16],[-27,46],[-23,76]]:[[-2.3,-105],[2.3,-73],[5.95,-32],[3,10],[4.35,51],[3,95],[7,138],[4,185]]
         const roadRig=()=>!!setups[playerCar?.rigKey]
         let poolShadow,stage=null, trace=null,previous=[],samples=[],gate=0,cleared=0,startTime=null,finishTime=0
-        let showLine=false,feelOn=false,lastPulse=0,surfaceBand=0,lastShock=0,reverseWait=0
+        let showLine=island,feelOn=false,lastPulse=0,surfaceBand=0,lastShock=0,reverseWait=0
         const fingers={wheel:null}
         let stick=0,gas=0,braking=0
         const cl=(x,a,b)=>Math.min(b,Math.max(a,x))
@@ -6660,6 +6839,14 @@ function stepDetachedPartsAndProps(dt) {
                     block(d*2.6,.74,.15,.14,.17,new THREE.MeshBasicMaterial({color:0x10191d}))
                     block(d*2.6,.028,.24,.025,1.7,paint)
                 }
+                if(island){
+                    for(let side of [-1,1]){
+                        const cone=new THREE.Mesh(new THREE.ConeGeometry(.38,1.28,10),new THREE.MeshStandardMaterial({color:0xff531a}))
+                        cone.position.set(side*2.98,.64,0);group.add(cone)
+                        block(side*2.98,.06,.85,.12,.85,paint)
+                        block(side*2.98,.65,.39,.18,.39,new THREE.MeshBasicMaterial({color:0xfffbed}))
+                    }
+                }
                 block(0,.026,5.2,.024,.19,paint)
                 group.userData.paint=paint;stage.add(group)
             }
@@ -6673,8 +6860,8 @@ function stepDetachedPartsAndProps(dt) {
                 // Radial power around the upper rim keeps throttle steady through a turn.
                 // The horizontal band coasts. Passing below it gives proportional braking.
                 const radius=Math.hypot(x,y),scale=Math.max(1,radius/.84)
-                stick=Math.sign(x)*cl((Math.abs(x)-.043)/.70,0,1)
-                gas=cl((radius-.09)/.89,0,1)*THREE.MathUtils.smoothstep(y,.065,.32)
+                stick=Math.sign(x)*cl((Math.abs(x)-.067)/.70,0,1)
+                gas=cl((radius-.06)/.88,0,1)*THREE.MathUtils.smoothstep(y,.055,.31)
                 braking=cl((-y-.09)/.70,0,1)
                 pad.style.setProperty('--px',50+50*x/scale+'%')
                 pad.style.setProperty('--py',50-50*y/scale+'%')
@@ -6704,6 +6891,7 @@ function stepDetachedPartsAndProps(dt) {
                 ui('detail').textContent=open?'Drive':'Dash'
                 handleViewportResize()
             }
+            ui('lines').setAttribute('aria-pressed',showLine);bindTune()
             ui('lines').onclick=()=>{
                 showLine=!showLine;ui('lines').setAttribute('aria-pressed',showLine)
             }
@@ -6741,15 +6929,16 @@ function stepDetachedPartsAndProps(dt) {
         }
         function scoreRoad(c){
             if(!stage||!courseActive||finishTime||!showLine)return
-            if(startTime===null){if(c.speedMS<.2)return;startTime=elapsed}
+            if(startTime===null){if(c.speedMS<.2)return;startTime=elapsed;passSlot=slot}
+            if(slot!==passSlot)passSlot='Mix'
             const last=samples.at(-1)
             if(samples.length<3000&&(!last||Math.hypot(c.pos.x-last.x,c.pos.z-last.z)>.65))samples.push(new THREE.Vector3(c.pos.x,.058,c.pos.z))
             const [x,z]=routePoints[gate]
             if(c.pos.z>=z){
-                const clean=Math.abs(c.pos.x-x)<1.64
+                const clean=Math.abs(c.pos.x-x)<(island?2.6-c.spec.width*.5:1.64)
                 if(clean){cleared++;if(showLine)buzz(9)}
                 stage.children[gate++].userData.paint.color.set(clean?0xffffff:0xff7641)
-                if(gate===routePoints.length){finishTime=elapsed-startTime;if(showLine)pause(true)}
+                if(gate===routePoints.length){finishTime=elapsed-startTime;if(island)lastPass=passSlot+' · '+cleared+'/6 · '+finishTime.toFixed(1)+' s';else if(showLine)pause(true)}
             }
         }
         function roadHUD(c){
@@ -6768,7 +6957,7 @@ function stepDetachedPartsAndProps(dt) {
                 else if(band>surfaceBand&&c.speedMS>4)buzz(band===2?[12,24,8]:7)
                 lastShock=peak;surfaceBand=band
             }
-            document.body.classList.toggle('rolling',!freeze&&!testing&&c.speedMS>2)
+            document.body.classList.toggle('rolling',!freeze&&!testing&&c.speedMS>2&&!finishTime)
             if(ui('hold').textContent!==(freeze?'▶':'Ⅱ')){
                 ui('hold').textContent=freeze?'▶':'Ⅱ'
                 ui('hold').setAttribute('aria-label',freeze?'Play':'Pause')
@@ -6789,7 +6978,7 @@ function stepDetachedPartsAndProps(dt) {
             if(ui('route').hidden!==hideRoute){ui('route').hidden=hideRoute;handleViewportResize()}
             ui('contact').style.display=testing?'none':'grid'
             const count=cleared+'/'+routePoints.length
-            const route=testing?ui('readout').textContent:!showLine?'Free drive':finishTime?count+' · '+finishTime.toFixed(2)+' s · Retry':!showLine?'Free drive':startTime===null?(previous.length?'Amber = last run':'Thread the mint gates'):(count+' · '+Math.max(0,Math.round(routePoints[gate][1]-c.pos.z))+' m')
+            const route=island&&!testing&&showLine?(finishTime?lastPass:startTime===null?(lastPass?'Last '+lastPass:'Slalom ahead · Circles left'):count+'  ·  '+Math.round(routePoints[gate][1]-c.pos.z)+' m') : testing?ui('readout').textContent:!showLine?'Free drive':finishTime?count+' · '+finishTime.toFixed(2)+' s · Retry':!showLine?'Free drive':startTime===null?(previous.length?'Amber = last run':'Thread the mint gates'):(count+' · '+Math.max(0,Math.round(routePoints[gate][1]-c.pos.z))+' m')
             if(ui('route').textContent!==route)ui('route').textContent=route
         }
 function initAnalogGimbal() {
@@ -7255,6 +7444,10 @@ function initAnalogGimbal() {
                     focusX+=Math.sin(carHeading)*lead;focusZ+=Math.cos(carHeading)*lead
                     baseDist=(isPortrait?7.8:6.4)*cl(playerCar.spec.length/4.34,.71,1.48)+(playerCar.spec.hasTrailer?3.1:0)
                 }
+                if(island&&roadRig()){
+                    baseDist=Math.max(baseDist,isPortrait?12.8:10.8)
+                    focusZ+=Math.cos(carHeading)*1.5;focusX+=Math.sin(carHeading)*1.5
+                }
                 const hDist = baseDist * Math.cos(viewOrbit.pitchOffset);
                 const vDist = baseDist * Math.sin(viewOrbit.pitchOffset) + 1.05;
 
@@ -7313,7 +7506,7 @@ function initAnalogGimbal() {
             }
 
             // Standard Crisp Automotive Perspective Frustum
-            const baseFov = isPortrait ? 62 : 52;
+            const baseFov = island?(isPortrait?66:55):(isPortrait ? 62 : 52);
             const speedFov = baseFov + Math.min(8.5, playerCar.speedMPH * 0.06);
             camera.fov = THREE.MathUtils.lerp(camera.fov, speedFov, Math.min(1, realDt * 6));
             camera.aspect = aspect;
@@ -7452,7 +7645,8 @@ function initAnalogGimbal() {
         function setupHighway(){
             scene.add(testWall)
             RIG_ORDER.forEach((key,i)=>ui('machines').add(new Option(labels[i],key)))
-            rigIndex=Math.max(0,RIG_ORDER.indexOf(options.get('rig')||'loungetrk'))
+            rigIndex=Math.max(0,RIG_ORDER.indexOf(options.get('rig')||'brubaker'))
+            camIndex=1
             if(['free','belt','full'].includes(options.get('mode')))ui('belts').value=options.get('mode')
             RIG_ORDER.forEach((key,i)=>ui('fleet').add(new Option(labels[i],key)))
             ui('fleet').onchange=()=>{rigIndex=ui('fleet').selectedIndex;resetRigAndHighway()}
@@ -7522,8 +7716,12 @@ function initAnalogGimbal() {
             ui('kit').hidden=!excav;ui('run').hidden=ui('belts').hidden=excav
             ui('fleet').selectedIndex=ui('machines').selectedIndex=rigIndex;ui('town').href='../?world=city&car='+(routes[RIG_ORDER[rigIndex]]||'checker')
             ui('swing').value=0;ui('reach').value=3.93;stockpile(excav);autoDig=autoTip=false
-            viewOrbit.pitchOffset=excav?.51:.24
-            try{history.replaceState(null,'','?rig='+RIG_ORDER[rigIndex]+'&mode='+ui('belts').value)}catch{}
+            viewOrbit.pitchOffset=excav?.51:island?.47:.24
+            const url='?rig='+RIG_ORDER[rigIndex]+'&mode='+ui('belts').value
+            ui('trackLink').href=url+(island?'':'&track=pad')
+            ui('trackLink').textContent=island?'Road':'Arena'
+            loadTune(RIG_ORDER[rigIndex])
+            try{history.replaceState(null,'',url+(island?'&track=pad':''))}catch{}
             
             if (playerCar) {
                 playerCar.dispose();
@@ -7532,12 +7730,11 @@ function initAnalogGimbal() {
             clearDetachedDebris();
             if (skidPool) skidPool.clear();
             if (glassShards) glassShards.clear();
-            spawnBreakawayBarrelsAndPosts();
-            spawnTrafficVehicles();
+            if(!island){spawnBreakawayBarrelsAndPosts();spawnTrafficVehicles()}
 
             const rigKey = RIG_ORDER[rigIndex];
             // Spawn aligned cleanly down the center approach so full throttle rockets straight toward the work zone & Jersey barrier!
-            playerCar = new StructuralVehicle(rigKey, new THREE.Vector3(course?-2.3:.32,.88,course?-136:-54), 0, null, false);
+            playerCar = new StructuralVehicle(rigKey, new THREE.Vector3(course?(island?-23:-2.3):.32,.88,course?(island?-98:-136):-54), 0, null, false);
 
             // Adapt left console switch label between Hydraulic Excavator Scoop/Toss and Wheeled E-Brake/Drift
             const ebBtn = document.getElementById('btn-ebrake');
@@ -7561,7 +7758,7 @@ function initAnalogGimbal() {
             viewOrbit.camPos.set(0.32, 3.4, -64);
             viewOrbit.camLook.set(0.32, 1.2, -54);
 
-            if(course){viewOrbit.camPos.set(-2.3,3.4,-144);viewOrbit.camLook.set(-2.3,1.2,-134)}
+            if(course){viewOrbit.camPos.copy(playerCar.pos).add(new THREE.Vector3(0,4,-9));viewOrbit.camLook.copy(playerCar.pos)}
             resetRoad(course);
             handleViewportResize();document.getElementById('val-rig').textContent = RIG_SPECS[rigKey].label;
             updateChassisDiagramSVG(playerCar);
