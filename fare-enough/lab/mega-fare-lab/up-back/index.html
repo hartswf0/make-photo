@@ -21,7 +21,7 @@ footer{bottom:max(14px,env(safe-area-inset-bottom));justify-content:center}
 #turn{left:16px}#pedals{right:16px}#pedals button{height:72px;font-size:12px;width:63px}
 #verb{background:#ffbf67;color:#231f17;font-weight:bold;min-width:124px}#verb:hover{background:#ffeaa1}
 #arms{bottom:calc(67px + env(safe-area-inset-bottom));justify-content:center;left:50%;transform:translateX(-50%);white-space:nowrap}
-#arms button{min-height:34px;font-size:11px}
+#arms button{min-width:43px;min-height:40px;font-size:11px}
 #note{pointer-events:none;bottom:calc(131px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);text-align:center;padding:8px 14px;border-radius:3px;background:#111a14e3;width:max-content;max-width:60vw;transition:opacity .4s}
 dialog{color:#f2edd8;background:#18201df5;border:1px solid #d2d3a72c;max-height:87dvh;width:min(440px,94vw);padding:18px;overflow:auto;touch-action:pan-y;border-radius:6px}
 dialog *{touch-action:pan-y}
@@ -35,7 +35,7 @@ dialog h2{font:700 23px Arial;margin:4px 0 14px}dialog p{line-height:1.6;color:#
 #cinema{position:fixed;bottom:8px;right:10px;font-size:10px;min-height:32px}
 body.quiet .ui{display:none!important}
 @media(max-width:700px){
-body{font-size:11px}button,a{padding:0 9px;min-height:40px}#sign strong{font-size:21px}#sign small{font-size:9px}
+body{font-size:11px}button,a{padding:0 9px;min-height:40px}#hide{min-width:38px}#sign strong{font-size:21px}#sign small{font-size:9px}
 #hud{top:68px;max-width:90vw}#hud span{font-size:10px}
 #turn{left:9px}#pedals{right:9px}.controls button{height:54px;width:46px}#pedals button{width:49px;height:62px}
 #note{bottom:calc(198px + env(safe-area-inset-bottom));max-width:88vw}
@@ -1950,6 +1950,7 @@ window.makeWild=function(api){
         }
         let m=min(1,a.speed/max(.01,a.run*.48));
         a.step+=dt*min(27,a.speed*6/a.L);
+        if(api.clearBody&&!a.wet){let q=api.clearBody(p.x,p.z,.16*a.L);p.x=q[0];p.z=q[1]}
         let floor=ground(p.x,p.z);
         if(a.wet)floor=max(water-.09,floor);
         p.y=floor+a.h+sin(a.step*2)*m*.022*a.scale+.007*a.scale*sin(t*4+off);
@@ -2119,6 +2120,47 @@ const rings=Array.from({length:9},(_,i)=>{let a=i*2.4,o=obj(new T.RingGeometry(.
 const waterFilm=mat(0x95886e,{roughness:.11,metalness:.17,transparent:true,opacity:.55});
 for(let i=0;i<81;i++){let z=rand()*142-98,x=(rand()-.5)*7;let wet=obj(new T.CircleGeometry(.5+rand(),13),waterFilm,x,ground(x,z)+.017,z);wet.rotation.x=-pi/2;wet.scale.x=.12+rand()*.55}
 const trees=window.makeWoods?.(api),home=window.makeHome?.(api),mill=window.makeRuins?.(api),wild=window.makeWild?.(api),junk=makeJunk(api);
+// The same collision discs serve the machine cabs, pedestrians and small foragers.
+let foot=null;
+function separate(x,z,pad){
+ for(let b of obstacles){
+  let dx=x-b.x,dz=z-b.z,r=b.r+pad;
+  if(abs(dx)>r||abs(dz)>r)continue;
+  let d=Math.hypot(dx,dz);
+  if(d<r){let a=Math.atan2(dx,dz);x=b.x+r*sin(a);z=b.z+r*cos(a)}
+ }
+ return [x,z]
+}
+api.clearBody=separate;
+function walk(){
+ let x,z,h;
+ if(watch){
+  let o=watch.root?watch.root.position:{x:watch[1],z:watch[2]};
+  let a=watch.root?watch.root.rotation.y+1:Math.atan2(watch[4],watch[6]),d=watch.root?3:Math.min(7.5,length(watch[4],watch[6]));
+  x=o.x+d*sin(a);z=o.z+d*cos(a);h=a+pi
+ }else{
+  let q=vector(driver.yaw+pi/2,2.55);x=driver.x+q.x;z=driver.z+q.z;h=driver.yaw-pi/2
+ }
+ [x,z]=separate(x,z,.29);
+ foot={x,z,h,v:0,step:0};watch=null;tour=running=false;keys={};resetOrbit();pitch=.13;sync();$('panel').close()
+}
+function walkStep(dt,f,a){
+ const w=foot;w.h+=a*dt*1.88;w.v=approach(w.v,(keys[' ']?5.8:3.65)*f,dt*11);
+ let x=clamp(w.x+sin(w.h+yaw)*dt*w.v,-112,112),z=clamp(w.z+cos(w.h+yaw)*dt*w.v,-148,92);
+ for(let m of machines){
+  for(let s of [-1,0,1]){
+   const l=vector(m.yaw,s*m.l*.32),d=length(x-m.x-l.x,z-m.z-l.z);
+   if(d<1.52){let u=Math.atan2(x-m.x-l.x,z-m.z-l.z);x=m.x+l.x+1.52*sin(u);z=m.z+l.z+1.52*cos(u)}
+  }
+ }
+ [w.x,w.z]=separate(x,z,.29);w.step+=dt*w.v*2.5
+}
+function walkCam(){
+ let {x,z,h,step}=foot,a=h+yaw,b=clamp(pitch,-1,1.28);
+ camera.position.set(x,Math.max(ground(x,z),pond(x,z)<1?waterY-.1:-100)+1.56+.033*sin(step*2),z);
+ focus.copy(camera.position).add(vector(a,4*cos(b)));focus.y-=4*sin(b);
+ camera.fov=clamp(65*zoom,36,82);camera.updateProjectionMatrix();camera.lookAt(focus)
+}
 const {wreck,bin,binLid,load,pile,skip,press,crusher,spares}=junk;
 const machines=['tow','trash','dig'].map((name,i)=>{
  let m=makeMachine(name);scene.add(m.root);
@@ -2132,7 +2174,7 @@ const worldPt=(o)=>o.getWorldPosition(new V()),length=(x,z)=>Math.hypot(x,z),dis
 const loads=Array.from({length:3},(_,j)=>{let m=obj(new T.DodecahedronGeometry(1,1),mat([0x74452d,0x976943,0x7a533a][j]),10,ground(10,-22)+.36+j*.4,-22);m.scale.set(1.24,.55,2.48);m.visible=false;return m});
 const dirtball=obj(new T.DodecahedronGeometry(.51,0),mat(0x754329),0,0,0,machines[2].tip);dirtball.scale.set(.98,.64,.76);
 const line=new T.Line(new T.BufferGeometry().setFromPoints([new V(),new V()]),new T.LineBasicMaterial({color:0x33251b}));scene.add(line);
-let particles=new T.InstancedMesh(new T.DodecahedronGeometry(1,0),new T.MeshLambertMaterial(),200),tmp=new T.Object3D();particles.frustumCulled=false;scene.add(particles);
+let particles=new T.InstancedMesh(new T.DodecahedronGeometry(1,0),new T.MeshLambertMaterial(),200),tmp=new T.Object3D();particles.setColorAt(0,new T.Color(0x8c6241));particles.frustumCulled=false;scene.add(particles);
 function toss(p,n,force,color=0x6f4527){
  for(let j=0;j<n;j++)dust.push({p:p.clone(),v:new V(rand()-.5,rand(),rand()-.5).multiplyScalar(force),r:rand()*.107+.022,c:new T.Color(color).multiplyScalar(.75+rand()*.55),age:0});
  if(dust.length>200)dust.splice(0,dust.length-200)
@@ -2149,9 +2191,10 @@ function resetRig(m){
  place(m.root,m.x,m.z,pi);m.root.scale.set(1,1,1);m.pose(0,0,0,0,0)
 }
 function reset(){
+ $("note").style.opacity=0;
  running=false;keys={};route=crush=spent=actionLock=damage=strikes=0;progress=[0,0,0];crushed=false;dust=[];
  dem.set(grade);for(let i=0;i<dem.length;i++)pos.setY(i,dem[i]);pos.needsUpdate=true;tg.computeVertexNormals();ruts.clearRect(0,0,1024,1024);marks.needsUpdate=true;
- machines.forEach(resetRig);strengths=tires.map(()=>.48+Math.random()*.88);buckle(0);place(wreck,0,22,pi);wreck.scale.set(1,1,1);tires.forEach((o,i)=>{wreck.add(o);o.position.copy(savedWheels[i]);o.scale.set(1,1,1);o.rotation.x=0;o.userData.v=null});
+ machines.forEach(resetRig);strengths=tires.map(()=>.48+Math.random()*.88);buckle(0);place(wreck,0,22,pi);wreck.scale.set(1,1,1);tires.forEach((o,i)=>{wreck.add(o);o.position.copy(savedWheels[i]);o.scale.set(1,1,1);o.rotation.set(0,0,0);o.userData.v=null});
  place(bin,-10,0);binLid.rotation.x=0;load.visible=true;pile.scale.set(1,1,1);crusher.position.y=1.93;line.visible=dirtball.visible=false;loads.forEach(o=>o.visible=false);
  loose.forEach(p=>{p.root.position.copy(p.home);p.vx=p.vy=p.vz=0});route=0;
 }
@@ -2310,9 +2353,10 @@ function collisions(m,dt){
 function simulate(dt){
  const m=driver;clock+=dt;impact*=Math.exp(-dt*6);actionLock=Math.max(0,actionLock-dt);
  let throttle=(keys.w?1:0)-(keys.s?1:0),steer=(keys.a?1:0)-(keys.d?1:0);
+ if(foot){walkStep(dt,throttle,steer);steer=0;throttle=0}
  let target=throttle*(m.i===2?4.3:throttle<0?6:m.loaded?10:16);
  if(running)[target,steer]=guidance(m,dt);
- if(m.i===2&&!running){
+ if(!foot&&m.i===2&&!running){
    m.turn+=((keys.q?1:0)-(keys.e?1:0))*dt*1.26;
    if(keys.g||keys.t)m.lift=clamp(m.lift+((keys.t?1:0)-(keys.g?1:0))*dt*.9)
  }
@@ -2392,11 +2436,11 @@ const sites=[
  ['Pond',35,-42,.17,-10,4,9.1],
  ['Leaf trailer',-13,-43,1,6,3,4.3]];
 const lenses=['Track','Tail','Tilt','Low'];
-function gotoSpot(s){watch=s;tour=false;resetOrbit();running=false;keys={};sync();$('panel').close()}
+function gotoSpot(s){foot=null;watch=s;tour=false;resetOrbit();running=false;keys={};sync();$('panel').close()}
 function resetOrbit(){yaw=pitch=0;zoom=1;camPt=null}
 function pick(i){
  if(crush&&i!==0){notify('The press is running.');return}
- driver=machines[i];angle=0;tour=running=false;watch=null;keys={};route=0;resetOrbit();$('panel').close();sync()
+ foot=null;driver=machines[i];angle=0;tour=running=false;watch=null;keys={};route=0;resetOrbit();$('panel').close();sync()
 }
 function autoStart(){
  if(running){running=false;sync();return}
@@ -2406,6 +2450,7 @@ function autoStart(){
  watch=null;tour=false;route=0;running=true;angle=0;resetOrbit();sync()
 }
 function moveCam(dt){
+ if(foot)return walkCam();
  const m=driver;let target=m.root.position.clone(),theta=m.yaw+pi+(m.i===2?1:-1)*.99,high=5.1,radius=12.5,fov=37;
  target.y+=1.37;
  if(tour){
@@ -2432,6 +2477,7 @@ function moveCam(dt){
  else if(angle===2){high=23.4;radius=15.5;theta=.39;fov=34}
  else{high=.62;radius=9.4;theta=m.yaw-1.02;fov=42}
  let a=theta+yaw,b=clamp(Math.atan2(high,radius)+pitch,-.3,1.49),len=length(high,radius)*zoom*Math.max(1,Math.min(1.92,1.46/camera.aspect));
+ if(!watch&&camera.aspect<.8)len*=1+.25*sm(.8,.47,camera.aspect);
  let offset=vector(a,len*cos(b));offset.y=len*sin(b);
  if(!camPt)camPt=offset.clone();else camPt.lerp(offset,1-Math.exp(-dt*(orbiting?28:watch?.9:6)));
  camera.position.copy(target).add(camPt);camera.position.y=Math.max(camera.position.y,ground(camera.position.x,camera.position.z)+.25);
@@ -2441,7 +2487,7 @@ const stamp=sheet(96),glow=stamp.createRadialGradient(48,48,2,48,48,48);glow.add
 const shadowPaint=new T.MeshBasicMaterial({map:new T.CanvasTexture(stamp.canvas),transparent:true,depthWrite:false});
 const shades=[...machines.map(m=>m.root),wreck,bin,skip].map((o,i)=>[o,obj(new T.PlaneGeometry(i===4?3.8:5.1,i<2?10:7.1),shadowPaint,0,0,0)]);
 function draw(dt){
- if(typeof trees==='function')trees(clock,dt);if(typeof wild==='function')wild(clock,dt,driver);if(typeof mill==='function')mill(clock,dt);
+ if(typeof trees==='function')trees(clock,dt);if(typeof wild==='function')wild(clock,dt,foot||driver);if(typeof mill==='function')mill(clock,dt);
  rings.forEach((o,k)=>{let a=(clock*.64+k*.47)%1;o.scale.setScalar(.07+a*.99);o.material.opacity=.35*(1-a)});
  shades.forEach(([o,a])=>{let {x,z}=o.position;a.position.set(x,ground(x,z)+.046,z);a.rotation.set(-pi/2,o.rotation.y,0,'YXZ')});
  moveCam(dt);photo();updateSound();if(clock>noteEnd)$('note').style.opacity=0;
@@ -2451,17 +2497,22 @@ function sync(){
  $('auto').classList.toggle('lit',running||tour);$('angle').textContent=angle?lenses[angle]:'Lens';
  $('read').textContent=watch?(watch.name||watch[0]):driver.label+'   /   '+Math.round(abs(driver.v)*3.6)+' km/h';
  $('job').textContent=watch?'Drag to orbit · Pinch to zoom':crush?'Creek Salvage · Press cycle':driver.i===0?(crushed?'Shell pressed · '+tires.filter(o=>o.parent===scene).length+' wheels loose':driver.loaded?'Press · '+Math.round(reach(wreck.position,-29,9))+' m west':'Hook the stranded pickup'):driver.i===1?(progress[1]?'Bin returned':packer.stage?'Lift · tip · return':'Back up to the dumpster'):'Skip · '+progress[2]+' / 3   ·   '+(digger.loaded?'Loaded':'Empty');
- $('arms').hidden=!!watch||driver.i!==2;
+ $('arms').hidden=!!foot||!!watch||driver.i!==2;
+ if(watch)$('verb').textContent='Walk here';
+ if(foot){
+  $('rig').textContent='On foot ▾';$('verb').textContent='Drive';$('angle').textContent='Cab';$('auto').textContent='Yard';
+  $('read').textContent='On foot   /   '+Math.round(foot.x)+' E  '+Math.round(-foot.z)+' N';$('job').textContent='Drag to look · Hold GO to walk'
+ }
 }
 function button(id,s,fn){let b=document.createElement('button');b.textContent=s;b.onclick=fn;$(id).appendChild(b);return b}
 function panel(fleet=false){
  $('spots').replaceChildren();$('tools').replaceChildren();$('panelTitle').textContent=fleet?'County fleet':'Up Back';
  for(let m of machines)button('spots',m.label,()=>pick(m.i));
- button('spots','Yard tour',()=>{gotoSpot(sites[0]);tour=true;tourStart=clock;previous=-1;sync()});
+ button('spots','Walk here',walk);button('spots','Yard tour',()=>{gotoSpot(sites[0]);tour=true;tourStart=clock;previous=-1;sync()});
  if(!fleet){
   for(let a of [...sites,...api.animals])button('spots',a.name||a[0],()=>gotoSpot(a))
  }
- $('help').textContent='WASD or arrows drive. Drag to orbit. Scroll or pinch to zoom. Space brakes. E operates the machine. Auto runs its job. Switch machines to continue in the same yard. Reset restores the whole yard.';
+ $('help').textContent='WASD or arrows drive. F steps out or returns to the cab. Drag to orbit. Scroll or pinch to zoom. Space brakes. E operates the machine. On the excavator, Z and X swing the arm, G lowers it and T raises it. Auto runs its job. Switch machines to continue in the same yard. Reset restores the whole yard.';
  button('tools','Depth of field',()=>{aperture=aperture?0:1;notify(aperture?'Miniature focus':'Deep focus');$('panel').close()});
  button('tools','Save frame',()=>{$('panel').close();photo();let a=document.createElement('a');a.href=view.toDataURL('image/png');a.download='Up-Back.png';a.click()});
  for(let [txt,path] of [['Mega F.A.R.E. Lab','fare-enough/lab/mega-fare-lab/'],['Up Back','up-back/'],['Billy Upback','billy-upback/']]){
@@ -2469,9 +2520,9 @@ function panel(fleet=false){
  keys={};$('panel').showModal()
 }
 $('map').onclick=$('sign').onclick=()=>panel();$('rig').onclick=()=>panel(true);$('exit').onclick=()=>$('panel').close();
-$('verb').onclick=()=>{if(watch)pick(driver.i);else{running=false;operate();sync()}};
-$('auto').onclick=()=>{if(watch){tour=!tour;tourStart=clock;previous=-1;sync()}else autoStart()};
-$('angle').onclick=()=>{watch=null;tour=false;angle=(angle+1)%4;resetOrbit();sync()};
+$('verb').onclick=()=>{if(foot)pick(driver.i);else if(watch)walk();else{running=false;operate();sync()}};
+$('auto').onclick=()=>{if(foot){panel();return}if(watch){tour=!tour;tourStart=clock;previous=-1;sync()}else autoStart()};
+$('angle').onclick=()=>{if(foot){pick(driver.i);return}watch=null;tour=false;angle=(angle+1)%4;resetOrbit();sync()};
 $('reset').onclick=()=>{reset();pick(driver.i);notify('Yard restored')};
 function quiet(v){document.body.classList.toggle('quiet',v);$('cinema').hidden=!v}
 $('hide').onclick=()=>quiet(true);$('cinema').onclick=()=>quiet(false);$('mute').onclick=toggleSound;
@@ -2491,7 +2542,7 @@ addEventListener('keydown',e=>{
  if(e.key.toLowerCase()==='e')$('verb').click();
  else if(['a','s','d','w',' ','g','t','q','e'].includes(k)){e.preventDefault();input(k,true)}
  else if('123'.includes(k))pick(Number(k)-1);
- else if(k==='c')$('angle').click();else if(k==='m')panel();else if(k==='r')$('reset').click();else if(k==='h')quiet(!document.body.classList.contains('quiet'));else if(k==='p')still=!still;
+ else if(k==='f'){if(foot)pick(driver.i);else walk()}else if(k==='c')$('angle').click();else if(k==='m')panel();else if(k==='r')$('reset').click();else if(k==='h')quiet(!document.body.classList.contains('quiet'));else if(k==='p')still=!still;
 });
 addEventListener('keyup',e=>{const k=key(e);if(['a','s','d','w',' ','g','t','q','e'].includes(k))input(k,false)});
 addEventListener('blur',()=>{keys={};document.querySelectorAll('.pressed').forEach(b=>b.classList.remove('pressed'))});
@@ -2516,7 +2567,8 @@ function loop(t){
 }
 const options=new URLSearchParams(location.search);
 pick(Math.max(0,['tow','trash','dig'].indexOf(options.get('rig'))));
-if(options.has('auto'))autoStart();if(options.has('tour')){gotoSpot(sites[0]);tour=true;tourStart=0}
+if(options.has('auto'))autoStart();if(options.has('walk')){gotoSpot(sites[0]);walk()}
+if(options.has('tour')){gotoSpot(sites[0]);tour=true;tourStart=0}
 window.yard={advance,draw,pick,reset,autoStart,gotoSpot,sites,api,machines,junk,renderer,scene,camera,photo,resize,simulate,run:s=>eval(s)};
 sync();requestAnimationFrame(loop);
 })();
