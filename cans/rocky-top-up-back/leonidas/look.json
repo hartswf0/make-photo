@@ -1,0 +1,13 @@
+{
+  "look":1, "source":"Walland · wet afternoon",
+  "islands":{"walland":{
+    "light":{"dir":[-0.849,0.515,-0.12],"box":62,"map":2048,"glow":"#ffc786","disc":0.53,"lamps":1},
+    "sky":["#5d7486","#829bb0","#adbfce","#99b0be"],
+    "fog":{"color":"#99b0be","near":92,"far":2300},
+    "hemi":{"sky":"#c5d5e2","ground":"#918880","i":0.68},
+    "sun":{"color":"#d2e0ed","i":0.59},
+    "fill":{"color":"#becfda","i":0.28},
+    "exposure":1.04,"aces":1,"water":{"color":"#375553","specular":"#e0e4dc"}
+  }}
+}
+

@@ -1,0 +1,55 @@
+{
+  "type": "ipl",
+  "version": 1,
+  "instances": [
+    [
+      "switchback",
+      4,
+      -32,
+      0
+    ],
+    [
+      "den",
+      -13,
+      44,
+      0
+    ],
+    [
+      "garage",
+      18,
+      8,
+      0
+    ],
+    [
+      "camper",
+      -16,
+      -32,
+      0
+    ],
+    [
+      "trailer",
+      12,
+      -210,
+      0
+    ]
+  ],
+  "states": {
+    "bridge": [
+      "intact",
+      "washed-out"
+    ],
+    "pen": [
+      "penned",
+      "free"
+    ],
+    "still": [
+      "intact",
+      "blown"
+    ],
+    "flow": [
+      "low",
+      "ordinary",
+      "high"
+    ]
+  }
+}

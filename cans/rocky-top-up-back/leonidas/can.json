@@ -1,0 +1,65 @@
+{
+  "can": 1,
+  "id": "rocky-top-leonidas",
+  "name": "Little River · Leonidas",
+  "version": "2.0.0",
+  "entry": {
+    "script": "./entry.js",
+    "global": "RockyTopLeonidas",
+    "call": "create",
+    "adapter": "ground@1",
+    "needs": []
+  },
+  "ground": "trough",
+  "frame": {
+    "origin": "island corner",
+    "units": "metres",
+    "scale": "true"
+  },
+  "sites": [
+    {
+      "island": "walland",
+      "region": "walland"
+    }
+  ],
+  "bands": {
+    "scent": 7000,
+    "pour": 2600,
+    "drain": 5200
+  },
+  "packets": [
+    "./packets/yard.js",
+    "./packets/gorge.js",
+    "./packets/fauna.js",
+    "./packets/walland.ytyp",
+    "./packets/walland.ymap",
+    "./packets/walland.ybn",
+    "./packets/walland.ynd",
+    "./packets/walland.ipl",
+    "./packets/district.js",
+    "./packets/audio.js",
+    "./packets/island.js",
+    "./packets/comedy.js",
+    "./packets/stigmergy.js"
+  ],
+  "legos": "./legos.json",
+  "look": "./look.json",
+  "keepTroughFlora": true,
+  "audio": {
+    "adapter": "audio@1",
+    "planes": [
+      "Soma",
+      "Blades",
+      "Foley",
+      "Sonsigns",
+      "Room Shells",
+      "Horizons",
+      "Abyss/Sky"
+    ],
+    "host": [
+      "P0",
+      "P6"
+    ],
+    "packet": "./packets/audio.js"
+  }
+}

@@ -1,0 +1,164 @@
+{
+  "type": "ynd",
+  "version": 1,
+  "nodes": {
+    "den": [
+      -13,
+      44
+    ],
+    "lane": [
+      0,
+      44
+    ],
+    "garage": [
+      18,
+      8
+    ],
+    "shop": [
+      0,
+      8
+    ],
+    "salvage": [
+      0,
+      -32
+    ],
+    "pond": [
+      35,
+      -42
+    ],
+    "arch": [
+      0,
+      -63
+    ],
+    "sinks": [
+      -23,
+      -64
+    ],
+    "spur": [
+      0,
+      -88
+    ],
+    "still": [
+      34,
+      -108
+    ],
+    "rail": [
+      0,
+      -123
+    ],
+    "crest": [
+      12,
+      -210
+    ],
+    "porch": [
+      -18.5,
+      48
+    ],
+    "flume": [
+      41,
+      -126
+    ],
+    "crag": [
+      -26,
+      -162
+    ],
+    "riffle": [
+      16.5,
+      -15
+    ],
+    "barn": [
+      -24,
+      -14
+    ],
+    "gate": [
+      31,
+      -34.5
+    ],
+    "island": [
+      -16,
+      -67.5
+    ],
+    "ledge": [
+      38,
+      -142
+    ]
+  },
+  "links": [
+    [
+      "den",
+      "lane"
+    ],
+    [
+      "lane",
+      "shop"
+    ],
+    [
+      "garage",
+      "shop"
+    ],
+    [
+      "shop",
+      "salvage"
+    ],
+    [
+      "salvage",
+      "pond"
+    ],
+    [
+      "salvage",
+      "arch"
+    ],
+    [
+      "arch",
+      "spur"
+    ],
+    [
+      "spur",
+      "sinks"
+    ],
+    [
+      "spur",
+      "still"
+    ],
+    [
+      "spur",
+      "rail"
+    ],
+    [
+      "rail",
+      "crest"
+    ],
+    [
+      "lane",
+      "porch"
+    ],
+    [
+      "sinks",
+      "island"
+    ],
+    [
+      "rail",
+      "flume"
+    ],
+    [
+      "rail",
+      "crag"
+    ],
+    [
+      "garage",
+      "riffle"
+    ],
+    [
+      "pond",
+      "gate"
+    ],
+    [
+      "barn",
+      "salvage"
+    ],
+    [
+      "flume",
+      "ledge"
+    ]
+  ]
+}
