@@ -12981,6 +12981,15 @@ function filmShot(t){
    focus.copy(aim);camera.near=Math.min(.056,.014*offset.length());camera.fov=fov;camera.lookAt(focus);camera.updateProjectionMatrix()
  }else if(key==='StarDomePond'){
    camera.position.set(34,3.74,-37);focus.set(31,6.9+4*s,-48);camera.near=.035;camera.fov=65;camera.lookAt(focus);camera.updateProjectionMatrix()
+ }else if(key==='MoonshineNightJump'){
+   // The outer pan meets the viaduct's nearest pier. Follow the truck under
+   // the open centre arch from a rail parallel to its previous line of travel.
+   const q=sm(-100,-113,runner.z);
+   focus.copy(runner.root.position);focus.y+=.97;
+   const eyeX=Math.max(-4.18,Math.min(4.18,runner.x-3.82));
+   camera.position.set(mix(focus.x-12.35,eyeX,q),focus.y+mix(2.11,2.34,q),focus.z+mix(4.53,9.41,q));
+   camera.position.y=Math.max(camera.position.y,ground(camera.position.x,camera.position.z)+.82);
+   camera.near=.045;camera.fov=41;camera.lookAt(focus);camera.updateProjectionMatrix()
  }else if(key==='BalerFloodBale'){
    camera.position.set(-19,ground(-29,9)+1.01,10.07+s*1.74);focus.set(-29,ground(-29,9)+1.15,9);camera.near=.045;camera.fov=43;camera.lookAt(focus);camera.updateProjectionMatrix()
  }else inheritedShot(t,redirects[key]);
