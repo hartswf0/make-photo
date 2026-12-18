@@ -11191,7 +11191,7 @@ function tick(){
   let o=b.mesh;if(!o)continue;
   o.visible=!!n;o.count=n;if(!n)continue;
   for(let j=0;j<n;j++){
-   let p=b.items[j];tmp.multiplyMatrices(p.u.m,p.r);tmp.scale(size.set(.976,.962,.976));o.setMatrixAt(j,tmp);
+   let p=b.items[j];tmp.multiplyMatrices(p.u.m,p.r);if(p.u.a.animal)squarePart(tmp,true);tmp.scale(size.setScalar(.976));o.setMatrixAt(j,tmp);
    col.setHex(p===sel&&editing?0x47fdfd:p.u.groundTint??p.color);o.setColorAt(j,col)
   }
   o.instanceMatrix.updateRange.count=n*16;o.instanceColor.updateRange.count=n*3;
@@ -11307,6 +11307,19 @@ canvas.addEventListener('pointermove',e=>{
  sel.r.setPosition(point.add(drag.start))
 },true);
 for(let ev of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(ev,e=>{if(drag&&e.pointerId===drag.pid){stop(e);if(sel&&drag.move)snap(sel);drag=null;emit()}},true);
+// A posed parent with nonuniform scale can shear a child socket. Preserve
+// the socket origin and handedness, then construct a rigid part frame.
+const axisX=new V(),axisY=new V(),axisZ=new V();
+function squarePart(m,keepSize){
+ axisX.setFromMatrixColumn(m,0);axisY.setFromMatrixColumn(m,1);axisZ.setFromMatrixColumn(m,2);
+ const s=keepSize?Math.cbrt(Math.abs(m.determinant())):1;
+ axisX.normalize();axisY.addScaledVector(axisX,-axisX.dot(axisY)).normalize();
+ const flip=axisZ.dot(point.crossVectors(axisX,axisY))<0;
+ const e=m.elements;
+ if(axisX.lengthSq()<.9||axisY.lengthSq()<.9)return m;
+ axisX.multiplyScalar(s).toArray(e,0);axisY.multiplyScalar(s).toArray(e,4);point.multiplyScalar(flip?-s:s).toArray(e,8);
+ return m
+}
 function mpd(){
  if(!subject)return '';
  build(subject);scene.updateMatrixWorld(true);
@@ -11322,7 +11335,7 @@ function mpd(){
  for(let p of a.parts)if(!p.gone){
   if(!valid.has(p.u))continue;
   tmp.multiplyMatrices(inv,p.u.m).multiply(p.r);
-  let {x,y,z}=point.setFromMatrixPosition(tmp).multiplyScalar(factor),r=aux.extractRotation(tmp).elements;
+  let {x,y,z}=point.setFromMatrixPosition(tmp).multiplyScalar(factor),r=squarePart(aux.copy(tmp),false).elements;
   let v=[x,-y,z,r[0],-r[4],r[8],-r[1],r[5],-r[9],r[2],-r[6],r[10]].map(t=>+t.toFixed(5));
   lines.push('1 0x2'+(p.u.groundTint??p.color).toString(16).padStart(6,'0').toUpperCase()+' '+v.join(' ')+' '+p.id+'.dat')
  }
