@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#151413"><title>Dust Choir · Desert Research</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{color-scheme:dark;--ink:#f8e9cc;--hot:#ff9e4d;--rule:#403b34;--dim:#b4aa9b;font:12px 'SFMono-Regular',Consolas,monospace;color:var(--ink);background:#141311}
+body{margin:0;display:flex;height:100vh;height:100dvh;flex-direction:column;overscroll-behavior:none;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);user-select:none;overflow:hidden}
+button,a{color:inherit;font:inherit;text-decoration:none;touch-action:manipulation;cursor:pointer}
+button{border:0;padding:0 15px;background:transparent;min-height:40px;display:inline-flex;gap:8px;align-items:center;justify-content:center;white-space:nowrap}
+button:hover,button:focus-visible{color:var(--hot);background:#272420}
+button:active{transform:translateY(1px)}
+header,.rail,.strip,.title,.right,.group,#stage{display:flex;align-items:center}
+header,.rail{padding:0 clamp(8px,2vw,32px);min-height:56px;justify-content:space-between}
+.title{gap:12px}.logo{width:32px;height:32px;color:var(--hot)}h1{font:600 17px/1 Arial,sans-serif;letter-spacing:.14em;margin:0}
+.sub{color:var(--dim);letter-spacing:.16em;text-transform:uppercase;font-size:10px}
+.title .sub{border-left:1px solid var(--rule);padding-left:15px}
+svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.5}
+#stage{flex:1;min-height:0;align-items:stretch}#frame{position:relative;flex:1;min-width:0;min-height:0;background:#c77942}
+canvas{display:block;position:absolute;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.strip{min-height:34px;padding:0 clamp(15px,3vw,46px);gap:14px;border-bottom:1px solid var(--rule);font-size:11px;color:#ddd0bf}
+#marks{display:flex;gap:5px}#marks i{width:17px;height:3px;background:#56483d}#marks i.fill{background:var(--hot)}
+#distance{color:var(--hot)}#hint{margin-left:auto;color:var(--dim)}.rail{min-height:58px}
+button.on{color:var(--hot)}.rail button{font-weight:bold}
+.rail .on{background:#342619;box-shadow:inset 0 -2px var(--hot)}
+#guideMode{color:#191511;background:var(--ink);min-width:100px;border-radius:2px}
+#guideMode.on{background:var(--hot)}
+aside{width:338px;background:#191816;border-left:1px solid var(--rule);padding:24px;overflow:auto}
+h2{font:500 24px/1.1 Georgia,serif;margin:8px 0}
+p{color:#c4bbae;font:14px/1.42 Arial,sans-serif;margin:9px 0 18px}
+aside button,aside a{font-size:11px;padding:0 9px;background:#2a2721;min-height:35px}
+aside a{display:inline-flex;align-items:center}aside button:disabled{opacity:.38;pointer-events:none}
+#reel{display:flex;gap:4px;overflow:auto;margin:10px 0}
+#reel button{padding:0}#reel img{width:80px;height:54px;object-fit:cover}
+#log{white-space:pre-line;font-size:11px;color:var(--hot);line-height:1.65;margin:11px 0}
+hr{border:0;border-top:1px solid var(--rule);margin:20px 0}
+@media(max-width:800px){.title .sub,#hint{display:none}button{padding:0 9px;gap:5px}header,.rail{min-height:51px}.strip{justify-content:space-between;gap:6px;font-size:10px}h1{font-size:14px}.title{gap:7px}.logo{width:26px}.rail{font-size:11px}.rail button{padding:0 11px}#guideMode{min-width:81px}.right span{display:none}#stage{flex-direction:column}aside{width:100%;height:42dvh;padding:15px 18px}#marks i{width:12px}}
+@media(max-width:365px){.rail button{padding:0 7px}#marks i{width:7px}.strip{padding:0 8px}}
+@media(max-height:490px){header,.rail{min-height:40px}.strip{min-height:25px}#stage{flex-direction:row}aside{height:auto;width:300px}}
+</style></head>
+<body>
+<header><div class="title"><svg class="logo" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14"/><path d="M2 17Q10 22 16 14T30 14M4 22Q11 26 18 19T29 19M9 28Q15 30 22 24T27 24"/><circle cx="12" cy="10" r="3" fill="currentColor"/></svg><h1>DUST CHOIR</h1><div class="sub">Desert Research &nbsp; / &nbsp; 01</div></div>
+<div class="right">
+<button id="sound" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4"/></svg><span>Sound</span></button>
+<button id="snap" aria-label="Capture camera position"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg><span id="count">Capture</span></button>
+<button id="studio" aria-label="Field book" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 3h16v18H4zM9 3v18m3-13h5m-5 4h3"/></svg><span>Field book</span></button>
+</div></header>
+<div id="stage"><main id="frame"><canvas id="view" aria-label="Drag toward the survey gates to steer. Tap to call the swarm."></canvas></main>
+<aside id="book" hidden>
+<div class="sub">Field book &nbsp; / &nbsp; Osa</div><h2>The buried tide</h2>
+<p>Three gates once measured the migration of the kiln whales. Guide Osa to within 14 metres of each gate. Sound all three to ride the whale. Let the 144 survey locusts carry a call through the sand.</p>
+<p><b>Follow</b> trails the next gate. <b>Call</b> draws a whale toward the swarm. <b>Veil</b> pulls the locusts close and quiets the sand.</p>
+<p>On the whale, drag sideways to steer and up to race. Release to cruise.</p><p>Drag to run or use WASD. Tap the dunes to send a call. Choose Auto to finish the crossing hands-free. Tap the lens to change your view. Drag sideways with two fingers to turn.</p>
+<div id="log"></div><button id="restart">New crossing</button> <button id="close">Close book</button>
+<hr><div class="sub">MENTO &nbsp; / &nbsp; Camera path</div>
+<p>Capture two or more views to fly between them. Save the camera instructions or a still.</p>
+<div id="reel"></div>
+<button id="fly">Fly path</button> <button id="save">Save shots</button> <button id="clear">Clear</button>
+<p id="tip"></p><a id="still" download="Dust-Choir.jpg" hidden>Save still</a>
+</aside></div>
+<div class="strip"><div id="marks"><i></i><i></i><i></i></div><span id="station">The tuning fork</span><span id="distance"></span><span id="hint">Drag to steer · Tap the sand to call</span></div>
+<footer class="rail">
+<button id="guideMode" class="on">Ⅱ &nbsp; Auto</button>
+<div class="group"><button data-flock="guide" class="on">Follow</button><button data-flock="call">Call</button><button data-flock="veil">Veil</button></div>
+<button id="lens"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg><span id="viewname">Trail</span></button>
+</footer>
+<script src="three.min.js"></script><script src="pilot.js"></script><script src="flock.js"></script><script src="beast.js"></script><script src="world.js"></script><script src="score.js"></script><script src="tracks.js"></script><script src="journey.js"></script></body></html>
