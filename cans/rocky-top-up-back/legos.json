@@ -1,0 +1,19 @@
+{
+ "legos":1.1,"can":"rocky-top-up-back",
+ "L":[
+  {"id":"porch","at":"porch","name":"Back porch","zone_ring":"center","offers":["listen"]},
+  {"id":"salvage","at":"salvage","name":"Creek Salvage","zone_ring":"center","offers":["grade"]},
+  {"id":"pond","at":"pond","name":"Cane Creek","zone_ring":"inner","offers":["draw","release"],
+   "variants":{"probable":{"flowing":true,"state":{"stage":"ordinary"},"note":"The sandbar is showing."},"plausible":{"flowing":false,"state":{"stage":"low"},"note":"The intake stands clear of the pool."},"preposterous":{"flowing":true,"state":{"stage":"high"},"note":"The riffle is running high."}}},
+  {"id":"sinks","at":"sinks","name":"The Sinks","zone_ring":"outer","offers":["inspect"]},
+  {"id":"still","at":"still","name":"Laurel Hollow","zone_ring":"outer","offers":["inspect"]}
+ ],
+ "E":[{"id":"frog","body":"local","at":"pond"},{"id":"ducks","body":"local","at":"pond","count":14},{"id":"mink","body":"local","at":"sinks"}],
+ "G":[{"id":"restore","owner":"player","status":"live","want":"Level the wheel ruts at Creek Salvage."},{"id":"flight","owner":"player","status":"live","want":"Open the duck gate."}],
+ "O":[{"id":"ruts","rule":"Wheel grooves lower the road surface."},{"id":"gate","rule":"The ducks stay in the pen until released."}],
+ "S":[{"id":"water","verb":"draw","at":"pond","shift":{"ledger_delta":{"dry_bias_per_litre":0.01}}},
+      {"id":"grade","verb":"grade","at":"salvage","shift":{"causes":["ruts"],"results_in":"restore"}},
+      {"id":"release","verb":"release","at":"pond","shift":{"causes":["gate"],"results_in":"flight"}}],
+ "chance":{"key":["can","island","visit"],"weights":{"probable":0.72,"plausible":0.23,"preposterous":0.05}},
+ "memory":{"store":"dw.ledger","keeps":["visits","variants","draw tuples"],"terrain":"rocky-top-up-back.walland.terrain.v1"}
+}

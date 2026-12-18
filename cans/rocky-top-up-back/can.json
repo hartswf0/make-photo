@@ -1,0 +1,14 @@
+{
+  "can": 1,
+  "id": "rocky-top-up-back",
+  "name": "Little River · Walland",
+  "version": "1.0.0",
+  "entry": {"script":"./entry.js","global":"RockyTopCan","call":"create","adapter":"ground@1","needs":[]},
+  "ground":"trough",
+  "frame":{"origin":"island corner","units":"metres","scale":"true"},
+  "sites":[{"island":"walland","region":"walland"}],
+  "bands":{"scent":7000,"pour":2600,"drain":5200},
+  "packets":["./packets/yard.js","./packets/gorge.js","./packets/fauna.js"],
+  "legos":"./legos.json","look":"./look.json",
+  "keepTroughFlora":true
+}

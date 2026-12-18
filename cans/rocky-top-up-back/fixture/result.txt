@@ -1,0 +1,13 @@
+Atlas regions.js · 884dad92fb9a07f591331e17a20fed68c7099b43
+Three r160 • Atlas ground@1
+Visit 1 · plausible · rut · drained
+Visit 2 · probable · level · drained
+Visit 3 · probable · rut · drained
+Visit 4 · plausible · level · drained
+Visit 5 · plausible · rut · drained
+Visit 6 · probable · level · drained
+Visit 7 · probable · rut · drained
+Visit 8 · probable · level · drained
+Visit 9 · probable · rut · drained
+Visit 10 · plausible · level · drained
+PASS · 1410 disposal events · 6 draw tuples · zero remaining registrations

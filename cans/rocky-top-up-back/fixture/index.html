@@ -1,0 +1,85 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Walland · Atlas round trip</title>
+<style>body{font:16px/1.5 system-ui;background:#17211f;color:#edeee3;padding:4vw;max-width:60rem;margin:auto}pre{white-space:pre-wrap;color:#bdddcd}button{font:inherit;padding:.5em 1em}</style>
+<h1>Walland · Atlas round trip</h1>
+<p>Ten visits to a temporary island using the Atlas loader. The fixture uses a private in-memory ledger and test terrain. Reload to run again.</p>
+<button id="go">Run ten visits</button>
+<pre id="report"></pre>
+<script>
+/* Keep both the host ledger and can deltas in this fixture window only. */
+const records=new Map();
+Object.defineProperty(window,'localStorage',{value:{
+ getItem:key=>records.get(key)??null,
+ setItem:(key,value)=>records.set(key,String(value)),
+ removeItem:key=>records.delete(key)
+}});
+</script>
+<script src="../../../atlas/regions.js"></script>
+<script type="module">
+import * as T from '../../../highland-exposure/motion-lab/vendor/three/three.module.js';
+const report=document.getElementById('report'),button=document.getElementById('go');
+const check=(condition,detail)=>{if(!condition)throw Error(detail)};
+const sleep=ms=>new Promise(done=>setTimeout(done,ms));
+async function until(test){for(let i=0;i<800;i++){if(test())return;await sleep(12)}throw Error('Timed out loading the can')}
+button.onclick=async()=>{
+ button.disabled=true;
+
+ try{
+
+  const scene=new T.Scene(),island={id:'walland',size:[720,640],center:[4500,6200]};
+  const height=(x,z)=>25+.008*(x-4500)+.004*(z-6200);
+  let heights,source,verbs=[],regs=new Set(),loaded,disposed=0;
+  const register=()=>{const id=Symbol();regs.add(id);return ()=>regs.delete(id)};
+  const context={T,scene,islands:[island],shelf:'./shelf.json',ensureGround:async()=>{},coarseAt:height,
+   groundAt:(x,z)=>heights?heights(x,z):height(x,z),
+   addHeights:(r,h)=>{heights=h;const off=register();return ()=>{heights=null;off()}},
+   addSource:s=>{source=s;const off=register();return ()=>{source=null;off()}},
+   addSwitch:v=>{verbs.push(v);const off=register();return ()=>{verbs=verbs.filter(e=>e!==v);off()}},
+   addBlockers:register,addLamps:register,addFloraHole:register,holeGround:register,
+   onMount:(isl,r)=>{loaded=r||false}};
+  const regions=DWRegions.create(context);await regions.ready;
+  const edge=d=>regions.tick(4860+d,6200);
+  let baseline;
+  report.textContent='Three r'+T.REVISION+' • Atlas ground@1\n';
+  for(let i=0;i<10;i++){
+    edge(7001);check(!regions.live.size&&!regs.size,'cold');
+    if(!i)check(!window.RockyTopCan,'premature entry load');
+    edge(6999);await until(()=>window.RockyTopCan);check(!regions.live.size,'scent');
+    loaded=undefined;edge(2599);await until(()=>loaded!==undefined);check(loaded,'pour');
+    check(scene.children.length===1&&loaded.marks.pond.x===4535&&loaded.marks.pond.z===6188,'offset');
+    const p=loaded.marks.salvage,group=scene.getObjectByName('Little River • 120 m');
+    check(!group.visible,'macro');
+    loaded.update(.016,1,p);
+    check(group.visible&&group.getObjectByName('Riffle, pen and forest'),'near art');
+    const porch=loaded.marks.porch;
+    const lip=scene.getObjectByName('Back porch • white oak, 24 × 10 ft').getWorldPosition(new T.Vector3());
+    check(Math.abs(heights(porch.x,porch.z)-lip.y)<.001,'porch collision');
+    const y=heights(p.x+1,p.z);
+    if(!i)baseline=y;
+    check(Math.abs(y-baseline+(i%2)*.12)<.00001,'terrain persistence');
+    verbs.find(v=>v.label().includes('ruts')).run();
+    const y2=heights(p.x+1,p.z);
+    check(Math.abs(Math.abs(y2-y)-.12)<.00001,'rut depth');
+    scene.updateMatrixWorld(true);
+    const ray=new T.Raycaster(new T.Vector3(p.x+1,100,p.z),new T.Vector3(0,-1,0));
+    const hit=ray.intersectObject(scene.getObjectByName('Little River • 321 × 321 terrain'))[0];
+    check(hit&&Math.abs(hit.point.y-y2)<1e-5,'mesh height mismatch');
+    if(source.flowing)source.onDraw(1);
+    const gate=verbs.find(v=>v.label().includes('ducks'));gate.run();loaded.update(.1,2,p);check(!gate.when(),'gate');
+    const resources=new Set();
+    scene.traverse(o=>{if(o.geometry)resources.add(o.geometry);if(o.material)for(let m of [].concat(o.material))resources.add(m);if(o.isInstancedMesh)resources.add(o)});
+    for(const resource of resources)resource.addEventListener('dispose',()=>{disposed++;resources.delete(resource)});
+    edge(5199);check(regions.live.size===1,'retention');edge(5201);
+    check(!regions.live.size&&!scene.children.length&&!regs.size&&!verbs.length&&!resources.size&&!heights&&!source,'drain');
+    report.textContent+='Visit '+(i+1)+' · '+loaded.pick.pond.tier+' · '+(i%2?'level':'rut')+' · drained\n';
+    loaded=null;await sleep(25);
+  }
+  const mem=DWRegions.ledger.get('rocky-top-up-back','walland');
+  check(mem.visits===10&&mem.tuples.length,'memory');
+  report.textContent+='PASS · '+disposed+' disposal events · '+mem.tuples.length+' draw tuples · zero remaining registrations';
+  window.result='pass';
+ }catch(e){window.result='fail';report.textContent+='FAIL '+e.stack;console.error(e)}
+
+};
+</script>
