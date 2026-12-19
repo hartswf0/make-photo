@@ -362,6 +362,49 @@ body.recording #mountain,body.quiet #mountain,#butterVision>div,body.chorus #but
 @media(max-width:700px){#mountain{font-size:11px}#mountain #signal{padding:0;color:transparent}#mountain button,#mountain select{padding-left:6px}#mountain #yardSwitch{gap:5px}#mountain #rollWorld:not([aria-pressed=true]) span{display:none}}
 @media(max-width:420px){#mountain #yardSwitch svg{width:21px}#mountain #rollWorld{gap:4px;padding:0 4px}#mountain button{padding-inline:3px}#mountain select{max-width:82px}#mountain #axis{width:29px}}
 @media(max-width:365px){#mountain #yardSwitch svg{display:none}#mountain{font-size:10px}}
+#partsBox,#snapTools{background:#171916;color:#e9e9de;flex:none;border:0;border-top:1px solid #393d35;box-shadow:none;align-self:stretch}
+body #snapTools{width:100%;max-width:100%;position:relative;inset:auto;transform:none;border-radius:0;display:flex;align-items:center;justify-content:center;padding:4px 6px max(4px,env(safe-area-inset-bottom));gap:3px;flex:none}
+#snapTools button{flex:none;height:44px;padding:0 9px;font:600 12px system-ui;color:#dedfd7}
+#snapTools #doneStud,#snapTools #pickParts{color:#93e3c2}
+#snapTools #pickParts{display:flex;align-items:center;gap:6px;min-width:70px;border-radius:7px;background:#213b33;padding-inline:12px}
+#snapTools #pickParts[aria-expanded=true]{background:#3d3324;color:#ffb372}
+#snapTools #pickParts svg{width:22px;height:22px}
+#snapTools #fitPiece{color:#121b16;background:#91d8bd;min-width:52px}
+#snapTools #legacy{display:flex;gap:1px}
+#snapTools #legacy button{padding-inline:6px;font-size:10px;min-width:40px}
+#snapTools #legacy .focused{background:#213b33;color:#9fe3c5}
+#snapTools #turnBrick{color:#9fe3c5}
+#partsBox{width:100%;padding:0 10px;font:12px system-ui}
+#partsBox .lookup{height:42px;display:flex;gap:8px;align-items:center;max-width:960px;margin:auto;color:#9da89f}
+#partsBox input{flex:1;min-width:0;min-height:38px;background:transparent;font:16px system-ui;color:#f5f5ec;border:none;outline:none;user-select:text;-webkit-user-select:text;touch-action:auto}
+#partsBox input::placeholder{font-size:14px;color:#b8bcb3}
+#foundParts{font:11px ui-monospace,monospace;color:#eeb27e}
+#partsBox #hideParts{font-size:22px;width:36px;padding:0;color:#d8dcd0}
+#partShelf{display:flex;gap:6px;overflow:auto;margin:auto;max-width:960px;touch-action:pan-x;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#515449 transparent}
+#partShelf *{touch-action:pan-x}
+#partShelf button{display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:3px 6px 6px;flex:0 0 82px;height:86px;gap:2px;border-radius:6px;background:#252722;border:1px solid transparent;font:500 11px/1.2 system-ui}
+#partShelf button[aria-pressed=true]{border-color:#a1e8ca;background:#253e35}
+#partShelf button:hover{border-color:#ffb272}
+#partShelf canvas{width:67px;height:54px}
+#partShelf .result{flex-basis:145px;padding:9px;align-items:flex-start;text-align:left;line-height:1.28}
+#partShelf .result span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+#partShelf strong{font:600 12px ui-monospace,monospace;color:#ffb272}
+#partInfo{display:flex;align-items:center;justify-content:space-between;color:#a6b0a7;margin:auto;height:28px;max-width:960px;font:11px/1.2 ui-monospace,monospace}
+#partInfo span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#partInfo a{flex:none;padding:0 1px 0 8px;min-height:26px;color:#93d7bf}
+@media(max-width:480px){
+ body #snapTools{justify-content:space-between;padding-inline:5px;gap:1px}
+ #snapTools button{font-size:11px;padding:0 5px;min-width:36px}
+ #snapTools #pickParts{padding:0 7px;min-width:55px;gap:4px}
+ #snapTools #pickParts svg{width:17px}
+ #snapTools #legacy button{padding:0 2px;min-width:35px;font-size:10px}
+}
+@media(max-width:364px){#snapTools #pickParts svg{display:none}#snapTools #pickParts{min-width:43px;padding:0 3px}#snapTools #legacy button{min-width:31px;font-size:9px}#snapTools button{padding:0 3px;min-width:31px}}
+@media(max-height:510px){#partShelf button{height:54px}#partShelf canvas{height:34px;width:42px}#partShelf .result span{-webkit-line-clamp:1}#partInfo{display:none}#partsBox .lookup{height:36px}}
+#partName{max-width:88px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#snapTools #turnBrick{min-width:36px}
+@media(max-width:440px){#partName{max-width:49px}}
+@media(max-width:369px){#snapTools #pickParts svg{display:none}#partName{max-width:40px}}
 </style></head><body>
 <header id="mountain" aria-label="Mountain Build">
 <button id="yardSwitch" title="Switch between crossing and yard"><svg viewBox="0 0 32 22" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 19 12 3l5 7 4-6 10 15H1Zm10 0 6-9M8 10l4 1 2-4"/></svg><span id="placeName">Yard ↗</span></button>
@@ -376,7 +419,17 @@ body.recording #mountain,body.quiet #mountain,#butterVision>div,body.chorus #but
 
 <div class="ui" id="dash"><button id="fleet"></button><div id="rate"></div><button id="pairBtn"></button><button id="navCam"></button><button id="navSound"></button><button id="navMenu"></button></div><main id="stage"><canvas id="view" aria-label="Hold to drive. Drag to steer. Freeze to orbit."></canvas>
 <div id="ghost" hidden><i></i></div>
-<div class="ui" id="snapTools" hidden><button id="gearbrick"></button><button id="gearwings"></button><button id="gearspring"></button><button id="tint" title="Change brick colour" aria-label="Change brick colour"><i></i></button><button id="undoStud">Undo</button><button id="doneStud">Done</button></div><div class="ui" id="note" style="opacity:0"></div><div class="ui" id="specs" hidden></div><div class="ui" id="optionsBar" hidden></div></main><footer id="score"><button id="listen" aria-label="Sound off"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="live" d="M15 9q3 3 0 6M18 6q6 6 0 12"/><path class="off" d="M16 10l5 5m0-5l-5 5"/></svg></button><button id="cue">Tap the pail</button></footer><div class="ui" id="feedback"></div>
+<div class="ui" id="note" style="opacity:0"></div><div class="ui" id="specs" hidden></div><div class="ui" id="optionsBar" hidden></div></main><section id="partsBox" hidden aria-label="LDraw library">
+ <div class="lookup"><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg><input type="search" id="partQuery" placeholder="Search by name or part number" aria-label="Find an LDraw part" autocomplete="off" spellcheck="false" autocapitalize="off"><span id="foundParts"></span><button id="hideParts" aria-label="Close parts">×</button></div>
+ <div id="partShelf"></div><div id="partInfo"><span id="partState" role="status">Loading parts…</span><a href="ldraw26/CREDITS.txt" target="_blank" rel="noopener">LDraw.org ↗</a></div>
+</section>
+<div class="ui" id="snapTools" hidden>
+ <button id="pickParts" aria-expanded="false" aria-controls="partsBox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m2 10 10-5 10 5v8l-10 5-10-5zm0 0 10 5 10-5m-10 5v8M9 6V3q3-2 6 0v3"/></svg><span id="partName">Parts</span></button>
+ <button id="fitPiece" hidden>Fit</button>
+ <div id="legacy"><button id="gearbrick"></button><button id="gearwings"></button><button id="gearspring"></button></div>
+ <button id="tint" title="Change brick colour" aria-label="Change brick colour"><i></i></button><button id="undoStud">Undo</button><button id="doneStud">Done</button>
+</div>
+<footer id="score"><button id="listen" aria-label="Sound off"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="live" d="M15 9q3 3 0 6M18 6q6 6 0 12"/><path class="off" d="M16 10l5 5m0-5l-5 5"/></svg></button><button id="cue">Tap the pail</button></footer><div class="ui" id="feedback"></div>
 <div class="ui" id="arms" hidden><div class="pad" id="left"><span>Reach</span><span>Draw</span><span>↶</span><span>↷</span><b></b></div><button id="grip" aria-label="Grab or drop. Hold to fling." title="Grab / drop · hold to fling (Z)"><span>GRAB</span><small>Hold fling</small></button><div class="pad" id="right"><span>Lower</span><span>Lift</span><span>Curl</span><span>Tip</span><b></b></div></div><div id="dock" class="ui" role="group" aria-label="Actions"><button id="dockMode"></button><button id="dockJob"></button><button id="dockAction"></button><button id="dockRide"></button><button id="dockFlip"></button><button id="dockBuild"></button><button id="dockWild"></button><button id="pressAim"></button><button id="pressAuto"></button><button id="dockPress"></button><button id="pressLeave"></button><button id="playDrop"></button><button id="playPass"></button><button id="playMount"></button><button id="playShoot"></button><button id="dockNext"></button><button id="dockIgnite"></button><button id="dockWater"></button><button id="dockRestock"></button></div>
 <dialog id="pair">
  <div class="row"><h2 id="pairTitle">Play together</h2><button id="pairClose" aria-label="Close">×</button></div>
@@ -7492,7 +7545,7 @@ function armPad(id,arr){
 armPad('right','qetg');
 const key=e=>({arrowleft:'a',arrowright:'d',arrowup:'w',arrowdown:'s'}[e.key.toLowerCase()]||e.key.toLowerCase());
 addEventListener('keydown',e=>{
- if(studio.on)return;const k=key(e);if($('pair').open||$('drawer').open||$('panel').open||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(studio.on||e.target?.closest?.('#partsBox'))return;const k=key(e);if($('pair').open||$('drawer').open||$('panel').open||e.ctrlKey||e.metaKey||e.altKey)return;
  if(api.shot?.active)return;
  if(api.smasher?.operator&&(k==='enter'||k===' ')){e.preventDefault();if(!e.repeat)$('dockPress').click();return}
  if(api.smasher?.operator&&e.key==='ArrowRight'){e.preventDefault();if(!e.repeat)api.coop.signal('aim');return}
@@ -8423,6 +8476,133 @@ const salvage=(()=>{
 // Newly added bricks are one instanced draw, including the next stud on each.
 
 const studs=api.studs=(()=>{
+ let chosen=null,previewPiece=null,anchor=null;
+ const fittings3D=new Set(),pinRay=new T.Raycaster();
+ // LDraw 2026-11. Resolve nested DATs in library space, then bake a single local
+// geometry per part. One stud = 20 LDU. Never normalize parts to a common size.
+const library=(()=>{
+ const path='ldraw26/',cache=new Map(),pending=new Map(),built=new Map();
+ let catalog,index,colors,starting;
+ async function text(file){
+   const res=await fetch(path+file);
+   if(!res.ok)throw Error('Could not load '+file);
+   return new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).text()
+ }
+ function open(){
+   return starting??=text('library.bin').then(body=>{
+     [catalog,index,colors]=JSON.parse(body);
+     catalog=catalog.filter(p=>p[1]!=='~Obsolete file');
+     for(const p of catalog)p.search=(p[0]+' '+p[1]+' '+p[2]).toLowerCase().replace(/[^a-z0-9]+/g,' ');
+     return catalog
+   }).catch(e=>{starting=null;throw e})
+ }
+ function block(i){
+   if(cache.has(i)){const b=cache.get(i);cache.delete(i);cache.set(i,b);return b}
+   if(!pending.has(i))pending.set(i,text(String(i).padStart(2,'0')+'.bin').then(data=>{
+     const b=new Map();
+     for(const part of data.split(':')){
+       const nl=part.indexOf('\n');
+       if(nl>0)b.set(part.slice(0,nl),part.slice(nl+1))
+     }
+     cache.set(i,b);
+     while(cache.size>4)cache.delete(cache.keys().next().value);
+     return b
+   }).finally(()=>pending.delete(i)));
+   return pending.get(i)
+ }
+ async function assemble(id){
+   await open();
+   if(!Object.hasOwn(index,id))throw Error("Unknown LDraw number");
+   const files=new Map(),seen=new Set();
+   async function visit(name){
+     if(seen.has(name))return;
+     seen.add(name);
+     const data=(await block(index[name])).get(name);
+     if(data==null)throw Error('Missing '+name);
+     const todo=new Set();
+     const records=[];
+     for(const row of data.split('\n')){
+       if(!row)continue;
+       const line=row.split(' '),type=+line[0],paint=line[1];
+       if(type===1){
+         let ref=line[14];if(!Object.hasOwn(index,ref))ref='p/'+ref;
+         todo.add(ref);
+         const v=line.slice(2,14).map(Number);
+         records.push([paint,ref,new T.Matrix4().set(v[3],v[4],v[5],v[0],v[6],v[7],v[8],v[1],v[9],v[10],v[11],v[2],0,0,0,1)])
+       }else records.push([paint,null,line.slice(2).map(Number)])
+     }
+     files.set(name,records);
+     await Promise.all([...todo].map(visit))
+   }
+   await visit(id);
+   const byColor=new Map(),studs=[],v=new V();
+   function bake(name,m,paint){
+     if(/^p\/(?:8\/|48\/)?stud(?:2|2a|2b|a)?$/.test(name)){
+       const e=m.elements;
+       if(e[5]<-.045)studs.push([e[12],e[13],e[14]])
+     }
+     for(const [color,ref,a] of files.get(name)){
+       const key=color==='16'?paint:color;
+       if(ref){bake(ref,new T.Matrix4().multiplyMatrices(m,a),key);continue}
+       let buf=byColor.get(key);
+       if(!buf)byColor.set(key,buf=[]);
+       for(const j of a.length===12?quad:tri){
+         v.fromArray(a,j).applyMatrix4(m);buf.push(v.x,v.y,v.z)
+       }
+     }
+   }
+   const quad=[0,3,6,0,6,9],tri=[0,3,6];
+   bake(id,new T.Matrix4().makeScale(.05,-.05,-.05),'16');
+   let total=0;for(const a of byColor.values())total+=a.length;
+   if(!total)throw Error('This file has no polygon surfaces');
+   const g=new T.BufferGeometry(),positions=new Float32Array(total),paints=[];
+   let at=0;
+   for(const [key,a] of byColor){
+     g.addGroup(at/3,a.length/3,paints.length);
+     positions.set(a,at);at+=a.length;
+     paints.push(key==='16'?null:(key.toLowerCase().startsWith('0x')?parseInt(key.slice(-6),16):colors[key]??0x888888))
+   }
+   g.setAttribute('position',new T.BufferAttribute(positions,3));g.computeBoundingBox();
+   const bounds=g.boundingBox,mid=bounds.getCenter(new V()),size=bounds.getSize(new V());
+   if(!Number.isFinite(size.length()))throw Error('Invalid geometry');
+   // Even footprints line up with a particular socket instead of sitting half a stud off.
+   const nearest=studs.sort((a,b)=>Math.hypot(a[0]-mid.x,a[2]-mid.z)-Math.hypot(b[0]-mid.x,b[2]-mid.z))[0];
+   const x=nearest?.[0]??mid.x,y=bounds.min.y,z=nearest?.[2]??mid.z;
+   const rows=studs.filter(a=>a[1]>y+.05).map(a=>[a[0]-x,a[1]-y,a[2]-z,1]);
+   g.translate(-x,-y,-z);g.computeVertexNormals();g.computeBoundingSphere();
+   return {id,g,paints,rows,size,users:0}
+ }
+ const building=new Map();
+ async function fetchPart(id){
+   if(built.has(id))return built.get(id);
+   if(!building.has(id))building.set(id,assemble(id).then(part=>{
+     built.set(id,part);
+     let bytes=0;
+     for(const p of built.values())bytes+=p.g.attributes.position.array.byteLength*2;
+     for(const [key,p] of built){
+       if(bytes<18000000)break;
+       if(!p.users&&key!==id&&p!==chosen){
+         bytes-=p.g.attributes.position.array.byteLength*2;
+         p.g.dispose();built.delete(key)
+       }
+     }
+     return part
+   }).finally(()=>building.delete(id)));
+   return building.get(id)
+ }
+ function model(p,tint,preview=false){
+   const mesh=new T.Mesh(p.g,p.paints.map(c=>new T.MeshPhongMaterial({
+     color:c??tint,shininess:39,specular:0x3f3f3f,side:T.DoubleSide,
+     transparent:preview,opacity:preview?.71:1,depthWrite:!preview
+   })));
+   mesh.name='LDraw '+p.id+'.dat';mesh.userData.ldraw=p.id;
+   mesh.castShadow=mesh.receiveShadow=!preview;mesh.matrixAutoUpdate=false;
+   return mesh
+ }
+ const free=m=>m.material.forEach(v=>v.dispose());
+ return {open,fetchPart,model,free}
+})();
+
  const cap=512, height=1.18;
  const palette=[0xffcd18,0xe93123,0x15bfb7,0xffffed,0x1666eb,0xff8021];
  const geometry=api.socketBrick(), plastic=new T.MeshPhongMaterial({shininess:56,specular:0x505050});
@@ -8469,6 +8649,75 @@ const studs=api.studs=(()=>{
    return pick
  }
  let tool='brick',turn=0,paired=false,heldTile=null;
+ function removeModel(item){
+   unregister(item.mesh);fittings3D.delete(item.mesh);scene.remove(item.mesh);library.free(item.mesh);item.part.users--
+ }
+ function resting(p){
+   const items=p?.g.filled.get(p.i)?.items;
+   return !items?.at(-1)?.mesh
+ }
+ function bodyPin(){
+   const q=watch?.root?herd.targets().find(t=>t.root===watch.root):vehicleGear.get(driver);
+   if(!q)return null;
+   // Continue an assembly on exposed studs belonging to this same host.
+   for(const mesh of [...fittings3D].reverse()){
+     let root=mesh.anchorStack.g.host;
+     while(root.anchorStack)root=root.anchorStack.g.host;
+     if(animalHosts.get(root)!==q)continue;
+     const g=byHost.get(mesh);let best=Infinity,top;
+     for(let i=0;i<g.rows.length;i++){
+       if(g.filled.has(i))continue;
+       const [x,y,z]=g.rows[i],score=Math.hypot(x,z)-y*.28;
+       if(score<best){best=score;top={g,i}}
+     }
+     if(top)return top
+   }
+   const preferred=saddle(q);
+   if(preferred&&watch?.root&&chosen){
+     const g=preferred.g,rows=g.rows,candidates=[];
+     for(let i=0;i<rows.length;i++){
+       if(g.filled.has(i)||!frame(g,i,world)||world.elements[5]<.01)continue;
+       if(rows[i][5]!==rows[preferred.i][5])continue;
+       candidates.push({g,i})
+     }
+     if(candidates.length){
+       let best=Infinity,found;
+       const avg=new V();
+       for(const p of candidates)avg.add(new V().fromArray(rows[p.i]));
+       avg.divideScalar(candidates.length);
+       for(const p of candidates)for(const t of [0,2,4,6]){
+         const c=chosen.g.boundingBox.getCenter(new V());c.y=0;
+         c.applyAxisAngle(normalY,t*pi/4).multiplyScalar(rows[p.i][3]).add(new V().fromArray(rows[p.i]));
+         const d=c.distanceToSquared(avg)+(t%4===0&&chosen.size.x>chosen.size.z+.2?.017:0);
+         if(d<best){best=d;found=p;turn=t}
+       }
+       return found
+     }
+   }
+   if(preferred&&resting(preferred))return preferred;
+   for(const [host,owner] of animalHosts)if(owner===q){
+     const g=byHost.get(host);if(!g)continue;
+     for(let i=0;i<g.rows.length;i++)if(!g.filled.has(i)&&frame(g,i,world)&&world.elements[5]>.001)return {g,i}
+   }
+   return null
+ }
+ function selectPart(part,pin){
+   if(previewPiece){scene.remove(previewPiece);library.free(previewPiece)}
+   chosen=part;tool='part';turn=0;paired=false;heldTile=null;
+   previewPiece=library.model(part,ink??palette[0],true);previewPiece.visible=false;
+   scene.add(previewPiece);anchor=pin||bodyPin();hover=null;
+   pair(false);eligible=null;dirtyFrame++
+ }
+ function fit(){
+   if(!active||tool!=='part'||!chosen||!anchor)return false;
+   return tap(0,0,anchor)
+ }
+ function hitPiece(x,y){
+   const rect=view.getBoundingClientRect();
+   pinRay.setFromCamera({x:2*(x-rect.left)/rect.width-1,y:1-2*(y-rect.top)/rect.height},camera);
+   const hit=pinRay.intersectObjects([...fittings3D].filter(o=>o.visible),false)[0];
+   return hit?.object
+ }
  const yawMatrix=new T.Matrix4(),secondGhost=ghost.clone();
  secondGhost.name='Paired stud';scene.add(secondGhost);
  const indexed=(matrix,n)=>n?matrix.multiply(yawMatrix.makeRotationY(n*pi/4)):matrix;
@@ -8489,6 +8738,7 @@ const studs=api.studs=(()=>{
  }
  function unregister(host){
    const g=byHost.get(host);if(!g)return;
+   for(const stack of g.filled.values())for(const item of stack.items)if(item.mesh)removeModel(item);
    for(const stack of g.filled.values())occupied.delete(stack);
    for(let j=history.length-1;j>=0;j--)if(history[j].g===g)history.splice(j,1);
    byHost.delete(host);eligible=null;hover=null
@@ -8670,8 +8920,11 @@ const studs=api.studs=(()=>{
  }
  function update(){
    secondGhost.visible=false;
+   for(const mesh of fittings3D)mesh.visible=false;
+   if(previewPiece)previewPiece.visible=false;
+   const pin=hover||(tool==='part'&&anchor);
    for(const k of gear)k.group.visible=false;
-   if(!history.length&&!hover){bricks.visible=ghost.visible=false;return}
+   if(!history.length&&!pin){bricks.visible=ghost.visible=false;return}
    let n=0;
    for(const stack of occupied){
      const {g,i,items}=stack,h=g.moved.get(i)?.host||g.host;
@@ -8679,6 +8932,11 @@ const studs=api.studs=(()=>{
      h.updateWorldMatrix(true,false);
      if(!frame(g,i,world))continue;
      for(let j=0;j<items.length;j++){
+       const mesh=items[j].mesh;
+       if(mesh){
+         mesh.matrix.makeTranslation(0,j*height,0).premultiply(world);
+         indexed(mesh.matrix,items[j].turn);mesh.visible=true;mesh.matrixWorldNeedsUpdate=true;mesh.updateMatrixWorld(true);continue
+       }
        work.makeTranslation(0,(j+.5)*height,0).premultiply(world);
        indexed(work,items[j].turn);bricks.setMatrixAt(n,work);bricks.setColorAt(n++,items[j]);if(items[j].gear)showGear(items[j].gear,work);
      }
@@ -8686,10 +8944,18 @@ const studs=api.studs=(()=>{
    bricks.count=n;bricks.visible=n>0;
    if(n){bricks.instanceMatrix.needsUpdate=bricks.instanceColor.needsUpdate=true}
    ghost.visible=false;
-   if(active&&hover){
-     const {g,i}=hover,h=g.moved.get(i)?.host||g.host;
+   if(active&&pin){
+     const {g,i}=pin,h=g.moved.get(i)?.host||g.host;
      h.updateWorldMatrix(true,false);
      if(visible(h)&&frame(g,i,world)){
+       if(tool==='part'&&previewPiece){
+         if(!resting(pin))return;
+         const m=previewPiece;
+         m.matrix.makeTranslation(0,(g.filled.get(i)?.items.length||0)*height,0).premultiply(world);
+         indexed(m.matrix,turn);m.matrixWorldNeedsUpdate=true;m.visible=true;
+         m.material.forEach((mat,k)=>mat.color.setHex(chosen.paints[k]??heldTile?.color??ink??palette[0]));
+         return
+       }
        ghost.matrix.makeTranslation(0,((g.filled.get(i)?.items.length||0)+.5)*height,0).premultiply(world);
        indexed(ghost.matrix,turn);ghost.matrixWorldNeedsUpdate=true;ghost.visible=true;
        const adj=paired&&mate(hover);
@@ -8739,6 +9005,7 @@ const studs=api.studs=(()=>{
      if(!frame(g,i,world))return;
      const e=world.elements,py=axis.set(e[4],e[5],e[6]).length();
      if(py<.00001)return;
+     if(!resting({g,i}))return;
      const count=g.filled.get(i)?.items.length||0;
      center.set(e[12],e[13],e[14]).addScaledVector(axis,height*count+.17);
      offset.subVectors(camera.position,center);
@@ -8802,14 +9069,22 @@ const studs=api.studs=(()=>{
    let nearest=null,best=Infinity;
    for(const c of eligible){
      const {u,v,depth,screenPitch}=c;
-     if(tool!=='brick'&&!animalHosts.has(c.g.host))continue;
+     if(tool!=='part'&&tool!=='brick'&&!animalHosts.has(c.g.host))continue;
      const dx=fx-u*w,dy=fy-(1-v)*h,r2=dx*dx+dy*dy;
-     const r=tool==="brick"?Math.max(24,.58*screenPitch):Math.max(48,2.6*screenPitch);
+     const r=tool==="part"?Math.max(28,.77*screenPitch):tool==="brick"?Math.max(24,.58*screenPitch):Math.max(48,2.6*screenPitch);
      if(r2>r*r)continue;
      const score=r2/(1+Math.min(80,screenPitch)*.018)+Math.min(66,depth*1.8);
      if(score<best){nearest=c;best=score}
    }
-   if(tool==='brick')return nearest||groundSocket(fx/w,1-fy/h,h);
+   if(tool==='part'&&!nearest&&watch?.root){
+     const back=anchor||saddle(herd.targets().find(t=>t.root===watch.root));
+     if(back&&frame(back.g,back.i,world)){
+       const p=center.setFromMatrixPosition(world).project(camera);
+       if(Math.hypot((p.x+1)*w*.5-fx,(1-p.y)*h*.5-fy)<Math.min(w,h)*.35)return back
+     }
+     return null
+   }
+   if(tool==='brick'||tool==='part')return nearest||groundSocket(fx/w,1-fy/h,h);
    if(nearest)return nearest;
    // Animal mode also allows a tap on the animal itself, e.g. a distant saddle.
    let aim=null,score=Infinity;
@@ -8830,10 +9105,35 @@ const studs=api.studs=(()=>{
  }
  function placeTile(picked,color){
    const {g,i}=picked;
+   if(!resting(picked))return false;
+   // Keep another foot from occupying the same volume on a shared socket plane.
+   if(g.rows&&g.filled.size&&frame(g,i,here)){
+     const local=here.clone().invert(),up=g.filled.get(i)?.items.length||0;
+     const a=new T.Matrix4().makeRotationY(turn*pi/4);a.setPosition(0,up*height,0);
+     const unit=new T.Box3(new V(-.48,0,-.48),new V(.48,height,.48));
+     const bounds=(tool==='part'?chosen.g.boundingBox:unit).clone().applyMatrix4(a).expandByScalar(-.025);
+     for(const [k,s] of g.filled){
+       if(k===i||!frame(g,k,there))continue;
+       const item=s.items.at(-1);
+       if(!item)continue;
+       const b=there.clone().premultiply(local);
+       b.multiply(new T.Matrix4().makeTranslation(0,(s.items.length-1)*height,0));
+       indexed(b,item.turn);
+       const other=(item.part?.g.boundingBox||unit).clone().applyMatrix4(b).expandByScalar(-.025);
+       if((tool==='part'||item.part)&&bounds.intersectsBox(other)){
+         api.mountain.tell('Occupied · Turn or choose another stud',1600);return false
+       }
+     }
+   }
    let stack=g.filled.get(i);
    if(!stack){stack={g,i,items:[]};g.filled.set(i,stack);occupied.add(stack)}
    const item=new T.Color(color);item.turn=turn;
-   if(tool!=='brick'){
+   if(tool==='part'){
+     const mesh=item.mesh=library.model(chosen,color);
+     item.part=chosen;chosen.users++;mesh.userData.socketRows=chosen.rows;
+     mesh.anchorStack=stack;
+     scene.add(mesh);fittings3D.add(mesh);register(mesh);anchor=null
+   }else if(tool!=='brick'){
      const q=animalHosts.get(g.host);
      if(!q){
        if(!stack.items.length){g.filled.delete(i);occupied.delete(stack)}
@@ -8860,15 +9160,21 @@ const studs=api.studs=(()=>{
  function remove(stack){
    const n=history.lastIndexOf(stack);if(n<0)return null;
    history.splice(n,1);eligible=null;
-   const item=stack.items.pop();if(item?.gear){detachGear(item.gear);gear.delete(item.gear)}
+   if(stack.items.at(-1)?.mesh&&byHost.get(stack.items.at(-1).mesh)?.filled.size){
+     history.splice(n,0,stack);notify('Lift the top piece first');return null
+   }
+   const item=stack.items.pop();
+   if(item?.mesh){if(anchor?.g.host===item.mesh)anchor=null;removeModel(item)}
+   if(item?.gear){detachGear(item.gear);gear.delete(item.gear)}
    if(!stack.items.length){stack.g.filled.delete(stack.i);occupied.delete(stack)}
    hover=null;ghost.visible=secondGhost.visible=false;tuneRigs();update();beep(365,.05);return item
  }
  function pluck(x,y,picked=active&&pickSocket(x,y)){
-   if(!active||!picked||heldTile)return false;
-   const stack=picked.g.filled.get(picked.i);if(!stack)return false;
+   if(!active||heldTile)return false;
+   const stack=picked?.g.filled.get(picked.i)||hitPiece(x,y)?.anchorStack;if(!stack)return false;
    const item=remove(stack);if(!item)return false;
-   heldTile={color:item.getHex(),type:item.gear?.type||'brick'};
+   if(item.part)selectPart(item.part,{g:stack.g,i:stack.i});
+   heldTile={color:item.getHex(),type:item.part?'part':item.gear?.type||'brick'};
    tool=heldTile.type;turn=item.turn||0;pair(false);dirtyFrame++;
    notify('Lifted · tap a stud to fit');return true
  }
@@ -8876,16 +9182,19 @@ const studs=api.studs=(()=>{
  function target(x,y){return active?pickSocket(x,y):null}
  function previewAt(target){hover=active?target:null;update();return !!hover}
  function reset(){
+   for(const stack of [...occupied])if(stack.items.at(-1)?.mesh&&fittings3D.has(stack.items.at(-1).mesh))removeModel(stack.items.at(-1));
+   anchor=null;if(previewPiece)previewPiece.visible=false;
    for(const kit of gear)detachGear(kit);gear.clear();tool="brick";turn=0;heldTile=null;secondGhost.visible=false;
    eligible=null;history.length=0;occupied.clear();detached.clear();hover=null;active=false;ink=null;
    pad.filled.clear();
    for(const g of byHost.values()){g.filled.clear();g.moved.clear()}
    bricks.count=0;bricks.visible=ghost.visible=false;pair(false);
  }
- return {tap,undo,reset,update,stacks:occupied,frame,saddle,rotate,pair,pluck,target,previewAt,get angle(){return turn*45},get paired(){return paired},get carrying(){return !!heldTile},register,unregister,rehost,fittings,springPulse(m){vehicleGear.get(m).springAt=clock},
+ return {library,selectPart,fit,get selected(){return tool==='part'?chosen?.id:null},get pinned(){return !!anchor},get models(){return fittings3D},
+   tap,undo,reset,update,stacks:occupied,frame,saddle,rotate,pair,pluck,target,previewAt,get angle(){return turn*45},get paired(){return paired},get carrying(){return !!heldTile},register,unregister,rehost,fittings,springPulse(m){vehicleGear.get(m).springAt=clock},
    get tool(){return tool},
-   equip(type){tool=['wings','spring'].includes(type)?type:'brick';hover=null;ghost.visible=false;if(tool!==heldTile?.type)heldTile=null;pair(false);return tool},
-   set(on){eligible=null;active=!!on;hover=null;ghost.visible=false;if(!on){tool='brick';turn=0;heldTile=null;pair(false)}},
+   equip(type){anchor=null;tool=['wings','spring'].includes(type)?type:'brick';hover=null;ghost.visible=false;if(tool!==heldTile?.type)heldTile=null;pair(false);return tool},
+   set(on){eligible=null;active=!!on;hover=null;ghost.visible=false;if(!on){anchor=null;tool='brick';turn=0;heldTile=null;pair(false);api.tray?.close()}},
    preview(x,y){hover=active&&Number.isFinite(x)&&Number.isFinite(y)?pickSocket(x,y):null;update();return !!hover},
    paint(c){ink=c},
    get count(){return history.length},get active(){return active}
@@ -16673,7 +16982,7 @@ function estimate(m,ref,gain){
    if(studs.tool==='brick'&&!studs.carrying){e.stopImmediatePropagation();pairTiles()}
  },true);
  addEventListener('keydown',e=>{
-   if(!studs.active||blocked()||e.repeat||e.metaKey||e.ctrlKey||e.altKey)return;
+   if(e.target?.closest?.('#partsBox')||!studs.active||blocked()||e.repeat||e.metaKey||e.ctrlKey||e.altKey)return;
    if(key(e)==='r'){rotate(e.shiftKey?90:45);e.stopImmediatePropagation();e.preventDefault()}
    if(key(e)==='2'&&studs.tool==='brick'){pairTiles();e.stopImmediatePropagation();e.preventDefault()}
  },true);
@@ -16957,7 +17266,7 @@ function estimate(m,ref,gain){
    if(t.crossing)return;
    if(t.stud&&studs.active){
      const s=t.stud;
-     if(!s.lifted&&s.pin&&now-t.start>400&&!studs.carrying&&s.pin.g.filled.get(s.pin.i)?.items.length){
+     if(!s.lifted&&now-t.start>400&&!studs.carrying&&(s.pin?.g.filled.get(s.pin.i)?.items.length||studs.models.size)){
        s.lifted=studs.pluck(s.x,s.y,s.pin);
        if(s.lifted){s.pin=null;sync()}
      }
@@ -17264,6 +17573,7 @@ const dash=api.dash=(()=>{
   document.body.classList.toggle('hasLoad',play);document.body.classList.toggle('pailPick',!held&&rig&&!hot&&!!bucket.next());document.body.classList.toggle('atPress',op);
   const tool=api.critter?.tool||'brick';
   if(snap){
+   api.tray?.refresh();
    for(const k of ['brick','wings','spring'])btn('gear'+k,k,({brick:'Brick',wings:'Wings',spring:'Spring'})[k],true,'gear'+(k===tool?' focused':''));
    return
   }
@@ -17467,6 +17777,123 @@ api.mountain=(()=>{
  return {frame,swap,lens,cut,tell,restart}
 })();
 
+api.tray=(()=>{
+ const box=$('partsBox'),query=$('partQuery'),shelf=$('partShelf'),msg=$('partState'),opener=$('pickParts'),fit=$('fitPiece');
+ const featured=[['3701','Technic 1×4'],['30162','Binoculars'],['32523','Beam 3'],['24866','Flower'],['3648b','Gear 24T'],['3023b','Plate 1×2'],['3957b','Antenna'],['4740','Dish'],['3005','Brick 1×1'],['2432','Handle'],['3039','Slope 2×2'],['4349','Horn'],['2780','Friction pin'],['87087','Side stud'],['3001','Brick 2×4']];
+ let list,byId,results=[],epoch=0,start=0,last='',busy=false;
+ const library=studs.library;
+ function thumb(canvas,part){
+   const a=part.g.attributes.position,ctx=canvas.getContext('2d'),m=new T.Matrix4().makeRotationX(.51).multiply(new T.Matrix4().makeRotationY(-.64));
+   const v=new V(),p=[],faces=[],box=new T.Box3();
+   for(let i=0;i<a.count;i++){
+     v.fromBufferAttribute(a,i).applyMatrix4(m);box.expandByPoint(v);p.push(v.clone())
+   }
+   const c=box.getCenter(v),d=box.getSize(new V()),k=Math.min(119/d.x,95/d.y);
+   const light=new V(-.4,.75,.55).normalize(),n=new V(),edge=new V();
+   for(let i=0;i<p.length;i+=3){
+     const a=p[i],b=p[i+1],c=p[i+2];n.subVectors(b,a).cross(edge.subVectors(c,a)).normalize();
+     if(n.z<0)n.negate();
+     faces.push([(a.z+b.z+c.z)/3,i,.58+.36*n.dot(light)])
+   }
+   ctx.clearRect(0,0,134,108);
+   for(const [,i,val] of faces.sort((a,b)=>a[0]-b[0])){
+     ctx.beginPath();
+     for(let j=i;j<i+3;j++)ctx.lineTo(67+(p[j].x-c.x)*k,54-(p[j].y-c.y)*k);
+     ctx.closePath();ctx.lineWidth=.68;
+     ctx.strokeStyle=ctx.fillStyle='rgb('+[255,192,94].map(n=>Math.round(n*val)).join(',')+')';ctx.fill();ctx.stroke()
+   }
+ }
+ function refresh(){
+   const id=studs.selected||'';
+   const tag=id+'|'+box.hidden+'|'+studs.pinned+'|'+studs.tool+'|'+busy;
+   if(tag===last)return;
+   last=tag;
+   $('legacy').hidden=!!id&&box.hidden;fit.hidden=!id||!studs.pinned||!box.hidden;fit.disabled=busy;
+   $('partName').textContent=id||'Parts';opener.title=id?'Change part '+id:'All LDraw pieces';
+   for(const btn of shelf.querySelectorAll('[data-id]'))btn.setAttribute('aria-pressed',btn.dataset.id===id);
+ }
+ function close(){
+   epoch++;busy=false;box.hidden=true;opener.setAttribute('aria-expanded','false');query.blur();
+   refresh();resize();dirtyFrame++
+ }
+ async function choose(id){
+   const token=++epoch;busy=true;refresh();query.blur();
+   msg.textContent='Loading '+id+'…';
+   try{
+     const p=await library.fetchPart(id);
+     if(token!==epoch||!studs.active)return;
+     studs.selectPart(p);busy=false;close();sync()
+   }catch(e){if(token===epoch){busy=false;refresh();msg.textContent='Couldn’t load '+id+' · Tap to retry';console.warn(e)}}
+ }
+ function more(){
+   const next=Math.min(start+36,results.length);
+   for(const [id,label] of results.slice(start,next)){
+     const b=document.createElement('button'),name=document.createElement('span');
+     b.dataset.id=id;b.onclick=()=>choose(id);
+     let drag=null;
+     b.onpointerdown=e=>{
+       if(e.button!==0)return;
+       drag={x:e.clientX,y:e.clientY};b.setPointerCapture(e.pointerId)
+     };
+     b.onpointermove=e=>{
+       if(!drag||drag.moving||drag.y-e.clientY<16)return;
+       drag.moving=true;
+       const d=drag;
+       library.fetchPart(id).then(p=>{if(d===drag&&studs.active){studs.selectPart(p);d.ready=true;refresh()}}).catch(()=>msg.textContent='Tap to retry')
+     };
+     b.onpointercancel=()=>{drag=null};
+     b.onpointerup=e=>{
+       const d=drag;drag=null;
+       if(!d?.moving)return;
+       b.onclick=ev=>ev.preventDefault();setTimeout(()=>b.onclick=()=>choose(id),380);
+       const x=e.clientX,y=e.clientY,v=view.getBoundingClientRect();
+       if(!d.ready){choose(id);return}
+       if(y>=v.top&&y<v.bottom&&studs.target(x,y))studs.tap(x,y);
+       close();sync()
+     };
+     b.addEventListener('pointermove',e=>{if(drag?.ready)studs.preview(e.clientX,e.clientY)});
+     const item=byId.get(id);b.title=item[1]+' · '+id;
+     b.setAttribute('aria-label',b.title);name.textContent=label;
+     if(!query.value.trim()){
+       const canvas=document.createElement('canvas');canvas.width=134;canvas.height=108;b.append(canvas);
+       library.fetchPart(id).then(p=>{if(b.isConnected)thumb(canvas,p)}).catch(()=>canvas.remove())
+     }else{
+       b.className='result';const no=document.createElement('strong');no.textContent=id;b.append(no)
+     }
+     b.append(name);shelf.append(b)
+   }
+   start=next;
+   if(start<results.length){
+     const b=document.createElement('button');b.textContent='More ›';b.onclick=()=>{b.remove();more()};shelf.append(b)
+   }
+   last='';refresh()
+ }
+ function search(){
+   if(!list)return;
+   epoch++;busy=false;
+   const s=query.value.trim().toLowerCase().replace(/\.dat$/,'').replace(/(\d)\s*[×x]\s*(\d)/g,'$1 x $2').replace(/[^a-z0-9 ]/g,' ').trim();
+   const words=s.split(/\s+/);
+   results=s?list.filter(p=>words.every(w=>p.search.includes(w))).map(p=>[p[0],p[1],p[0]===s?-10000:(p[0].startsWith(s)?-500:0)+(p[1].toLowerCase().startsWith(s)?-300:0)+(/^[~=]/.test(p[1])?200:0)+p[1].length]).sort((a,b)=>a[2]-b[2]):featured.filter(([id])=>byId.has(id));
+   $('foundParts').textContent=(s?results.length:list.length).toLocaleString('en-US');
+   msg.textContent=!results.length?'No match · Try a number like 3701':s?'Choose a part to preview':'Choose a part · Tap a stud or Fit';
+   start=0;shelf.replaceChildren();shelf.scrollLeft=0;more()
+ }
+ async function open(){
+   box.hidden=false;opener.setAttribute('aria-expanded','true');refresh();resize();dirtyFrame++;
+   try{
+     list=await library.open();byId??=new Map(list.map(p=>[p[0],p]));
+     if(!box.hidden)search()
+   }catch(e){msg.textContent='Library unavailable · Close and retry';console.warn(e)}
+ }
+ opener.onclick=()=>box.hidden?open():close();
+ $('hideParts').onclick=close;
+ fit.onclick=()=>{if(studs.fit()){sync();refresh();dirtyFrame++}};
+ query.oninput=search;
+ query.onkeydown=e=>{if(e.key==='Enter'&&results.length){e.preventDefault();choose(results[0][0])}else if(e.key==='Escape'){e.preventDefault();close()}};
+ for(const id of ['gearbrick','gearwings','gearspring'])$(id).addEventListener('click',()=>{if(!box.hidden)close()});
+ return {open,close,choose,refresh}
+})();
+
 const options=new URLSearchParams(location.search);
 let chosen=['tow','trash','dig','runner'].indexOf(options.get('rig'));pick(chosen<0?1:chosen);
 if(![...options.keys()].some(k=>['room','join','coop','yard','park','walk','fire','press','rig','fine','bench','scrap','animal','ride','garage','bay','make','studs'].includes(k)))bucket.take.start();
@@ -17489,7 +17916,7 @@ if(options.has('ride')&&api.donkey)ride();if(options.has('studs')){draw(.01);han
 }
 
 window.yard={bucket,federal,rigs:federal.rigs,coop,replica,net,shot,mutant,herd,salvage,tether,studs,hands,contact,recycle,loadView,dash,parts,fire,smasher,burnBay,flame,advance,draw,pick,reset,autoStart,gotoSpot,sites,api,machines,junk,renderer,scene,camera,photo,resize,simulate,earth,studio};
-sync();resize();if(options.has("make"))studio.start();requestAnimationFrame(loop);
+sync();resize();if(options.has('parts')&&studs.active)api.tray.open();if(options.has("make"))studio.start();requestAnimationFrame(loop);
 })();
 
 </script>
