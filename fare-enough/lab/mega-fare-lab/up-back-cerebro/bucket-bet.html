@@ -17,12 +17,12 @@ canvas#view{display:block;width:100%;height:100%;cursor:crosshair}
 .pad span{position:absolute}.pad span:nth-child(1){top:9%}.pad span:nth-child(2){bottom:9%}.pad span:nth-child(3){left:5%}.pad span:nth-child(4){right:5%}
 .pad b{border:1px solid #ffe1b9;border-radius:100%;width:24%;height:24%;background:#efad59c4}
 .pad *{pointer-events:none}
-dialog{color:#eeeadd;background:#131410f7;border:1px solid var(--line);width:min(440px,94vw);max-height:89dvh;padding:15px;overflow:auto;touch-action:pan-y}
-dialog *{touch-action:pan-y}
-dialog::backdrop{background:#10110f60}
-dialog button,dialog a{background:#ffffff0c}
-dialog h2{font:bold 15px monospace;letter-spacing:.06em;margin:12px 0 20px}
-dialog p{line-height:1.6;color:#d3cfc1}
+.shelf{color:#eeeadd;background:#131410f7;border:1px solid var(--line);width:min(440px,94vw);max-height:89dvh;padding:15px;overflow:auto;touch-action:pan-y}
+.shelf *{touch-action:pan-y}
+
+.shelf button,.shelf a{background:#ffffff0c}
+.shelf h2{font:bold 15px monospace;letter-spacing:.06em;margin:12px 0 20px}
+.shelf p{line-height:1.6;color:#d3cfc1}
 #spots{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 #spots button{justify-content:flex-start} #exit{float:right}
 #tools{display:flex;flex-wrap:wrap;gap:5px}
@@ -95,7 +95,7 @@ body{background:var(--dash)}
 .mouseInput #grip{width:138px;height:55px}
 .mouseInput #dockMode{display:none}
 #drawer{position:absolute;inset:auto 0 0;width:min(100%,560px);max-width:100%;max-height:min(82dvh,630px);background:#141c1a;color:#f8f3df;border:1px solid #42534c;border-bottom:0;border-radius:18px 18px 0 0;padding:12px 16px max(17px,env(safe-area-inset-bottom));margin:0 auto;box-shadow:0 -6px 30px #0004}
-#drawer::backdrop{background:#070a084a}
+
 #drawer *{touch-action:pan-y}
 #drawer .row{display:flex;justify-content:space-between;align-items:center}
 #drawer h2{margin:0;font:650 18px system-ui}
@@ -174,7 +174,7 @@ body.snapping #rate{font-size:11px;overflow:hidden}
 #stage:has(#specs:not([hidden])) #note{top:75px}
 #pair{padding:22px;border:1px solid #435047;background:#101715;color:#f9f7eb;margin:auto;border-radius:20px;width:min(380px,94vw);max-height:94dvh;box-shadow:0 20px 80px #080f0a60;font:500 14px/1.4 system-ui}
 #pair *{touch-action:pan-y}
-#pair::backdrop{background:#0a140dc4;backdrop-filter:blur(6px)}
+
 #pair .row{display:flex;gap:8px;justify-content:space-between;align-items:center}
 #pair h2{font-size:24px;letter-spacing:-.035em;margin:0}
 #pair p{margin:7px 0 18px;color:#cad7d0}
@@ -210,17 +210,6 @@ body.snapping #rate{font-size:11px;overflow:hidden}
  #pair:has(#pairQR:not([hidden])){width:min(96vw,540px);min-height:230px;padding-left:224px}
  #pair:has(#pairQR:not([hidden])) #pairQR{position:absolute;left:14px;top:8px;width:194px}
 }
-#butterVision{position:absolute;inset:0;z-index:8;pointer-events:none;color:#fff;font:11px/1.35 ui-monospace,monospace}
-#butterVision[hidden],#butterVision [hidden]{display:none!important}
-#butterVision canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#butterVision>div{position:absolute;left:8px;top:8px;display:flex;align-items:center;max-width:106px;flex-wrap:wrap;gap:2px}
-#butterVision button{pointer-events:auto;min-width:32px;width:32px;min-height:34px;height:34px;display:grid;place-items:center;background:#0f1b19ea;border-radius:6px;color:#83ffda;font:19px/1 monospace;padding:0}
-#butterVision #butterOff{color:#ffd395}
-#butterStatus,#butterTips{background:#0f1b19dc;padding:5px 7px;border-radius:4px;font-size:10px}
-#butterTips{position:absolute;left:0;top:100%;width:201px;margin-top:3px;line-height:1.65;font-size:11px}
-#butterTips b{color:#83ffda}
-@media(max-width:640px){#butterVision>div{top:47px}#butterVision:has(#butterTips:not([hidden]))>div{background:transparent}body.snapping #butterVision>div{top:8px}}
-@media(max-height:440px){#butterVision>div{top:6px}#butterTips{line-height:1.36}}
 </style><style>/* A compact cluster leaves the scene continuous behind the controls. */
 body{position:relative}
 #dash{background:#0e1918}
@@ -308,24 +297,73 @@ body{position:relative}
 #dash button.focused{background:#3b2d1f;color:#ffc26c}
 @media(max-width:550px){#feedback{font-size:11px}#dash #navCam svg{display:block}#dash #navCam span{display:none}#dash #pairBtn{font-size:11px}#dash #pairBtn svg{width:19px}#dash #rate{font-size:11px}}
 @media(max-width:395px){#dash #pairBtn span{display:none}}
+/* The horizon and the pointer stay clear, even during setup. */
+#dash{order:-4}
+#info{order:-3;display:flex;align-items:center;justify-content:center;gap:16px;flex:0 0 34px;background:#222524;border-bottom:1px solid #45433a;font:600 12px system-ui;letter-spacing:.01em}
+#info #note,#info #feedback,#info #specs{position:relative;inset:auto;transform:none;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;margin:0;background:none;padding:0 8px;line-height:33px;border-radius:0;transition:none}
+#info #note{color:#ffd498}
+#info #note:not([style*="1"]),#info:has(#note[style*="1"]) #feedback{display:none}
+#tracking{display:flex;align-items:center;color:#a8ffde;gap:6px;min-width:0}
+#sense{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#faceDot{width:7px;height:7px;border-radius:50%;border:1px solid #a1a696;flex:none}
+#faceDot.live{background:#89ffd4;border-color:#89ffd4}
+#tracking button{min-height:33px;width:36px;padding:0}
+#tracking svg{fill:none;stroke:currentColor;stroke-width:1.8;width:20px;height:20px}
+#stopMotion{color:#ffc178}
+body .shelf:is(#drawer,#panel,#pair){order:-2;position:relative;inset:auto;flex:none;width:100%;max-width:none;margin:0;max-height:min(38dvh,310px);min-height:0;padding:4px max(12px,calc((100vw - 960px)/2)) 12px;overflow:auto;box-shadow:none;border:none;border-bottom:1px solid #494944;border-radius:0;background:#191e1d;overscroll-behavior:contain}
+#drawer .row{margin:0}
+#drawer h2,#pair h2{font:650 15px system-ui}
+#drawer h3{margin:6px 0}
+#drawer .group{grid-template-columns:repeat(auto-fit,minmax(min(171px,46%),1fr))}
+#drawer .group button{min-height:48px;padding:6px}
+#pair p{margin:3px 0 6px}
+#pair #pairQR{width:176px;margin:0 auto}
+@media(min-width:620px){
+ body #pair.shelf:has(#pairQR:not([hidden])){padding-left:calc(50% - 78px);padding-right:max(12px,calc(50% - 289px));min-height:min(205px,38dvh)}
+ body #pair.shelf:has(#pairQR:not([hidden])) #pairQR{position:absolute;inset:10px auto auto calc(50% - 278px);width:180px}
+}
+@media(max-width:710px){
+ #dash #motion span,#dash #rate,#dash #navMenu span,#info #specs,body.tracking #info #feedback,body.tracking #info #note{display:none}
+ #dash #fleet{margin-right:auto}
+ #tracking{width:100%;padding-inline:9px;font-size:11px}
+ #sense{flex:1}
+}
+@media(max-width:480px){
+ #dash #pairBtn span,#dash #navCam span{display:none}
+ #dash #pairBtn svg,#dash #navCam svg{display:block}
+ #dash button{min-width:36px;padding-inline:4px}
+ #drawer .group{grid-template-columns:1fr 1fr}
+}
+@media(max-height:440px){
+ #info{flex-basis:28px}
+ #info #note,#info #feedback,#info #specs,#tracking button{line-height:27px;min-height:27px}
+}
+body #optionsBar.ui{position:relative;order:-1;align-self:stretch;transform:none;inset:auto;max-width:100%;width:auto;flex:none;padding-inline:max(2px,calc((100vw - 740px)/2));background:#191e1d;border-radius:0;box-shadow:none;border:0;border-bottom:1px solid #47443f}
+body #optionsBar.ui button{justify-content:center}
+/* Move manual fallbacks to the periphery while a tracked hand is in play. */
+#arms,#dock{transition:opacity .22s}
+.aimingHand #arms:not(:hover):not(:focus-within),.aimingHand #dock:not(:hover):not(:focus-within){opacity:.17}
+.tracking.hasLoad #dock{display:flex;bottom:max(9px,env(safe-area-inset-bottom));right:10px;left:auto;transform:none;gap:4px;--d:49px}
+.tracking #dock .move:after{display:none!important}
+@media(pointer:coarse){.aimingHand #arms{opacity:.17}}
 </style></head><body>
 
-<div class="ui" id="dash"><button id="fleet"></button><div id="rate"></div><button id="pairBtn"></button><button id="navCam"></button><button id="navSound"></button><button id="navMenu"></button></div><main id="stage"><canvas id="view" aria-label="Hold to drive. Drag to steer. Freeze to orbit."></canvas>
+<div class="ui" id="dash"><button id="fleet"></button><div id="rate"></div><button id="motion"></button><button id="pairBtn"></button><button id="navCam"></button><button id="navSound"></button><button id="navMenu"></button></div><div class="ui" id="info"><div class="ui" id="note" style="opacity:0"></div><div class="ui" id="feedback"></div><div class="ui" id="specs" hidden></div><div hidden id="tracking"><i id="faceDot"></i><span id="sense"></span><button id="centerHead" aria-label="Center head" title="Center head"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 1v7m0 8v7M1 12h7m8 0h7"/></svg></button><button id="stopMotion" aria-label="Stop camera" title="Stop camera"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div></div><div class="ui" id="optionsBar" hidden></div><main id="stage"><canvas id="view" aria-label="Hold to drive. Drag to steer. Freeze to orbit."></canvas>
 <div id="ghost" hidden><i></i></div>
-<div class="ui" id="arms" hidden><div class="pad" id="left"><span>Reach</span><span>Draw</span><span>↶</span><span>↷</span><b></b></div><button id="grip" aria-label="Grab or drop. Hold to fling." title="Grab / drop · hold to fling (Z)"><span>GRAB</span><small>Hold fling</small></button><div class="pad" id="right"><span>Lower</span><span>Lift</span><span>Curl</span><span>Tip</span><b></b></div></div><div class="ui" id="snapTools" hidden><button id="gearbrick"></button><button id="gearwings"></button><button id="gearspring"></button><button id="tint" title="Change brick colour" aria-label="Change brick colour"><i></i></button><button id="undoStud">Undo</button><button id="doneStud">Done</button></div><div class="ui" id="note" style="opacity:0"></div><div class="ui" id="feedback"></div><div class="ui" id="specs" hidden></div><div class="ui" id="optionsBar" hidden></div></main>
+<div class="ui" id="arms" hidden><div class="pad" id="left"><span>Reach</span><span>Draw</span><span>↶</span><span>↷</span><b></b></div><button id="grip" aria-label="Grab or drop. Hold to fling." title="Grab / drop · hold to fling (Z)"><span>GRAB</span><small>Hold fling</small></button><div class="pad" id="right"><span>Lower</span><span>Lift</span><span>Curl</span><span>Tip</span><b></b></div></div><div class="ui" id="snapTools" hidden><button id="gearbrick"></button><button id="gearwings"></button><button id="gearspring"></button><button id="tint" title="Change brick colour" aria-label="Change brick colour"><i></i></button><button id="undoStud">Undo</button><button id="doneStud">Done</button></div></main>
 <div id="dock" class="ui" role="group" aria-label="Actions"><button id="dockMode"></button><button id="dockJob"></button><button id="dockAction"></button><button id="dockRide"></button><button id="dockFlip"></button><button id="dockBuild"></button><button id="dockWild"></button><button id="pressAim"></button><button id="pressAuto"></button><button id="dockPress"></button><button id="pressLeave"></button><button id="playDrop"></button><button id="playPass"></button><button id="playMount"></button><button id="playShoot"></button><button id="dockNext"></button><button id="dockIgnite"></button><button id="dockWater"></button><button id="dockRestock"></button></div>
-<dialog id="pair">
+<section hidden class="shelf ui" id="pair">
  <div class="row"><h2 id="pairTitle">Play together</h2><button id="pairClose" aria-label="Close">×</button></div>
  <p id="pairStatus" role="status"></p>
  <div id="pairChoices" class="row"><button id="pairCrusher">I smash</button><button id="pairDriver">I drive</button></div>
  <div id="pairQR"></div><div id="pairShare" class="row"><button id="copyPair">Copy link</button><button id="sharePair">Share</button></div>
  <div id="pairCode"></div><button id="pairGo">Play</button><button id="pairExit">End invite</button>
-</dialog>
-<dialog id="drawer"><div class="row"><h2 id="topic"></h2><button id="dismiss"></button></div><div id="groups"></div><p id="guideText"></p></dialog>
+</section>
+<section hidden class="shelf ui" id="drawer"><div class="row"><h2 id="topic"></h2><button id="dismiss"></button></div><div id="groups"></div><p id="guideText"></p></section>
 
 
 
-<dialog id="panel"><button id="exit">Close</button><h2 id="panelTitle">Up Back</h2><div id="spots"></div><p id="help"></p><div id="tools"></div></dialog>
+<section hidden class="shelf ui" id="panel"><button id="exit">Close</button><h2 id="panelTitle">Up Back</h2><div id="spots"></div><p id="help"></p><div id="tools"></div></section>
 <style>
 :root{--a:#ffb669;--b:#63dbbc;--line:#33393c}body{background:#0c0f11}button:focus-visible{outline:1px solid var(--a)}
 body.recording>.ui,body.recording #stage>.ui{display:none!important}body.recording #view{position:absolute;top:0;left:0;height:100%;width:100%;object-fit:contain}
@@ -6171,7 +6209,7 @@ sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-31,righ
   });
   const opticalQuad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),lensPass);
   opticalQuad.frustumCulled=false;lensScene.add(opticalQuad);
-let focus=new V(),dpr=matchMedia('(pointer:coarse)').matches?1.08:1.2,aperture=.53,clock=0;
+let lookBias=new V(),focus=new V(),dpr=matchMedia('(pointer:coarse)').matches?1.08:1.2,aperture=.53,clock=0;
 function resize(w=view.clientWidth||innerWidth,h=view.clientHeight||innerHeight){if(!arguments.length&&document.body.classList.contains('recording')){w=960;h=480}renderer.setPixelRatio(Math.min(dpr,Math.sqrt(1800000/(w*h))));renderer.setSize(w,h,false);gate.setSize(view.width,view.height);camera.aspect=w/h;camera.updateProjectionMatrix()}
 addEventListener('resize',()=>resize());resize();
 
@@ -6818,7 +6856,7 @@ const sites=[
  ['Leaf trailer',-13,-43,1,6,3,4.3]];
 const lenses=['Track','Chase','Tilt','Bumper','Orbit'];
 function gotoSpot(s){api.smasher?.exit();api.hands?.leave();unride();release();still=false;foot=null;watch=s;tour=false;resetOrbit();running=false;keys={};sync();$('panel').close()}
-function resetOrbit(){yaw=pitch=0;zoom=1;camPt=null}
+function resetOrbit(){yaw=pitch=0;zoom=1;camPt=null;lookBias.set(0,0,0)}
 function pick(i){if(i===4){if(api.coop?.seat==='drive')return api.coop.open();return api.smasher.enter()}api.smasher?.exit();
  if(crush&&i!==0){notify('The press is running.');return}
  api.hands?.leave();unride();release();still=false;foot=null;driver=machines[i];api.tether?.takeWheel(driver);digMode=true;angle=0;tour=running=false;watch=null;keys={};route=0;resetOrbit();$('panel').close();sync()
@@ -6890,10 +6928,12 @@ function moveCam(dt){
    if(point){
      // Widen across the line of flight. Ease the framing back after landing.
      const d=target.distanceTo(point),close=sm(2,13,d);
-     target.lerp(point,.29+close*.22);
+     const toward=point.clone().sub(target).multiplyScalar(.27+close*.2);
+     lookBias.lerp(toward,1-Math.exp(-dt*9));
      radius+=Math.min(62,Math.max(0,d-2)*(camera.aspect<1?1.77:1.33));
      high+=.34*d
-   }
+   }else lookBias.multiplyScalar(Math.exp(-dt*8));
+   target.add(lookBias);
    if(!still&&camera.aspect<.96){target.y-=.52;radius*=1.06}
  }
  if(angle===0&&!watch&&!foot&&!animal()&&!crush){
@@ -6926,7 +6966,7 @@ function draw(dt){
  if(dt>0&&typeof trees==='function')trees(clock,dt);if(dt>0&&typeof wild==='function')wild(clock,dt,foot||driver);if(dt>0&&typeof mill==='function')mill(clock,dt);
  rings.forEach((o,k)=>{let a=(clock*.64+k*.47)%1;o.scale.setScalar(.07+a*.99);o.material.opacity=.35*(1-a)});
  shades.forEach(([o,a])=>{a.visible=o.visible&&o.parent===scene;if(!a.visible)return;let {x,z}=o.position;a.position.set(x,ground(x,z)+.046,z);if(o===runner.root)a.scale.setScalar(1/(1+Math.max(0,runner.alt-ground(x,z))*.43));a.rotation.set(-pi/2,o.rotation.y,0,'YXZ')});
- if(!studio.follow(dt||.04)){loadView.update(dt);moveCam(dt||.04);api.fingers?.pose()}studs.update();api.mouseArm?.draw();api.burnBay?.draw();api.flame?.draw(dt);api.shot?.draw(dt);if(api.shot?.active)tether.guides(false);photo();updateSound();if(clock>noteEnd)$('note').style.opacity=0;
+ if(!studio.follow(dt||.04)){loadView.update(dt);moveCam(dt||.04);api.fingers?.pose(dt)}studs.update();api.mouseArm?.draw();api.burnBay?.draw();api.flame?.draw(dt);api.shot?.draw(dt);api.lane?.update(dt);api.field?.draw(dt);if(api.shot?.active)tether.guides(false);photo();updateSound();if(clock>noteEnd)$('note').style.opacity=0;
 }
 const animal=()=>!!api.donkey?.ridden;
 function unride(){if(animal())api.donkey.dismount()}
@@ -6970,7 +7010,7 @@ function panel(which='all'){
  button('tools','Restore yard',()=>{reset();pick(driver.i);notify('Fresh yard')});
  for(let [txt,path] of [['Crossing','fare-enough/lab/mega-fare-lab/Crossing-Lab.html'],['Mega F.A.R.E. Lab','fare-enough/lab/mega-fare-lab/'],['Original Up Back','up-back/'],['Billy Upback','billy-upback/']]){
  let a=document.createElement('a');a.textContent=txt;a.href='https://hartswf0.github.io/make-photo/'+path;$('tools').appendChild(a)}
- tunePanel(which);$('panel').showModal()
+ tunePanel(which);$('panel').show()
 }
 function reel(){gotoSpot(sites[0]);tour=true;tourStart=clock;previous=-1;sync()}
 
@@ -7370,8 +7410,15 @@ return {loop,start,close,preroll(i){n=i;game(i/12)},follow,applyEdit,file,enterL
 const fingers=new Map(),sticks=new Map();
 let span=0,center=null,hoverAt=-100;
 const isArm=()=>!api.smasher?.operator&&driver!==runner&&!watch&&!foot&&!animal();
+const shelves=Array.from(document.querySelectorAll('.shelf'));
+for(const el of shelves){
+ Object.defineProperty(el,'open',{get(){return !el.hidden}});
+ el.close=()=>{if(el.hidden)return;el.hidden=true;el.dispatchEvent(new Event('close'))};
+ el.show=()=>{for(const p of shelves)if(p!==el)p.close();el.hidden=false;el.scrollTop=0}
+}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&shelves.some(p=>p.open)){for(const p of shelves)p.close();e.stopImmediatePropagation()}},true);
 function release(){
- api.mouseArm?.cancel();api.hands?.releaseHand();keys={};touchBrake=false;analog=null;fingers.clear();sticks.clear();orbiting=false;$('ghost').hidden=true;
+ api.firstTouch?.cancel();api.mouseArm?.cancel();api.hands?.releaseHand();keys={};touchBrake=false;analog=null;fingers.clear();sticks.clear();orbiting=false;$('ghost').hidden=true;
  for(const b of document.querySelectorAll('.pad b'))b.style.transform='';
 }
 function quiet(v){tether.guides(!v);document.body.classList.toggle('quiet',v);resize()}
@@ -7427,7 +7474,7 @@ function armPad(id,arr){
 armPad('right','qetg');
 const key=e=>({arrowleft:'a',arrowright:'d',arrowup:'w',arrowdown:'s'}[e.key.toLowerCase()]||e.key.toLowerCase());
 addEventListener('keydown',e=>{
- if(studio.on)return;const k=key(e);if($('pair').open||$('drawer').open||$('panel').open||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(studio.on)return;const k=key(e);if(e.target.matches?.('input,textarea,[contenteditable=true]')||e.ctrlKey||e.metaKey||e.altKey)return;
  if(api.shot?.active)return;
  if(api.smasher?.operator&&(k==='enter'||k===' ')){e.preventDefault();if(!e.repeat)$('dockPress').click();return}
  if(api.smasher?.operator&&e.key==='ArrowRight'){e.preventDefault();if(!e.repeat)api.coop.signal('aim');return}
@@ -7513,7 +7560,7 @@ setInterval(()=>{
 function loop(t){
  if(studio.on){studio.loop(t);last=t;requestAnimationFrame(loop);return}
  const delta=last?(t-last)/1e3:0;last=t;api.coop?.frame(t);
- if(!document.hidden&&!$('panel').open&&(!$('drawer').open||api.coop?.linked)){
+ if(!document.hidden){
   const dt=Math.min(.10,delta)*scrub;
   if(!still){advance(dt);pauseStamp=''}
   else if(studs.active&&api.coop?.linked&&!api.coop.viewer){
@@ -9639,15 +9686,17 @@ const hands=(()=>{
 
 // Follow the loaded joint. Manually changing the camera takes priority.
 const loadView=(()=>{
- let old=null,swivel=false,centered=new V(),blend=0,tilt=true,wasHeld=false;
+ let old=null,swivel=false,centered=new V(),blend=0,tilt=false,wasHeld=false;
  function restore(){
   if(old){angle=old.angle;yaw=old.yaw;pitch=old.pitch;zoom=old.zoom}
   old=null;swivel=false;blend=0;wasHeld=false
  }
  function manual(){old=null;swivel=false;blend=0}
  api.caught=t=>{
+   api.bet?.settle();
+   if(!tilt||api.firstTouch?.active||api.fingers?.active)return;
    if(t.wallIndex!=null&&angle===1&&driver===digger&&api.bet?.near){angle=0;resetOrbit()}
-   if(!tilt||watch||foot||animal()||studio.live||studio.on)return;
+   if(watch||foot||animal()||studio.live||studio.on)return;
    if(!old)old={angle,yaw,pitch,zoom};
    swivel=true;wasHeld=true;angle=2;
    const az=camPt?Math.atan2(camPt.x,camPt.z):driver.yaw+pi-.94;
@@ -9689,16 +9738,12 @@ const mouseArm=api.mouseArm=(()=>{
      <circle r="11" stroke-width="1" stroke-opacity=".8"/>
      <path d="M-15 0h7M8 0h7M0-15v7M0 8v7"/>
     </g>
-    <g id="armCue" stroke="none">
-      <rect y="-12" height="24" rx="5" fill="#071611" fill-opacity=".90"/>
-      <text x="9" y="4" style="font:600 11px ui-monospace,monospace;letter-spacing:.3px" fill="#96ffdb"></text>
-    </g>
    </g>`;
  for(const o of overlay.querySelectorAll('*'))o.style.pointerEvents='none';
  view.insertAdjacentElement('afterend',overlay);
- const tool=$('armTool'),ink=$('armInk'),arrow=$('armThrow'),cue=$('armCue'),caption=cue.lastElementChild;
+ const tool=$('armTool'),ink=$('armInk'),arrow=$('armThrow');
  const tmp=new V(),proj=new V(),right=new V(),front=new V();
- let over=false,gesture=null,activeRig=null,hover=null,prevLookup=-1,px=0,py=0,hx=0,hy=0,fadeTime=0,knob='',lastCaption='',oldCursor='';
+ let over=false,gesture=null,activeRig=null,hover=null,prevLookup=-1,px=0,py=0,hx=0,hy=0,fadeTime=0,knob='',oldCursor='';
  let tail=[],channels={},issued={},styleOwner=false;
  const enabled=(hand=false)=>!api.shot?.active&&isArm()&&!studio.on&&!studio.live&&!still&&!watch&&!running&&!crush&&!driver.stage&&!driver.slung&&!studs.active&&!document.body.classList.contains('quiet')&&!$('panel').open;
  function cursor(c){
@@ -9799,7 +9844,7 @@ const mouseArm=api.mouseArm=(()=>{
        tmp.copy(right).multiplyScalar(s.x).addScaledVector(front,-s.y);
        tmp.y=-s.y*.18;
        tether.toss(s.power,tmp);sync();
-     }else if(g.was&&!g.moved){tether.drop();sync()}
+     }
    }
    for(const k in channels)channels[k].until=clock+.43;
    tail.length=0;prevLookup=-1;
@@ -9814,7 +9859,7 @@ const mouseArm=api.mouseArm=(()=>{
    knob=axis;fadeTime=clock+.82;over=true;px=e.clientX;py=e.clientY
  }
  function draw(){
-   if(!enabled()||!over&&!gesture||fingers.size||sticks.size){hide();return}
+   if(!enabled()||api.fingers?.pointing||api.firstTouch?.active||!over&&!gesture||fingers.size||sticks.size){hide();return}
    const r=view.getBoundingClientRect(),n=performance.now();
    camera.updateMatrixWorld();
    overlay.style.display='block';
@@ -9836,16 +9881,7 @@ const mouseArm=api.mouseArm=(()=>{
       arrow.setAttribute('transform','translate('+(px-r.left)+' '+(py-r.top)+') rotate('+(Math.atan2(flip.y,flip.x)*180/pi)+')');
       arrow.setAttribute('d','M4 0H'+w+'l-7 -5m7 5l-7 5')
    }else arrow.setAttribute('d','');
-   let text='';
-   if(!gesture&&clock<fadeTime)text=(knob==='stick'?'Reach ':'Curl ')+Math.round((channels[knob]?.val??driver[knob])*100)+'%';
-   else if(!gesture&&hover)text=hover.name;
-   else if(gesture?.fine)text='Reach / curl';
-   cue.style.display=text?'':'none';
-   if(text){
-     let width=Math.max(48,text.length*7.2+18);
-     if(text!==lastCaption){caption.textContent=text;lastCaption=text;cue.firstElementChild.setAttribute('width',width)}
-     cue.setAttribute('transform','translate('+clamp(px-r.left+17,6,r.width-width-6)+' '+clamp(py-r.top-20,17,r.height-17)+')')
-   }
+   tool.style.stroke=hover?'#8affd3':'#ffcf86';
  }
  view.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'){over=false;cancel()}else down(e)},true);
  view.addEventListener('pointermove',e=>{
@@ -11993,7 +12029,7 @@ const shot=api.shot=(()=>{
    if(selecting!==tether.held||item||still||studio.on||studs.active){targets(false);return}
    camera.updateMatrixWorld();
    const w=view.clientWidth,h=view.clientHeight,
-         bottom=Math.min(h-30,$('optionsBar').offsetTop-30),top=Math.min(73,bottom-10);
+         bottom=h-38,top=Math.min(73,bottom-10);
    const ry=(bottom-top)/2,cy=top+ry,rx=w/2-28;
    for(const [i,a] of receivers.entries()){
      const {node,m}=a;
@@ -12256,7 +12292,7 @@ const shot=api.shot=(()=>{
    cancel();targets(false);offset.set(0,0,0);
    if(world){for(const {t} of passes)releasePass(t);passes.length=0}
  }
- return {bind,draw,reset,drop,shoot,flick,cancel,targets,pass,step,
+ return {bind,draw,accepts,socket,reset,drop,shoot,flick,cancel,targets,pass,step,
    get inFlight(){return passes.length},get power(){return power},get active(){return !!item},get range(){return distance}}
 })();
 
@@ -15310,7 +15346,7 @@ const coop=api.coop=(()=>{
    if(studio.on||studio.live)return;
    if(studs.active)hands.snap(false);
    if(still)pause();
-   release();render();if(!box.open)box.showModal()
+   release();render();if(!box.open)box.show()
  }
  function close(){if(box.open)box.close()}
  function clearCounters(){
@@ -15565,12 +15601,7 @@ function estimate(m,ref,gain){
 
  function inspectionPoint(point){return {x:bound(.08+.84*((.85-point.x)/.70),.004,.996),y:bound(.08+.84*((point.y-.12)/.76),.004,.996)}}
 
- const ui=document.createElement('div'),paint=document.createElement('canvas'),ctx=paint.getContext('2d'),
- video=document.createElement('video'),capture=document.createElement('canvas'),pix=capture.getContext('2d',{willReadFrequently:true});
- ui.id='butterVision';ui.className='ui';ui.hidden=true;ui.append(paint);
- const dock=document.createElement('div');
- dock.innerHTML='<button aria-label="Gesture guide" id="butterGuide">?</button><button aria-label="Recenter head" id="butterCenter">◎</button><button aria-label="Turn off camera" id="butterOff">×</button><div id="butterStatus"></div><div id="butterTips" hidden></div>';
- ui.append(dock);$('stage').append(ui);
+ const video=document.createElement('video'),capture=document.createElement('canvas'),pix=capture.getContext('2d',{willReadFrequently:true});
  // Pointer users operate the same stud picker, rotation and part tray.
  const turnButton=document.createElement('button');
  turnButton.id='turnBrick';turnButton.className='gear';
@@ -15608,42 +15639,39 @@ function estimate(m,ref,gain){
      if(studs.pluck(pt.x,pt.y)){pt.tap=false;sync()}
    },e.shiftKey?0:425)
  },true);
- const guide=$('butterGuide'),tips=$('butterTips'),status=$('butterStatus');
- guide.onclick=()=>{tips.hidden=!tips.hidden};
- $('butterCenter').onclick=center;$('butterOff').onclick=stop;
+ const status=$('sense'),bar=$('tracking'),dot=$('faceDot');
+ $('centerHead').onclick=center;$('stopMotion').onclick=stop;
  video.muted=true;video.playsInline=true;video.setAttribute('playsinline','');
  let mode='',session=0,worker,stream,pump=0,watchdog=0,lastVideo=-1,flight=0,ready={},base=null,filtered=euroPose(),eye=null,faceTime=0;
  let primary=null,wanted={},helpUntil=0,lastHint='';
- const blocked=()=>document.hidden||studio.on||studio.live||$('drawer')?.open||$('panel')?.open||still&&!studs.active||api.shot?.active||document.querySelector('dialog[open]')||document.body.classList.contains('quiet');
+ let cursor=null;
+ const blocked=()=>document.hidden||studio.on||studio.live||still&&!studs.active||api.shot?.active;
  function hint(s,ms=0){
    const now=performance.now();
    if(!ms&&now<helpUntil)return;
    if(ms)helpUntil=now+ms;
    if(lastHint!==s){status.textContent=lastHint=s}
  }
- function center(){base=eye=null;filtered=euroPose();hint('Look straight ahead',640);dirtyFrame++}
- // Apply an off-axis frustum around the world-space focal plane. Preserve manual orbit.
- function pose(){
-   if(!mode||!eye||!wanted.head||angle===3||blocked())return;
-   const weight=clamp(1-(performance.now()-faceTime-180)/330);
-   if(!weight)return;
-   const d=clamp(camera.position.distanceTo(focus),.3,100),
-   dx=clamp(eye.x*.152,-.21,.21)*d*weight,dy=clamp(eye.y*.152,-.185,.185)*d*weight,
-   dz=clamp((eye.z/C.z0-1)*.55,-.24,.34)*d*weight,mat=camera.projectionMatrix.elements;
-   camera.translateX(dx);camera.translateY(dy);camera.translateZ(dz);
-   mat[8]-=dx*mat[0]/(d+dz);mat[9]-=dy*mat[5]/(d+dz);
-   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();camera.updateMatrixWorld()
+ function center(){base=eye=null;filtered=euroPose();api.scan?.reset();hint('Look straight ahead',640);dirtyFrame++}
+ function pose(dt){
+   if(!mode)return;
+   const now=performance.now();
+   if(primary&&now-primary.last>270)clearGrip();
+   const weight=eye&&wanted.head&&!blocked()?clamp(1-(now-faceTime-180)/330):0;
+   dot.classList.toggle('live',weight>.25);
+   api.scan.pose(weight?eye:null,weight,dt)
  }
  function clearGrip(){
-   if(primary?.drive)api.mouseArm?.cancel();
-   primary=null;ctx.clearRect(0,0,paint.width,paint.height);
+   if(primary?.drive&&!api.firstTouch?.active){api.mouseArm?.cancel();api.lane?.cancel()}
+   primary=cursor=null;document.body.classList.remove('aimingHand');
    if(studs.active)studs.preview();dirtyFrame++
  }
  function stop(){
    ++session;clearTimeout(watchdog);clearTimeout(pump);flight=0;
    worker?.terminate();worker=null;
    stream?.getTracks().forEach(track=>track.stop());stream=null;video.pause();video.srcObject=null;
-   clearGrip();mode='';ready={};wanted={};lastVideo=-1;eye=base=null;filtered=euroPose();ui.hidden=true;tips.hidden=true;
+   clearGrip();mode='';ready={};wanted={};lastVideo=-1;eye=base=null;filtered=euroPose();bar.hidden=true;api.scan?.reset();
+   document.body.classList.remove('tracking','aimingHand');sync();
    helpUntil=0;hint('');dirtyFrame++
  }
  function fail(message){stop();notify(message)}
@@ -15668,9 +15696,9 @@ function estimate(m,ref,gain){
    if(!navigator.mediaDevices?.getUserMedia||!window.Worker||!window.isSecureContext){
      fail('Camera needs HTTPS and browser permission');return false
    }
-   ui.hidden=false;wanted={head:mode!=='hand',hands:mode!=='head'};$('butterCenter').hidden=!wanted.head;
-   tips.innerHTML=(wanted.hands&&api.smasher?.operator?'<b>Touch thumb to</b><br>Index · Smash<br>Middle · Auto':wanted.hands?'<b>Pinch thumb with</b><br>Index · Grab or fit<br>Hold a brick to lift it<br>Middle · Steady or reach<br>Ring · Turn 45° / hold 90°<br>Little · Studs or drop<br>Flick little finger · Shoot<br>Little + index · Pass<br>Little + middle · Mount':'')+(wanted.head?(wanted.hands?'<br>':'')+'Lean to look · ◎ centers':'');
-   hint('Camera starting…');tips.hidden=false;
+   bar.hidden=false;wanted={head:mode!=='hand',hands:mode!=='head'};
+   dot.hidden=$('centerHead').hidden=!wanted.head;
+   document.body.classList.add('tracking');sync();hint('Camera starting…');
    try{
      const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:24,max:30}}});
      if(session!==tag){s.getTracks().forEach(t=>t.stop());return false}
@@ -15682,13 +15710,19 @@ function estimate(m,ref,gain){
      try{worker=new Worker(url,{name:'Up Back · Butter vision'})}finally{URL.revokeObjectURL(url)}
      worker.onmessage=({data:m})=>{
        if(session!==tag)return;
-       if(m.error||m.fault&&Object.keys(m.fault).length)return fail('Model unavailable · Check connection');
-       if(m.ready){
-         ready[m.k]=true;
-         if((!wanted.head||ready.head)&&(!wanted.hands||ready.hands)){
-           clearTimeout(watchdog);setTimeout(()=>{if(tag===session)tips.hidden=true},7000)
+       if(m.ready||m.error||Object.keys(m.fault||{}).length){
+         if(m.ready)ready[m.k]=true;
+         const failed=m.error?[m.k]:Object.keys(m.fault||{});
+         for(const k of failed){
+           ready[k]=wanted[k]=false;
+           if(k==='hands')clearGrip();else {center();dot.hidden=$('centerHead').hidden=true}
          }
-         return
+         if(!wanted.head&&!wanted.hands)return fail('Tracking unavailable · Check connection');
+         if(failed.length){
+           mode=wanted.head?'head':'hand';hint(wanted.head?'Hands unavailable · Lean to look':'Head unavailable · Pinch to grip',2800)
+         }
+         if((!wanted.head||ready.head)&&(!wanted.hands||ready.hands))clearTimeout(watchdog);
+         if(m.ready||m.error)return
        }
        flight=0;if(blocked()){if(primary)clearGrip();return}
        read(m,performance.now())
@@ -15715,29 +15749,40 @@ function estimate(m,ref,gain){
    }
    return found
  }
- const color=['','#7ae6c6','#ffc771','#92d1ff','#f2a9dd'];
- function drawHand(f,t,r){
-   const w=paint.width,h=paint.height;ctx.clearRect(0,0,w,h);
-   const pts=f.map(inspectionPoint);
-   ctx.lineWidth=1.65;ctx.lineCap='round';ctx.lineJoin='round';ctx.shadowColor='#0d1415';ctx.shadowBlur=3;
-   for(let i=0;i<=4;i++){
-     ctx.strokeStyle=color[i]||'#fff';ctx.globalAlpha=i===t.closed||i===0?.86:.54;
-     ctx.beginPath();ctx.moveTo(pts[0].x*w,pts[0].y*h);
-     for(let k=1;k<=4;k++){const p=pts[4*i+k];ctx.lineTo(p.x*w,p.y*h)}ctx.stroke();
-     ctx.fillStyle=ctx.strokeStyle;
-     for(let k=1;k<=4;k++){
-       const p=pts[4*i+k];ctx.beginPath();ctx.arc(p.x*w,p.y*h,k===4?4:2,0,2*pi);ctx.fill()
-     }
+ // Only a separate, visibly open hand may cue the next pass. A second
+ // hand already pinched on entry, or an uncertain identity, never fires.
+ function supportHand(t,msg,f,w,now,dist){
+   const i=msg.hands.findIndex(h=>h!==f),other=msg.hands[i],side=msg.sides?.[i];
+   if(!other||studs.active||api.smasher.operator||dist(f[0],other[0])<.16||side&&side===t.side){
+     t.other=null;return null
    }
-   ctx.globalAlpha=1;ctx.strokeStyle=color[t.closed]||'#ffffff';ctx.lineWidth=2;
-   ctx.beginPath();ctx.arc(t.point.x*w,t.point.y*h,t.closed?8:13,0,2*pi);ctx.stroke()
+   let o=t.other;
+   if(!o||now-o.last>160||dist(o.wrist,other[0])>.16||side&&o.side&&side!==o.side)
+     o=t.other={side,open:0,closed:0,armed:false};
+   o.last=now;o.wrist=other[0];
+   const span=Math.max(.03,dist(other[5],other[17]),.8*dist(other[0],other[9]));
+   const ratio=dist(other[4],other[8])/span;
+   if(ratio>.66){
+     o.closed=0;
+     if(++o.open>=3){o.armed=true;o.load=tether.held}
+   }else if(ratio<.35){
+     o.open=0;
+     if(o.armed&&++o.closed>=2){
+       o.armed=false;
+       if(o.load&&o.load===tether.held&&(!t.closed||t.closed===1)&&api.lane.target&&api.shot.pass(api.lane.target.m)){
+         api.lane.cancel();t.drive=null;t.closed=0;t.armed=false;t.candidate=0
+       }
+     }
+   }else o.closed=0;
+   const p=inspectionPoint(other[8]);
+   return {x:w.left+p.x*w.width,y:w.top+p.y*w.height,closed:ratio<.35}
  }
  function begin(t,j,x,y,now,locked){
    t.closed=j;t.openCount=0;t.armed=false;t.start=now;
    t.press=api.smasher?.operator;t.build=studs.active;t.chord='';t.flick=false;
    t.load=tether.held;
    if(t.press){
-     if(j===1)$('dockPress')?.click();
+     if(j===1&&!api.smasher.busy&&api.smasher.load)$('dockPress')?.click();
      if(j===2)$('pressAuto')?.click();
      return
    }
@@ -15756,10 +15801,15 @@ function estimate(m,ref,gain){
    }
    if(!isArm()||watch||foot||animal()||running||driver.stage){hint('Select a working arm',900);return}
    if(j===1&&!tether.held){
-     if(!tether.tap(x,y)){
+     const target=locked?.target;
+     if(target&&(!target.root.visible||target.disabled||target.removed||target.pressing||target.stored||target.flight)||!(target?tether.pressGrab(target):tether.tap(x,y))){
        hint('Point at the load first',820);return
      }
      sync()
+   }
+   if(j===1&&tether.held){
+     api.lane.begin(x,y);
+     if(!t.load)api.lane.update(0)
    }
    const m=driver,angle=m.yaw+m.turn,right=new V().setFromMatrixColumn(camera.matrixWorld,0);
    const sign=Math.sign((m===digger?1:-1)*(cos(angle)*right.x-sin(angle)*right.z))||1;
@@ -15793,6 +15843,7 @@ function estimate(m,ref,gain){
    g.x=mix(g.x??0,t.palm.x-g.palm.x,alpha);g.y=mix(g.y??0,t.palm.y-g.palm.y,alpha);
    const dx=g.x,dy=g.y;
    if(Math.hypot(dx,dy)>.052)t.moved=true;
+   if(t.closed===1&&api.lane.aim(px,py)){api.mouseArm.cancel();return}
    if(!t.moved)return;
    const arm=api.mouseArm;
    if(t.closed===1){
@@ -15823,8 +15874,10 @@ function estimate(m,ref,gain){
 
    if(t.drive){
      const same=t.drive.held&&t.drive.held===tether.held&&t.drive.m===driver;
-     if(same&&t.closed===1&&(t.moved||now-t.start>530)){if(api.shot)api.shot.drop();else tether.drop();hint('Dropped',520);sync()}
-     else if(same&&t.closed===1)hint('Holding · Ring to mount',980);
+     if(t.closed===1){
+       if(!same)api.lane.cancel();
+       else if(!api.lane.release())hint('Held · Sweep toward a receiver',720)
+     }
      api.mouseArm.cancel();t.drive=null
    }
    t.closed=t.openCount=t.candidate=0;t.moved=false;t.armed=true;t.aim=t.pinchAim=null
@@ -15838,6 +15891,7 @@ function estimate(m,ref,gain){
      if(!wanted.hands)hint(m?'Lean to look':'Look at camera')
    }
    if(!wanted.hands)return;
+   if(api.firstTouch?.active||fingers.size||sticks.size){if(primary)clearGrip();return}
    const dist=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)/aspect);
    const candidate=match(msg.hands||[],msg.sides,now,dist);
    if(!candidate){
@@ -15848,9 +15902,6 @@ function estimate(m,ref,gain){
    const t=primary??={closed:0,armed:false,last:now,solve:solver()};
    if(now-t.last>310||t.drive&&(api.smasher?.operator||studs.active||t.drive.m!==driver||t.drive.held!==tether.held)){clearGrip();return}
    const w=view.getBoundingClientRect();
-   if(paint.width!==Math.round(w.width)||paint.height!==Math.round(w.height)){
-     paint.width=Math.round(w.width);paint.height=Math.round(w.height)
-   }
    const digits=t.digits=t.solve(f,aspect,msg.time??now,tether.held?.mass||0),ratios=digits.ratios;
    let j=ratios.indexOf(Math.min(...ratios));
    if(tether.held&&!studs.active&&digits.pinky.touch&&digits.pinky.chord)j=4;
@@ -15863,23 +15914,277 @@ function estimate(m,ref,gain){
      if(ratios[j]>.62)t.armed=true;
      let aim=false,target=null;
      if(studs.active){target=studs.target(px,py);aim=studs.previewAt(target);dirtyFrame++}
-     else if(!api.smasher?.operator&&!tether.held&&isArm())aim=tether.peek(px,py)?.name;
+     else if(!api.smasher?.operator&&!tether.held&&isArm()) {target=tether.peek(px,py);aim=target?.name}
+     else if(tether.held)aim=api.lane.hit(px,py);
+     t.hit=!!aim;t.target=target;
      const locked=pinchTarget(t,aim?{x:px,y:py,target}:null,ratios[1]<.61?.49:ratios[1],now);
      if(t.armed&&ratios[j]<(j===1?.455:.32)){
        if(t.candidate!==j){t.candidate=j;t.stamp=now}
        const other=Math.min(...ratios.filter((v,k)=>k!==j));
        if(j===1||(now-t.stamp>112&&(other>.43||j===4&&digits.pinky.chord)))begin(t,j,locked?.x??px,locked?.y??py,now,locked)
      }else t.candidate=0;
-     hint(api.smasher?.operator?'Index · Smash / Middle · Auto':studs.active?studs.tool+' · Pinch to fit':aim||tether.held?.name||'Pinch a load')
    }
-   if(t.closed)hint(t.closed===4&&t.load?(t.chord||'Flick or drop'):t.closed===3&&studs.active?ringStep(now-t.start)+'°':t.stud?.lifted?'Move to a stud':digits.middle.cradled&&t.drive?'Cradled':t.closed===1?(t.drive?'Move to lift · Open to drop':'Pinched'):t.closed===2?(api.smasher?.operator?'Auto':studs.active?studs.tool:'Reach'):'Open hand');
-   drawHand(f,t,w)
+   document.body.classList.add('aimingHand');
+   const offhand=supportHand(t,msg,f,w,now,dist);
+   cursor={x:px,y:py,pinch:!!t.closed,force:digits.thumb.force,cradle:digits.middle.strength,offhand,
+    mode:api.smasher.operator?'press':studs.active?'stud':'grab',hit:!!(t.hit||tether.held||api.smasher.operator&&api.smasher.count)};
+   hint(api.smasher.operator?(api.smasher.busy?api.smasher.phase:api.smasher.count?'Pinch to smash':'Waiting for a pass'):
+     studs.active?(t.stud?.lifted?'Move to a stud':'Pinch to fit · Ring to turn'):
+     t.closed===4&&t.load?(t.chord||'Flick or drop'):api.lane.locked?'Open to pass':
+     tether.held?(offhand?'Pinch other hand to pass':t.drive?'Sweep toward the ring':'Pinch the ring to pass'):
+     t.hit?'Pinch to grab':'Point at a panel');
+   dirtyFrame++
  }
  addEventListener('pagehide',()=>{if(mode)stop()});
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode)stop()});
- return {start,stop,center,pose,solver,ringStep,pinkyVerb,support,rotate,get digits(){return primary?.digits||null},get active(){return !!mode},get mode(){return mode}}
+ return {start,stop,center,pose,solver,ringStep,pinkyVerb,support,rotate,get cursor(){return cursor},get pointing(){return !!cursor},get pointed(){return primary?.target},get digits(){return primary?.digits||null},get active(){return !!mode},get mode(){return mode}}
 })();
 
+
+// Inspect the far side before taking possession. This layer only reads game
+// state. The hand, pointer or key still has to commit a pass.
+const scan=api.scan=(()=>{
+ const p=new V(),best=new V();
+ let x=0,y=0,z=0,side=0,power=0,receiver,hold=0,h=0,v=0,wide=0;
+ function reset(){
+   x=y=z=side=power=hold=h=v=wide=0;receiver=undefined
+ }
+ // Rank actual catch points in the unmodified camera, so that revealing a
+ // receiver never makes it jump across the threshold that revealed it.
+ function find(d,proj){
+   let score=Infinity,win;
+   const load=tether.held,press=api.smasher;
+   function consider(key,priority){
+     p.applyMatrix4(camera.matrixWorldInverse);
+     const depth=-p.z;
+     if(depth<.26*d||depth>4*d)return;
+     const sx=side*p.x*proj[0]/depth,sy=p.y*proj[5]/depth;
+     if(sx<.085||sx>2.3||abs(sy)>1.35)return;
+     const rank=abs(sx-.83)+.36*abs(sy)+.12*abs(depth/d-1)-priority-(key===receiver ? .24 : 0);
+     if(rank<score){best.copy(p);score=rank;win=key}
+   }
+   if(press?.operator){
+     // The operator checks the incoming driver's side of the yard.
+     const m=api.coop?.viewer&&api.replica?.ready?api.replica.driver:driver;
+     p.copy(m.root.position);p.y+=1.4;consider(m.i,.25)
+   }else{
+     if(press&&(!load||press.canPass(load))){
+       p.copy(press.intake);p.y+=.52;consider('press',api.bet?.near ? .76 : .21)
+     }
+     if(!load||api.mutant?.accept(load))for(const m of machines){
+       if(m===driver||m===load?.car||m.slung)continue;
+       if(api.shot?.socket)api.shot.socket(m,p);
+       else if(api.mutant?.socket)api.mutant.socket(m,p);
+       else {
+         const rows=api.mutant?.items?.(m)||[];let top=0;
+         for(let i=rows.length-1;i>=0;i--)if(rows[i].slot==='top'){top=rows[i].end;break}
+         m.root.localToWorld(p.set(0,[2.88,3.26,3.52,2.04][m.i]+top,[1.47,.48,-.82,.18][m.i]))
+       }
+       consider(m.i,0)
+     }
+   }
+   receiver=win
+ }
+ function pose(eye,weight,dt){
+   if(angle===3||api.shot?.active||studio.on||studio.live){reset();return}
+   const t=clamp(Number.isFinite(dt)&&dt>0?dt:1/60,.001,.1);
+   const good=eye&&Number.isFinite(eye.x+eye.y+eye.z+weight)&&weight>0;
+   const w=good?clamp(weight):0,alpha=1-Math.exp(-t*(w?24:10));
+   const soft=(n,slack)=>Math.sign(n)*Math.max(0,abs(n)-slack);
+   // Measure horizontal displacement at the calibrated distance. Leaning
+   // forward to inspect a stud should not cancel a simultaneous side glance.
+   const lateral=w?eye.x*clamp(2.4/eye.z,.58,1.8):0;
+   x+=alpha*((w?soft(eye.x,.022)*w:0)-x);
+   y+=alpha*((w?soft(eye.y,.022)*w:0)-y);
+   z+=alpha*((w?soft(eye.z/2.4-1,.025)*w:0)-z);
+   const free=!studs.active&&!watch&&!foot&&!animal()&&!orbiting&&!tour&&!running&&!crush&&
+       (angle===0||angle===2)&&!(api.bet?.sweep>.01);
+   // Hysteresis and a short hold let the eyes return to the load before
+   // the view narrows again. Missing samples can never initiate a glance.
+   const lean=abs(lateral);
+   if(free&&w>.57&&lean>.16&&Math.sign(lateral)!==side){
+     side=Math.sign(lateral);receiver=undefined;hold=power=0
+   }
+   const following=free&&w>.22&&side*lateral>.098;
+   if(following)hold=.22;
+   else hold=free&&w>.12?Math.max(0,hold-t):0;
+   const demand=following?w*(.16+.84*sm(.12,.41,lean)):hold?power:0;
+   power+=(demand-power)*(1-Math.exp(-t*(demand>power?13:8)));
+   if(!hold&&power<.009){side=power=0;receiver=undefined}
+   if(!w&&abs(x)+abs(y)+abs(z)+power+abs(h)+abs(v)+wide<.0001){reset();return}
+   const d=Math.max(.025,camera.position.distanceTo(focus)),proj=camera.projectionMatrix.elements;
+   let pan=0,tilt=0,pad=0;
+   if(side&&free){
+     camera.updateMatrixWorld();find(d,proj);
+     if(receiver!==undefined){
+       const depth=-best.z;
+       // Leave the active joint within the middle 40% of the frame.
+       const sx=side*best.x*proj[0]/depth,sy=best.y*proj[5]/depth;
+       pan=side*clamp(sx*.46,.06,.38);tilt=clamp(sy*.29,-.15,.15);
+       pad=clamp((side*best.x*proj[0]/(abs(pan)+.74)-depth)/d,.025,.46)
+     }else pan=.19*side
+   }
+   const follow=1-Math.exp(-t*18);
+   h+=(pan*power-h)*follow;v+=(tilt*power-v)*follow;wide+=(pad*power-wide)*follow;
+   // The tangent plane at focus stays still under a small head translation.
+   // Only an intentional scan adds an offset to that optical centre.
+   const dx=d*clamp(x*.18,-.19,.19),dy=d*clamp(y*.18,-.14,.14);
+   const dz=d*(clamp(z*.66,-.24,.32)+wide);
+   camera.translateX(dx);camera.translateY(dy);camera.translateZ(dz);
+   proj[8]+=h-dx*proj[0]/(d+dz);proj[9]+=v-dy*proj[5]/(d+dz);
+   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+   camera.updateMatrixWorld()
+ }
+ return {pose,reset,get side(){return side},get strength(){return power},get receiver(){return receiver}}
+})();
+
+// Look for the next touch before the first one lands. Preview and pass share
+// the actual receivers, including the height of a rig's existing load.
+const lane=api.lane=(()=>{
+ const V=T.Vector3,from=new V(),point=new V(),matrix=new T.Matrix4();
+ const options=[null,...machines].map(m=>({m,p:new V(),valid:false}));
+ let active=null,preferred=null,lock=null,gesture=null,subject=null,linger=0,short=400;
+ const guide=new T.Group(),ring=new T.Group();
+ guide.name='Receiving lane';guide.visible=false;guide.add(ring);scene.add(guide);
+ const paint=(color,opacity)=>new T.MeshBasicMaterial({color,opacity,transparent:true,
+   depthWrite:false,toneMapped:false,fog:false,side:T.DoubleSide});
+ const ink=paint(0x10211f,.92),light=paint(0xffbf59,1),glow=paint(0xffbf59,.25);
+ function band(inner,outer,material,order){
+   const mesh=new T.Mesh(new T.RingGeometry(inner,outer,56),material);
+   mesh.rotation.x=-Math.PI/2;mesh.renderOrder=order;ring.add(mesh)
+ }
+ band(1.11,1.72,glow,30);band(1.24,1.56,ink,31);band(1.31,1.49,light,32);
+ const count=12,sphere=new T.SphereGeometry(1,8,6);
+ function trail(material,order){
+   const dots=new T.InstancedMesh(sphere,material,count);
+   dots.frustumCulled=false;dots.renderOrder=order;guide.add(dots);return dots
+ }
+ const border=trail(ink,31),dots=trail(light,32);
+ function draw(c,held){
+   const color=lock?0x8affd3:0xffbf59;
+   glow.color.setHex(color);light.color.setHex(color);guide.visible=true;
+   ring.visible=!c.m;ring.position.copy(c.p);ring.position.y-=.055;
+   glow.opacity=.23+.09*Math.sin(5*clock);
+   const d=from.distanceTo(c.p),height=c.m?1.45+.077*d:.6+.18*d;
+   const end=Math.min(.91,(lock?18:held?12:7)/Math.max(.01,d));
+   const n=clamp(Math.round(d*end*1.25),4,count);
+   dots.count=border.count=n;
+   for(let i=0;i<n;i++){
+     const u=end*(i+1+(clock*1.55)%1)/(n+1);
+     point.lerpVectors(from,c.p,u);point.y+=4*u*(1-u)*height;
+     const r=clamp(camera.position.distanceTo(point)*.004,.055,.22)*(held?1:.73);
+     dots.setMatrixAt(i,matrix.makeScale(r,r,r).setPosition(point));
+     border.setMatrixAt(i,matrix.makeScale(r*1.46,r*1.46,r*1.46).setPosition(point))
+   }
+   dots.instanceMatrix.needsUpdate=border.instanceMatrix.needsUpdate=true
+ }
+ function enabled(){
+   return !(!$("optionsBar").hidden||still||studs.active||studio.on||studio.live||api.smasher.operator||api.coop?.viewer||
+     foot||watch||animal()||driver===runner||api.shot.active||document.body.classList.contains('quiet'))
+ }
+ function project(c,r){
+   api.shot.socket(c.m,c.p);
+   point.copy(c.p).applyMatrix4(camera.matrixWorldInverse);
+   const behind=point.z>=-.01;
+   if(behind)point.z=-Math.max(.01,point.z);
+   point.applyMatrix4(camera.projectionMatrix);
+   const w=r.width*.5,h=r.height*.5,dx=point.x*w,dy=-point.y*h;
+   const length=Math.hypot(dx,dy)||1;
+   c.dx=dx/length;c.dy=dy/length;
+   const sx=Math.max(1,w-48),sy=Math.max(1,h-(dy<0?62:h>w?136:76));
+   const k=Math.min(sx/(Math.abs(dx)||.001),sy/(Math.abs(dy)||.001));
+   c.edge=behind||k<1;
+   c.x=r.left+w+dx*(c.edge?k:1);c.y=r.top+h+dy*(c.edge?k:1);
+   return Number.isFinite(c.x+c.y)
+ }
+ function cancel(){gesture=lock=null;active=preferred}
+ function clear(){preferred=subject=null;cancel();guide.visible=false}
+ function update(dt){
+   const held=tether.held,scan=api.scan,looking=!!scan?.side;
+   if(!enabled()){clear();return}
+   if(gesture&&(gesture.driver!==driver||gesture.t&&gesture.t!==held))cancel();
+   linger=looking?.65:Math.max(0,linger-dt);
+   const hover=!api.fingers?.pointing&&api.mouseArm?.hovered;
+   let t=held||api.fingers?.pointed||hover||tether.target;
+   if(!held){
+     const pointing=api.fingers?.pointed||hover;
+     if(!linger&&!pointing){clear();return}
+     if(!t&&api.bet?.canPull)t=api.wall.panels.find(a=>a.anchored&&!a.disabled);
+     if(!t||!linger&&t.wallIndex==null){clear();return}
+   }
+   if(subject!==t){subject=t;preferred=null}
+   if(held&&gesture&&!gesture.t)gesture.t=held;
+   from.copy(held&&tether.focus||tether.point(t));
+   // Only preview a detachable wall as loose. Release rechecks the real load.
+   const test=!held&&t.anchored&&t.detach?{...t,anchored:false}:t;
+   const r=view.getBoundingClientRect();short=Math.min(r.width,r.height);
+   camera.updateMatrixWorld();
+   let best=null,score=Infinity;
+   for(const c of options){
+     c.valid=api.shot.accepts(c.m,test)&&project(c,r);
+     if(!c.valid)continue;
+     const scanned=looking&&scan.receiver===(c.m?c.m.i:'press');
+     const cost=from.distanceTo(c.p)+(c.edge?5:0)-(c===preferred?3:0)-
+       (!c.m&&(t.wallIndex!=null||api.bet?.near)?30:0)-(scanned?200:0);
+     if(cost<score){score=cost;best=c}
+   }
+   if(lock&&!lock.valid)cancel();
+   if(!best){clear();return}
+   preferred=best;active=lock||best;
+   draw(active,held)
+ }
+ const gap=(x,y,c)=>Math.hypot(x-c.x,y-c.y);
+ function hit(x,y){return !!(tether.held&&active&&active.valid&&gap(x,y,active)<=44)}
+ let lastCue=-2;
+ function select(c){
+   if(c&&c!==lock&&clock-lastCue>.17){
+     lastCue=clock;beep(c.m?342:485,.058);
+     if(api.firstTouch?.active&&navigator.userActivation?.hasBeenActive&&window.top===window)navigator.vibrate?.(12)
+   }
+   lock=c;active=lock||preferred
+ }
+ function begin(x,y){
+   const direct=hit(x,y)?active:null;
+   cancel();gesture={x,y,t:tether.held,driver,direct};
+   if(tether.held&&subject!==tether.held)update(0);
+   if(direct)select(direct);
+   return !!lock
+ }
+ function aim(x,y){
+   const g=gesture;
+   if(!g||!tether.held||g.driver!==driver||g.t&&g.t!==tether.held){cancel();return false}
+   g.t=tether.held;
+   if(subject!==g.t)update(0);
+   if(!active)return false;
+   // A turning camera shouldn't redirect a stationary hand.
+   if(lock&&Math.hypot(x-g.lastX,y-g.lastY)<8)return true;
+   g.lastX=x;g.lastY=y;
+   const dx=x-g.x,dy=y-g.y,d=Math.hypot(dx,dy),sweep=clamp(short*.125,46,98);
+   let chosen=null,score=-Infinity;
+   if(g.direct&&d<44)chosen=g.direct;
+   else for(const c of options){
+     if(!c.valid||d<(lock===c?14:22))continue;
+     const distance=gap(x,y,c),span=gap(g.x,g.y,c);
+     const cosine=(dx*(c.x-g.x)+dy*(c.y-g.y))/Math.max(1,d*span);
+     const direct=distance<=(c===lock?60:44);
+     if(!direct&&(d<sweep*(lock===c?.52:1)||cosine<(lock===c?.65:.85)))continue;
+     // An offscreen cluster is one choice until a glance reveals another.
+     if(c.edge&&c!==preferred&&c!==lock&&!direct)continue;
+     const rank=(direct?3-distance/60:cosine)+(c===preferred?.09:0)+(c===lock?.12:0);
+     if(rank>score){score=rank;chosen=c}
+   }
+   select(chosen);return !!lock
+ }
+ function release(){
+   const c=lock,g=gesture;
+   cancel();
+   if(!c||!g||g.driver!==driver||!g.t||g.t!==tether.held||!enabled()||!api.shot.accepts(c.m,g.t))return false;
+   const ok=api.shot.pass(c.m);
+   if(ok)clear();
+   return !!ok
+ }
+ return {update,begin,aim,hit,cancel,release,get target(){return active},get locked(){return !!lock}}
+})();
 
 api.practice=(fine=false)=>{
   if(api.coop.viewer)return;
@@ -15941,7 +16246,8 @@ const bet=api.bet=(()=>{
   return true
  }
  return {pull,enter,step,forge,snapshot,apply,
-  sent(t){if(t.wallIndex!=null&&near())cut=clock},
+  settle(){cut=-100},
+  sent(t){if(t.wallIndex!=null&&near()&&!api.fingers?.active)cut=clock},
   reset(){epoch=clock;mask=0;cut=-100;doneAt=-1;water=0},
   get sweep(){return sm(0,.59,clock-cut)*(1-sm(1.9,2.88,clock-cut))},
   get near(){return near()},get canPull(){return canPull()},
@@ -16642,6 +16948,8 @@ const dash=api.dash=(()=>{
  }
  function leaveBuild(){if(studs.active)hands.snap(false)}
  function open(section){
+  if(drawer.open&&drawer.dataset.section===section){drawer.close();return}
+  drawer.dataset.section=section;
   if(pair.viewer&&section!=='hands'){if(section==='yard')return open('hands');pair.open();return}
   shot.cancel();hideTray();release();items.replaceChildren();desc.textContent='';
   $('topic').textContent=({fleet:'Machines',wild:'Animal park',hands:'Motion controls',yard:'Yard'})[section]||'Yard';
@@ -16691,7 +16999,7 @@ const dash=api.dash=(()=>{
    }
    desc.textContent=mouse()?'WASD to drive. Drag the arm, scroll to extend, right drag to orbit. Enter pulls iron. Use 1–4 to drop, pass, mount or shoot. Hold Pass to choose a rig.':'Drive with the left stick. Swing and lift with the right. Tap to grab. Hold Pass to choose a rig. Drag Shoot toward the target and release.'
   }
-  if(!drawer.open)drawer.showModal()
+  if(!drawer.open)drawer.show()
  }
  function syncDash(){
   const m=driver,held=tether.held,tar=held||tether.target,r=api.recycle,p=api.parts,op=press.operator;
@@ -16707,6 +17015,7 @@ const dash=api.dash=(()=>{
   if(rate!==previous){$('rate').innerHTML=rate;previous=rate}
   const lens=angle===1&&api.bet?.near&&m===digger&&!op?'Crew':lenses[angle];
   btn('navCam','camera',studio.live?'Cut':op?['Bay','Ram','Tilt',pair.viewer?'Driver':'Out','Orbit'][angle]:watch||foot?'Drive':lens,true,loadView.tracking?'focused':'','Camera · '+lens);
+  btn('motion','hand','Motion',true,api.fingers.active?'focused':'','Hand + head · Use camera').setAttribute('aria-pressed',String(api.fingers.active));
   btn('navSound',sound?'sound':'mute','',true,sound?'focused':'',sound?'Mute':'Sound on');
   btn('pairBtn','pair',pair.linked?'2P':pair.seat?'Invite':'Co-op',true,pair.linked?'focused':'','Two players · QR invite');
   btn('navMenu',pair.viewer?'hand':'menu','',true,'',pair.viewer?'Motion controls':'Yard and controls');
@@ -16743,9 +17052,9 @@ const dash=api.dash=(()=>{
     const q=api.bet;
     if(!held){
       a='The Bucket Bet';
-      b=q.done?'The tide is open':(q.forged+' / 3 forged  ·  '+(pair.linked&&press.count?'Awaiting smash':press.busy?press.phase:q.canPull?'Pull a panel':press.count?'Incoming':'Recover the iron'));
+      b=q.done?'The tide is open':(q.forged+' / 3 forged  ·  '+(pair.linked&&press.count?'Awaiting smash':press.busy?press.phase:q.canPull?'Touch a panel':press.count?'Incoming':'Recover the iron'));
       v=q.forged/3
-    }else if(held.wallIndex!=null){a=held.name;b='Pass to the Smasher'}
+    }else if(held.wallIndex!=null){a=held.name;b='Sweep to the press or tap its ring'}
   }
   const tag=a+'|'+b;line.hidden=!a&&!b;
   if(tag!==prevState){line.innerHTML=(a?'<b></b>':'')+(a&&b?' · ':'')+'<span></span><i></i>';if(a)line.firstChild.textContent=a;line.querySelector('span').textContent=b;prevState=tag}
@@ -16793,7 +17102,8 @@ const dash=api.dash=(()=>{
     el.disabled=id==='playPass'?!press.canPass(held)&&!api.mutant.accept(held):id==='playMount'?!api.mutant.canMount&&!p.canFit()&&!r.canStore:false;el.hidden=el.disabled
   }
  }
- $('pairBtn').onclick=pair.open;
+ $('motion').onclick=()=>{for(const s of shelves)s.close();if(api.fingers.active)api.fingers.stop();else api.fingers.start('both')};
+ $('pairBtn').onclick=()=>$('pair').open?$('pair').close():pair.open();
  $('dockNext').onclick=again(()=>api.fire.next());
  $('dockIgnite').onclick=again(()=>api.fire.ignite());
  $('dockWater').onclick=again(()=>api.fire.quench());
@@ -16830,9 +17140,221 @@ const dash=api.dash=(()=>{
  btn('dismiss','close','',true,'','Close').onclick=()=>drawer.close();
  for(const k of ['brick','wings','spring'])$('gear'+k).onclick=again(()=>api.critter.equip(k));
  drawer.addEventListener('close',()=>release());
- return {sync:syncDash,open,hideTray}
+ return {svg,sync:syncDash,open,hideTray}
 })();
 
+
+// The open ends of the grip follow finger opposition. Keep the middle clear
+// so the hand can still see a single stud through the pinch.
+const field=api.field=(()=>{
+ const stage=$('stage'),canvas=document.createElement('canvas'),g=canvas.getContext('2d');
+ canvas.id='fieldCues';canvas.className='ui';canvas.hidden=true;
+ canvas.setAttribute('aria-hidden','true');
+ canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3';
+ stage.append(canvas);
+ const ink='#10211f',paper='#fff7da',gold='#ffbf59',mint='#8affd3',tau=2*Math.PI;
+ const paths=new Map(),valid=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y);
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+ let handDown=false,catchAge=1,lockAge=1,lockedOn='',squeeze=0;
+ function shape(key){
+   if(!paths.has(key)){
+     const d=api.dash?.svg?.(key)?.match(/<path\s+d="([^"]+)"/)?.[1];
+     const fallback=key==='press'?'M4 20h16M4 17V4h16v13M12 4v6M7 11h10M8 16h8v4H8z':'M3 16V7h7l3 6h8v4h-2M5 17a2 2 0 1 0 .1 0M15 17a2 2 0 1 0 .1 0';
+     paths.set(key,new Path2D(d&&d!=='undefined'?d:fallback))
+   }
+   return paths.get(key)
+ }
+ function line(color,w=2){
+   g.lineWidth=w+2.65;g.strokeStyle=ink;g.stroke();
+   g.lineWidth=w;g.strokeStyle=color;g.stroke()
+ }
+ function arc(r,a,b,color,w){
+   g.beginPath();g.arc(0,0,r,a,b);line(color,w)
+ }
+ function dot(r,color){
+   g.beginPath();g.arc(0,0,r,0,tau);g.fillStyle=color;g.fill();
+   g.lineWidth=1.65;g.strokeStyle=ink;g.stroke()
+ }
+ function echo(age,r,color){
+   if(age>=.27||reduce.matches)return;
+   const t=age/.27;g.save();g.globalAlpha*=.82*(1-t);
+   arc(r+10*t*(2-t),0,tau,color,1.4);g.restore()
+ }
+ function receiver(p,key,locked,held){
+   const color=locked?mint:gold;
+   const pulse=reduce.matches?0:Math.sin(Math.min(1,lockAge/.18)*Math.PI);
+   g.save();g.translate(p.x,p.y);
+   g.globalAlpha=locked?1:held?.95:.76;
+   const r=(locked?19:17)+pulse*1.7;
+   if(locked)echo(lockAge,21,color);
+   if(p.edge&&Number.isFinite(p.dx+p.dy)){
+     g.save();g.rotate(Math.atan2(p.dy,p.dx));
+     g.beginPath();g.moveTo(r+4,-5.5);g.lineTo(r+10,0);g.lineTo(r+4,5.5);
+     line(color,2.6);g.restore()
+   }
+   dot(r,locked?color:ink);
+   g.strokeStyle=color;g.lineWidth=1.8;
+   g.beginPath();g.arc(0,0,r-1.8,0,tau);g.stroke();
+   g.save();g.scale(.93,.93);g.translate(-12,-12);
+   g.strokeStyle=locked?ink:paper;g.lineWidth=locked?2.35:2;g.stroke(shape(key));
+   g.restore();g.restore()
+ }
+ function grip(p,held,close,secondary){
+   const down=secondary?p.closed:p.pinch;
+   const engaged=down&&(held||p.hit||p.mode==='press'||p.mode==='stud');
+   const color=secondary?(down?mint:paper):engaged?mint:p.hit||held?gold:paper;
+   const k=secondary?(down?1:0):squeeze;
+   const r=secondary?9-4*k:(p.mode==='stud'?11:14)-(p.mode==='stud'?4:6)*k;
+   g.save();g.translate(p.x,p.y);
+   g.globalAlpha=secondary?(down?.95:.68):p.hit||held||down?1:.88;
+   if(!secondary&&engaged)echo(catchAge,15,color);
+   if(close){
+     // A receiver under the fingertip still shows its machine symbol.
+     const d=25+3*(1-k);
+     for(const a of [-.75,Math.PI-.75])arc(d,a-.43,a+.43,color,2.4);
+   }else{
+     if(secondary||p.mode!=='stud')dot(down?3:2,color);
+     const span=.55+.36*k;
+     for(const a of [-.75,Math.PI-.75])arc(r,a-span,a+span,color,down?3:2);
+     if(!secondary&&p.cradle>.08){
+       const s=.24+.7*Math.min(1,p.cradle);
+       arc(r+5,Math.PI/2-s,Math.PI/2+s,mint,2.2)
+     }
+   }
+   g.restore()
+ }
+ function draw(dt){
+   const input=api.fingers?.cursor,lane=api.lane,target=lane?.target;
+   const hand=valid(input)?input:null;
+   const p=valid(target)&&!api.studs?.active&&!api.smasher?.operator?target:null;
+   if((!hand&&!p)||api.shot?.active||document.hidden||studio.on||studio.live||
+      document.body.classList.contains('quiet')){
+     if(!canvas.hidden)canvas.hidden=true;
+     handDown=false;lockedOn='';squeeze=0;catchAge=lockAge=1;return
+   }
+   const {width:w,height:h,left,top}=stage.getBoundingClientRect();
+   if(!w||!h)return;
+   const d=Math.min(window.devicePixelRatio||1,2,Math.sqrt(3000000/(w*h)));
+   const W=Math.round(w*d),H=Math.round(h*d);
+   if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
+   if(canvas.hidden)canvas.hidden=false;
+   g.setTransform(W/w,0,0,H/h,0,0);g.clearRect(0,0,w,h);g.translate(-left,-top);
+   g.lineCap='round';g.lineJoin='round';
+   const sec=Math.min(.08,Math.max(.001,dt||.016));
+   const key=p?(p.m?.name||'press'):'',lock=lane?.locked?key:'';
+   lockAge=lock&&lock!==lockedOn?0:lockAge+sec;lockedOn=lock;
+   const held=!!api.tether?.held,down=!!hand?.pinch;
+   catchAge=down&&!handDown?0:catchAge+sec;handDown=down;
+   const amount=down?1:Math.min(.66,Math.max(0,hand?.force||0));
+   squeeze+=(amount-squeeze)*(reduce.matches?1:1-Math.exp(-sec*38));
+   if(p)receiver(p,key,!!lock,held);
+   if(hand){
+     const off=hand.offhand;
+     if(valid(off)&&Math.hypot(off.x-hand.x,off.y-hand.y)>30){
+       grip(off,held,p&&Math.hypot(off.x-p.x,off.y-p.y)<28,true)
+     }
+     grip(hand,held,p&&Math.hypot(hand.x-p.x,hand.y-p.y)<31,false)
+   }
+ }
+ return {draw}
+})();
+
+// One continuous touch owns the load from first contact to the pass.
+// Everything outside the load and the receiver stays with the normal controls.
+const firstTouch=api.firstTouch=(()=>{
+ let grip=null;
+ const right=new V();
+ function available(){
+   return isArm()&&!driver.slung&&!driver.stage&&!watch&&!still&&!running&&!crush&&
+     !studio.on&&!studio.live&&!studs.active&&!hands.fine&&angle!==4&&
+     !api.coop?.viewer&&!api.smasher?.operator&&!api.shot?.active&&!api.mouseArm.active&&
+     !fingers.size&&!sticks.size&&!document.body.classList.contains('quiet')&&!$('panel').open
+ }
+ function onGrip(x,y){
+   const p=tether.pin();
+   if(!p)return false;
+   camera.updateMatrixWorld();p.project(camera);
+   const r=view.getBoundingClientRect();
+   return Math.abs(p.z)<=1&&Math.hypot(x-r.left-(1+p.x)*r.width/2,y-r.top-(1-p.y)*r.height/2)<36
+ }
+ function consume(e){
+   if(e.cancelable)e.preventDefault();
+   e.stopImmediatePropagation()
+ }
+ function clear(orbit=false){
+   const g=grip;
+   grip=null;
+   api.mouseArm.cancel();
+   if(orbit){
+     // Retain the capture so the existing pinch/orbit handler sees both fingers.
+     fingers.set(g.id,{x:g.px,y:g.py,ox:g.x,oy:g.y,tap:false,orbitOnly:true,at:g.at})
+   }else if(view.hasPointerCapture(g.id))view.releasePointerCapture(g.id)
+ }
+ function cancel(){
+   if(!grip)return;
+   clear();lane.cancel()
+ }
+ function down(e){
+   if(grip){
+     if(e.pointerId===grip.id)return;
+     if(e.target===view&&e.pointerType==='touch'&&grip.touch&&available()){
+       clear(true);lane.cancel()
+     }else cancel();
+     return
+   }
+   if(e.target!==view||e.button!==0||e.shiftKey||e.altKey||e.ctrlKey||e.metaKey||!available())return;
+   const x=e.clientX,y=e.clientY,held=tether.held,marker=!!held&&lane.hit(x,y);
+   const load=held||tether.peek(x,y);
+   if(!load||load.car||load.kind==='animal')return;
+   if(held&&!marker&&!onGrip(x,y)&&tether.peek(x,y)!==held)return;
+   const m=driver,a=m.yaw+m.turn;
+   camera.updateMatrixWorld();right.setFromMatrixColumn(camera.matrixWorld,0);
+   const sign=Math.sign((m===digger?1:-1)*(cos(a)*right.x-sin(a)*right.z))||1;
+   grip={id:e.pointerId,touch:e.pointerType==='touch',x,y,px:x,py:y,at:performance.now(),
+     m,load,marker,sign,turn:m.turn,lift:m.lift,h:clamp(view.clientHeight,390,960),moved:false,locked:false};
+   // Start with an empty hand so a marker behind the panel cannot steal a tap.
+   lane.begin(x,y);
+   if(!held&&!tether.tap(x,y)){grip=null;lane.cancel();return}
+   consume(e);
+   view.setPointerCapture(e.pointerId);analog=null;api.mouseArm.cancel();
+   if(!held){lane.update(0);sync()}
+ }
+ function track(e){
+   const g=grip;
+   if(!g||g.id!==e.pointerId)return;
+   consume(e);
+   if(e.type==='pointercancel'||e.type==='lostpointercapture'||!available()||
+      driver!==g.m||tether.held!==g.load||e.type==='pointermove'&&!(e.buttons&1)){
+     cancel();return
+   }
+   g.px=e.clientX;g.py=e.clientY;
+   const dx=g.px-g.x,dy=g.py-g.y,d=Math.hypot(dx,dy);
+   if(d>(g.touch?10:6))g.moved=true;
+   const up=e.type==='pointerup';
+   // A tap to take possession never counts as a pass, even if the new
+   // receiver marker happens to appear directly beneath the fingertip.
+   const locked=g.marker?lane.hit(g.px,g.py)&&d<44&&lane.aim(g.px,g.py):
+     g.moved&&lane.aim(g.px,g.py);
+   if(up){
+     clear();
+     if(locked)lane.release();else lane.cancel();
+     return
+   }
+   if(locked&&!g.locked)api.mouseArm.cancel();
+   g.locked=locked;
+   if(g.moved&&!locked&&!g.marker){
+     api.mouseArm.goal('turn',g.turn+dx/g.h*3.75*g.sign);
+     api.mouseArm.goal('lift',g.lift-dy/g.h*3.1)
+   }
+ }
+ const capture={capture:true,passive:false};
+ window.addEventListener('pointerdown',down,capture);
+ for(const type of ['pointermove','pointerup','pointercancel','lostpointercapture'])
+   window.addEventListener(type,track,capture);
+ window.addEventListener('blur',cancel);
+ document.addEventListener('visibilitychange',cancel);
+ return {cancel,get active(){return !!grip}}
+})();
 
 Object.assign(api,{hands,salvage,studs,
  stepPlay(dt){api.shot?.step?.(dt);herd.step(dt);salvage.step(dt);tether.step(dt);api.wall.step(dt);api.bet.step(dt);contact.step(dt);recycle.step(dt);api.parts?.step(dt);api.smasher?.step(dt);api.fire?.step(dt);api.mutant?.step(dt);api.federal?.step()},

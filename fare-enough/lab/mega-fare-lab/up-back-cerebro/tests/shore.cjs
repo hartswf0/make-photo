@@ -29,7 +29,7 @@ vm.runInNewContext([
   cut('function tune(m){','function set(m,a,type)'),
   cut('function driveUtility(m,dt,throttle,wheel,brake){','function support(m,dt)'),
   cut('const mutant=api.mutant=', '\n})();')+'\n})();',
-  cut('const bound=clamp,PI=Math.PI,C=',"const ui=document.createElement('div')"),
+  cut('const bound=clamp,PI=Math.PI,C=',"const video=document.createElement('video')"),
   'api.test={tune,driveUtility,solver,ringStep,pinkyVerb,measure,estimate,euroPose};'
 ].join('\n'),lab);
 const {test,mutant:u}=api,dt=1/90;
@@ -146,7 +146,7 @@ function tab(){
  };
  const replica={n:0,reset(){},capture(){return {n:++this.n,m:[[1],[2],[3],[4]],p:[[1,this.n],[2,0]],h:[3]}},
   apply(w){assert.equal(w.p[1][0],2);assert.equal(w.m[3][0],4);assert.equal(w.h[0],3);this.seen=w.n;return true}};
- const noop=()=>{},node=()=>({dataset:{},replaceChildren:noop,showModal(){this.open=true},close(){this.open=false}});
+ const noop=()=>{},node=()=>({dataset:{},replaceChildren:noop,show(){this.open=true},close(){this.open=false}});
  const api={smasher,replica,bet:{enter:noop},practice:noop,parts:{garageRun:noop}};
  const context={api,machines:m,driver:m[1],clock:0,smasher,tether:{bodies:objects},herd:{targets:()=>[]},salvage:{targets:()=>[]},
   $:k=>nodes[k]??=node(),navigator:{onLine:false},window:{},performance,crypto,URL,BroadcastChannel:Channel,
