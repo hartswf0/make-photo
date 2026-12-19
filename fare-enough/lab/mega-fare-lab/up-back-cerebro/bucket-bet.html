@@ -1731,7 +1731,7 @@ function grid(g,col,x,y,z,w,h,d,rx=0,ry=0,rz=0,step=.29){
   end()
  }
  camper(false);camper(true);
- start('Fig tree',-12,34,H);
+ start('Fig tree',17,27,H);
  for(let i=0;i<15;i++){
   let a=i*2.4,r=.56+rand()*.94,x=r*Math.cos(a),z=r*Math.sin(a),y=1.08+rand()*1.496;
   rod(0x4a3625,.115,0,0,0,x*.667,y*.63,z*.647,true);
@@ -6865,15 +6865,19 @@ function moveCam(dt){
    if(api.bet?.near){
      const q=api.bet.sweep;
      target.set(m.x-.6,ground(m.x,m.z)+1.6,m.z+2.6);
-     target.lerp(new V(-26.3,ground(-26,9)+1.45,9.5),q*.85);
-     radius=14.3+q*3.5;high=5.7+q*2.3;theta=2.53-q*.16;fov=37;
-     if(api.bet.done)target.z+=api.bet.outro*6;
+     target.lerp(new V(-27.3,ground(-26,9)+1.94,9.5),q*.94);
+     radius=14.3+q*3.5;high=5.7+q*2.3;theta=2.53-q*.72;fov=37;
+     if(api.bet.done){target.z+=api.bet.outro*7;high-=1.85*api.bet.outro;theta+=.23*api.bet.outro}
    }
   }
   if(m===runner){
    let f=sm(1,20,abs(m.v));target.add(vector(m.yaw,.15+f*3));target.y-=.35;
    radius=9.6+f*4.05;high=3.15+f*6.6;theta=1.29-f*.81;fov=36+f*8
   }
+ }else if(angle===1&&api.bet?.near&&m===digger&&!api.smasher?.operator){
+   const r=api.bet.done?sm(.38,8.6,api.bet.beat-api.bet.doneAt):0;
+   target.set(mix(-11.35,-15,r),mix(1.78,1.29,r),mix(13.18,25.6,r));
+   high=.53+1.25*r;radius=5.3+r*3.6;fov=36;theta=-2.86;
  }else if(angle===1){high=4.7;radius=10.1;theta=m.yaw+pi;target.add(vector(m.yaw,2));fov=52}
  else if(angle===2){high=23.4;radius=15.5;theta=.39;fov=34;if(loadView.tracking){[radius,high]=loadView.frame(target,dt);fov=38}}
  else if(angle===3&&!api.smasher?.operator){
@@ -6905,7 +6909,7 @@ function moveCam(dt){
    const top=angle===2,close=angle===1,aim=angle===3;
    target.set(close?-29:-27.62,ground(-29,9)+(top?.5:1.23),close?9:9.55);
    theta=aim?-0.24:top?.018:close?.31:.29;
-   high=top?19:close?2.9:6.2;radius=top?4.3:close?10.5:14.6;fov=close?38:43
+   high=top?19:close?2.9:6.4;radius=top?4.3:close?10.5:15.2;if(angle===0)target.y+=.93;fov=close?38:43
  }
  let a=theta+yaw,b=clamp(Math.atan2(high,radius)+pitch,-.3,1.49),len=length(high,radius)*zoom*Math.max(1,Math.min(1.89,(watch?1.07:1.12)/camera.aspect));
  if(!watch&&camera.aspect<.8)len*=1+.14*sm(.8,.47,camera.aspect);
@@ -7437,6 +7441,7 @@ addEventListener('keydown',e=>{
  if(['a','s','d','w',' ','shift'].includes(k)||isArm()&&'qerfgtcv'.split('').includes(k)){
   if(watch)pick(driver.i);
   
+  if(angle===1&&driver===digger&&api.bet?.near){angle=0;resetOrbit()}
   running=false;keys[k]=1;sync()
  }else if(k==='tab')toggle();else if(k==='e'||k==='enter')command();
  else if('1234'.includes(k))pick([3,0,1,2][Number(k)-1]);
@@ -7491,6 +7496,20 @@ let pauseStamp='',dirtyFrame=1;
 for(const evt of ['pointerdown','pointerup','pointermove','pointerleave','pointercancel','wheel','click','keydown','resize'])
  addEventListener(evt,()=>{dirtyFrame++},{capture:true,passive:true});
 function advance(dt){carry+=dt;while(carry>=1/90-1e-10){simulate(1/90);carry-=1/90}}
+// A hidden driver cannot rely on requestAnimationFrame to finish a partner's delivery.
+let lastHidden=0;
+document.addEventListener('visibilitychange',()=>{lastHidden=performance.now();last=0});
+setInterval(()=>{
+ if(!document.hidden||!api.coop?.linked)return;
+ const at=performance.now();
+ if(!api.coop.viewer){
+   const dt=Math.min(.5,Math.max(0,(at-lastHidden)/1000));
+   for(let i=0,n=Math.round(dt*90);i<n;i++){
+     clock+=1/90;api.smasher.step(1/90);recycle.step(1/90);api.federal.step()
+   }
+ }
+ lastHidden=at;api.coop.frame(at)
+},250);
 function loop(t){
  if(studio.on){studio.loop(t);last=t;requestAnimationFrame(loop);return}
  const delta=last?(t-last)/1e3:0;last=t;api.coop?.frame(t);
@@ -9627,6 +9646,7 @@ const loadView=(()=>{
  }
  function manual(){old=null;swivel=false;blend=0}
  api.caught=t=>{
+   if(t.wallIndex!=null&&angle===1&&driver===digger&&api.bet?.near){angle=0;resetOrbit()}
    if(!tilt||watch||foot||animal()||studio.live||studio.on)return;
    if(!old)old={angle,yaw,pitch,zoom};
    swivel=true;wasHeld=true;angle=2;
@@ -10747,7 +10767,7 @@ const smasher=api.smasher=(()=>{
    if(!canPass(t)){if(manual)notify(queue.length>=limit?'Smasher queue full':'Choose a loose object');return false}
    const s=stage(t,manual);if(!s)return false;
    queue.push(s);if(manual)api.bet?.sent(t);
-   if(manual){notify('Sent · '+t.name);beep(281,.12)}
+   if(manual){if(t.wallIndex==null)notify('Sent · '+t.name);beep(281,.12)}
    return true
  }
  function enter(){
@@ -12288,7 +12308,7 @@ const wall=api.wall=(()=>{
    return new T.MeshLambertMaterial({map})
  }
  function make(i){
-   const root=new T.Group(),x=-18+i*3,z=16.5,rust=[0xb14c29,0xc34e24,0x9c3921][i];
+   const root=new T.Group(),x=-12-i*3,z=16.5,rust=[0xb14c29,0xc34e24,0x9c3921][i];
    const p=[],cols=[],ix=[],tmp=new T.Object3D(),v=new V(),col=new T.Color();
    function part(color,x,y,z,w,h,d,geometry=cube,rx=0,rz=0){
      const start=p.length/3,a=geometry.attributes.position;
@@ -15444,7 +15464,7 @@ const coop=api.coop=(()=>{
    catch{const sel=getSelection();sel.removeAllRanges();sel.selectAllChildren(code);status.textContent='Select and copy the link below'}
  };
  $('sharePair').hidden=!navigator.share;
- $('sharePair').onclick=async()=>{try{await navigator.share({title:'Up Back · Breakaway',url:net.url})}catch{}};
+ $('sharePair').onclick=async()=>{try{await navigator.share({title:'Up Back · The Bucket Bet',url:net.url})}catch{}};
  net.onchange=changed;net.ondata=receive;
  return {open,finish,invite,join,frame,signal,get linked(){return linked},get seat(){return seat},get viewer(){return mirroring},
   get waiting(){return !!pending||mirroring&&!applied},get delayed(){return mirroring&&(!linked||!applied||performance.now()-lastAt>3500)}}
@@ -16685,7 +16705,8 @@ const dash=api.dash=(()=>{
   const speed=Math.round(abs(foot?.v??(animal()?api.donkey.state.speed:m.v))*3.6);
   const rate=op?press.made+' <small>made</small>':snap?studs.count+' fitted':watch?'':speed+' <small>km/h</small>';
   if(rate!==previous){$('rate').innerHTML=rate;previous=rate}
-  btn('navCam','camera',studio.live?'Cut':op?['Bay','Ram','Tilt',pair.viewer?'Driver':'Out','Orbit'][angle]:watch||foot?'Drive':lenses[angle],true,loadView.tracking?'focused':'','Camera · '+lenses[angle]);
+  const lens=angle===1&&api.bet?.near&&m===digger&&!op?'Crew':lenses[angle];
+  btn('navCam','camera',studio.live?'Cut':op?['Bay','Ram','Tilt',pair.viewer?'Driver':'Out','Orbit'][angle]:watch||foot?'Drive':lens,true,loadView.tracking?'focused':'','Camera · '+lens);
   btn('navSound',sound?'sound':'mute','',true,sound?'focused':'',sound?'Mute':'Sound on');
   btn('pairBtn','pair',pair.linked?'2P':pair.seat?'Invite':'Co-op',true,pair.linked?'focused':'','Two players · QR invite');
   btn('navMenu',pair.viewer?'hand':'menu','',true,'',pair.viewer?'Motion controls':'Yard and controls');
@@ -16731,6 +16752,7 @@ const dash=api.dash=(()=>{
   if(line.lastChild)line.lastChild.style.width=Math.round(100*v)+'%';
   const spec=$('specs');spec.hidden=!active||!stats.summary||hot||play;
   if(!spec.hidden&&spec.textContent!==stats.summary)spec.textContent=stats.summary;
+  $('grip').hidden=!!(api.bet?.canPull&&tar?.wallIndex!=null);
   const normal=!op&&!play&&!parked&&!hot&&!running;
   btn('dockMode',hands.fine?'drive':'reach',hands.fine?'Drive':'Reach',rig&&normal,hands.fine?'focused':'');
   let label='',ic='fit';
@@ -16818,7 +16840,7 @@ Object.assign(api,{hands,salvage,studs,
 });
 const options=new URLSearchParams(location.search);
 let chosen=['tow','trash','dig','runner'].indexOf(options.get('rig'));pick(chosen<0?2:chosen);
-if(chosen<0||chosen===2)api.bet.enter();
+if(chosen<0||chosen===2)api.bet.enter();if(options.has('crew')){angle=1;resetOrbit()}
 const roomId=options.get('room')||options.get('join');
 if(roomId)api.coop.join(roomId,options.get('seat'));
 else if(options.has('coop')){api.coop.open();if(['drive','smash'].includes(options.get('coop')))api.coop.invite(options.get('coop'))}
