@@ -15170,7 +15170,8 @@ const hb=api.hb=(()=>{
    else {if(still&&!studs.active)pause();api.dash.hideTray();release()}
    document.body.classList.toggle('hbOn',open);el.classList.toggle('live',open);
    if(!open)status.hidden=true;
-   resize();redraw()
+   // CSS resizes the view. Keep the drawing buffers alive during a room handoff.
+   camera.aspect=view.clientWidth/Math.max(1,view.clientHeight);camera.updateProjectionMatrix();redraw()
  }
  function tracked(){return api.fingers?.mode||''}
  function add(id,key,caption,run,x,y,d,accent=mint,on=false,enabled=true,root=null){
