@@ -11722,13 +11722,13 @@ const net=api.net=(()=>{
   const s=room;
   if(!s)return;
   room=null;clearInterval(s.timer);
-  post(s,s.live,'bye');s.bc?.close();s.peer?.destroy();update('Solo',true)
+  post(s,s.live,'bye');for(const line of s.lines.values())setTimeout(()=>line.ws.close(),100);s.bc?.close();s.peer?.destroy();update('Solo',true)
  }
  function sever(s,line){
   if(room!==s)return;
   if(s.pending===line){s.pending=null;s.next=now()+1400}
   if(s.live===line){
-   s.live=null;s.next=now()+800;s.down=now();update('Reconnecting',true)
+   s.live=null;s.relayAt=now()+500;s.next=now()+800;s.down=now();update('Reconnecting',true)
   }
   if(line.c&&!line.closed){line.closed=true;line.c.close()}
  }
@@ -11742,8 +11742,8 @@ const net=api.net=(()=>{
   if(!s.host&&type==='full'&&!s.live){update('Seat taken');return}
   if((type==='hello'&&s.host&&body===s.code)||(type==='ack'&&!s.host&&body===s.code)){
    if(s.live&&(s.live!==line||s.live.id!==id)){
-    if(type==='hello')post(s,{id,write:line.write},'full');
-    if(line!==s.live)sever(s,line);
+    if(type==='hello'&&s.live.id!==id)post(s,{id,write:line.write},'full');
+    if(line!==s.live&&line.c)sever(s,line);
     return
    }
    const first=!s.live;
@@ -11806,9 +11806,97 @@ const net=api.net=(()=>{
   });
   setTimeout(()=>{if(!p.open)restart()},12000)
  }
+ // When ICE can't cross the networks, use transient encrypted MQTT frames.
+ // The broker gets neither the invite nor cleartext state. No retained messages.
+ async function relay(s){
+  if(s!==room||s.live||s.opening||!crypto.subtle)return;
+  s.opening=true;
+  const utf=new TextEncoder(),decode=new TextDecoder(),sub=crypto.subtle;
+  const digest=label=>sub.digest('SHA-256',utf.encode(label+s.code));
+  const key=await sub.importKey('raw',await digest('yard:key:'),'AES-GCM',false,['encrypt','decrypt']);
+  const topic='upback/v1/'+Array.from(new Uint8Array(await digest('yard:room:')).slice(0,16),x=>x.toString(16).padStart(2,'0')).join('')+'/';
+  const field=x=>[0,x.length,...utf.encode(x)];
+  const incoming=field(topic+(s.host?'h':'g')),outgoing=field(topic+(s.host?'g':'h'));
+  function open(url){
+   if(room!==s||s.live||s.lines.has(url))return;
+   let ws;
+   try{ws=new WebSocket(url,'mqtt')}catch{return}
+   ws.binaryType='arraybuffer';
+   function publish(kind,data){
+    if(ws.readyState!==1||ws.bufferedAmount>48000)return false;
+    let len=data.length,h=[kind];
+    do{const d=len%128;len=Math.floor(len/128);h.push(len?128+d:d)}while(len);
+    ws.send(Uint8Array.from([...h,...data]));return true
+   }
+   let sending=Promise.resolve(),leased=0,reading=Promise.resolve(),staged=0,cache=new Uint8Array();
+   const line={kind:'Relay',id:'',born:now(),ready:false,ws,write:str=>{
+     if(!line.ready||ws.readyState!==1||leased>=4)return false;
+     leased++;
+     sending=sending.then(async()=>{
+       const iv=crypto.getRandomValues(new Uint8Array(12));
+       const data=await sub.encrypt({name:'AES-GCM',iv,additionalData:Uint8Array.from(outgoing)},key,utf.encode(str));
+       publish(48,[...outgoing,...iv,...new Uint8Array(data)])
+     }).catch(()=>{}).finally(()=>leased--);
+     return true
+   }};
+   s.lines.set(url,line);
+   ws.onopen=()=>publish(16,[0,4,77,81,84,84,4,2,0,30,...field('ub'+random(16))]);
+   ws.onclose=()=>{
+     if(s.lines.get(url)!==line)return;
+     s.lines.delete(url);line.ready=false;
+     if(s.live===line)sever(s,line)
+   };
+   function packet(k,data){
+    if(k===32&&data[1]===0){publish(130,[0,1,...incoming,0]);return}
+    if(k===144&&data[2]===0){
+      line.ready=true;line.at=0;line.ping=0;
+      if(!s.live)update(s.host?'Ready to scan':'Waiting for driver or smasher');
+      return
+    }
+    if(k!==48||data.length<incoming.length+28||!incoming.every((v,i)=>v===data[i])||staged>=12)return;
+    staged++;
+    reading=reading.then(async()=>{
+      const payload=data.subarray(incoming.length);
+      const plain=await sub.decrypt({name:'AES-GCM',iv:payload.subarray(0,12),additionalData:Uint8Array.from(incoming)},key,payload.subarray(12));
+      process(s,line,decode.decode(plain))
+    }).catch(()=>{}).finally(()=>staged--)
+   }
+   ws.onmessage=e=>{
+     if(s!==room||!(e.data instanceof ArrayBuffer)||e.data.byteLength>131072){ws.close();return}
+     const a=new Uint8Array(cache.length+e.data.byteLength);a.set(cache);a.set(new Uint8Array(e.data),cache.length);cache=a;
+     while(cache.length>1){
+       let n=1,len=0,mul=1,d;
+       do{
+         if(n>=cache.length)return;
+         if(n>4){ws.close();return}
+         d=cache[n++];len+=(d&127)*mul;mul*=128
+       }while(d&128);
+       if(len>65536){ws.close();return}
+       if(cache.length<n+len)return;
+       packet(cache[0],cache.subarray(n,n+len));cache=cache.subarray(n+len)
+     }
+   }
+  }
+  open('wss://broker.emqx.io:8084/mqtt');
+  open('wss://mqtt.eclipseprojects.io/mqtt');
+  s.opening=false
+ }
+ function fallback(s,t){
+   if(!s.live&&t>s.relayAt){
+     s.relayAt=t+12000;
+     relay(s).catch(()=>{s.opening=false})
+   }
+   for(const line of s.lines.values()){
+     if(s.live&&s.live!==line||!line.ready&&t-line.born>9500){line.ws.close();continue}
+     if(!line.ready)continue;
+     if(t>line.ping){line.ping=t+14000;line.ws.send(Uint8Array.of(192,0))}
+     if(!s.live&&!s.host&&t>line.at){line.id='';line.at=t+1100;post(s,line,'hello',s.code)}
+   }
+   if(!s.live&&!s.host&&t>s.warnAt&&status!=='Seat taken')update('Still trying · Check that the invite is open')
+ }
  function pulse(s){
   if(room!==s)return;
-  const t=now();
+  const t=now();fallback(s,t);
   if(s.live){
    if(t-s.last>6700)sever(s,s.live);
    else if(t>s.ping){s.ping=t+1250;post(s,s.live,'ping')}
@@ -11825,7 +11913,7 @@ const net=api.net=(()=>{
   const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('join',code);
   u.searchParams.set('seat',seat==='smash'?'drive':'smash');
   const s=room={host:role==='host',id:random(12),address:'yard-'+code.slice(0,12),code,url:u.href,role,live:null,
-   peer:null,pending:null,next:0,retry:0,ping:0};
+   lines:new Map(),relayAt:now()+3000,warnAt:now()+15000,peer:null,pending:null,next:0,retry:0,ping:0};
   try{
    const bc=s.bc=new BroadcastChannel('upback-'+code);
    s.local={kind:'Local',id:'',write:str=>{bc.postMessage(str);return true}};
