@@ -256,7 +256,7 @@ body.snapping #rate{font-size:11px;overflow:hidden}
 <header class="ui"><button id="sign">UP BACK</button><div id="status"><span id="read"></span><span id="job"></span></div><button id="studMode" title="Snap a brick (B)">Studs</button><button id="angle">Track</button><button id="shoot">▶ Make</button><button id="mute" hidden>Sound off</button><button id="map">Yard</button><button id="hide" title="Hide controls">⛶</button></header>
 <div class="ui" id="dash"><button id="fleet"></button><div id="rate"></div><button id="pairBtn"></button><button id="navCam"></button><button id="navSound"></button><button id="navPause"></button><button id="navMenu"></button></div><main id="stage"><canvas id="view" aria-label="Hold to drive. Drag to steer. Freeze to orbit."></canvas>
 <div id="ghost" hidden><i></i></div>
-<div class="ui" id="arms" hidden><div class="pad" id="left"><span>Reach</span><span>Draw</span><span>↶</span><span>↷</span><b></b></div><button id="grip" aria-label="Grab or drop. Hold to fling." title="Grab / drop · hold to fling (Z)"><span>GRAB</span><small>Hold fling</small></button><div class="pad" id="right"><span>Lower</span><span>Lift</span><span>Curl</span><span>Tip</span><b></b></div></div><div class="ui" id="snapTools" hidden><button id="gearbrick"></button><button id="gearwings"></button><button id="gearspring"></button><button id="tint" title="Change brick colour" aria-label="Change brick colour"><i></i></button><button id="undoStud">Undo</button><button id="doneStud">Done</button></div><div class="ui" id="note" style="opacity:0"></div><div class="ui" id="feedback"></div><div class="ui" id="specs" hidden></div><div class="ui" id="optionsBar" hidden></div></main>
+<div class="ui" id="arms" hidden><div class="pad" id="left"><span>Reach</span><span>Draw</span><span>↶</span><span>↷</span><b></b></div><button id="grip" aria-label="Grab" title="Grab / drop · hold to fling (Z)"><span>GRAB</span><small>Hold fling</small></button><div class="pad" id="right"><span>Lower</span><span>Lift</span><span>Curl</span><span>Tip</span><b></b></div></div><div class="ui" id="snapTools" hidden><button id="gearbrick"></button><button id="gearwings"></button><button id="gearspring"></button><button id="tint" title="Change brick colour" aria-label="Change brick colour"><i></i></button><button id="undoStud">Undo</button><button id="doneStud">Done</button></div><div class="ui" id="note" style="opacity:0"></div><div class="ui" id="feedback"></div><div class="ui" id="specs" hidden></div><div class="ui" id="optionsBar" hidden></div></main>
 <div id="dock" class="ui"><button id="dockMode"></button><button id="dockJob"></button><button id="dockAction"></button><button id="dockRide"></button><button id="dockFlip"></button><button id="dockBuild"></button><button id="dockWild"></button><button id="dockSpot"></button><button id="pressAuto"></button><button id="dockPress"></button><button id="pressLeave"></button><button id="playDrop"></button><button id="playPass"></button><button id="playMount"></button><button id="playShoot"></button><button id="dockNext"></button><button id="dockIgnite"></button><button id="dockWater"></button><button id="dockRestock"></button></div>
 <dialog id="pair">
  <div class="row"><h2 id="pairTitle">Play together</h2><button id="pairClose" aria-label="Close">×</button></div>
@@ -6733,7 +6733,8 @@ function simulate(dt){
 reset();
 
 let noteEnd=0,audio=null,sound=false;
-function notify(msg){$('note').textContent=msg;$('note').style.opacity=1;noteEnd=clock+2.25}
+let toastTimer;
+function notify(msg){clearTimeout(toastTimer);if(api.coop?.linked)toastTimer=setTimeout(()=>{$('note').style.opacity=0},2250);$('note').textContent=msg;$('note').style.opacity=1;noteEnd=clock+2.25}
 function beep(f,l){
  if(!sound||!audio)return;
  let {ctx,mix}=audio,n=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();o.type='triangle';o.frequency.setValueAtTime(f*2,n);o.frequency.exponentialRampToValueAtTime(f*.57,n+l);g.gain.setValueAtTime(.34,n);g.gain.exponentialRampToValueAtTime(.0001,n+l);o.connect(g).connect(mix);o.start();o.stop(n+l+.03)
@@ -7440,6 +7441,7 @@ function loop(t){
  const delta=last?(t-last)/1e3:0;last=t;api.coop?.frame(t);
  if(!document.hidden&&!$('panel').open&&(!$('drawer').open||api.coop?.linked)){
   const dt=Math.min(.10,delta)*scrub;
+  if(api.coop?.linked&&delta>.2&&dpr>.68&&cadence>2){dpr=.68;resize()}
   if(!still){advance(dt);pauseStamp=''}
   else if(studs.active&&api.coop?.linked&&!api.coop.viewer){
    clock+=dt;api.smasher.step(dt);recycle.step(dt);dustStep(dt);pauseStamp=''
@@ -7450,8 +7452,8 @@ function loop(t){
    pauseStamp=snapKey
   }
   if(!still&&!studio.live&&delta>.041)slow++;if(!still&&delta<.021)fast++;
-  if(++cadence%80===0&&!studio.live){let next=slow>35?Math.max(.78,dpr-.18):fast>70?Math.min(1.55,dpr+.1):dpr;if(next!==dpr){dpr=next;resize()}fast=0;slow=0}
-  if(cadence%4===0)sync();else if(tether.held)hands.updateGrip();draw(still?0:dt)
+  if(++cadence%80===0&&!studio.live){let next=slow>35?Math.max(api.coop?.linked?.58:.78,dpr-.18):fast>70?Math.min(1.55,dpr+.1):dpr;if(next!==dpr){dpr=next;resize()}fast=0;slow=0}
+  if(cadence%4===0||api.coop?.linked&&delta>.065)sync();else if(tether.held)hands.updateGrip();draw(still?0:dt)
  }
  requestAnimationFrame(loop);
 }
@@ -9940,7 +9942,7 @@ const recycle=api.recycle=(()=>{
  }
  function fly(t,from,to,host,placing){
    const r=t.root;scene.add(r);setLive(t,false);r.visible=true;r.position.copy(from);r.quaternion.identity();
-   t.flight=true;t.locked=false;flights.push({t,from,to,host,placing,start:clock})
+   t.flight=true;t.locked=false;flights.push({t,from,to,host,placing,start:clock,wall:t.pressID&&api.coop?.linked?performance.now():null})
  }
  const bands={masonry:0xbbb5a8,timber:0xb26a37,steel:0x859ea5};
  function pack(t,m,manual=false,binLoad=false){
@@ -10016,9 +10018,11 @@ const recycle=api.recycle=(()=>{
    b.flight=false;b.locked=true;b.placed=clock;
    setLive(b,true);b.root.quaternion.identity();
  }
- function stack(dt){
+ function stack(pressOnly=false){
    for(let j=flights.length-1;j>=0;j--){
-     const f=flights[j],b=f.t,r=b.root,u=clamp((clock-f.start)/.38);
+     const f=flights[j],b=f.t,r=b.root;
+     if(pressOnly&&f.wall==null)continue;
+     const u=clamp(Math.max(clock-f.start,f.wall==null?0:(performance.now()-f.wall)/1000)/.38);
      if(f.host)f.host.localToWorld(at.copy(f.to));else at.copy(f.to);
      r.position.lerpVectors(f.from,at,sm(0,1,u));r.position.y+=sin(pi*u)*1.62;
      if(f.host)r.quaternion.slerp(f.host.getWorldQuaternion(pivot),u);
@@ -10028,6 +10032,7 @@ const recycle=api.recycle=(()=>{
      else {r.position.copy(f.to);settle(b);toss(r.position,6,1.13,b.tint)}
      beep(f.host?322:434,.095)
    }
+   if(pressOnly)return;
    for(const t of blocks){
      if(t.disabled)continue;
      if(t.held||t.root.userData.slung){t.locked=false;continue}
@@ -10069,7 +10074,7 @@ const recycle=api.recycle=(()=>{
        dent(t,3.7,worldPt(driver.tip),true);t.pressed=true
      }
    }
-   stack(dt);
+   stack();
    for(const item of goods)parked(item);
    if(abs(driver.v)+abs(driver.side)>.12){
     for(const item of api.parts.spares)parked(item);
@@ -10105,7 +10110,7 @@ const recycle=api.recycle=(()=>{
    fly(b,from,new V(x,level(x,z,b),z),null,true);
    return b
  }
- return {pressBlock,impact:hit,step,reset,catchLoad,deposit,eligible,compress(t,m){return pack(t,m,true,t.tag==='feed')},store(){return pack(tether.held,driver,true)},
+ return {pressBlock,stack,impact:hit,step,reset,catchLoad,deposit,eligible,compress(t,m){return pack(t,m,true,t.tag==='feed')},store(){return pack(tether.held,driver,true)},
    get canStore(){return driver.i<3&&stocks[driver.i].length<cap&&eligible(tether.held)},
    get stock(){return stocks[driver.i]},get count(){return stocks[driver.i].length},capacity:cap,fridges,blocks}
 })();
@@ -10332,7 +10337,7 @@ const smasher=api.smasher=(()=>{
  conveyor.rotation.x=-pi/2;conveyor.position.set(-28,ground(-28,12.8)+.034,12.8);base.add(conveyor);
  const near=()=>operator||!foot&&!watch&&!animal()&&!studio.on&&reach(driver,-26,9)<10.4;
  function sample(){
-   blank.visible=available;
+   blank.visible=available&&!remote;
    blank.position.set(-23.8,padH,6.24);blank.rotation.set(0,0,0);blank.scale.setScalar(.89)
  }
  sample();
@@ -10356,14 +10361,14 @@ const smasher=api.smasher=(()=>{
    const begin=new V(center.x,bounds.min.y,center.z),holder=new T.Group();
    holder.position.copy(begin);scene.add(holder);holder.updateMatrixWorld(true);holder.attach(root);
    return {holder,t,begin,k,y:Math.max(.1,size.y*k),size:size.clone(),pos:root.position.clone().add(begin),
-     originalScale:root.scale.clone(),rotation:root.quaternion.clone(),sent:clock,duration:send?clamp(begin.distanceTo(p.set(lip,padH,Z))*.028,.44,1.6):.2,
+     originalScale:root.scale.clone(),rotation:root.quaternion.clone(),sent:clock,wallSent:remote?performance.now():null,duration:send?clamp(begin.distanceTo(p.set(lip,padH,Z))*.028,.44,1.6):.2,
      hit:false,id:++serial,fromSize:1}
  }
  function pass(t=tether.held,manual=true){
    if(!canPass(t)){if(manual)notify(queue.length>=limit?'Smasher queue full':'Choose a loose object');return false}
    const s=stage(t,manual);if(!s)return false;
    queue.push(s);
-   if(manual){notify('Sent · '+t.name);beep(281,.12)}
+   if(manual){if(!remote)notify('Sent · '+t.name);beep(281,.12)}
    return true
  }
  function enter(){
@@ -10384,11 +10389,15 @@ const smasher=api.smasher=(()=>{
  function scanPad(){
    for(const items of [tether.bodies,salvage.targets()])for(const t of items)if(zone(t))pass(t,false)
  }
+ // A slow render must not hold a remote operator's press hostage.
+ const age=s=>Math.max(clock-s.sent,s.wallSent==null?0:(performance.now()-s.wallSent)/1000);
+ const arrived=()=>!!queue[0]&&age(queue[0])>=queue[0].duration;
  function start(){
    if(mirroring||active||crush)return false;
    // A remote operator can only touch delivered material, never a driver’s grip.
    scanPad();
    if(queue.length){
+     if(remote&&!arrived())return false;
      active=queue.shift()
    }else if(available&&!remote){
      active=stage(feed,false);available=false
@@ -10397,7 +10406,7 @@ const smasher=api.smasher=(()=>{
    }
    if(!active)return false;
    const s=active;s.begin.copy(s.holder.position);s.fromSize=s.holder.scale.x;
-   elapsed=0;phase='Feeding';
+   s.wallStart=remote?performance.now():null;elapsed=0;phase='Feeding';
    if(near())beep(87,.22);
    return true
  }
@@ -10442,7 +10451,7 @@ const smasher=api.smasher=(()=>{
  }
  function arrange(){
    for(let j=0;j<queue.length;j++){
-     const s=queue[j],u=clamp((clock-s.sent)/s.duration),k=sm(0,1,u);
+     const s=queue[j],u=clamp(age(s)/s.duration),k=sm(0,1,u);
      s.holder.position.lerpVectors(s.begin,p.set(lip+.24+(j%2)*2.5,padH+Math.floor(j/4)*1.32,Z+.91-(Math.floor(j/2)%2)*1.94),k);
      s.holder.position.y+=sin(pi*u)*clamp(1+s.duration*4,1,8);
      s.holder.scale.setScalar(mix(1,s.k*.76,k));
@@ -10459,11 +10468,11 @@ const smasher=api.smasher=(()=>{
    }
    if((scan-=dt)<=0){scan=.09;scanPad()}
    arrange();
-   if(!active&&auto()&&queue.length&&clock-queue[0].sent>=queue[0].duration)start();
+   if(!active&&auto()&&arrived())start();
    const s=active;
    lamp.material.color.setHex(s?(sin(34*clock)>0?0xff5114:0xffd433):queue.length?0xffab23:0x78f0b9);
    if(!s)return;
-   elapsed+=dt;
+   elapsed+=dt;if(s.wallStart!=null)elapsed=Math.max(elapsed,(performance.now()-s.wallStart)/1000);
    const t=elapsed,u=sm(0,.74,t),down=sm(.77,1.46,t),up=sm(1.64,cycle,t);
    const crushScale=clamp((s.y-.2)/s.y,.52,.86),height=s.y*(1-crushScale);
    const ram=1.93-(1.93-.134-height)*(down-up);crusher.position.y=ram;
@@ -10515,7 +10524,7 @@ const smasher=api.smasher=(()=>{
    return [s.t.name.slice(0,32),stampColor(s.t),round(a.x),round(a.y),round(a.z),round(sc.x*d.x),round(sc.y*d.y),round(sc.z*d.z)]
  }
  function snapshot(){
-   return {made,auto:auto(),sample:available&&!remote,progress:active?Math.min(1,elapsed/cycle):0,active:active?encoded(active):null,
+   return {made,head:queue[0]?.id||0,ready:arrived(),auto:auto(),sample:available&&!remote,progress:active?Math.min(1,elapsed/cycle):0,active:active?encoded(active):null,
      queue:queue.map(encoded),blocks:out.filter(b=>b.root.parent===scene&&b.root.visible&&!b.held&&reach(b.root.position,-28,12.8)<8).slice(-40).map(b=>{
       const a=b.root.position;return ['Brick',b.tint,round(a.x),round(a.y),round(a.z),1.085,.54,.55]
      })}
@@ -10562,12 +10571,19 @@ const smasher=api.smasher=(()=>{
    blank.visible=!!s.sample;
    return true
  }
- return {start,enter,exit,owns,step,reset,pass,canPass,collect,snapshot,mirror,
+ function tick(){
+   if(!remote||mirroring)return;
+   if(active||queue.length)step(0);
+   if(out.some(b=>b.flight))recycle.stack(true)
+ }
+ return {tick,start,enter,exit,owns,step,reset,pass,canPass,collect,snapshot,mirror,
   get load(){if(guest){const a=guest.active||guest.queue[0];return a?{name:a[0],tint:a[1]}:guest.sample?feed:null}return active?.t||next()},
+  get head(){return guest?guest.head:queue[0]?.id||0},
+  get arrived(){return guest?guest.ready:arrived()},
   get count(){return guest?guest.queue.length:queue.length},get made(){return guest?guest.made:made},
   get available(){return guest?guest.blocks.length:readyBales().length},get operator(){return operator},
   get remote(){return remote},set remote(v){if(remote!==!!v)automatic=false;remote=!!v;if(available)blank.visible=!remote},
-  get mirroring(){return mirroring},set mirroring(v){mirroring=!!v;if(active)active.holder.visible=!mirroring;for(const item of queue)item.holder.visible=!mirroring;if(!mirroring){guest=null;for(const o of proxies)o.visible=false;blank.visible=available;crusher.position.y=1.93}},
+  get mirroring(){return mirroring},set mirroring(v){mirroring=!!v;if(active)active.holder.visible=!mirroring;for(const item of queue)item.holder.visible=!mirroring;if(!mirroring){guest=null;for(const o of proxies)o.visible=false;blank.visible=available&&!remote;crusher.position.y=1.93}},
   get auto(){return guest?guest.auto:auto()},set auto(v){automatic=!!v},
   get near(){return near()},get busy(){return guest?!!guest.active:!!active},get phase(){return guest?guest.phase:phase},get progress(){return guest?guest.progress:active?clamp(elapsed/cycle):0}}
 })();
@@ -11850,7 +11866,7 @@ const net=api.net=(()=>{
    function packet(k,data){
     if(k===32&&data[1]===0){publish(130,[0,1,...incoming,0]);return}
     if(k===144&&data[2]===0){
-      console.info('Yard relay ready',new URL(url).hostname);line.ready=true;line.at=0;line.ping=0;
+      line.ready=true;line.at=0;line.ping=0;
       if(!s.live)update(s.host?'Ready to scan':'Waiting for driver or smasher');
       return
     }
@@ -11878,7 +11894,6 @@ const net=api.net=(()=>{
      }
    }
   }
-  open('wss://broker.emqx.io:8084/mqtt');
   open('wss://mqtt.iotbhai.io/mqtt');
   s.opening=false
  }
@@ -14289,7 +14304,8 @@ const coop=api.coop=(()=>{
    release();render();if(!box.open)box.showModal()
  }
  function close(){if(box.open)box.close()}
- function clearCounters(){seq=ack=cmd=seen=applied=due=lastAt=nowSent=0;pending=null}
+ let timer=0;
+ function clearCounters(){clearInterval(timer);timer=0;seq=ack=cmd=seen=applied=due=lastAt=nowSent=0;pending=null}
  function finish(){
    const hadMirror=mirroring;seat='';linked=false;mirroring=false;clearCounters();
    net.close();press.remote=false;press.mirroring=false;api.replica.reset();
@@ -14300,14 +14316,14 @@ const coop=api.coop=(()=>{
  function invite(as){
    if(as==='smash'&&!press.operator){press.enter();if(!press.operator){close();return}}
    if(as==='drive'&&press.operator)pick(driver.i===3?1:driver.i);
-   seat=as;if(as==="drive")press.remote=true;clearCounters();net.host(as);render();sync()
+   seat=as;press.remote=true;clearCounters();net.host(as);render();sync()
  }
  function join(id,as){
    if(!id||!/^[A-Z2-9]{28}$/i.test(id)){notify('Invite expired · Scan again');return}
    seat=as==='drive'?'drive':'smash';
    if(seat==='smash')press.enter();
    else{pick(1);api.parts.garageRun(driver)}
-   if(seat==="drive")press.remote=true;net.join(id);if(!linked)open();sync()
+   press.remote=true;net.join(id);if(!linked)open();sync()
  }
  function changed(){
    if(!seat)return;
@@ -14316,14 +14332,18 @@ const coop=api.coop=(()=>{
     linked=on;clearCounters();
     if(seat==='drive'){
       press.remote=linked;
-      if(linked&&press.operator)pick(driver.i)
+      if(linked&&press.operator)pick(driver.i);
+      if(linked)timer=setInterval(()=>{
+        if(!linked||document.hidden)return;
+        press.tick();frame()
+      },80)
     }
     if(linked){
       if(seat==='smash'){
         api.replica.reset();
         if(!mirroring){reset();pick(1);press.enter()}
         else if(!press.operator)press.enter();
-        mirroring=true;press.mirroring=true
+        mirroring=true;press.mirroring=true;press.remote=true
       }
       if($('drawer').open)$('drawer').close();
       if(still)pause();
@@ -14348,8 +14368,12 @@ const coop=api.coop=(()=>{
      press.auto=!press.auto;sync();return true
    }
    if(!linked){notify('Waiting for driver');return false}
-   if(pending)return false;
-   pending={op:action,id:++cmd,value:!press.auto};
+   if(pending||!lastAt||performance.now()-lastAt>3500)return false;
+   if(action==='smash'){
+     if(!press.arrived||press.busy)return false;
+     if(angle===3){angle=0;resetOrbit()}
+   }
+   pending={op:action,id:++cmd,head:press.head,value:!press.auto};
    nowSent=performance.now();net.send(pending);sync();return true
  }
  function receive(r){
@@ -14358,13 +14382,16 @@ const coop=api.coop=(()=>{
      if(!['smash','auto'].includes(r.op)||!Number.isSafeInteger(r.id)||r.id<=seen||r.id>seen+10)return;
      seen=r.id;
      if(r.op==='auto'){press.auto=r.value===true;ack=true}
-     else ack=!press.busy&&!!press.start();
+     else ack=!press.busy&&press.arrived&&press.head===r.head&&!!press.start();
      due=0;frame();sync();return
    }
    if(!mirroring||r.op!=='state'||!Number.isSafeInteger(r.n)||r.n<=applied||!r.p||!Array.isArray(r.p.queue)||!Array.isArray(r.p.blocks)||!r.world)return;
    applied=r.n;lastAt=performance.now();
    const before=press.made,q=press.count;
-   api.replica.apply(r.world);press.mirror(r.p);
+   const wasBusy=press.busy;
+   if(!press.mirror(r.p))return;
+   api.replica.apply(r.world);
+   if(angle===3&&((!q&&press.count)||(!wasBusy&&press.busy))){angle=0;resetOrbit()}
    if(pending&&r.a>=pending.id){
      pending=null;if(!r.ok)notify('Waiting for the next load')
    }
@@ -14382,7 +14409,7 @@ const coop=api.coop=(()=>{
  $('sharePair').onclick=async()=>{try{await navigator.share({title:'Up Back · Breakaway',url:net.url})}catch{}};
  net.onchange=changed;net.ondata=receive;
  return {open,finish,invite,join,frame,signal,get linked(){return linked},get seat(){return seat},get viewer(){return mirroring},
-  get waiting(){return !!pending},get delayed(){return mirroring&&(!linked||performance.now()-lastAt>3500)}}
+  get waiting(){return !!pending},get delayed(){return seat==='smash'&&(!linked||!lastAt||performance.now()-lastAt>3500)}}
 })();
 
 // Adapted from Watson Hartsoe's WAG-HAND-BUTTER.HTML and head-butter/index.html.
@@ -14732,6 +14759,7 @@ const dash=api.dash=(()=>{
  const subnav=$('optionsBar');
  let mode='',lastLoad=null,previous='',prevState='',job=null,action=null;
  const linked=()=>!!pair.seat;
+ const direct=()=>pair.seat==='drive'&&press.canPass(tether.held);
  function again(fn){return ()=>{mode='';fn();sync()}}
  function hideTray(){mode='';subnav.hidden=true;subnav.replaceChildren()}
  function tab(name){
@@ -14756,6 +14784,8 @@ const dash=api.dash=(()=>{
     item('right','Right wing',()=>api.mutant.mount('right'))
    }
    if(api.recycle.canStore)item('pack','Pack',()=>api.recycle.store());
+   if(direct()&&api.mutant.accept(t))for(const m of machines)if(driver!==m&&m!==t.car&&!m.slung)
+     item(m.name,rawName(m),()=>api.mutant.mount('top',m,t))
   }else if(name==='rig'){
    item('brick','Studs',()=>hands.snap(true));
    if(api.mutant.stats.count)item('undo','Detach',()=>api.mutant.undo());
@@ -14821,13 +14851,13 @@ const dash=api.dash=(()=>{
   const hot=api.burnBay.near&&active&&!parked&&!play;
   const stats=api.mutant.stats;
   const fleetName=op?'Smasher':watch?watch.name||'Look':foot?'Walk':animal()?'Donkey':rawName(m);
-  btn('fleet',op?'press':watch?'wild':foot?'walk':animal()?'wild':m.name,fleetName,true,'','Switch vehicle');
+  btn('fleet',op?'press':watch?'wild':foot?'walk':animal()?'wild':m.name,fleetName,true,'',pair.viewer?'Smasher room':'Switch vehicle');
   const speed=Math.round(abs(foot?.v??(animal()?api.donkey.state.speed:m.v))*3.6);
   const rate=op?press.made+' <small>made</small>':snap?studs.count+' fitted':watch?'':speed+' <small>km/h</small>';
   if(rate!==previous){$('rate').innerHTML=rate;previous=rate}
-  btn('navCam','camera',studio.live?'Cut':op?['Bay','Ram','Tilt',pair.viewer?'Driver':'Out','Orbit'][angle]:watch||foot?'Drive':lenses[angle],true,loadView.tracking?'focused':'','Camera · '+lenses[angle]);
+  btn('navCam','camera',studio.live?'Cut':op?['Bay','Ram','Tilt',pair.viewer?'Driver':'Out','Orbit'][angle]:watch||foot?'Drive':lenses[angle],true,loadView.tracking?'focused':'','Camera · '+(pair.viewer?['Bay','Ram','Tilt','Driver','Orbit'][angle]:lenses[angle]));
   btn('navSound',sound?'sound':'mute','',true,sound?'focused':'',sound?'Mute':'Sound on');
-  btn('pairBtn','pair',pair.linked?'2P':pair.seat?'Invite':'Co-op',true,pair.linked?'focused':'','Two players · QR invite');
+  btn('pairBtn','pair',pair.linked?'2P':pair.seat?'Invite':'Co-op',true,pair.linked?'focused':'',pair.linked?'Co-op room':'Two players · QR invite');
   btn('navMenu',pair.viewer?'hand':'menu','',true,'',pair.viewer?'Motion controls':'Yard and controls');
   $('dock').hidden=snap;
   document.body.classList.toggle('hasLoad',play);document.body.classList.toggle('atPress',op);
@@ -14843,6 +14873,9 @@ const dash=api.dash=(()=>{
     const load=press.load;
     a=press.busy?press.phase:pair.viewer&&angle===3&&api.replica.ready?rawName(api.replica.driver):load?load.name:'Smasher';
     b=pair.delayed?'Waiting for driver':pair.viewer&&angle===3&&!press.busy?api.replica.load||Math.round(abs(api.replica.speed)*3.6)+' km/h':press.busy?(load?.name||''):(press.count?press.count+' queued':load?'Ready to crush':pair.viewer?api.replica.load?'Driver has '+api.replica.load:'Waiting for a pass':'Pass a load from any truck');
+    if(pair.viewer&&!press.busy&&press.count&&!pair.delayed){
+     a=load.name;b=!press.arrived?'Incoming':press.count>1?press.count+' queued':'Ready to crush'
+    }
     v=press.busy?press.progress:0
   }else if(watch){a=watch.name||watch[0];b='Drag to orbit'}
   else if(hot){
@@ -14857,7 +14890,7 @@ const dash=api.dash=(()=>{
    v=held?Math.max(tether.tension,tether.charge):0
   }else b=$('job').textContent;
   if(!held&&pair.seat==='drive'&&!pair.linked&&press.remote&&press.count){a='Waiting for smasher';b=press.count+' queued'}
-  if(!held&&pair.linked&&!op&&press.count&&!hot&&!parked){a='Delivered';b=press.count+' waiting for your partner'}
+  if(!held&&pair.linked&&!op&&press.count&&!hot&&!parked){a=press.load.name;b=press.arrived?press.count+' at smasher':'Passing to smasher'}
   if(!held&&!op&&active&&!hot&&!parked&&press.busy){a='Smasher';b=press.phase;v=press.progress}
   const tag=a+'|'+b;line.hidden=!a&&!b;
   if(tag!==prevState){line.innerHTML=(a?'<b></b>':'')+(a&&b?' · ':'')+'<span></span><i></i>';if(a)line.firstChild.textContent=a;line.querySelector('span').textContent=b;prevState=tag}
@@ -14883,9 +14916,9 @@ const dash=api.dash=(()=>{
   btn('dockJob',ic,label,!!job&&!action&&(normal||parked));
   btn('dockRide','drive',watch?.name==='Donkey'?'Ride':'Drive',!!watch&&normal);
   btn('dockBuild','brick',active?'Rig':'Studs',normal,mode==='rig'?'focused':'');
-  btn('dockPress','press',op?(press.busy?press.phase:'SMASH'):'Smasher',!parked&&(op||normal&&active&&!linked()),op?'ram':'').disabled=op&&(press.busy||pair.waiting||pair.delayed||!press.load);
+  btn('dockPress','press',op?(press.busy?press.phase:'SMASH'):'Smasher',!parked&&(op||normal&&active&&!linked()),op?'ram':'').disabled=op&&(press.busy||pair.waiting||pair.delayed||!press.load||pair.viewer&&!press.arrived);
   btn('pressAuto','reset',press.auto?'Auto on':'Auto off',op&&!parked,press.auto?'focused':'').disabled=pair.waiting||pair.delayed;
-  btn('pressLeave',pair.viewer?'pair':driver.name,pair.viewer?'Room':'Drive',op&&!parked);
+  btn('pressLeave',pair.viewer?'pair':driver.name,pair.viewer?'Room':'Drive',op&&!parked&&!pair.seat);
   btn('dockNext','next','Next item',hot);
   btn('dockIgnite','fire','Ignite',hot,'keyAction');
   btn('dockWater','water','Quench',hot);
@@ -14893,7 +14926,7 @@ const dash=api.dash=(()=>{
   btn('dockWild','wild','Animals',normal&&!!watch);
   btn('dockSpot','home','Yard',normal&&active);
   btn('dockFlip','play','Resume',parked);
-  for(const [id,k,title] of [['playDrop','drop','Drop'],['playPass','pass','Pass'],['playMount','place','Attach'],['playShoot','ball',shot.active?'Shoot!':'Shoot']]){
+  for(const [id,k,title] of [['playDrop','drop','Drop'],['playPass',direct()?'press':'pass',direct()?'To smasher':'Pass'],['playMount','place','Attach'],['playShoot','ball',shot.active?'Shoot!':'Shoot']]){
     const el=btn(id,k,title,play,'move'+((mode==='pass'&&id==='playPass'||mode==='mount'&&id==='playMount'||shot.active&&id==='playShoot')?' selected':''));
     if(!play)continue;
     el.disabled=id==='playPass'?!press.canPass(held)&&!api.mutant.accept(held):id==='playMount'?!api.mutant.canMount&&!p.canFit()&&!r.canStore:false
@@ -14917,7 +14950,10 @@ const dash=api.dash=(()=>{
  $('dockRide').onclick=()=>{if(watch?.name==='Donkey')ride();else pick(driver.i)};
  $('dockSpot').onclick=()=>open('yard');
  $('dockFlip').onclick=pause;
- $('playPass').onclick=()=>tab('pass');$('playMount').onclick=()=>tab('mount');
+ $('playPass').onclick=()=>{
+   if(!direct())return tab('pass');
+   shot.cancel();hideTray();press.pass();sync()
+ };$('playMount').onclick=()=>tab('mount');
  $('playDrop').onclick=again(()=>{shot.cancel();shot.drop()});
  $('playShoot').addEventListener('pointerdown',hideTray,true);
  shot.bind($('playShoot'));
