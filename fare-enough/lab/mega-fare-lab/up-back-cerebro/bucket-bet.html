@@ -7418,7 +7418,7 @@ for(const el of shelves){
 }
 addEventListener('keydown',e=>{if(e.key==='Escape'&&shelves.some(p=>p.open)){for(const p of shelves)p.close();e.stopImmediatePropagation()}},true);
 function release(){
- api.firstTouch?.cancel();api.mouseArm?.cancel();api.hands?.releaseHand();keys={};touchBrake=false;analog=null;fingers.clear();sticks.clear();orbiting=false;$('ghost').hidden=true;
+ api.fingers?.interrupt();api.firstTouch?.cancel();api.mouseArm?.cancel();api.hands?.releaseHand();keys={};touchBrake=false;analog=null;fingers.clear();sticks.clear();orbiting=false;$('ghost').hidden=true;
  for(const b of document.querySelectorAll('.pad b'))b.style.transform='';
 }
 function quiet(v){tether.guides(!v);document.body.classList.toggle('quiet',v);resize()}
@@ -8083,8 +8083,17 @@ const salvage=(()=>{
    restore.push(()=>{idx.array.set(orig,a);idx.needsUpdate=true});
    return orig
  }
+ // Supports can only release roof pieces. One bounded pass, no recursive detach.
  function releasePart(t,force){
-   const root=t.root;if(!t.anchored)return root;
+   if(!t.anchored)return t.root;
+   const dir=detachOne(t,force);
+   if(t.collapse)for(const a of t.collapse())if(a.anchored){
+     detachOne(a,dir);a.velocity.y=-1.1;a.spin.x+=.64;a.collapseLoad=true
+   }
+   return t.root
+ }
+ function detachOne(t,force){
+   const root=t.root;
    t.anchored=false;t.cooldown=.38;broken.push(t);scene.add(root);root.updateMatrixWorld(true);
    const rel=root.matrixWorld.clone().invert(),bound=new T.Box3();
    for(const d of t.discs){
@@ -8148,10 +8157,7 @@ const salvage=(()=>{
    t.spin.set(-dir.z,dir.x*.57+.3,dir.x).multiplyScalar(t.kind==='tree'?1.5:2);
    t.velocity.copy(dir).multiplyScalar(2.2/t.mass);t.velocity.y+=1.62;
    toss(t.point,26,5.2,t.kind==='tree'?0x976136:0xae8352);beep(66,.16);
-   for(const a of t.collapse?.()||[])if(a.anchored){
-      releasePart(a,dir);a.velocity.y=-1.1;a.spin.x+=.64;a.collapseLoad=true
-   }
-   return root
+   return dir
  }
  // The renderer fades the surrounding canopy near the operator. A removed tree
  // instead gets solid ABS and a depth-independent trace of its actual centreline.
@@ -15510,7 +15516,7 @@ const coop=api.coop=(()=>{
 // Camera frames go only to the local vision worker. No recorded video or network upload.
 
 const butter=api.fingers=(()=>{
- const workerText="\n// This worker owns the only detection queue. The renderer never waits on a model.\nconst base='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/';\nlet files,vision;\nconst models={};\nasync function prepare(k){\n if(models[k])return;\n vision??=await import(base+'vision_bundle.mjs');\n files??=await vision.FilesetResolver.forVisionTasks(base+'wasm');\n const head=k==='head';\n const Type=head?vision.FaceDetector:vision.HandLandmarker;\n const modelAssetPath=head?'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite':'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';\n const model=await Type.createFromOptions(files,{\n  baseOptions:{modelAssetPath,delegate:'CPU'},runningMode:'VIDEO',...(head?{minDetectionConfidence:.55}:{numHands:2})\n });\n models[k]=model\n}\nlet startup=Promise.resolve();\nonmessage=({data:m})=>{\n const {type,k,time}=m;\n if(type==='load'){\n  startup=startup.then(()=>prepare(k)).then(()=>postMessage({k,ready:true})).catch(err=>postMessage({k,error:err.message||String(err)}));\n  return\n }\n // Both corrections are measured on exactly the same capture.\n const frame=new ImageData(new Uint8ClampedArray(m.pixels),m.width,m.height);\n const result={time,head:null,hands:[],cost:{},fault:{}};\n for(const key of ['head','hands'])if(m[key]){\n  const start=performance.now();\n  try{\n   const x=models[key].detectForVideo(frame,time);\n   if(key==='head'){\n    const pts=x.detections?.[0]?.keypoints;\n    if(pts?.length>=2)result.head={l:pts[0],r:pts[1]}\n   }else{\n    result.hands=x.landmarks||[];\n    result.sides=(x.handednesses||x.handedness||[]).map(row=>row[0]?.score>.74?row[0].categoryName:null)\n   }\n  }catch(e){result.fault[key]=String(e)}\n  result.cost[key]=performance.now()-start\n }\n postMessage(result)\n};\n\n";
+ const workerText="\n// This worker owns the only detection queue. The renderer never waits on a model.\nconst base='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/';\nlet files,vision;\nconst models={};\nasync function prepare(k){\n if(models[k])return;\n vision??=await import(base+'vision_bundle.mjs');\n files??=await vision.FilesetResolver.forVisionTasks(base+'wasm');\n const head=k==='head';\n const Type=head?vision.FaceDetector:vision.HandLandmarker;\n const modelAssetPath=head?'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite':'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';\n const model=await Type.createFromOptions(files,{\n  baseOptions:{modelAssetPath,delegate:'CPU'},runningMode:'VIDEO',...(head?{minDetectionConfidence:.55}:{numHands:2})\n });\n models[k]=model\n}\nlet startup=Promise.resolve();\nonmessage=({data:m})=>{\n const {type,k,time}=m;\n if(type==='load'){\n  startup=startup.then(()=>prepare(k)).then(()=>postMessage({k,ready:true})).catch(err=>postMessage({k,error:err.message||String(err)}));\n  return\n }\n let frame;\n const out={seq:m.seq,time,head:null,hands:[],cost:{},fault:{}};\n try{\n   if(m.frame){\n     // Keep one bounded backing store. No RGBA readback on the game thread.\n     if(!surface){\n       surface=new OffscreenCanvas(m.width,m.height);\n       paint=surface.getContext('2d',{alpha:false});\n     }\n     if(surface.width!==m.width||surface.height!==m.height){\n       surface.width=m.width;surface.height=m.height\n     }\n     paint.drawImage(m.frame,0,0,m.width,m.height);\n     frame=surface\n   }else frame=new ImageData(new Uint8ClampedArray(m.pixels),m.width,m.height)\n }catch(e){out.captureFault=true}\n finally{m.frame?.close()}\n if(frame)for(const key of ['hands','head'])if(m[key]){\n   const start=performance.now();\n   try{\n     const x=models[key].detectForVideo(frame,time);\n     if(key==='head'){\n       const pts=x.detections?.[0]?.keypoints;\n       if(pts?.length>=2)out.head={l:pts[0],r:pts[1]}\n     }else{\n       out.hands=x.landmarks||[];\n       out.sides=(x.handednesses||x.handedness||[]).map(row=>row[0]?.score>.74?row[0].categoryName:null)\n     }\n   }catch(e){out.fault[key]=String(e)}\n   out.cost[key]=performance.now()-start\n }\n postMessage(out)\n};\nlet surface=null,paint=null;\n";
  const bound=clamp,PI=Math.PI,C={z0:2.4,min:.55,max:7,hfov:58,cut:1.7,beta:.62};
  class OneEuro{
  constructor(cut=C.cut,beta=C.beta){this.cut=cut;this.beta=beta}
@@ -15541,17 +15547,18 @@ function estimate(m,ref,gain){
  // The detector gives x and z in image widths, y in image heights.
  // Use a wrist-relative palm plane, so opposition survives foreshortening.
  function solver(){
+   const points=Array.from({length:21},()=>new V()),u=new V(),n=new V(),co=new V(),d=new V();
    const palm=euroPose(),point=euroPose(),aperture=[null,...Array.from({length:4},()=>new OneEuro(5.8,1.45))];
    let previous=null;
    function sample(f,aspect,ms,load=0){
-     const v=i=>new V(1-f[i].x,f[i].y/aspect,f[i].z||0);
+     const v=i=>points[i].set(1-f[i].x,f[i].y/aspect,f[i].z||0);
      const a=v(5),b=v(17),base=v(0),mid=v(9),thumb=v(4),index=v(8);
      const span=Math.max(.03,a.distanceTo(b),base.distanceTo(mid)*.8);
-     const u=b.clone().sub(a).normalize(),n=u.clone().cross(mid.clone().sub(base)).normalize();
-     const co=thumb.clone().sub(a),depth=co.dot(n)/span;
+     u.subVectors(b,a).normalize();n.crossVectors(u,d.subVectors(mid,base)).normalize();
+     const depth=co.subVectors(thumb,a).dot(n)/span;
      const opposition=co.dot(u)/span;
      const ratios=[99,...[8,12,16,20].map((id,i)=>{
-       const d=v(id).sub(thumb),raw=Math.hypot(d.x,d.y,d.z*.45)/span;
+       d.subVectors(v(id),thumb);const raw=Math.hypot(d.x,d.y,d.z*.45)/span;
        return aperture[i+1].step(raw,ms*.001)
      })];
      const aim=point({...inspectionPoint(f[8]),z:index.z},ms*.001);
@@ -15565,7 +15572,7 @@ function estimate(m,ref,gain){
      const force=clamp((.58-ratios[1])/.4)*clamp(1-Math.abs(depth)*.35);
      const state={
        ms,span,point:aim,palm:p,ratios,
-       thumb:{normal:n.toArray(),depth,opposition,force,datum:thumb.clone().lerp(index,.5).toArray()},
+       thumb:{normal:n.toArray(),depth,opposition,force,datum:d.copy(thumb).lerp(index,.5).toArray()},
        index:{pinch:ratios[1]<.455,ray:aim},middle,
        ring:{touch:ratios[3]<.32},
        pinky:{touch:ratios[4]<.32,speed:spread,flick:spread>3.6&&ratios[4]>.54,
@@ -15652,22 +15659,25 @@ function estimate(m,ref,gain){
    if(ms)helpUntil=now+ms;
    if(lastHint!==s){status.textContent=lastHint=s}
  }
- function center(){base=eye=null;filtered=euroPose();api.scan?.reset();hint('Look straight ahead',640);dirtyFrame++}
+ function interrupt(){epoch++;if(primary)clearGrip()}
+ function center(){interrupt();base=eye=null;filtered=euroPose();api.scan?.reset();hint('Look straight ahead',640);dirtyFrame++}
  function pose(dt){
    if(!mode)return;
    const now=performance.now();
-   if(primary&&now-primary.last>270)clearGrip();
+   if(primary&&now-primary.seen>GAP)clearGrip();
    const weight=eye&&wanted.head&&!blocked()?clamp(1-(now-faceTime-180)/330):0;
    dot.classList.toggle('live',weight>.25);
    api.scan.pose(weight?eye:null,weight,dt)
  }
  function clearGrip(){
-   if(primary?.drive&&!api.firstTouch?.active){api.mouseArm?.cancel();api.lane?.cancel()}
+   if(primary?.drive&&!api.firstTouch?.active&&!api.mouseArm?.active){api.mouseArm?.cancel();api.lane?.cancel()}
    primary=cursor=null;document.body.classList.remove('aimingHand');
    if(studs.active)studs.preview();dirtyFrame++
  }
  function stop(){
-   ++session;clearTimeout(watchdog);clearTimeout(pump);flight=0;
+   ++session;clearTimeout(watchdog);clearInterval(pump);clearInterval(health);
+   if(callback)video.cancelVideoFrameCallback?.(callback);
+   callback=pump=health=flight=0;pending.load=pending.driver=null;capture.width=capture.height=1;
    worker?.terminate();worker=null;
    stream?.getTracks().forEach(track=>track.stop());stream=null;video.pause();video.srcObject=null;
    clearGrip();mode='';ready={};wanted={};lastVideo=-1;eye=base=null;filtered=euroPose();bar.hidden=true;api.scan?.reset();
@@ -15675,24 +15685,125 @@ function estimate(m,ref,gain){
    helpUntil=0;hint('');dirtyFrame++
  }
  function fail(message){stop();notify(message)}
- function sample(){
-   if(!mode)return;
+ // Fixed budgets. An outstanding job owns one frame. A missed frame is never queued.
+ const AGE=180, GAP=225, STALL=3600, SIZE=384, FACE_PERIOD=90;
+ let seq=0,callback=0,dueFace=0,fast=false,health=0,lastCapture=0,lastTime=0,frameAspect=1;
+ let submitted=0,accepted=0,busySkips=0,late=0,invalid=0,missed=0,fallbackBytes=0,ageMean=0,maxAge=0;
+ const pending={time:0,face:false,hand:false,aspect:1,driver:null,press:false,build:false,load:null,epoch:0};
+ let epoch=0;
+ function stats(){
+   return {submitted,accepted,busySkips,late,invalid,missed,fallbackBytes,inFlight:flight?1:0,
+     meanMs:Math.round(ageMean),maxMs:Math.round(maxAge),transport:!mode?'off':fast?'VideoFrame':'RGBA'}
+ }
+ function resetStats(){
+   submitted=accepted=busySkips=late=invalid=missed=fallbackBytes=ageMean=maxAge=0;
+   dueFace=lastTime=0;frameAspect=1;
+   fast=typeof VideoFrame==='function'&&typeof OffscreenCanvas==='function';
+ }
+ function checkStream(tag){
+   if(tag!==session)return;
    const now=performance.now();
-   if(flight&&now-flight>7500)return fail('Camera stalled · Retry tracking');
-   pump=setTimeout(sample,mode==='both'?51:39);
-   if(flight||video.readyState<2||video.currentTime===lastVideo||!ready.head&&!ready.hands)return;
-   if(blocked()){if(primary)clearGrip();eye=base=null;return}
-   lastVideo=video.currentTime;
-   const w=384,h=Math.max(1,Math.round(w*video.videoHeight/video.videoWidth));
-   if(capture.width!==w||capture.height!==h){capture.width=w;capture.height=h;if(wanted.head)center()}
+   if(primary&&now-primary.seen>GAP)clearGrip();
+   if((ready.hands||ready.head)&&now-(flight?pending.time:lastCapture)>STALL)
+     fail('Tracking stalled · Tap Motion to reconnect')
+ }
+ function schedule(tag){
+   if(tag!==session)return;
+   callback=video.requestVideoFrameCallback((now,meta)=>{
+     if(tag!==session)return;
+     schedule(tag);sample(meta.mediaTime,meta.captureTime??meta.presentationTime)
+   })
+ }
+ function pumpCamera(tag){
+   health=setInterval(()=>checkStream(tag),120);
+   if(video.requestVideoFrameCallback)schedule(tag);
+   else pump=setInterval(()=>{if(tag===session)sample(video.currentTime)},33)
+ }
+ function sample(stamp,source){
+   if(!mode||video.readyState<2||!Number.isFinite(stamp)||stamp===lastVideo||(!ready.head&&!ready.hands))return;
+   const now=performance.now();
+   lastVideo=stamp;lastCapture=now;
+   if(blocked()){interrupt();eye=base=null;return}
+   const time=Number.isFinite(source)&&source>0&&source<=now?source:now;
+   if(flight){busySkips++;return}
+   submit(now,time)
+ }
+ function submit(now,time){
+   if(!mode||flight||video.readyState<2||blocked()||(!ready.hands&&!ready.head))return;
+   if(time<=lastTime||now-time>AGE){late++;clearGrip();return}
+   const vw=video.videoWidth,vh=video.videoHeight;
+   if(!(vw>0&&vh>0))return;
+   const k=Math.min(1,SIZE/Math.max(vw,vh)),w=Math.max(1,Math.round(vw*k)),h=Math.max(1,Math.round(vh*k));
+   if(Math.abs(vw/vh-frameAspect)>.005){
+     clearGrip();frameAspect=vw/vh;if(wanted.head)center()
+   }
+   const face=!!ready.head&&(!ready.hands||now>=dueFace);
+   if(face)dueFace=now+FACE_PERIOD;
+   const msg={width:w,height:h,time,seq:++seq,head:face,hands:!!ready.hands};
+   Object.assign(pending,{time,face,hand:msg.hands,aspect:frameAspect,driver,press:api.smasher.operator,build:studs.active,load:tether.held,epoch});
+   flight=seq;lastTime=time;submitted++;
+   if(fast&&vw<=1280&&vh<=1280){
+     try{
+       msg.frame=new VideoFrame(video);
+       worker.postMessage(msg,[msg.frame]);return
+     }catch(e){msg.frame?.close();delete msg.frame;fast=false}
+   }
+   fast=false;
    try{
+     if(capture.width!==w||capture.height!==h){capture.width=w;capture.height=h}
      pix.drawImage(video,0,0,w,h);
-     const pixels=pix.getImageData(0,0,w,h).data.buffer;
-     worker.postMessage({width:w,height:h,pixels,time:now,head:ready.head,hands:ready.hands},[pixels]);flight=now
+     msg.pixels=pix.getImageData(0,0,w,h).data.buffer;fallbackBytes+=msg.pixels.byteLength;
+     worker.postMessage(msg,[msg.pixels])
    }catch(e){fail('Camera unavailable · Try again')}
  }
+ function pointOK(p){
+   return !!p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.z??0)&&
+     p.x>-.35&&p.x<1.35&&p.y>-.35&&p.y<1.35&&Math.abs(p.z??0)<1.5
+ }
+ function validHands(list,aspect){
+   if(!Array.isArray(list)||list.length>2)return false;
+   for(const f of list){
+     if(!Array.isArray(f)||f.length!==21)return false;
+     for(let i=0;i<21;i++)if(!pointOK(f[i]))return false;
+     const span=Math.hypot(f[5].x-f[17].x,(f[5].y-f[17].y)/aspect);
+     const palm=Math.hypot(f[0].x-f[9].x,(f[0].y-f[9].y)/aspect);
+     if(Math.max(span,palm)<.035||span>.82||palm>.92)return false
+   }
+   return true
+ }
+ function disable(k){
+   ready[k]=wanted[k]=false;
+   if(k==='hands')clearGrip();else {center();dot.hidden=$('centerHead').hidden=true}
+   if(!wanted.head&&!wanted.hands){fail('Tracking unavailable · Check connection');return}
+   mode=wanted.head?'head':'hand';
+   hint(wanted.head?'Hands unavailable · Lean to look':'Head unavailable · Pinch to grip',2200)
+ }
+ function receive(m){
+   if(!m||typeof m!=='object'){invalid++;return}
+   if(m.ready||m.error){
+     if(!['hands','head'].includes(m.k)||!wanted[m.k]||ready[m.k])return;
+     if(m.error)disable(m.k);else {ready[m.k]=true;lastCapture=performance.now()}
+     if((!wanted.head||ready.head)&&(!wanted.hands||ready.hands))clearTimeout(watchdog);
+     return
+   }
+   if(!flight||m.seq!==flight||m.time!==pending.time){invalid++;return}
+   flight=0;
+   const age=performance.now()-pending.time;
+   if(m.captureFault){fast=false;invalid++;clearGrip();return}
+   if(age<0||age>AGE){late++;clearGrip();return}
+   if(blocked()||pending.epoch!==epoch||driver!==pending.driver||pending.press!==api.smasher.operator||
+      pending.build!==studs.active||pending.load!==tether.held){clearGrip();return}
+   for(const k of ['hands','head'])if(m.fault?.[k])disable(k);
+   if(!mode)return;
+   const hand=pending.hand&&wanted.hands,face=pending.face&&wanted.head;
+   if(face&&m.head&&(!pointOK(m.head.l)||!pointOK(m.head.r))){invalid++;m.head=null}
+   if(hand&&(!validHands(m.hands,pending.aspect)||m.sides!=null&&(!Array.isArray(m.sides)||m.sides.length>2))){invalid++;clearGrip();return}
+   if(!hand&&!face)return;
+   accepted++;ageMean+=(age-ageMean)/accepted;maxAge=Math.max(maxAge,age);
+   read(m,pending.time,pending.aspect,hand,face)
+ }
  async function start(which='hand'){
-   stop();const tag=session;mode=['head','both'].includes(which)?which:'hand';
+   stop();resetStats();const tag=session;mode=['head','both'].includes(which)?which:'hand';
    if(!navigator.mediaDevices?.getUserMedia||!window.Worker||!window.isSecureContext){
      fail('Camera needs HTTPS and browser permission');return false
    }
@@ -15708,29 +15819,15 @@ function estimate(m,ref,gain){
      hint('Loading tracking…');
      const url=URL.createObjectURL(new Blob([workerText],{type:'text/javascript'}));
      try{worker=new Worker(url,{name:'Up Back · Butter vision'})}finally{URL.revokeObjectURL(url)}
-     worker.onmessage=({data:m})=>{
-       if(session!==tag)return;
-       if(m.ready||m.error||Object.keys(m.fault||{}).length){
-         if(m.ready)ready[m.k]=true;
-         const failed=m.error?[m.k]:Object.keys(m.fault||{});
-         for(const k of failed){
-           ready[k]=wanted[k]=false;
-           if(k==='hands')clearGrip();else {center();dot.hidden=$('centerHead').hidden=true}
-         }
-         if(!wanted.head&&!wanted.hands)return fail('Tracking unavailable · Check connection');
-         if(failed.length){
-           mode=wanted.head?'head':'hand';hint(wanted.head?'Hands unavailable · Lean to look':'Head unavailable · Pinch to grip',2800)
-         }
-         if((!wanted.head||ready.head)&&(!wanted.hands||ready.hands))clearTimeout(watchdog);
-         if(m.ready||m.error)return
-       }
-       flight=0;if(blocked()){if(primary)clearGrip();return}
-       read(m,performance.now())
-     };
+     worker.onmessage=({data})=>{if(session===tag)receive(data)};
      worker.onerror=e=>{if(tag===session)fail('Tracking unavailable · Check connection')};
-     watchdog=setTimeout(()=>{if(tag===session)fail('Model took too long to load')},40000);
+     watchdog=setTimeout(()=>{
+       if(tag!==session)return;
+       if(!ready.hands&&!ready.head)return fail('Tracking needs a connection');
+       for(const k of ['hands','head'])if(wanted[k]&&!ready[k])disable(k)
+     },30000);
      for(const k of ['hands','head'])if(wanted[k])worker.postMessage({type:'load',k});
-     sample();return true
+     pumpCamera(tag);return true
    }catch(err){
      if(tag===session)fail(err.name==='NotAllowedError'?'Camera permission denied':err.name==='NotFoundError'?'No camera found':'Camera unavailable');
      return false
@@ -15744,6 +15841,7 @@ function estimate(m,ref,gain){
    let best=Infinity,found;
    for(const [i,f] of list.entries()){
      const side=sides?.[i],flip=p.side&&side&&side!==p.side;
+     if(flip&&(p.closed||p.candidate))continue;
      const cost=.68*dist(f[0],p.pts[0])+.32*dist(f[9],p.pts[9])+(flip?.13:0);
      if(cost<best&&cost<clamp(.125+age*.0013,.17,.33)){found={f,side};best=cost}
    }
@@ -15757,7 +15855,7 @@ function estimate(m,ref,gain){
      t.other=null;return null
    }
    let o=t.other;
-   if(!o||now-o.last>160||dist(o.wrist,other[0])>.16||side&&o.side&&side!==o.side)
+   if(!o||now-o.last>GAP||dist(o.wrist,other[0])>.16||side&&o.side&&side!==o.side)
      o=t.other={side,open:0,closed:0,armed:false};
    o.last=now;o.wrist=other[0];
    const span=Math.max(.03,dist(other[5],other[17]),.8*dist(other[0],other[9]));
@@ -15770,7 +15868,7 @@ function estimate(m,ref,gain){
      if(o.armed&&++o.closed>=2){
        o.armed=false;
        if(o.load&&o.load===tether.held&&(!t.closed||t.closed===1)&&api.lane.target&&api.shot.pass(api.lane.target.m)){
-         api.lane.cancel();t.drive=null;t.closed=0;t.armed=false;t.candidate=0
+         api.lane.cancel();t.drive=null;t.closed=0;t.armed=false;t.opens=t.candidate=0
        }
      }
    }else o.closed=0;
@@ -15778,7 +15876,7 @@ function estimate(m,ref,gain){
    return {x:w.left+p.x*w.width,y:w.top+p.y*w.height,closed:ratio<.35}
  }
  function begin(t,j,x,y,now,locked){
-   t.closed=j;t.openCount=0;t.armed=false;t.start=now;
+   t.closed=j;t.opens=t.confirm=t.openCount=0;t.armed=false;t.start=now;
    t.press=api.smasher?.operator;t.build=studs.active;t.chord='';t.flick=false;
    t.load=tether.held;
    if(t.press){
@@ -15843,7 +15941,7 @@ function estimate(m,ref,gain){
    g.x=mix(g.x??0,t.palm.x-g.palm.x,alpha);g.y=mix(g.y??0,t.palm.y-g.palm.y,alpha);
    const dx=g.x,dy=g.y;
    if(Math.hypot(dx,dy)>.052)t.moved=true;
-   if(t.closed===1&&api.lane.aim(px,py)){api.mouseArm.cancel();return}
+   if(t.closed===1&&tether.held&&api.lane.aim(px,py)){api.mouseArm.cancel();return}
    if(!t.moved)return;
    const arm=api.mouseArm;
    if(t.closed===1){
@@ -15880,38 +15978,44 @@ function estimate(m,ref,gain){
      }
      api.mouseArm.cancel();t.drive=null
    }
-   t.closed=t.openCount=t.candidate=0;t.moved=false;t.armed=true;t.aim=t.pinchAim=null
+   t.closed=t.openCount=t.candidate=0;t.moved=false;t.armed=false;t.opens=0;t.aim=t.pinchAim=null
  }
- function read(msg,now){
-   const aspect=(video.videoWidth||640)/(video.videoHeight||480);
-   if(wanted.head){
+ function read(msg,now,aspect,hand,face){
+   if(face){
      const m=msg.head&&measure(msg.head,aspect);
      if(m){base??=m;faceTime=now;eye=filtered(estimate(m,base,1.32),now/1000);dirtyFrame++}
      else if(eye){dirtyFrame++;if(now-faceTime>510)eye=null}
      if(!wanted.hands)hint(m?'Lean to look':'Look at camera')
    }
-   if(!wanted.hands)return;
-   if(api.firstTouch?.active||fingers.size||sticks.size){if(primary)clearGrip();return}
+   if(!hand)return;
+   if(api.firstTouch?.active||api.mouseArm?.active||fingers.size||sticks.size){if(primary)clearGrip();return}
    const dist=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)/aspect);
    const candidate=match(msg.hands||[],msg.sides,now,dist);
    if(!candidate){
-     if(primary&&now-primary.last>140)clearGrip();
+     missed++;
+     if(primary){
+       primary.armed=false;primary.opens=primary.candidate=primary.confirm=0;primary.other=null;
+       if(primary.closed||now-primary.last>130)clearGrip()
+     }
      hint(tether.held?'Load held · Show open palm':'Show open palm');return
    }
    const {f,side}=candidate;
    const t=primary??={closed:0,armed:false,last:now,solve:solver()};
-   if(now-t.last>310||t.drive&&(api.smasher?.operator||studs.active||t.drive.m!==driver||t.drive.held!==tether.held)){clearGrip();return}
+   if(now-t.last>GAP||t.drive&&(api.smasher?.operator||studs.active||t.drive.m!==driver||t.drive.held!==tether.held)){clearGrip();return}
    const w=view.getBoundingClientRect();
    const digits=t.digits=t.solve(f,aspect,msg.time??now,tether.held?.mass||0),ratios=digits.ratios;
    let j=ratios.indexOf(Math.min(...ratios));
    if(tether.held&&!studs.active&&digits.pinky.touch&&digits.pinky.chord)j=4;
-   t.point=digits.point;t.palm=digits.palm;t.pts=f;t.last=now;t.side=side||t.side;
+   t.point=digits.point;t.palm=digits.palm;t.pts=f;t.last=now;t.seen=performance.now();t.side=side||t.side;
    const px=w.left+t.point.x*w.width,py=w.top+t.point.y*w.height;
    if(t.closed){
      if(ratios[t.closed]>=.66){if(t.closed===4)t.flick=t.flick||digits.pinky.flick;if(!t.openCount)t.openedAt=now;if(++t.openCount>=2)end(t,t.openedAt)}
      else {t.openCount=0;steer(t,px,py,now)}
    }else{
-     if(ratios[j]>.62)t.armed=true;
+     if(ratios[j]>.62){
+       t.opens=(t.opens||0)+1;
+       if(t.opens>=2)t.armed=true
+     }else t.opens=0;
      let aim=false,target=null;
      if(studs.active){target=studs.target(px,py);aim=studs.previewAt(target);dirtyFrame++}
      else if(!api.smasher?.operator&&!tether.held&&isArm()) {target=tether.peek(px,py);aim=target?.name}
@@ -15919,9 +16023,10 @@ function estimate(m,ref,gain){
      t.hit=!!aim;t.target=target;
      const locked=pinchTarget(t,aim?{x:px,y:py,target}:null,ratios[1]<.61?.49:ratios[1],now);
      if(t.armed&&ratios[j]<(j===1?.455:.32)){
-       if(t.candidate!==j){t.candidate=j;t.stamp=now}
-       const other=Math.min(...ratios.filter((v,k)=>k!==j));
-       if(j===1||(now-t.stamp>112&&(other>.43||j===4&&digits.pinky.chord)))begin(t,j,locked?.x??px,locked?.y??py,now,locked)
+       if(t.candidate!==j){t.candidate=j;t.stamp=now;t.confirm=0}
+       t.confirm++;
+       let other=99;for(let k=1;k<=4;k++)if(k!==j)other=Math.min(other,ratios[k]);
+       if((j===1&&t.confirm>=2&&now-t.stamp>=14)||(j!==1&&now-t.stamp>112&&(other>.43||j===4&&digits.pinky.chord)))begin(t,j,locked?.x??px,locked?.y??py,now,locked)
      }else t.candidate=0;
    }
    document.body.classList.add('aimingHand');
@@ -15937,7 +16042,7 @@ function estimate(m,ref,gain){
  }
  addEventListener('pagehide',()=>{if(mode)stop()});
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode)stop()});
- return {start,stop,center,pose,solver,ringStep,pinkyVerb,support,rotate,get cursor(){return cursor},get pointing(){return !!cursor},get pointed(){return primary?.target},get digits(){return primary?.digits||null},get active(){return !!mode},get mode(){return mode}}
+ return {start,stop,center,pose,interrupt,get stats(){return stats()},solver,ringStep,pinkyVerb,support,rotate,get cursor(){return cursor},get pointing(){return !!cursor},get pointed(){return primary?.target},get digits(){return primary?.digits||null},get active(){return !!mode},get mode(){return mode}}
 })();
 
 
@@ -16948,9 +17053,10 @@ const dash=api.dash=(()=>{
  }
  function leaveBuild(){if(studs.active)hands.snap(false)}
  function open(section){
+  if(pair.viewer&&section==='yard')section='hands';
+  if(pair.viewer&&section!=='hands'){pair.open();return}
   if(drawer.open&&drawer.dataset.section===section){drawer.close();return}
   drawer.dataset.section=section;
-  if(pair.viewer&&section!=='hands'){if(section==='yard')return open('hands');pair.open();return}
   shot.cancel();hideTray();release();items.replaceChildren();desc.textContent='';
   $('topic').textContent=({fleet:'Machines',wild:'Animal park',hands:'Motion controls',yard:'Yard'})[section]||'Yard';
   if(section==='fleet'){

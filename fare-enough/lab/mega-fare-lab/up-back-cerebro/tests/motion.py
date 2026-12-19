@@ -28,9 +28,20 @@ Object.defineProperty(navigator, 'mediaDevices', {value: {
 Object.defineProperty(HTMLMediaElement.prototype, 'srcObject', {writable:true, value:null});
 HTMLMediaElement.prototype.play = async () => {};
 HTMLMediaElement.prototype.pause = () => {};
+Object.defineProperty(HTMLVideoElement.prototype,'readyState',{value:4});
+Object.defineProperty(HTMLVideoElement.prototype,'videoWidth',{value:640});
+Object.defineProperty(HTMLVideoElement.prototype,'videoHeight',{value:480});
+HTMLVideoElement.prototype.requestVideoFrameCallback=fn=>{fixture.callback=fn;return 1};
+HTMLVideoElement.prototype.cancelVideoFrameCallback=()=>{fixture.callback=null};
+window.VideoFrame=class {close(){}};
 window.Worker = class {
   constructor(){fixture.workers.push(this)}
-  postMessage({type,k}) {
+  postMessage({type,k,time,seq,width,height,head}) {
+    if(!type){
+      fixture.sent=(fixture.sent||0)+1;
+      if(width*height>384*384)throw Error('Oversized frame');
+      fixture.frame={time,seq,head};
+    }
     if (type === 'load') {
       fixture.loads.push(k);
       queueMicrotask(() => this.onmessage({data:{ready:true,k}}));
@@ -76,7 +87,8 @@ async () => {
     for (let i=0; i<n; i++) {
       now += 40;
       const head = {l:{x:.40+lean,y:.5}, r:{x:.60+lean,y:.5}};
-      worker.onmessage({data:{time:now, head, hands, sides}});
+      mock.callback?.(now,{mediaTime:now/1000,captureTime:now});
+      worker.onmessage({data:{...mock.frame,head:mock.frame.head?head:null,hands,sides}});
       advance(.04);
     }
   }
@@ -121,6 +133,33 @@ async () => {
   frames(6,[open]);
   check(fingers.digits && !fingers.digits.index.pinch && !y.tether.held,
         'Open palm should only arm the grip');
+  const send=()=>{now+=40;mock.callback(now,{mediaTime:now/1000,captureTime:now});return mock.frame};
+  const respond=(frame,points)=>worker.onmessage({data:{...frame,head:null,hands:points,sides:['Left']}});
+  const old=send(),count=mock.sent;
+  for(let k=0;k<100;k++)mock.callback(now,{mediaTime:now/1000+k/10000,captureTime:now});
+  check(mock.sent===count&&fingers.stats.inFlight===1,'Backlog generated more than one request');
+  now+=410;respond(old,[pinch]);
+  respond(old,[pinch]);
+  check(!y.tether.held&&!fingers.cursor&&fingers.stats.late===1,'Late pinch reached the rig');
+  frames(5,[open]);
+  const current=send();
+  respond(old,[pinch]);
+  check(fingers.stats.inFlight===1,'Old reply retired a newer frame');
+  respond(current,[pinch]);
+  respond(current,[pinch]);
+  check(!y.tether.held,'Single-frame pinch or duplicate reply grabbed');
+  frames(5,[open]);
+  const broken=structuredClone(open);broken[4].x=NaN;
+  for(const bad of [[broken],[open.slice(0,18)],[open,open,open]]){
+    respond(send(),bad);
+    check(!fingers.cursor&&!y.tether.held,'Invalid landmarks reached gesture logic')
+  }
+  frames(4,[pinch]);
+  check(!y.tether.held,'Re-entry already closed took a load');
+  frames(5,[open]);
+  const beforeCenter=send();fingers.center();respond(beforeCenter,[pinch]);
+  check(!fingers.cursor&&!y.tether.held,'Pre-calibration reply crossed reset');
+  frames(6,[open]);
   const second = hand(false, target.u>.5 ? .21 : .79, .47);
   frames(4,[second,open],0,['Right','Left']);
   check(Math.abs(fingers.digits.point.x-target.u)<.035,
@@ -158,7 +197,11 @@ async () => {
   check(!a.lane.locked,'Pulling back failed to cancel the pass');
   frames(5,[open]);
   check(y.tether.held===load,'Feint lost possession');
-  frames(3,[pinch]);sweep();frames(6,[hand(false,px,py)]);
+  frames(4,[pinch]);sweep();
+  check(a.lane.locked,'Missing pass state before dropout');
+  frames(1);frames(4,[open]);
+  check(y.tether.held===load&&!a.lane.locked,'Loss committed a locked pass');
+  frames(4,[pinch]);sweep();frames(6,[hand(false,px,py)]);
   check(!y.tether.held&&y.federal.lease(load).owner==='press','Opening after an aimed sweep failed');
   frames(10);
   y.pick(4);
@@ -182,7 +225,9 @@ async () => {
   frames(6,[second,open],0,['Right','Left']);
   frames(4,[open,secondClosed],0,['Left','Right']);
   check(!y.tether.held&&press.count===1,'Other hand did not send to the press');
+  check(fingers.stats.invalid>=5&&fingers.stats.busySkips>=90,'Missing rejection counters');
   el('stopMotion').click();
+  check(!mock.callback,'Frame callback leaked past stop');
   check(!fingers.active && worker.terminated && mock.stops===1,
         'Stop must release camera and vision worker');
   frames(2,[pinch],.15);
@@ -195,7 +240,21 @@ async () => {
   y.pick(2);
   advance(.1);
   check(!press.operator, 'Manual controls unavailable after camera rejection');
-  return 'Motion passed: lean, recenter, two hands, grip, recovery, feint, sweep, press, offhand pass, stop, denial';
+  mock.denied=false;
+  await fingers.start('both');
+  await new Promise(r=>setTimeout(r,0));
+  const next=mock.workers.at(-1),restarted=send();
+  respond(restarted,[pinch]);
+  check(fingers.stats.inFlight===1&&!fingers.cursor,'Old worker took over after restart');
+  next.onmessage({data:{...restarted,head:null,hands:[open],sides:['Left']}});
+  check(fingers.cursor&&!fingers.cursor.pinch,'New worker did not regain control');
+  const stalled=send();
+  now+=3800;
+  await new Promise(r=>setTimeout(r,200));
+  check(!fingers.active&&!mock.callback&&next.terminated&&mock.stops===2,'Stall did not shut down');
+  next.onmessage({data:{...stalled,hands:[pinch]}});
+  check(!fingers.cursor&&!y.tether.held,'Stalled input committed a gesture');
+  return 'Rejected stale, duplicate, short, nonfinite and over-budget samples. Motion passed: lean, recenter, two hands, grip, recovery, feint, sweep, press, offhand pass, stop, denial';
 }
 """
 
