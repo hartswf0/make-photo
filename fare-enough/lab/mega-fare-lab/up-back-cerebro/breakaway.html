@@ -10287,7 +10287,7 @@ const smasher=api.smasher=(()=>{
  const X=-29,Z=9,lip=-24.24,floor=press.position.y+.134,padH=ground(lip,Z)+.033;
  let active=null,elapsed=0,phase='',operator=false,remote=false,mirroring=false,automatic=false,scan=0,serial=0,made=0,available=true;
  const queue=[],out=[],cycle=2.2,limit=12;
- const next=()=>queue[0]?.t??(available?feed:null);
+ const next=()=>queue[0]?.t??(available&&!remote?feed:null);
  const attended=()=>operator||remote;
  const auto=()=>!attended()||automatic;
  const p=new V(),size=new V(),center=new V(),base=new T.Group();
@@ -10390,7 +10390,7 @@ const smasher=api.smasher=(()=>{
    scanPad();
    if(queue.length){
      active=queue.shift()
-   }else if(available){
+   }else if(available&&!remote){
      active=stage(feed,false);available=false
    }else{
      if(operator||near())notify('Send scrap to the arrows');return false
@@ -10429,7 +10429,7 @@ const smasher=api.smasher=(()=>{
    const old=out.indexOf(b);if(old>=0)out.splice(old,1);
    out.push(b);made++;
    if(near())beep(267,.14);
-   if(!operator&&!remote)notify('Smashed · '+t.name+' → brick')
+   if(!operator)notify('Smashed · '+t.name+' → brick')
  }
  function reset(){
    if(active)restore(active);
@@ -10515,7 +10515,7 @@ const smasher=api.smasher=(()=>{
    return [s.t.name.slice(0,32),stampColor(s.t),round(a.x),round(a.y),round(a.z),round(sc.x*d.x),round(sc.y*d.y),round(sc.z*d.z)]
  }
  function snapshot(){
-   return {made,auto:auto(),sample:available,progress:active?Math.min(1,elapsed/cycle):0,active:active?encoded(active):null,
+   return {made,auto:auto(),sample:available&&!remote,progress:active?Math.min(1,elapsed/cycle):0,active:active?encoded(active):null,
      queue:queue.map(encoded),blocks:out.filter(b=>b.root.parent===scene&&b.root.visible&&!b.held&&reach(b.root.position,-28,12.8)<8).slice(-40).map(b=>{
       const a=b.root.position;return ['Brick',b.tint,round(a.x),round(a.y),round(a.z),1.085,.54,.55]
      })}
@@ -10566,7 +10566,7 @@ const smasher=api.smasher=(()=>{
   get load(){if(guest){const a=guest.active||guest.queue[0];return a?{name:a[0],tint:a[1]}:guest.sample?feed:null}return active?.t||next()},
   get count(){return guest?guest.queue.length:queue.length},get made(){return guest?guest.made:made},
   get available(){return guest?guest.blocks.length:readyBales().length},get operator(){return operator},
-  get remote(){return remote},set remote(v){if(remote!==!!v)automatic=false;remote=!!v},
+  get remote(){return remote},set remote(v){if(remote!==!!v)automatic=false;remote=!!v;if(available)blank.visible=!remote},
   get mirroring(){return mirroring},set mirroring(v){mirroring=!!v;if(active)active.holder.visible=!mirroring;for(const item of queue)item.holder.visible=!mirroring;if(!mirroring){guest=null;for(const o of proxies)o.visible=false;blank.visible=available;crusher.position.y=1.93}},
   get auto(){return guest?guest.auto:auto()},set auto(v){automatic=!!v},
   get near(){return near()},get busy(){return guest?!!guest.active:!!active},get phase(){return guest?guest.phase:phase},get progress(){return guest?guest.progress:active?clamp(elapsed/cycle):0}}
@@ -11821,6 +11821,7 @@ const net=api.net=(()=>{
    if(room!==s||s.live||s.lines.has(url))return;
    let ws;
    try{ws=new WebSocket(url,'mqtt')}catch{return}
+   ws.onerror=()=>{if(s===room&&!s.live)console.warn('Yard relay unavailable',new URL(url).hostname)};
    ws.binaryType='arraybuffer';
    function publish(kind,data){
     if(ws.readyState!==1||ws.bufferedAmount>48000)return false;
@@ -11849,7 +11850,7 @@ const net=api.net=(()=>{
    function packet(k,data){
     if(k===32&&data[1]===0){publish(130,[0,1,...incoming,0]);return}
     if(k===144&&data[2]===0){
-      line.ready=true;line.at=0;line.ping=0;
+      console.info('Yard relay ready',new URL(url).hostname);line.ready=true;line.at=0;line.ping=0;
       if(!s.live)update(s.host?'Ready to scan':'Waiting for driver or smasher');
       return
     }
@@ -11878,7 +11879,7 @@ const net=api.net=(()=>{
    }
   }
   open('wss://broker.emqx.io:8084/mqtt');
-  open('wss://mqtt.eclipseprojects.io/mqtt');
+  open('wss://mqtt.iotbhai.io/mqtt');
   s.opening=false
  }
  function fallback(s,t){
@@ -11892,7 +11893,10 @@ const net=api.net=(()=>{
      if(t>line.ping){line.ping=t+14000;line.ws.send(Uint8Array.of(192,0))}
      if(!s.live&&!s.host&&t>line.at){line.id='';line.at=t+1100;post(s,line,'hello',s.code)}
    }
-   if(!s.live&&!s.host&&t>s.warnAt&&status!=='Seat taken')update('Still trying · Check that the invite is open')
+   if(!s.live&&t>s.warnAt&&status!=='Seat taken'){
+     const ready=Array.from(s.lines.values()).some(line=>line.ready);
+     update(ready?s.host?'Ready to scan · Relay online':'Waiting for the other player · Relay online':s.host?'Ready to scan · Direct only':'Retrying · Check that both screens are open')
+   }
  }
  function pulse(s){
   if(room!==s)return;
@@ -14296,14 +14300,14 @@ const coop=api.coop=(()=>{
  function invite(as){
    if(as==='smash'&&!press.operator){press.enter();if(!press.operator){close();return}}
    if(as==='drive'&&press.operator)pick(driver.i===3?1:driver.i);
-   seat=as;clearCounters();net.host(as);render();sync()
+   seat=as;if(as==="drive")press.remote=true;clearCounters();net.host(as);render();sync()
  }
  function join(id,as){
    if(!id||!/^[A-Z2-9]{28}$/i.test(id)){notify('Invite expired · Scan again');return}
    seat=as==='drive'?'drive':'smash';
    if(seat==='smash')press.enter();
    else{pick(1);api.parts.garageRun(driver)}
-   net.join(id);if(!linked)open();sync()
+   if(seat==="drive")press.remote=true;net.join(id);if(!linked)open();sync()
  }
  function changed(){
    if(!seat)return;
@@ -14852,6 +14856,7 @@ const dash=api.dash=(()=>{
    if(!held&&p.lost(m))b='Wheel off · Find a tire';
    v=held?Math.max(tether.tension,tether.charge):0
   }else b=$('job').textContent;
+  if(!held&&pair.seat==='drive'&&!pair.linked&&press.remote&&press.count){a='Waiting for smasher';b=press.count+' queued'}
   if(!held&&pair.linked&&!op&&press.count&&!hot&&!parked){a='Delivered';b=press.count+' waiting for your partner'}
   if(!held&&!op&&active&&!hot&&!parked&&press.busy){a='Smasher';b=press.phase;v=press.progress}
   const tag=a+'|'+b;line.hidden=!a&&!b;
