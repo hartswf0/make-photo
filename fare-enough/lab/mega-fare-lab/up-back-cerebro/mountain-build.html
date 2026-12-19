@@ -405,6 +405,11 @@ body #snapTools{width:100%;max-width:100%;position:relative;inset:auto;transform
 #snapTools #turnBrick{min-width:36px}
 @media(max-width:440px){#partName{max-width:49px}}
 @media(max-width:369px){#snapTools #pickParts svg{display:none}#partName{max-width:40px}}
+@media(max-width:480px){
+ #snapTools:has(#legacy:not([hidden])) #pickParts{flex-direction:column;gap:2px;min-width:44px;padding:0 3px;font-size:10px}
+ #snapTools:has(#legacy:not([hidden])) #pickParts svg{display:block;width:21px;height:21px}
+ #snapTools:has(#legacy:not([hidden])) #partName{max-width:42px}
+}
 </style></head><body>
 <header id="mountain" aria-label="Mountain Build">
 <button id="yardSwitch" title="Switch between crossing and yard"><svg viewBox="0 0 32 22" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 19 12 3l5 7 4-6 10 15H1Zm10 0 6-9M8 10l4 1 2-4"/></svg><span id="placeName">Yard ↗</span></button>
