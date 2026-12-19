@@ -14511,69 +14511,49 @@ const hbArt=(()=>{
  return {has,draw,svg}
 })();
 
-// One reusable transparent target. Run on selection changes, outside the yard render.
+// Draw a tiny axonometric swatch of a part from its component bounds.
+// Stay off the renderer's GPU queue, including on the driver's phone.
 const hbMini=(()=>{
- const N=96,bytes=new Uint8Array(N*N*4),bounds=new T.Box3(),box=new T.Box3(),
-  center=new V(),span=new V(),rot=new T.Quaternion(),basis=new T.Matrix4(),
-  local=new T.Matrix4(),instance=new T.Matrix4(),bound=new T.Matrix4(),
-  clear=new T.Color(),cam=new T.OrthographicCamera(-1,1,1,-1,.001,1000),
-  stage=new T.Scene(),key=new T.DirectionalLight(0xfff1d9,1.03);
- stage.add(new T.HemisphereLight(0xf5fbff,0xc5b4a1,.89),key,key.target);
- stage.autoUpdate=false;
- let target,frame,busy=false;
+ const a=new T.Vector3(),rotation=new T.Quaternion(),basis=new T.Matrix4(),m=new T.Matrix4(),local=new T.Matrix4(),inst=new T.Matrix4();
+ const faces=[[0,2,3,1],[4,5,7,6],[0,1,5,4],[2,6,7,3],[0,4,6,2],[1,3,7,5]];
  function draw(canvas,root){
-   if(busy||!canvas||!root?.isObject3D||!root.visible||renderer.getContext().isContextLost())return false;
+   if(!root?.visible)return false;
    const ctx=canvas.getContext('2d');if(!ctx)return false;
-   busy=true;
-   const prev=renderer.getRenderTarget(),alpha=renderer.getClearAlpha(),n=stage.children.length;
-   renderer.getClearColor(clear);
-   try{
-     root.updateWorldMatrix(true,true);
-     root.matrixWorld.decompose(center,rot,span);
-     cam.position.set(-1.58,1.02,1).applyQuaternion(rot).add(center);
-     cam.up.set(0,1,0).applyQuaternion(rot);cam.lookAt(center);cam.updateMatrixWorld();
-     basis.copy(cam.matrixWorldInverse);
-     bounds.makeEmpty();
-     root.traverseVisible(o=>{
-       if(!o.isMesh||!o.geometry?.attributes?.position||o.material?.visible===false)return;
-       const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();
-       local.multiplyMatrices(basis,o.matrixWorld);
-       if(o.isInstancedMesh){
-         for(let i=0;i<o.count;i++){
-           o.getMatrixAt(i,instance);bound.multiplyMatrices(local,instance);
-           bounds.union(box.copy(g.boundingBox).applyMatrix4(bound))
-         }
-       }else bounds.union(box.copy(g.boundingBox).applyMatrix4(local))
-     });
-     bounds.getCenter(center);bounds.getSize(span);
-     const r=Math.max(span.x,span.y)*.535;
-     if(!Number.isFinite(r+span.z)||r<.00001)return false;
-     const depth=span.z+r+1;
-     cam.position.copy(center).applyMatrix4(cam.matrixWorld);cam.translateZ(depth);
-     cam.left=cam.bottom=-r;cam.right=cam.top=r;cam.far=depth*2;cam.updateProjectionMatrix();
-     key.position.set(-3,6,4).applyQuaternion(rot);key.updateMatrixWorld();
-     // Read the existing world transforms without changing parentage or cloning
-     // userData (the assembly graph contains references back to its parts).
-     stage.children.push(root);
-     target??=new T.WebGLRenderTarget(N,N,{minFilter:T.LinearFilter,generateMipmaps:false,stencilBuffer:false});
-     renderer.setRenderTarget(target);renderer.setClearColor(0,0);
-     renderer.render(stage,cam);renderer.readRenderTargetPixels(target,0,0,N,N,bytes);
-     frame??=ctx.createImageData(N,N);
-     let visible=false;
-     for(let j=0;j<N;j++){
-       const start=j*N*4;
-       frame.data.set(bytes.subarray(start,start+N*4),(N-1-j)*N*4);
-       if(!visible)for(let i=start+3;i<start+N*4;i+=4)if(bytes[i]>20){visible=true;break}
+   root.updateWorldMatrix(true,true);
+   root.getWorldQuaternion(rotation);rotation.invert();
+   basis.makeRotationFromEuler(new T.Euler(.4,-.65,0,'XYZ')).multiply(new T.Matrix4().makeRotationFromQuaternion(rotation));
+   const quads=[];let count=0,x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+   function box(g,c){
+     const lo=g.min,hi=g.max;if(g.isEmpty())return;
+     const v=[];
+     for(let i=0;i<8;i++){
+       a.set(i&1?hi.x:lo.x,i&2?hi.y:lo.y,i&4?hi.z:lo.z).applyMatrix4(m);
+       v.push([a.x,-a.y,a.z]);x0=Math.min(x0,a.x);x1=Math.max(x1,a.x);y0=Math.min(y0,-a.y);y1=Math.max(y1,-a.y)
      }
-     if(!visible)return false;
-     if(canvas.width!==N)canvas.width=N;
-     if(canvas.height!==N)canvas.height=N;
-     ctx.putImageData(frame,0,0);return true
-   }catch{return false}
-   finally{
-     stage.children.length=n;
-     renderer.setRenderTarget(prev);renderer.setClearColor(clear,alpha);busy=false
+     for(const face of faces){
+       const pts=face.map(i=>v[i]),[p,q,r]=pts;
+       const cross=(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);
+       if(cross>=-1e-8)continue;
+       const glow=face===faces[3]?1.18:face===faces[1]?.98:.76;
+       quads.push({pts,z:(p[2]+r[2])*.5,fill:c.clone().multiplyScalar(glow).getStyle()})
+     }
    }
+   root.traverseVisible(o=>{
+     if(count>=96||!o.isMesh||o.material?.visible===false||!o.geometry?.attributes?.position)return;
+     const geom=o.geometry,c=o.material?.color||new T.Color(0xadb7ae);
+     if(!geom.boundingBox)geom.computeBoundingBox();
+     local.multiplyMatrices(basis,o.matrixWorld);
+     if(o.isInstancedMesh){for(let i=0;i<o.count&&count<96;i++,count++){o.getMatrixAt(i,inst);m.multiplyMatrices(local,inst);box(geom.boundingBox,c)}}
+     else {m.copy(local);box(geom.boundingBox,c);count++}
+   });
+   if(!quads.length)return false;
+   const z=89/Math.max(x1-x0,y1-y0,.0001),ox=48-z*(x1+x0)/2,oy=48-z*(y1+y0)/2;
+   ctx.clearRect(0,0,96,96);ctx.strokeStyle='#fff5cf96';ctx.lineWidth=.85;
+   for(const {pts,fill} of quads.sort((p,q)=>p.z-q.z)){
+     ctx.beginPath();for(const [x,y] of pts)ctx.lineTo(x*z+ox,y*z+oy);ctx.closePath();
+     ctx.fillStyle=fill;ctx.fill();ctx.stroke()
+   }
+   return true
  }
  return {draw}
 })();
