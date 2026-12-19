@@ -4,6 +4,8 @@ Run python tests/breakaway-v2.py with Node 20+, Python 3.10+ and Playwright
 1.48+ with Chromium installed. Set CHROME_BIN to override the executable.
 The two peers share a browser using BroadcastChannel. That test exercises
 the game protocol, not public signaling, NAT traversal or phone cameras.
+Add --relay to run the two-page test over encrypted WebSocket messages
+with an in-memory test broker. Use --no-browser for the fast checks only.
 Each browser closes before the next starts. Simulation advances explicitly.
 """
 from pathlib import Path
@@ -23,7 +25,7 @@ def quick(b,q='?practice',w=390,h=844):
  p.on("pageerror",lambda exc:print('PAGEERROR',exc,exc.stack[:400]))
  p.add_init_script("window.requestAnimationFrame=fn=>{window.fn=fn;return 42}")
  p.goto(Path('breakaway-v2.html').resolve().as_uri()+q,wait_until="domcontentloaded")
- p.wait_for_function("!!window.yard",polling=100,timeout=15000)
+ p.wait_for_function("!!window.yard",polling=100,timeout=30000)
  p.evaluate("yard.renderer.render=()=>{};yard.advance(.1);yard.draw(.04);yard.dash.sync()")
  return p
 
@@ -196,7 +198,7 @@ with sync_playwright() as pw:
  p.evaluate("yard.advance(3);yard.dash.sync()");tap('#pressLeave')
  p.set_viewport_size({'width':1280,'height':720})
  p.mouse.move(300,300);p.evaluate("yard.reset();yard.api.practice();yard.draw(.02)")
- p.keyboard.press('2');p.keyboard.press('Enter');print("desktop pass",p.evaluate("yard.smasher.count"))
+ p.keyboard.press('2');p.keyboard.press('Enter');assert p.evaluate('yard.smasher.count===1')
  p.evaluate("yard.reset();yard.api.practice();yard.draw(.02)")
  p.keyboard.press("4");p.evaluate("yard.draw(.02)");p.keyboard.press("4");assert p.evaluate("!yard.tether.held")
  print("mouse mode",p.evaluate("document.body.classList.contains('mouseInput')"),"errors",errors)
@@ -208,7 +210,30 @@ with sync_playwright() as pw:
  base='https://hartswf0.github.io/make-photo/fare-enough/lab/mega-fare-lab/up-back-cerebro/breakaway-v2.html'
  ctx.route("**/*",lambda route:route.fulfill(path="breakaway-v2.html",content_type="text/html") if route.request.url.startswith(base) else route.abort())
  ctx.add_init_script("window.requestAnimationFrame=fn=>{window.fn=fn;return 42}")
- ctx.route_web_socket('**',lambda ws: None)
+ if '--relay' not in sys.argv:
+  ctx.route_web_socket('**',lambda ws: None)
+ else:
+  # Local MQTT routing only. Exercise browser relay with direct transports unavailable.
+  frames=[]
+  inbox={}
+  def broker(ws):
+   if 'mqtt' not in ws.url:return
+   def route(packet):
+    if packet[0]==16:ws.send(bytes([32,2,0,0]))
+    if packet[0]==130:
+     inbox[(ws.url,packet[6:-1])]=ws
+     ws.send(bytes([144,3,0,1,0]))
+    if packet[0]==48:
+     i=1
+     while packet[i]&128:i+=1
+     i+=1
+     topic=packet[i+2:i+2+packet[i+1]]
+     frames.append(len(packet))
+     dest=inbox.get((ws.url,topic))
+     if dest:dest.send(packet)
+   ws.on_message(route)
+  ctx.add_init_script('delete window.BroadcastChannel; delete window.RTCPeerConnection')
+  ctx.route_web_socket('**',broker)
  errors=[]
  def opened(url):
   p=ctx.new_page()
@@ -217,7 +242,7 @@ with sync_playwright() as pw:
   p.wait_for_function('!!window.yard',polling=100,timeout=30000)
   p.evaluate('yard.renderer.render=()=>{};yard.advance(.1);yard.draw(.04);yard.dash.sync()')
   return p
- def wait(p,cond):p.wait_for_function(cond,timeout=7000,polling=50)
+ def wait(p,cond):p.wait_for_function(cond,timeout=15000,polling=50)
  def click(p,id):p.evaluate("document.getElementById('"+id+"').click()")
  d=opened(base+'?practice')
  click(d,'pairBtn');click(d,'pairDriver')
@@ -229,6 +254,7 @@ with sync_playwright() as pw:
   d.evaluate("dt=>{yard.advance(dt);yard.coop.frame(performance.now()+(window.i=(window.i||0)+250));yard.dash.sync()}",dt)
  send();wait(s,"yard.replica.ready")
  print('both connected',d.evaluate('[yard.coop.seat,yard.net.status]'),s.evaluate('[yard.coop.seat,yard.net.status,yard.smasher.operator]'))
+ if '--relay' in sys.argv:assert d.evaluate('yard.net.transport')=='Relay' and len(frames)>0
  uid=d.evaluate("yard.federal.id(yard.tether.held)")
  wait(s,"yard.federal.remote(%s)==='rig:1'"%uid)
  click(d,'playPass');click(d,'playPass');send(.2)
