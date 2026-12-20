@@ -1,0 +1,753 @@
+{
+ "game": "mountain-build.html?shed",
+ "when": "2026-12-20",
+ "regression": {
+  "noFlag": {
+   "before": [
+    "undefined",
+    "undefined"
+   ],
+   "v": [
+    5.538401980017233,
+    9.58157915517395,
+    12.653203317617518,
+    15.008965741682369,
+    16.2,
+    16.2
+   ],
+   "wreckerHome": [
+    0,
+    15.65
+   ],
+   "wreckerYaw": 3.141592653589793
+  }
+ },
+ "touch": {
+  "steps": [
+   "load",
+   "grab",
+   "pulled",
+   "mount tray",
+   "mounted",
+   "roof",
+   "build tray",
+   "detached",
+   "tap axle",
+   "pass tray",
+   "pressed"
+  ],
+  "brick": {
+   "id": 449,
+   "mass": 0.31,
+   "desc": "Last axle · ID 449 · 310 kg · 7 scratches · bend 13°"
+  },
+  "roof": {
+   "t": 4.6,
+   "type": "roofLanded",
+   "bay": "press",
+   "dir": -1,
+   "centroid": [
+    -18.7056,
+    0.6786,
+    9
+   ],
+   "angleDeg": 0,
+   "where": "neither",
+   "landedAfter": 1.5333,
+   "timedOut": false
+  }
+ },
+ "p1": {
+  "gapStar": 2.3031642317648364,
+  "reach": {
+   "left": {
+    "reach": 2.3336449943187114,
+    "bentOut": false
+   },
+   "right": {
+    "reach": 2.2726834712109616,
+    "bentOut": true
+   }
+  },
+  "passes": [
+   {
+    "t": 2.8111,
+    "type": "catch",
+    "bay": "press",
+    "rig": "Wrecker",
+    "slot": "left",
+    "reach": 2.3093,
+    "gap": 1.1978,
+    "overlap": 1.1115,
+    "bentEndOutboard": false,
+    "dir": -1,
+    "rigV": 2.5
+   },
+   {
+    "t": 2.7889,
+    "type": "catch",
+    "bay": "press",
+    "rig": "Wrecker",
+    "slot": "left",
+    "reach": 2.3105,
+    "gap": 2.3009,
+    "overlap": 0.0096,
+    "bentEndOutboard": false,
+    "dir": -1,
+    "rigV": 2.5
+   },
+   {
+    "t": 2.6778,
+    "type": "miss",
+    "bay": "press",
+    "rig": "Wrecker",
+    "slot": "right",
+    "reach": 2.2714,
+    "gap": 2.301,
+    "overlap": -0.0296,
+    "bentEndOutboard": true,
+    "dir": 1,
+    "rigV": 2.5,
+    "why": "(bent end)"
+   },
+   {
+    "t": 4.2556,
+    "type": "miss",
+    "bay": "lane",
+    "rig": "Wrecker",
+    "slot": "right",
+    "reach": 2.2605,
+    "gap": 2.3144,
+    "overlap": -0.0539,
+    "bentEndOutboard": true,
+    "dir": 1,
+    "rigV": 2.5,
+    "why": ""
+   },
+   {
+    "t": 2.7556,
+    "type": "miss",
+    "bay": "press",
+    "rig": "Wrecker",
+    "slot": "right",
+    "reach": -2.356,
+    "gap": 1.1818,
+    "overlap": -3.5378,
+    "bentEndOutboard": false,
+    "dir": -1,
+    "rigV": 2.5,
+    "why": "(axle on the far side)"
+   }
+  ]
+ },
+ "p2": [
+  {
+   "id": "lane-to-lane",
+   "bay": "lane",
+   "toward": "lane",
+   "slot": "right",
+   "heading": 1,
+   "hookX": -14.5,
+   "predict": "lane",
+   "break": {
+    "t": 3.2,
+    "type": "break",
+    "bay": "lane",
+    "dir": 1,
+    "toward": "lane",
+    "Fx": 6561.7,
+    "F": 6568.5,
+    "tBreak": 0.6222,
+    "vRigAtCatch": 2.5,
+    "vRigNow": 2.4814,
+    "impulse": 390
+   },
+   "roof": {
+    "bay": "lane",
+    "dir": 1,
+    "centroid": [
+     -11.5855,
+     0.5204,
+     9
+    ],
+    "angleDeg": -2.128,
+    "where": "lane",
+    "landedAfter": 1.5667,
+    "timedOut": false
+   },
+   "laneFirst": {
+    "t": 3.2111,
+    "name": "Lane bay roof",
+    "id": 439
+   },
+   "carrier": {
+    "state": "held",
+    "x": -6.588888888888831,
+    "tArr": null,
+    "planned": 33.4,
+    "minClear": 0.35444400736984605,
+    "clearBy": {
+     "name": "Lane bay eave outer",
+     "id": 437
+    },
+    "holdAt": 32.6,
+    "holdBy": {
+     "name": "Lane bay eave outer",
+     "id": 437
+    },
+    "holdClear": 0.3544,
+    "fitted": false
+   }
+  },
+  {
+   "id": "lane-to-press",
+   "bay": "lane",
+   "toward": "press",
+   "slot": "left",
+   "heading": -1,
+   "hookX": -11.8,
+   "predict": "neither",
+   "break": {
+    "t": 3.1444,
+    "type": "break",
+    "bay": "lane",
+    "dir": -1,
+    "toward": "press",
+    "Fx": 6589.5,
+    "F": 6598.1,
+    "tBreak": 0.6222,
+    "vRigAtCatch": 2.5,
+    "vRigNow": 2.4813,
+    "impulse": 390
+   },
+   "roof": {
+    "bay": "lane",
+    "dir": -1,
+    "centroid": [
+     -13.8565,
+     3.1842,
+     9
+    ],
+    "angleDeg": -4.621,
+    "where": "neither",
+    "landedAfter": 10.0111,
+    "timedOut": true
+   },
+   "laneFirst": null,
+   "carrier": {
+    "state": "arrived",
+    "x": -7.4,
+    "tArr": 33.4,
+    "planned": 33.4,
+    "minClear": 2.473897804752596,
+    "clearBy": {
+     "name": "Lane bay roof",
+     "id": 439
+    },
+    "holdAt": null,
+    "holdBy": null,
+    "holdClear": null,
+    "fitted": false
+   }
+  },
+  {
+   "id": "press-to-press",
+   "bay": "press",
+   "toward": "press",
+   "slot": "left",
+   "heading": -1,
+   "hookX": -15,
+   "predict": "neither",
+   "break": {
+    "t": 3.6,
+    "type": "break",
+    "bay": "press",
+    "dir": -1,
+    "toward": "press",
+    "Fx": 8029.7,
+    "F": 8047.8,
+    "tBreak": 0.7889,
+    "vRigAtCatch": 2.5,
+    "vRigNow": 2.4773,
+    "impulse": 480
+   },
+   "roof": {
+    "bay": "press",
+    "dir": -1,
+    "centroid": [
+     -18.7056,
+     0.6786,
+     9
+    ],
+    "angleDeg": 0,
+    "where": "neither",
+    "landedAfter": 1.5333,
+    "timedOut": false
+   },
+   "laneFirst": null,
+   "carrier": {
+    "state": "arrived",
+    "x": -7.4,
+    "tArr": 33.4,
+    "planned": 33.4,
+    "minClear": 7.321664446144203,
+    "clearBy": {
+     "name": "Press bay roof",
+     "id": 447
+    },
+    "holdAt": null,
+    "holdBy": null,
+    "holdClear": null,
+    "fitted": false
+   }
+  },
+  {
+   "id": "press-to-lane",
+   "bay": "press",
+   "toward": "lane",
+   "slot": "right",
+   "heading": 1,
+   "hookX": -18.6,
+   "predict": "neither",
+   "break": {
+    "t": 3.4333,
+    "type": "break",
+    "bay": "press",
+    "dir": 1,
+    "toward": "lane",
+    "Fx": 8034.4,
+    "F": 8053.2,
+    "tBreak": 0.7778,
+    "vRigAtCatch": 2.5,
+    "vRigNow": 2.4773,
+    "impulse": 480
+   },
+   "roof": {
+    "bay": "press",
+    "dir": 1,
+    "centroid": [
+     -15.9504,
+     3.2273,
+     9
+    ],
+    "angleDeg": 2.671,
+    "where": "neither",
+    "landedAfter": 10.0111,
+    "timedOut": true
+   },
+   "laneFirst": null,
+   "carrier": {
+    "state": "arrived",
+    "x": -7.4,
+    "tArr": 33.4,
+    "planned": 33.4,
+    "minClear": 4.56619517435875,
+    "clearBy": {
+     "name": "Press bay roof",
+     "id": 447
+    },
+    "holdAt": null,
+    "holdBy": null,
+    "holdClear": null,
+    "fitted": false
+   }
+  }
+ ],
+ "p3": [
+  {
+   "vCmd": 1.5,
+   "catch": {
+    "t": 3.3444,
+    "type": "catch",
+    "bay": "press",
+    "rig": "Wrecker",
+    "slot": "left",
+    "reach": 2.3077,
+    "gap": 1.1978,
+    "overlap": 1.11,
+    "bentEndOutboard": false,
+    "dir": -1,
+    "rigV": 1.5
+   },
+   "break": {
+    "t": 4.8,
+    "type": "break",
+    "bay": "press",
+    "dir": -1,
+    "toward": "press",
+    "Fx": 8030.8,
+    "F": 8122.6,
+    "tBreak": 1.4556,
+    "vRigAtCatch": 1.5,
+    "vRigNow": 1.4772,
+    "impulse": 480
+   },
+   "predicted_s": 1.3333333333333333,
+   "measured_s": 1.4556,
+   "relErr": 0.09170000000000006,
+   "vMeanCatchToBreak": 1.4876704545454544,
+   "predictedWithMeasuredV_s": 1.3443837604552573,
+   "dampedModel_s": 1.2708333333333333
+  },
+  {
+   "vCmd": 3,
+   "catch": {
+    "t": 2.6778,
+    "type": "catch",
+    "bay": "press",
+    "rig": "Wrecker",
+    "slot": "left",
+    "reach": 2.31,
+    "gap": 1.1978,
+    "overlap": 1.1121,
+    "bentEndOutboard": false,
+    "dir": -1,
+    "rigV": 3
+   },
+   "break": {
+    "t": 3.3111,
+    "type": "break",
+    "bay": "press",
+    "dir": -1,
+    "toward": "press",
+    "Fx": 8023.1,
+    "F": 8032.6,
+    "tBreak": 0.6333,
+    "vRigAtCatch": 3,
+    "vRigNow": 2.9773,
+    "impulse": 480
+   },
+   "predicted_s": 0.6666666666666666,
+   "measured_s": 0.6333,
+   "relErr": -0.05004999999999998,
+   "vMeanCatchToBreak": 2.987245,
+   "predictedWithMeasuredV_s": 0.6695132136801634,
+   "dampedModel_s": 0.6041666666666666
+  }
+ ],
+ "p4": {
+  "A": [
+   {
+    "stage": "start",
+    "t": 0,
+    "body": "axle",
+    "name": "Last axle",
+    "id": 449,
+    "mass_kg": 310,
+    "scratches": 7,
+    "scratchesOnMesh": 7,
+    "scratchHash": "90536692",
+    "bendDeg": 13
+   },
+   {
+    "stage": "pull",
+    "t": 0.9889,
+    "body": "axle",
+    "name": "Last axle",
+    "id": 449,
+    "mass_kg": 310,
+    "scratches": 7,
+    "scratchesOnMesh": 7,
+    "scratchHash": "90536692",
+    "bendDeg": 13
+   },
+   {
+    "stage": "pin",
+    "t": 2.0111,
+    "body": "axle",
+    "name": "Last axle",
+    "id": 449,
+    "mass_kg": 310,
+    "scratches": 7,
+    "scratchesOnMesh": 7,
+    "scratchHash": "90536692",
+    "bendDeg": 13
+   },
+   {
+    "stage": "catch",
+    "t": 2.8111,
+    "body": "axle",
+    "name": "Last axle",
+    "id": 449,
+    "mass_kg": 310,
+    "scratches": 7,
+    "scratchesOnMesh": 7,
+    "scratchHash": "90536692",
+    "bendDeg": 13
+   },
+   {
+    "stage": "unhook",
+    "t": 3.1222,
+    "body": "axle",
+    "name": "Last axle",
+    "id": 449,
+    "mass_kg": 310,
+    "scratches": 7,
+    "scratchesOnMesh": 7,
+    "scratchHash": "90536692",
+    "bendDeg": 13
+   },
+   {
+    "stage": "fit",
+    "t": 19.2,
+    "body": "axle",
+    "name": "Last axle",
+    "id": 449,
+    "mass_kg": 310,
+    "scratches": 7,
+    "scratchesOnMesh": 7,
+    "scratchHash": "90536692",
+    "bendDeg": 13
+   }
+  ],
+  "B": [
+   {
+    "stage": "start",
+    "t": 0,
+    "body": "axle",
+    "name": "Last axle",
+    "id": 449,
+    "mass_kg": 310,
+    "scratches": 7,
+    "scratchesOnMesh": 7,
+    "scratchHash": "90536692",
+    "bendDeg": 13
+   },
+   {
+    "stage": "pull",
+    "t": 0.9889,
+    "body": "axle",
+    "name": "Last axle",
+    "id": 449,
+    "mass_kg": 310,
+    "scratches": 7,
+    "scratchesOnMesh": 7,
+    "scratchHash": "90536692",
+    "bendDeg": 13
+   },
+   {
+    "stage": "pin",
+    "t": 2.0111,
+    "body": "axle",
+    "name": "Last axle",
+    "id": 449,
+    "mass_kg": 310,
+    "scratches": 7,
+    "scratchesOnMesh": 7,
+    "scratchHash": "90536692",
+    "bendDeg": 13
+   },
+   {
+    "stage": "catch",
+    "t": 2.8111,
+    "body": "axle",
+    "name": "Last axle",
+    "id": 449,
+    "mass_kg": 310,
+    "scratches": 7,
+    "scratchesOnMesh": 7,
+    "scratchHash": "90536692",
+    "bendDeg": 13
+   },
+   {
+    "stage": "unhook",
+    "t": 3.1222,
+    "body": "axle",
+    "name": "Last axle",
+    "id": 449,
+    "mass_kg": 310,
+    "scratches": 7,
+    "scratchesOnMesh": 7,
+    "scratchHash": "90536692",
+    "bendDeg": 13
+   },
+   {
+    "stage": "press",
+    "t": 7.6333,
+    "body": "brick",
+    "name": "Last axle",
+    "id": 449,
+    "mass_kg": 310,
+    "scratches": 7,
+    "scratchesOnMesh": 7,
+    "scratchHash": "90536692",
+    "bendDeg": 13
+   }
+  ],
+  "brick": {
+   "id": 449,
+   "axleId": 449,
+   "mass": 0.31,
+   "name": "Last axle"
+  }
+ },
+ "checks": [
+  {
+   "ok": true,
+   "label": "no flag: yard.shed and api.shed are undefined"
+  },
+  {
+   "ok": true,
+   "label": "no flag: refuse-truck v at 1..6 s equal (===) to sled/regression.json",
+   "data": {
+    "v": [
+     5.538401980017233,
+     9.58157915517395,
+     12.653203317617518,
+     15.008965741682369,
+     16.2,
+     16.2
+    ],
+    "base": [
+     5.538401980017233,
+     9.58157915517395,
+     12.653203317617518,
+     15.008965741682369,
+     16.2,
+     16.2
+    ]
+   }
+  },
+  {
+   "ok": true,
+   "label": "no flag: Wrecker home (0, 15.65) yaw pi unchanged"
+  },
+  {
+   "ok": true,
+   "label": "no flag: zero page errors "
+  },
+  {
+   "ok": true,
+   "label": "P1: every logged pass: caught <=> overlap > 0 (5 passes)"
+  },
+  {
+   "ok": true,
+   "label": "P1a: left wing, straight end out -> catch, overlap 1.1115"
+  },
+  {
+   "ok": true,
+   "label": "P1b: same gap 2.3032 m: straight end catches (overlap 0.0096), bent end misses (overlap -0.0296, (bent end))"
+  },
+  {
+   "ok": true,
+   "label": "P1c: axle on the far side -> miss, overlap -3.5378 (axle on the far side)"
+  },
+  {
+   "ok": true,
+   "label": "P2 lane-to-lane: caught lane bay, pulled toward lane"
+  },
+  {
+   "ok": true,
+   "label": "P2 lane-to-lane: predicted lane, got lane at x -11.5855 (z 9)"
+  },
+  {
+   "ok": true,
+   "label": "P2 lane-to-press: caught lane bay, pulled toward press"
+  },
+  {
+   "ok": true,
+   "label": "P2 lane-to-press: predicted neither, got neither at x -13.8565 (z 9)"
+  },
+  {
+   "ok": true,
+   "label": "P2 press-to-press: caught press bay, pulled toward press"
+  },
+  {
+   "ok": true,
+   "label": "P2 press-to-press: predicted neither, got neither at x -18.7056 (z 9)"
+  },
+  {
+   "ok": true,
+   "label": "P2 press-to-lane: caught press bay, pulled toward lane"
+  },
+  {
+   "ok": true,
+   "label": "P2 press-to-lane: predicted neither, got neither at x -15.9504 (z 9)"
+  },
+  {
+   "ok": true,
+   "label": "P2 lane-to-lane: centroid x -11.5855 within predicted [-12.05, -11.25]"
+  },
+  {
+   "ok": true,
+   "label": "P2 lane-to-press: centroid x -13.8565 within predicted [-14.5, -12.5]"
+  },
+  {
+   "ok": true,
+   "label": "P2 press-to-press: centroid x -18.7056 within predicted [-18.76, -18.66]"
+  },
+  {
+   "ok": true,
+   "label": "P2 press-to-lane: centroid x -15.9504 within predicted [-17.4, -15.4]"
+  },
+  {
+   "ok": true,
+   "label": "P5 lane-to-lane: carrier holds short, clearance 0.3544 m to {\"name\":\"Lane bay eave outer\",\"id\":437}"
+  },
+  {
+   "ok": true,
+   "label": "P5 lane-to-lane: blocking piece is the lane bay outer eave (got Lane bay eave outer)"
+  },
+  {
+   "ok": true,
+   "label": "P5 lane-to-press: carrier arrives on time 33.4 (planned 33.4)"
+  },
+  {
+   "ok": true,
+   "label": "P5 press-to-press: carrier arrives on time 33.4 (planned 33.4)"
+  },
+  {
+   "ok": true,
+   "label": "P5 press-to-lane: carrier arrives on time 33.4 (planned 33.4)"
+  },
+  {
+   "ok": true,
+   "label": "P3 v=1.5: t_break 1.4556 s vs F/(kv) 1.3333 s, error 9.17 %"
+  },
+  {
+   "ok": true,
+   "label": "P3 v=3: t_break 0.6333 s vs F/(kv) 0.6667 s, error -5.00 %"
+  },
+  {
+   "ok": true,
+   "label": "P4 run A: identity equal at start,pull,pin,catch,unhook,fit"
+  },
+  {
+   "ok": true,
+   "label": "P4 run B: identity equal at start,pull,pin,catch,unhook,press; brick id 449 = axle id 449"
+  },
+  {
+   "ok": true,
+   "label": "reset: resetPlay and yard.reset restore shed, axle, carrier and wrecker exactly"
+  },
+  {
+   "ok": true,
+   "label": "?shed scripted cases: zero page errors "
+  },
+  {
+   "ok": true,
+   "label": "?shed: cold load + reset, zero page errors "
+  },
+  {
+   "ok": true,
+   "label": "?animal=Raccoon&studs&parts: cold load + reset, zero page errors "
+  },
+  {
+   "ok": true,
+   "label": "touch: full case on real controls (GRAB, Drive pad, Mount/Left wing, Build/Detach, canvas tap, Pass/Smasher); brick Last axle · ID 449 · 310 kg · 7 scratches · bend 13°"
+  },
+  {
+   "ok": true,
+   "label": "touch: zero page errors "
+  },
+  {
+   "ok": true,
+   "label": "take lane-to-lane: zero page errors; roof lane x -11.5855"
+  },
+  {
+   "ok": true,
+   "label": "take press-to-press: zero page errors; roof neither x -18.7056"
+  }
+ ],
+ "failures": 0
+}

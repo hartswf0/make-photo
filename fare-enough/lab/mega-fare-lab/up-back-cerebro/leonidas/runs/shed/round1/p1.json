@@ -1,0 +1,91 @@
+{
+ "reach": {
+  "left": {
+   "reach": 2.3336449943187114,
+   "bentOut": false
+  },
+  "right": {
+   "reach": 2.2726834712109616,
+   "bentOut": true
+  }
+ },
+ "gapStar": 2.3031642317648364,
+ "passes": {
+  "a": [
+   {
+    "t": 2.8111,
+    "type": "catch",
+    "bay": "press",
+    "rig": "Wrecker",
+    "slot": "left",
+    "reach": 2.3093,
+    "gap": 1.1978,
+    "overlap": 1.1115,
+    "bentEndOutboard": false,
+    "dir": -1,
+    "rigV": 2.5
+   }
+  ],
+  "bStraight": [
+   {
+    "t": 2.7889,
+    "type": "catch",
+    "bay": "press",
+    "rig": "Wrecker",
+    "slot": "left",
+    "reach": 2.3105,
+    "gap": 2.3009,
+    "overlap": 0.0096,
+    "bentEndOutboard": false,
+    "dir": -1,
+    "rigV": 2.5
+   }
+  ],
+  "bBent": [
+   {
+    "t": 2.6778,
+    "type": "miss",
+    "bay": "press",
+    "rig": "Wrecker",
+    "slot": "right",
+    "reach": 2.2714,
+    "gap": 2.301,
+    "overlap": -0.0296,
+    "bentEndOutboard": true,
+    "dir": 1,
+    "rigV": 2.5,
+    "why": "(bent end)"
+   },
+   {
+    "t": 4.2556,
+    "type": "miss",
+    "bay": "lane",
+    "rig": "Wrecker",
+    "slot": "right",
+    "reach": 2.2605,
+    "gap": 2.3144,
+    "overlap": -0.0539,
+    "bentEndOutboard": true,
+    "dir": 1,
+    "rigV": 2.5,
+    "why": ""
+   }
+  ],
+  "c": [
+   {
+    "t": 2.7556,
+    "type": "miss",
+    "bay": "press",
+    "rig": "Wrecker",
+    "slot": "right",
+    "reach": -2.356,
+    "gap": 1.1818,
+    "overlap": -3.5378,
+    "bentEndOutboard": false,
+    "dir": -1,
+    "rigV": 2.5,
+    "why": "(axle on the far side)"
+   }
+  ]
+ }
+}

@@ -1,0 +1,11 @@
+# node tests/shed.cjs --only=double   (round-3 build)
+{"breaks":["press"],"catches":["press"],"after":1,"landed":[["press","neither"]],"steps":[[4.144,3],[5.6,4],[6.767,5]],"fb":"5 Unhook · Press roof clear of both · Build→Detach","x":-7.663231230389833}
+PASS R3-2 on mountain-build.html: breaks ["press"], steps 3>4>5, ticker "5 Unhook · Press roof clear of both · Build→Detach"
+PASS zero page errors 
+all checks passed
+
+# node tests/shed.cjs --only=double --game=<round-2 copy of mountain-build.html, commit e84e650>
+{"breaks":["press","lane"],"catches":["press","lane"],"after":0,"landed":[["press","neither"],["lane","lane"]],"steps":[[4.144,3],[5.6,4],[6.767,5],[7.244,4],[11.989,5]],"fb":"5 Unhook · Build → Detach, then Fit to carrier or Pass → Smasher","x":-7.664951763041289}
+FAIL R3-2 on <round-2 copy>: breaks ["press","lane"], steps 3>4>5>4>5, ticker "5 Unhook · Build → Detach, then Fit to carrier or Pass → Smasher"
+PASS zero page errors 
+1 check(s) failed

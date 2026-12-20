@@ -1,0 +1,114 @@
+{
+ "game": "mountain-build.html?sled",
+ "throttle": "t=>Math.min(1,t/2)",
+ "duration_s": 12,
+ "step_s": 0.011111111111111112,
+ "constants": {
+  "g": 9.81,
+  "rigMass": 12000,
+  "driveShare": 0.62,
+  "wheelbase": 4.1,
+  "hitchHeight": 0.9,
+  "muTraction": 0.45,
+  "power": 90000,
+  "forceMax": 38000,
+  "vMin": 1,
+  "wheelInertia": 600,
+  "rigRolling": 0.012,
+  "frameMass": 1500,
+  "framePanShare": 0.5,
+  "boxMass": 6000,
+  "length": 4,
+  "muPan": 0.6,
+  "sledRolling": 0.02,
+  "ratio": 0.09,
+  "k": 400000,
+  "c": 30000,
+  "rest": 1.5,
+  "laneX": -71,
+  "laneZ": 66,
+  "laneYaw": 1.5707963267948966
+ },
+ "A": {
+  "mode": "A",
+  "transfer": true,
+  "steps": 1080,
+  "finalDistance_m": 53.121715885554345,
+  "finalSledDistance_m": 53.10239001277471,
+  "finalSpeed_ms": 7.3191373871131775,
+  "finalBoxPos_m": 0,
+  "peakNpan_N": 7357.5,
+  "peakSlip": 0.39389989263952985,
+  "peakDrawbar_N": 16761.460255397447,
+  "minFrontLoad_N": 41054.25506588836,
+  "endWindow_10to12s": {
+   "peakSlip": 0,
+   "meanDrawbar_N": 7910.881711505894,
+   "meanNpan_N": 7357.5
+  }
+ },
+ "B": {
+  "mode": "B",
+  "transfer": true,
+  "steps": 1080,
+  "finalDistance_m": 37.6258688053598,
+  "finalSledDistance_m": 37.546021510778495,
+  "finalSpeed_ms": 3.0359376683875827,
+  "finalBoxPos_m": 3.376112646754531,
+  "peakNpan_N": 57036.99759699293,
+  "peakSlip": 0.3975153648495852,
+  "peakDrawbar_N": 32108.861514114873,
+  "minFrontLoad_N": 37685.313326169904,
+  "endWindow_10to12s": {
+   "peakSlip": 0,
+   "meanDrawbar_N": 29445.35712532005,
+   "meanNpan_N": 52720.4231486511
+  }
+ },
+ "B-disconnected": {
+  "mode": "B",
+  "transfer": false,
+  "steps": 1080,
+  "finalDistance_m": 53.121715885554345,
+  "finalSledDistance_m": 53.10239001277471,
+  "finalSpeed_ms": 7.3191373871131775,
+  "finalBoxPos_m": 0,
+  "peakNpan_N": 7357.5,
+  "peakSlip": 0.39389989263952985,
+  "peakDrawbar_N": 16761.460255397447,
+  "minFrontLoad_N": 41054.25506588836,
+  "endWindow_10to12s": {
+   "peakSlip": 0,
+   "meanDrawbar_N": 7910.881711505894,
+   "meanNpan_N": 7357.5
+  }
+ },
+ "ablation": {
+  "equalCoefficients_muPan_eq_cRR_002": {
+   "maxMotionDiff": 8.673617379884035e-19,
+   "xA": 61.913961620692106,
+   "xB": 61.913961620692106
+  },
+  "muPan0": {
+   "maxMotionDiff": 839.2575424216634,
+   "xA": 62.23393167764989,
+   "xB": 63.0864315484577
+  },
+  "muPan0_cRR0": {
+   "maxMotionDiff": 0,
+   "xA": 65.17588079452061,
+   "xB": 65.17588079452061
+  }
+ },
+ "prediction": {
+  "distanceGap_m": 15.495847080194544,
+  "disconnectedEqualsA": true,
+  "falsified": false,
+  "sign": {
+   "BpanHigher": true,
+   "BshorterAt12s": true,
+   "BdrawbarHigherEnd": true,
+   "BslipHigherEnd": false
+  }
+ }
+}

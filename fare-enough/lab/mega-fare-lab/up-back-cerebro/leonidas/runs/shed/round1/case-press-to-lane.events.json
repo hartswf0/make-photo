@@ -1,0 +1,78 @@
+[
+ {
+  "t": 0.9889,
+  "type": "pull",
+  "by": "tether",
+  "force": 44.4061003193213
+ },
+ {
+  "t": 2.0111,
+  "type": "pin",
+  "rig": "Wrecker",
+  "slot": "right"
+ },
+ {
+  "t": 2.6556,
+  "type": "catch",
+  "bay": "press",
+  "rig": "Wrecker",
+  "slot": "right",
+  "reach": 2.2726,
+  "gap": 1.1978,
+  "overlap": 1.0747,
+  "bentEndOutboard": true,
+  "dir": 1,
+  "rigV": 2.5
+ },
+ {
+  "t": 3.4333,
+  "type": "break",
+  "bay": "press",
+  "dir": 1,
+  "toward": "lane",
+  "Fx": 8034.4,
+  "F": 8053.2,
+  "tBreak": 0.7778,
+  "vRigAtCatch": 2.5,
+  "vRigNow": 2.4773,
+  "impulse": 480
+ },
+ {
+  "t": 3.4333,
+  "type": "roofRelease",
+  "bay": "press",
+  "v0": 3.2,
+  "pivotX": -15
+ },
+ {
+  "t": 4.0778,
+  "type": "down",
+  "piece": "Press bay brace"
+ },
+ {
+  "t": 5.5778,
+  "type": "down",
+  "piece": "Press bay eave outer",
+  "x": -15.0914
+ },
+ {
+  "t": 13.4444,
+  "type": "roofLanded",
+  "bay": "press",
+  "dir": 1,
+  "centroid": [
+   -15.9504,
+   3.2273,
+   9
+  ],
+  "angleDeg": 2.671,
+  "where": "neither",
+  "landedAfter": 10.0111,
+  "timedOut": true
+ },
+ {
+  "t": 33.4,
+  "type": "carrierArrived",
+  "planned": 33.4
+ }
+]

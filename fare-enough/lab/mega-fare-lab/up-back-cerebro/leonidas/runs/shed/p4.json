@@ -1,0 +1,246 @@
+{
+ "runA": {
+  "fin": "fit",
+  "grab": true,
+  "done": true,
+  "poses": 0,
+  "ids": [
+   {
+    "stage": "start",
+    "t": 0,
+    "body": "axle",
+    "name": "Last axle",
+    "id": 449,
+    "mass_kg": 310,
+    "scratches": 7,
+    "scratchesOnMesh": 7,
+    "scratchHash": "90536692",
+    "bendDeg": 13
+   },
+   {
+    "stage": "pull",
+    "t": 1.6222,
+    "body": "axle",
+    "name": "Last axle",
+    "id": 449,
+    "mass_kg": 310,
+    "scratches": 7,
+    "scratchesOnMesh": 7,
+    "scratchHash": "90536692",
+    "bendDeg": 13
+   },
+   {
+    "stage": "pin",
+    "t": 6.4111,
+    "body": "axle",
+    "name": "Last axle",
+    "id": 449,
+    "mass_kg": 310,
+    "scratches": 7,
+    "scratchesOnMesh": 7,
+    "scratchHash": "90536692",
+    "bendDeg": 13
+   },
+   {
+    "stage": "catch",
+    "t": 7.5222,
+    "body": "axle",
+    "name": "Last axle",
+    "id": 449,
+    "mass_kg": 310,
+    "scratches": 7,
+    "scratchesOnMesh": 7,
+    "scratchHash": "90536692",
+    "bendDeg": 13
+   },
+   {
+    "stage": "press",
+    "t": 12.7222,
+    "body": "brick",
+    "name": "Press bay roof",
+    "id": 447,
+    "mass_kg": 150,
+    "scratches": 0,
+    "scratchesOnMesh": 0,
+    "scratchHash": "741638a5",
+    "bendDeg": 0
+   },
+   {
+    "stage": "unhook",
+    "t": 13.9778,
+    "body": "axle",
+    "name": "Last axle",
+    "id": 449,
+    "mass_kg": 310,
+    "scratches": 7,
+    "scratchesOnMesh": 7,
+    "scratchHash": "90536692",
+    "bendDeg": 13
+   },
+   {
+    "stage": "fit",
+    "t": 32.0556,
+    "body": "axle",
+    "name": "Last axle",
+    "id": 449,
+    "mass_kg": 310,
+    "scratches": 7,
+    "scratchesOnMesh": 7,
+    "scratchHash": "90536692",
+    "bendDeg": 13
+   }
+  ],
+  "events": [
+   "pull",
+   "pin",
+   "catch",
+   "break",
+   "roofRelease",
+   "down",
+   "slip",
+   "roofLanded",
+   "roofFed",
+   "down",
+   "press",
+   "unhook",
+   "drop",
+   "fit"
+  ],
+  "rig": [
+   -9.626869022645538,
+   13.411221651536012
+  ],
+  "canFit": true
+ },
+ "runB": {
+  "fin": "press",
+  "grab": true,
+  "done": true,
+  "poses": 0,
+  "ids": [
+   {
+    "stage": "start",
+    "t": 0,
+    "body": "axle",
+    "name": "Last axle",
+    "id": 449,
+    "mass_kg": 310,
+    "scratches": 7,
+    "scratchesOnMesh": 7,
+    "scratchHash": "90536692",
+    "bendDeg": 13
+   },
+   {
+    "stage": "pull",
+    "t": 1.6222,
+    "body": "axle",
+    "name": "Last axle",
+    "id": 449,
+    "mass_kg": 310,
+    "scratches": 7,
+    "scratchesOnMesh": 7,
+    "scratchHash": "90536692",
+    "bendDeg": 13
+   },
+   {
+    "stage": "pin",
+    "t": 6.4111,
+    "body": "axle",
+    "name": "Last axle",
+    "id": 449,
+    "mass_kg": 310,
+    "scratches": 7,
+    "scratchesOnMesh": 7,
+    "scratchHash": "90536692",
+    "bendDeg": 13
+   },
+   {
+    "stage": "catch",
+    "t": 7.5222,
+    "body": "axle",
+    "name": "Last axle",
+    "id": 449,
+    "mass_kg": 310,
+    "scratches": 7,
+    "scratchesOnMesh": 7,
+    "scratchHash": "90536692",
+    "bendDeg": 13
+   },
+   {
+    "stage": "press",
+    "t": 12.7222,
+    "body": "brick",
+    "name": "Press bay roof",
+    "id": 447,
+    "mass_kg": 150,
+    "scratches": 0,
+    "scratchesOnMesh": 0,
+    "scratchHash": "741638a5",
+    "bendDeg": 0
+   },
+   {
+    "stage": "unhook",
+    "t": 13.9778,
+    "body": "axle",
+    "name": "Last axle",
+    "id": 449,
+    "mass_kg": 310,
+    "scratches": 7,
+    "scratchesOnMesh": 7,
+    "scratchHash": "90536692",
+    "bendDeg": 13
+   },
+   {
+    "stage": "press",
+    "t": 18.8,
+    "body": "brick",
+    "name": "Last axle",
+    "id": 449,
+    "mass_kg": 310,
+    "scratches": 7,
+    "scratchesOnMesh": 7,
+    "scratchHash": "90536692",
+    "bendDeg": 13
+   }
+  ],
+  "events": [
+   "pull",
+   "pin",
+   "catch",
+   "break",
+   "roofRelease",
+   "down",
+   "slip",
+   "roofLanded",
+   "roofFed",
+   "down",
+   "press",
+   "unhook",
+   "drop",
+   "axleFed",
+   "press"
+  ],
+  "rig": [
+   -16.529015209412375,
+   13.394841481585985
+  ],
+  "sent": true,
+  "brick": {
+   "id": 449,
+   "axleId": 449,
+   "mass_kg": 310,
+   "desc": "Last axle · ID 449 · 310 kg · 7 scratches · bend 13° · press keeps mass, changes shape"
+  },
+  "pressEvent": {
+   "t": 18.8,
+   "type": "press",
+   "source": "Last axle",
+   "brickId": 449,
+   "sourceId": 449,
+   "massRule": "press keeps mass, changes shape",
+   "sourceKg": 310,
+   "brickKg": 310,
+   "defaultRuleKg": 490
+  }
+ }
+}

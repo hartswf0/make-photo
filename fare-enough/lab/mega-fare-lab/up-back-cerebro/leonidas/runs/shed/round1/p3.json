@@ -1,0 +1,72 @@
+[
+ {
+  "vCmd": 1.5,
+  "catch": {
+   "t": 3.3444,
+   "type": "catch",
+   "bay": "press",
+   "rig": "Wrecker",
+   "slot": "left",
+   "reach": 2.3077,
+   "gap": 1.1978,
+   "overlap": 1.11,
+   "bentEndOutboard": false,
+   "dir": -1,
+   "rigV": 1.5
+  },
+  "break": {
+   "t": 4.8,
+   "type": "break",
+   "bay": "press",
+   "dir": -1,
+   "toward": "press",
+   "Fx": 8030.8,
+   "F": 8122.6,
+   "tBreak": 1.4556,
+   "vRigAtCatch": 1.5,
+   "vRigNow": 1.4772,
+   "impulse": 480
+  },
+  "predicted_s": 1.3333333333333333,
+  "measured_s": 1.4556,
+  "relErr": 0.09170000000000006,
+  "vMeanCatchToBreak": 1.4876704545454544,
+  "predictedWithMeasuredV_s": 1.3443837604552573,
+  "dampedModel_s": 1.2708333333333333
+ },
+ {
+  "vCmd": 3,
+  "catch": {
+   "t": 2.6778,
+   "type": "catch",
+   "bay": "press",
+   "rig": "Wrecker",
+   "slot": "left",
+   "reach": 2.31,
+   "gap": 1.1978,
+   "overlap": 1.1121,
+   "bentEndOutboard": false,
+   "dir": -1,
+   "rigV": 3
+  },
+  "break": {
+   "t": 3.3111,
+   "type": "break",
+   "bay": "press",
+   "dir": -1,
+   "toward": "press",
+   "Fx": 8023.1,
+   "F": 8032.6,
+   "tBreak": 0.6333,
+   "vRigAtCatch": 3,
+   "vRigNow": 2.9773,
+   "impulse": 480
+  },
+  "predicted_s": 0.6666666666666666,
+  "measured_s": 0.6333,
+  "relErr": -0.05004999999999998,
+  "vMeanCatchToBreak": 2.987245,
+  "predictedWithMeasuredV_s": 0.6695132136801634,
+  "dampedModel_s": 0.6041666666666666
+ }
+]

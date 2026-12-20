@@ -1,0 +1,213 @@
+[
+ {
+  "id": "lane-to-lane",
+  "bay": "lane",
+  "toward": "lane",
+  "slot": "right",
+  "heading": 1,
+  "hookX": -14.5,
+  "predict": "lane",
+  "break": {
+   "t": 3.2,
+   "type": "break",
+   "bay": "lane",
+   "dir": 1,
+   "toward": "lane",
+   "Fx": 6561.7,
+   "F": 6568.5,
+   "tBreak": 0.6222,
+   "vRigAtCatch": 2.5,
+   "vRigNow": 2.4814,
+   "impulse": 390
+  },
+  "roof": {
+   "bay": "lane",
+   "dir": 1,
+   "centroid": [
+    -11.5855,
+    0.5204,
+    9
+   ],
+   "angleDeg": -2.128,
+   "where": "lane",
+   "landedAfter": 1.5667,
+   "timedOut": false
+  },
+  "laneFirst": {
+   "t": 3.2111,
+   "name": "Lane bay roof",
+   "id": 439
+  },
+  "carrier": {
+   "state": "held",
+   "x": -6.588888888888831,
+   "tArr": null,
+   "planned": 33.4,
+   "minClear": 0.35444400736984605,
+   "clearBy": {
+    "name": "Lane bay eave outer",
+    "id": 437
+   },
+   "holdAt": 32.6,
+   "holdBy": {
+    "name": "Lane bay eave outer",
+    "id": 437
+   },
+   "holdClear": 0.3544,
+   "fitted": false
+  }
+ },
+ {
+  "id": "lane-to-press",
+  "bay": "lane",
+  "toward": "press",
+  "slot": "left",
+  "heading": -1,
+  "hookX": -11.8,
+  "predict": "neither",
+  "break": {
+   "t": 3.1444,
+   "type": "break",
+   "bay": "lane",
+   "dir": -1,
+   "toward": "press",
+   "Fx": 6589.5,
+   "F": 6598.1,
+   "tBreak": 0.6222,
+   "vRigAtCatch": 2.5,
+   "vRigNow": 2.4813,
+   "impulse": 390
+  },
+  "roof": {
+   "bay": "lane",
+   "dir": -1,
+   "centroid": [
+    -13.8565,
+    3.1842,
+    9
+   ],
+   "angleDeg": -4.621,
+   "where": "neither",
+   "landedAfter": 10.0111,
+   "timedOut": true
+  },
+  "laneFirst": null,
+  "carrier": {
+   "state": "arrived",
+   "x": -7.4,
+   "tArr": 33.4,
+   "planned": 33.4,
+   "minClear": 2.473897804752596,
+   "clearBy": {
+    "name": "Lane bay roof",
+    "id": 439
+   },
+   "holdAt": null,
+   "holdBy": null,
+   "holdClear": null,
+   "fitted": false
+  }
+ },
+ {
+  "id": "press-to-press",
+  "bay": "press",
+  "toward": "press",
+  "slot": "left",
+  "heading": -1,
+  "hookX": -15,
+  "predict": "neither",
+  "break": {
+   "t": 3.6,
+   "type": "break",
+   "bay": "press",
+   "dir": -1,
+   "toward": "press",
+   "Fx": 8029.7,
+   "F": 8047.8,
+   "tBreak": 0.7889,
+   "vRigAtCatch": 2.5,
+   "vRigNow": 2.4773,
+   "impulse": 480
+  },
+  "roof": {
+   "bay": "press",
+   "dir": -1,
+   "centroid": [
+    -18.7056,
+    0.6786,
+    9
+   ],
+   "angleDeg": 0,
+   "where": "neither",
+   "landedAfter": 1.5333,
+   "timedOut": false
+  },
+  "laneFirst": null,
+  "carrier": {
+   "state": "arrived",
+   "x": -7.4,
+   "tArr": 33.4,
+   "planned": 33.4,
+   "minClear": 7.321664446144203,
+   "clearBy": {
+    "name": "Press bay roof",
+    "id": 447
+   },
+   "holdAt": null,
+   "holdBy": null,
+   "holdClear": null,
+   "fitted": false
+  }
+ },
+ {
+  "id": "press-to-lane",
+  "bay": "press",
+  "toward": "lane",
+  "slot": "right",
+  "heading": 1,
+  "hookX": -18.6,
+  "predict": "neither",
+  "break": {
+   "t": 3.4333,
+   "type": "break",
+   "bay": "press",
+   "dir": 1,
+   "toward": "lane",
+   "Fx": 8034.4,
+   "F": 8053.2,
+   "tBreak": 0.7778,
+   "vRigAtCatch": 2.5,
+   "vRigNow": 2.4773,
+   "impulse": 480
+  },
+  "roof": {
+   "bay": "press",
+   "dir": 1,
+   "centroid": [
+    -15.9504,
+    3.2273,
+    9
+   ],
+   "angleDeg": 2.671,
+   "where": "neither",
+   "landedAfter": 10.0111,
+   "timedOut": true
+  },
+  "laneFirst": null,
+  "carrier": {
+   "state": "arrived",
+   "x": -7.4,
+   "tArr": 33.4,
+   "planned": 33.4,
+   "minClear": 4.56619517435875,
+   "clearBy": {
+    "name": "Press bay roof",
+    "id": 447
+   },
+   "holdAt": null,
+   "holdBy": null,
+   "holdClear": null,
+   "fitted": false
+  }
+ }
+]

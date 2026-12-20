@@ -1,0 +1,430 @@
+{
+ "log": [
+  {
+   "step": "load",
+   "t": 0,
+   "x": -10.9,
+   "z": 13.4,
+   "yaw": -1.5707963267948966,
+   "v": 0,
+   "held": null,
+   "anch": true,
+   "mounted": [],
+   "ev": [],
+   "feedback": "Slopfeeder · Find the orange pails",
+   "note": ""
+  },
+  {
+   "step": "grab",
+   "t": 0.21111111111111103,
+   "x": -10.899999999999523,
+   "z": 13.400001383272194,
+   "yaw": -1.5707955890497267,
+   "v": 8.452266586062808e-14,
+   "held": "Last axle",
+   "anch": true,
+   "mounted": [],
+   "ev": [],
+   "feedback": "Last axle · Last axle · ID 449 · 310 kg · 7 scratches · bend 13°",
+   "note": ""
+  },
+  {
+   "step": "pulled",
+   "t": 1.544444444444441,
+   "x": -13.63062598906931,
+   "z": 13.405607852278658,
+   "yaw": -1.5691846733896002,
+   "v": 0.5644920732959089,
+   "held": "Last axle",
+   "anch": false,
+   "mounted": [],
+   "ev": [
+    "pull"
+   ],
+   "feedback": "Last axle · Last axle · ID 449 · 310 kg · 7 scratches · bend 13°",
+   "note": "Last axle pulled · Last axle · ID 449 · 310 kg · 7 scratches · bend 13°"
+  },
+  {
+   "step": "mount tray",
+   "t": 1.6444444444444406,
+   "x": -13.658346650938952,
+   "z": 13.405657284577426,
+   "yaw": -1.5691821496020903,
+   "v": 0.04769561450657957,
+   "held": "Last axle",
+   "anch": false,
+   "mounted": [],
+   "ev": [
+    "pull"
+   ],
+   "feedback": "Last axle · Last axle · ID 449 · 310 kg · 7 scratches · bend 13°",
+   "note": "Last axle pulled · Last axle · ID 449 · 310 kg · 7 scratches · bend 13°",
+   "tray": [
+    "Left wing",
+    "Top",
+    "Right wing",
+    "Squirrel",
+    "Pack"
+   ]
+  },
+  {
+   "step": "mounted",
+   "t": 1.8888888888888842,
+   "x": -13.658346644835035,
+   "z": 13.405661063792603,
+   "yaw": -1.5691801340180316,
+   "v": 2.1161348361270807e-13,
+   "held": null,
+   "anch": false,
+   "mounted": [
+    "left"
+   ],
+   "ev": [
+    "pull",
+    "pin"
+   ],
+   "feedback": "Slopfeeder · Find the orange pails",
+   "note": "Last axle · +9% mass"
+  },
+  {
+   "step": "roof",
+   "t": 5.622222222222205,
+   "x": -34.83345060086779,
+   "z": 13.018374056093515,
+   "yaw": -1.595209047123581,
+   "v": 2.4961644599554445e-8,
+   "held": null,
+   "anch": false,
+   "mounted": [
+    "left"
+   ],
+   "ev": [
+    "pull",
+    "pin",
+    "catch",
+    "break",
+    "roofRelease",
+    "down",
+    "roofLanded",
+    "down"
+   ],
+   "feedback": "Slopfeeder · Find the orange pails",
+   "note": "Press bay roof landed · clear of road and press · x -18.71"
+  },
+  {
+   "step": "build tray",
+   "t": 5.722222222222205,
+   "x": -34.833447148716665,
+   "z": 13.018232868990559,
+   "yaw": -1.5952843694173298,
+   "v": 6.033579384542338e-9,
+   "held": null,
+   "anch": false,
+   "mounted": [
+    "left"
+   ],
+   "ev": [
+    "pull",
+    "pin",
+    "catch",
+    "break",
+    "roofRelease",
+    "down",
+    "roofLanded",
+    "down"
+   ],
+   "feedback": "Slopfeeder · Find the orange pails",
+   "note": "Press bay roof landed · clear of road and press · x -18.71",
+   "tray": [
+    "Studs",
+    "Detach",
+    "Scrap row"
+   ]
+  },
+  {
+   "step": "detached",
+   "t": 7.777777777777753,
+   "x": -34.83344379953785,
+   "z": 13.018096323569372,
+   "yaw": -1.5953572155449496,
+   "v": 1.2706059664311368e-21,
+   "held": null,
+   "anch": false,
+   "mounted": [],
+   "ev": [
+    "pull",
+    "pin",
+    "catch",
+    "break",
+    "roofRelease",
+    "down",
+    "roofLanded",
+    "down",
+    "unhook"
+   ],
+   "feedback": "Slopfeeder · Find the orange pails",
+   "note": "Last axle · Released"
+  },
+  {
+   "step": "tap axle",
+   "t": 8.033333333333308,
+   "x": -34.83346298074871,
+   "z": 13.018883402856117,
+   "yaw": -1.59493731528804,
+   "v": 0.0019769171298223576,
+   "held": "Last axle",
+   "anch": false,
+   "mounted": [],
+   "ev": [
+    "pull",
+    "pin",
+    "catch",
+    "break",
+    "roofRelease",
+    "down",
+    "roofLanded",
+    "down",
+    "unhook",
+    "inspect"
+   ],
+   "feedback": "Last axle · Last axle · ID 449 · 310 kg · 7 scratches · bend 13°",
+   "note": "Last axle · Released",
+   "at": [
+    193.86766319659353,
+    337.6625661473298
+   ]
+  },
+  {
+   "step": "pass tray",
+   "t": 8.133333333333308,
+   "x": -34.83347453196129,
+   "z": 13.019364068299769,
+   "yaw": -1.5946808863692927,
+   "v": 0.0013424688169361618,
+   "held": "Last axle",
+   "anch": false,
+   "mounted": [],
+   "ev": [
+    "pull",
+    "pin",
+    "catch",
+    "break",
+    "roofRelease",
+    "down",
+    "roofLanded",
+    "down",
+    "unhook",
+    "inspect"
+   ],
+   "feedback": "Last axle · Last axle · ID 449 · 310 kg · 7 scratches · bend 13°",
+   "note": "Last axle · Released",
+   "tray": [
+    "Smasher",
+    "Hauler",
+    "Excavator",
+    "Pickup"
+   ]
+  },
+  {
+   "step": "pressed",
+   "t": 13.088888888888846,
+   "x": -34.83348907674079,
+   "z": 13.019976945119026,
+   "yaw": -1.594353926696698,
+   "v": -1.2037062152420224e-35,
+   "held": null,
+   "anch": false,
+   "mounted": [],
+   "ev": [
+    "pull",
+    "pin",
+    "catch",
+    "break",
+    "roofRelease",
+    "down",
+    "roofLanded",
+    "down",
+    "unhook",
+    "inspect",
+    "axleFed",
+    "press"
+   ],
+   "feedback": "Smasher · Receiving",
+   "note": "Last axle → 1 brick"
+  }
+ ],
+ "identity": [
+  {
+   "stage": "start",
+   "t": 0,
+   "body": "axle",
+   "name": "Last axle",
+   "id": 449,
+   "mass_kg": 310,
+   "scratches": 7,
+   "scratchesOnMesh": 7,
+   "scratchHash": "90536692",
+   "bendDeg": 13
+  },
+  {
+   "stage": "pull",
+   "t": 0.9,
+   "body": "axle",
+   "name": "Last axle",
+   "id": 449,
+   "mass_kg": 310,
+   "scratches": 7,
+   "scratchesOnMesh": 7,
+   "scratchHash": "90536692",
+   "bendDeg": 13
+  },
+  {
+   "stage": "pin",
+   "t": 1.6556,
+   "body": "axle",
+   "name": "Last axle",
+   "id": 449,
+   "mass_kg": 310,
+   "scratches": 7,
+   "scratchesOnMesh": 7,
+   "scratchHash": "90536692",
+   "bendDeg": 13
+  },
+  {
+   "stage": "catch",
+   "t": 2.8111,
+   "body": "axle",
+   "name": "Last axle",
+   "id": 449,
+   "mass_kg": 310,
+   "scratches": 7,
+   "scratchesOnMesh": 7,
+   "scratchHash": "90536692",
+   "bendDeg": 13
+  },
+  {
+   "stage": "unhook",
+   "t": 5.7333,
+   "body": "axle",
+   "name": "Last axle",
+   "id": 449,
+   "mass_kg": 310,
+   "scratches": 7,
+   "scratchesOnMesh": 7,
+   "scratchHash": "90536692",
+   "bendDeg": 13
+  },
+  {
+   "stage": "press",
+   "t": 11.0778,
+   "body": "brick",
+   "name": "Last axle",
+   "id": 449,
+   "mass_kg": 310,
+   "scratches": 7,
+   "scratchesOnMesh": 7,
+   "scratchHash": "90536692",
+   "bendDeg": 13
+  }
+ ],
+ "events": [
+  {
+   "t": 0.9,
+   "type": "pull",
+   "by": "tether",
+   "force": 44.227966229216605
+  },
+  {
+   "t": 1.6556,
+   "type": "pin",
+   "rig": "Wrecker",
+   "slot": "left"
+  },
+  {
+   "t": 2.8111,
+   "type": "catch",
+   "bay": "press",
+   "rig": "Wrecker",
+   "slot": "left",
+   "reach": 2.3007,
+   "gap": 1.2034,
+   "overlap": 1.0973,
+   "bentEndOutboard": false,
+   "dir": -1,
+   "rigV": 5.6623
+  },
+  {
+   "t": 3.0667,
+   "type": "break",
+   "bay": "press",
+   "dir": -1,
+   "toward": "press",
+   "Fx": 8195.2,
+   "F": 8195.7,
+   "tBreak": 0.2556,
+   "vRigAtCatch": 5.6623,
+   "vRigNow": 6.6768,
+   "impulse": 480
+  },
+  {
+   "t": 3.0667,
+   "type": "roofRelease",
+   "bay": "press",
+   "v0": -3.2,
+   "pivotX": -15
+  },
+  {
+   "t": 3.7111,
+   "type": "down",
+   "piece": "Press bay brace"
+  },
+  {
+   "t": 4.6,
+   "type": "roofLanded",
+   "bay": "press",
+   "dir": -1,
+   "centroid": [
+    -18.7056,
+    0.6786,
+    9
+   ],
+   "angleDeg": 0,
+   "where": "neither",
+   "landedAfter": 1.5333,
+   "timedOut": false
+  },
+  {
+   "t": 5.2111,
+   "type": "down",
+   "piece": "Press bay eave outer",
+   "x": -20.1086
+  },
+  {
+   "t": 5.7333,
+   "type": "unhook",
+   "rig": "Wrecker"
+  },
+  {
+   "t": 7.8333,
+   "type": "inspect",
+   "name": "Last axle",
+   "text": "Last axle · ID 449 · 310 kg · 7 scratches · bend 13°"
+  },
+  {
+   "t": 8.1444,
+   "type": "axleFed"
+  },
+  {
+   "t": 11.0778,
+   "type": "press",
+   "source": "Last axle",
+   "brickId": 449,
+   "sourceId": 449
+  }
+ ],
+ "brick": {
+  "id": 449,
+  "mass": 0.31,
+  "desc": "Last axle · ID 449 · 310 kg · 7 scratches · bend 13°"
+ }
+}
