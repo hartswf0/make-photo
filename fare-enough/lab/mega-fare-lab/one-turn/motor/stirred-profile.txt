@@ -1,0 +1,12 @@
+[ 'L264', 0.096 ] single:0.25 single:0.94 single:0.16 single:0.37 pinch:2.31 single:0.16 single:0.19 single:0.33 single:0.38
+[ 'L264', 0.097 ] single:0.25 single:0.94 single:0.16 single:0.42 single:2.03 single:0.16 single:0.25 pinch:6.63
+[ 'L264', 0.1 ] single:0.37 single:0.94 single:0.16 single:0.22 pinch:1.41 single:0.16 single:0.27 pinch:6.73
+[ 'L264', 0.105 ] single:0.28 single:0.94 single:0.16 single:0.49 pinch:2.29 single:0.16 single:0.22 pinch:8.4
+[ 'L192', 0.096 ] single:0.38 single:0.45 single:0.15 single:0.41 single:0.23 single:0.16 single:0.19 single:0.33 single:0.29
+[ 'L192', 0.097 ] single:0.4 single:0.24 single:0.15 single:0.18 single:1.75 single:0.16 single:0.25 pinch:6.63
+[ 'L192', 0.1 ] single:0.17 single:0.27 single:0.19 single:0.18 single:0.4 single:0.16 single:0.27 pinch:6.73
+[ 'L192', 0.105 ] single:0.23 single:0.27 single:0.18 single:0.18 single:1.86 single:0.16 single:0.22 pinch:8.4
+[ 'L216', 0.096 ] single:0.37 single:0.51 single:0.15 single:0.55 single:0.27 single:0.16 single:0.32 pinch:9.07 single:0.37
+[ 'L216', 0.097 ] single:0.33 single:0.46 single:0.49 single:0.4 pinch:3.5 single:0.16 single:0.56 pinch:8.84
+[ 'L216', 0.1 ] single:0.43 single:0.53 single:0.16 single:0.61 pinch:3.61 single:0.16 single:0.99 pinch:8.97
+[ 'L216', 0.105 ] single:0.49 single:0.5 single:0.16 single:0.57 single:0.27 single:0.16 pinch:4.36 pinch:7.2

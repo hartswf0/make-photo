@@ -1,0 +1,66 @@
+[
+  {
+    "id": "W1",
+    "parent": "S3",
+    "donor": "S1",
+    "P": "Borrow the drawer’s narrow inlet. Retain the rotor and paddle. Watch the second ball where the mask begins to cover the first.\nkind=wheel bore=19 depth=19.2 slope=55 phase=0 stir=4\nDrive two opposed square pockets through a half-turn under a fixed mask. Depth specifies pocket width in mm. Keep the plate 19.2 mm thick. Count separate exits and flag sustained pinches even when one ball reaches the cup.",
+    "M": "If the first pinch disappears for small balls, challenge the surviving pinch with a wider pocket. Keep the inlet fixed and report every extra crossing.",
+    "reason": "Inlet crossover. S3 pinched Small at 1.169 s and Large at 1.228 s. Test whether centering the follower avoids both."
+  },
+  {
+    "id": "W2",
+    "parent": "S3",
+    "donor": null,
+    "P": "Constrain lateral travel inside each pocket. Hold the throat, paddle and ramp fixed. Inspect clearances around the largest ball.\nkind=wheel bore=20 depth=17.6 slope=55 phase=0 stir=4\nDrive two opposed square pockets through a half-turn under a fixed mask. Depth specifies pocket width in mm. Keep the plate 19.2 mm thick. Count separate exits and flag sustained pinches even when one ball reaches the cup.",
+    "M": "When the smaller pocket resolves Small but increases contact on Large, expand the inlet independently of the pocket.",
+    "reason": "Direct mutation. S3 registered a 1.57 mm peak on Small even though the ball exited. Test the original pocket-tightening instruction."
+  },
+  {
+    "id": "W3",
+    "parent": "S3",
+    "donor": null,
+    "P": "Give the follower space above the pocket by widening the inlet to three studs. Preserve the original discharge geometry. Trace the follower while the leading ball moves under the mask.\nkind=wheel bore=24 depth=19.2 slope=55 phase=0 stir=4\nDrive two opposed square pockets through a half-turn under a fixed mask. Depth specifies pocket width in mm. Keep the plate 19.2 mm thick. Count separate exits and flag sustained pinches even when one ball reaches the cup.",
+    "M": "If the large-ball pinch persists, stop resizing the rotor. Test both adjacent hopper angles separately with the same paddle and queue. Keep only a clean exit with no new fault.",
+    "reason": "Counterexample search. S3 pinched both extreme diameters before either exit. Challenge the assumption that a narrower opening always helps."
+  },
+  {
+    "id": "W4",
+    "parent": "W1",
+    "donor": "S1",
+    "P": "Transfer the donor’s passive hopper as well as its narrow throat. Leave the rotor unchanged. Compare the two five-ball placements before increasing agitation.\nkind=wheel bore=19 depth=19.2 slope=55 phase=0 stir=0\nDrive two opposed square pockets through a half-turn under a fixed mask. Depth specifies pocket width in mm. Keep the plate 19.2 mm thick. Count separate exits and flag sustained pinches even when one ball reaches the cup.",
+    "M": "Restore the original paddle if either five-ball placement regresses. Do not accept a smaller peak on Large at the cost of another failed case.",
+    "reason": "Second donor trait. W1 cleared Small but still had a 2.35 mm peak on Large. Remove the paddle to isolate its influence."
+  },
+  {
+    "id": "W5",
+    "parent": "W1",
+    "donor": null,
+    "P": "Open the moving pocket to three studs under the narrow throat. Track the first and second ball separately as the pocket enters the mask.\nkind=wheel bore=19 depth=24 slope=55 phase=0 stir=4\nDrive two opposed square pockets through a half-turn under a fixed mask. Depth specifies pocket width in mm. Keep the plate 19.2 mm thick. Count separate exits and flag sustained pinches even when one ball reaches the cup.",
+    "M": "If two exits occur, retain the trace as a failing control. Restore the parent pocket and explore the feed angle instead.",
+    "reason": "Stress test. W1 pinched Large at 1.147 s. A wider pocket might reduce crowding or entrain a second ball. Test both outcomes."
+  },
+  {
+    "id": "W6",
+    "parent": "W2",
+    "donor": null,
+    "P": "Keep the compact pocket and add room above it. Test whether the largest follower can roll back while the lead ball passes under the roof.\nkind=wheel bore=22 depth=17.6 slope=55 phase=0 stir=4\nDrive two opposed square pockets through a half-turn under a fixed mask. Depth specifies pocket width in mm. Keep the plate 19.2 mm thick. Count separate exits and flag sustained pinches even when one ball reaches the cup.",
+    "M": "If the high-friction ball still pinches, compare against a larger pocket with the same carrier. Track the peak across every case.",
+    "reason": "Repair. W2 reduced the Small peak to 0.80 mm but pushed Large to 3.81 mm. Move the intervention upstream."
+  },
+  {
+    "id": "W7",
+    "parent": "W3",
+    "donor": null,
+    "P": "Use the wider throat with a shallower hopper. Test whether a gentler approach to the neck leaves space for the follower to move.\nkind=wheel bore=24 depth=19.2 slope=45 phase=0 stir=4\nDrive two opposed square pockets through a half-turn under a fixed mask. Depth specifies pocket width in mm. Keep the plate 19.2 mm thick. Count separate exits and flag sustained pinches even when one ball reaches the cup.",
+    "M": "Compare shallow and steep angles at identical bore, pocket and stir. Prefer the case that clears all five trials. Use peak overlap only to break ties.",
+    "reason": "Paired slope test. W3 passed four trials but Large pinched at 1.239 s with 3.32 mm peak. Reduce the feed angle by ten degrees."
+  },
+  {
+    "id": "W8",
+    "parent": "W3",
+    "donor": null,
+    "P": "Keep the inlet three studs wide and the moving pocket narrower than the inlet. Steepen the hopper ten degrees. Inspect the backed-up neck during the first half of indexing. Reject a pinched follower even if the lead ball falls.\nkind=wheel bore=24 depth=19.2 slope=65 phase=0 stir=4\nDrive two opposed square pockets through a half-turn under a fixed mask. Depth specifies pocket width in mm. Keep the plate 19.2 mm thick. Count separate exits and flag sustained pinches even when one ball reaches the cup.",
+    "M": "Freeze the rotor and replay both five-ball placements and both size limits. With no pinch, challenge the winner by removing the paddle or reducing the inlet one step in separate children. Keep the simpler machine only if all cases remain clean. Revert any regression.",
+    "reason": "Paired slope test. W3 cleared Small but pinched Large despite a 2.764 s exit. Reverse the slope intervention while preserving the wider inlet."
+  }
+]

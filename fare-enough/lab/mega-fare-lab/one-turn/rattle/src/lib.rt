@@ -1,0 +1,36 @@
+// Encoder error is absolute degrees. Age and settled are milliseconds.
+// Fault includes every latched failure before this point. Only VERIFY calls finish.
+#[total]
+pub fn finish(pulses: u16, error: u16, blocked: u16, fault: u16, age: u16, settled: u16) -> u8
+    ensures single { result ≡ 1 → pulses ≡ 1 }
+    ensures parked { result ≡ 1 → error ≤ 5 }
+    ensures clear { result ≡ 1 → blocked ≡ 0 }
+    ensures healthy { result ≡ 1 → fault ≡ 0 }
+    ensures connected { result ≡ 1 → age < 900 }
+    ensures waited { result ≡ 1 → 1000 ≤ settled }
+{
+    if pulses != 1 { return 0; }
+    if error > 5 { return 0; }
+    if blocked != 0 { return 0; }
+    if fault != 0 { return 0; }
+    if age >= 900 { return 0; }
+    if settled < 1000 { return 0; }
+    1
+}
+
+// Closed rectangular pocket. Preprocessing supplies diameter, shortest side,
+// squared diagonal of the allowed centre region, diameter squared, stroke
+// and the combined length of two identical ports. Use consistent fixed units.
+#[total]
+pub fn pocket(d: u32, shortest: u32, diagonal2: u32, diameter2: u32, stroke: u32, span: u32) -> u8
+    ensures positive { result ≡ 1 → 0 < d }
+    ensures enters { result ≡ 1 → d < shortest }
+    ensures isolated { result ≡ 1 → diagonal2 < diameter2 }
+    ensures overlap { result ≡ 1 → span ≤ stroke }
+{
+    if d == 0 { return 0; }
+    if shortest <= d { return 0; }
+    if diagonal2 >= diameter2 { return 0; }
+    if stroke < span { return 0; }
+    1
+}

@@ -1,0 +1,230 @@
+{
+  "L285 / Small": [
+    {
+      "case": "Small",
+      "status": "single",
+      "exits": 1,
+      "peak": 0.16,
+      "events": [
+        {
+          "t": 1.547,
+          "ball": 0,
+          "event": "exit"
+        }
+      ]
+    },
+    {
+      "case": "Small",
+      "status": "single",
+      "exits": 1,
+      "peak": 0.15,
+      "events": [
+        {
+          "t": 1.542,
+          "ball": 1,
+          "event": "exit"
+        }
+      ]
+    },
+    {
+      "case": "Small",
+      "status": "no exit",
+      "exits": 0,
+      "peak": 0,
+      "events": []
+    }
+  ],
+  "D6 / Small": [
+    {
+      "case": "Small",
+      "status": "single",
+      "exits": 1,
+      "peak": 0.3,
+      "events": [
+        {
+          "t": 1.731,
+          "ball": 0,
+          "event": "exit"
+        }
+      ]
+    },
+    {
+      "case": "Small",
+      "status": "single",
+      "exits": 1,
+      "peak": 0.78,
+      "events": [
+        {
+          "t": 1.667,
+          "ball": 1,
+          "event": "exit"
+        }
+      ]
+    },
+    {
+      "case": "Small",
+      "status": "single",
+      "exits": 1,
+      "peak": 0.27,
+      "events": [
+        {
+          "t": 1.683,
+          "ball": 7,
+          "event": "exit"
+        }
+      ]
+    },
+    {
+      "case": "Small",
+      "status": "single",
+      "exits": 1,
+      "peak": 0.15,
+      "events": [
+        {
+          "t": 1.681,
+          "ball": 5,
+          "event": "exit"
+        }
+      ]
+    },
+    {
+      "case": "Small",
+      "status": "single",
+      "exits": 1,
+      "peak": 0.14,
+      "events": [
+        {
+          "t": 1.7,
+          "ball": 9,
+          "event": "exit"
+        }
+      ]
+    },
+    {
+      "case": "Small",
+      "status": "single",
+      "exits": 1,
+      "peak": 0.15,
+      "events": [
+        {
+          "t": 1.703,
+          "ball": 8,
+          "event": "exit"
+        }
+      ]
+    },
+    {
+      "case": "Small",
+      "status": "single",
+      "exits": 1,
+      "peak": 0.15,
+      "events": [
+        {
+          "t": 1.675,
+          "ball": 4,
+          "event": "exit"
+        }
+      ]
+    },
+    {
+      "case": "Small",
+      "status": "single",
+      "exits": 1,
+      "peak": 0.14,
+      "events": [
+        {
+          "t": 1.7,
+          "ball": 2,
+          "event": "exit"
+        }
+      ]
+    },
+    {
+      "case": "Small",
+      "status": "no exit",
+      "exits": 0,
+      "peak": 0,
+      "events": []
+    }
+  ],
+  "W8 / Small": [
+    {
+      "case": "Small",
+      "status": "single",
+      "exits": 1,
+      "peak": 0.53,
+      "events": [
+        {
+          "t": 2.714,
+          "ball": 0,
+          "event": "exit"
+        }
+      ]
+    },
+    {
+      "case": "Small",
+      "status": "pinch",
+      "exits": 1,
+      "peak": 1.7,
+      "events": [
+        {
+          "t": 1.206,
+          "event": "pinch"
+        },
+        {
+          "t": 2.717,
+          "ball": 1,
+          "event": "exit"
+        }
+      ]
+    }
+  ],
+  "L285 / Bulk · 300": [
+    {
+      "case": "Bulk · 300",
+      "status": "single",
+      "exits": 1,
+      "peak": 0.34,
+      "events": [
+        {
+          "t": 1.544,
+          "ball": 0,
+          "event": "exit"
+        }
+      ]
+    },
+    {
+      "case": "Bulk · 300",
+      "status": "single",
+      "exits": 1,
+      "peak": 0.16,
+      "events": [
+        {
+          "t": 1.544,
+          "ball": 1,
+          "event": "exit"
+        }
+      ]
+    },
+    {
+      "case": "Bulk · 300",
+      "status": "single",
+      "exits": 1,
+      "peak": 0.14,
+      "events": [
+        {
+          "t": 1.544,
+          "ball": 35,
+          "event": "exit"
+        }
+      ]
+    },
+    {
+      "case": "Bulk · 300",
+      "status": "no exit",
+      "exits": 0,
+      "peak": 0,
+      "events": []
+    }
+  ]
+}

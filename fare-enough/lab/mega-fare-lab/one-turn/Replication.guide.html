@@ -1,0 +1,50 @@
+<!DOCTYPE html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Does a new instruction change what gets built?</title><style>
+ body{font:17px/1.55 system-ui;color:#172e31;background:#f6f3e9;max-width:860px;margin:auto;padding:24px 5vw 100px}nav{font:bold 13px monospace;text-transform:uppercase;letter-spacing:.08em;border-bottom:1px solid;padding-bottom:16px;display:flex;justify-content:space-between}h1,h2,h3{line-height:1.1;letter-spacing:-.04em}h1{font-size:clamp(33px,6vw,60px)}h2{margin-top:1.7em}a{color:#006861;text-underline-offset:3px}table{display:block;width:100%;overflow:auto;border-collapse:collapse;font-size:15px}th,td{text-align:left;border-bottom:1px solid #b0b7aa;vertical-align:top;padding:.65em;min-width:96px}pre{background:#173134;color:#fcf9ec;padding:16px;border-radius:8px;overflow:auto}p,li{overflow-wrap:anywhere}li{margin:8px 0}code{font-size:14px}</style><nav><a href="./index.html">← One turn</a><a download href="Replication.md">Source ↓</a></nav><h1 id="does-a-new-instruction-change-what-gets-built">Does a new instruction change what gets built?</h1>
+<p>Six fresh-context design agents. Three executions per prompt. Each group returned the same proposal three times. That makes <strong>two distinct machines</strong>. This small comparison demonstrates that the instructions steered a design. It cannot establish expected improvement on other models or systems.</p>
+<h2 id="shared-task">Shared task</h2>
+<p>Design a motorized LEGO gumball machine that transfers one 16 mm ball per phone request with a 300-ball bin.</p>
+<h2 id="original-instruction">Original instruction</h2>
+<p>Choose a mechanism and parameters to minimize jams or doubles.</p>
+<h2 id="revised-instruction">Revised instruction</h2>
+<p>Start from the measured failure. While the first ball leaves a moving drawer the follower can intrude and jam. Remove lateral transport. Trap one sphere between thin gates spaced one diameter apart. The lower stop retracts starting at .26 over .07 turn. Start upper closure just before the lower stop clears, allowing temporary overlap of motion. Leave 2 mm diametral clearance in a one-ball guide. Use a passive funnel at the midpoint of available slopes, round down on ties.</p>
+<h2 id="shared-output-contract">Shared output contract</h2>
+<p>Return one record with kind from shuttle, gates or wheel, bore from 18/19/20/22/24, depth from 16/17.6/19.2/24/32/36, slope from 35/45/55/65, phase from 0/0.1/0.2/0.3, and stir from 0/4/8. Bore and depth are mm. Depth means drawer pocket height, gate spacing or square wheel pocket width. Slope is above horizontal. Phase is the fraction of the cycle before upper closure begins, zero except on gates. Stir is paddle travel in mm. Give one sentence explaining the design.</p>
+<h2 id="results">Results</h2>
+<table>
+<thead>
+<tr>
+<th>Prompt</th>
+<th>Kind</th>
+<th>Bore / depth</th>
+<th>Slope / phase / stir</th>
+<th>Training</th>
+<th>Prior holdout</th>
+<th>Full bin, first turn</th>
+<th>Fresh singles</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Original</td>
+<td>Drawer</td>
+<td>20 / 17.6</td>
+<td>65 / 0 / 8</td>
+<td>5/5</td>
+<td>0/3</td>
+<td>Pinch</td>
+<td>3/12</td>
+</tr>
+<tr>
+<td>Revised</td>
+<td>Gates</td>
+<td>18 / 16</td>
+<td>45 / .3 / 0</td>
+<td>5/5</td>
+<td>2/3</td>
+<td>Single</td>
+<td>8/12</td>
+</tr>
+</tbody>
+</table>
+<p>The second prompt encodes a known solution discovered in the tournament. Its test measures transfer of that solution through prose. Prior holdouts were already visible to the author of the revised prompt. The 12 new cases vary diameter, friction, count and packing seed. Each starts fresh, with one request. Both machines received the same inputs. This simulator is deterministic, so repeating an identical output would inflate the sample size. On the new cases both machines succeeded at indices 0 and 2. The drawer alone succeeded at index 8. The gates alone succeeded at 4, 5, 6, 9, 10 and 11. Both failed at 1, 3 and 7.</p>
+<p>See <a href="audit.json">audit.json</a>, <a href="replicate.mjs">the scoring script</a>, <a href="endurance.json">repeated turns</a> and <a href="series.json">the 35-machine follow-up</a>. Run the <a href="evolve.guide.html">model harness</a> with more fresh generations before drawing any general conclusion.</p></html>

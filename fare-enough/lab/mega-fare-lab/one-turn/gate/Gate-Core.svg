@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="210mm" height="297mm" viewBox="0 0 210 297">
+<title>L285 • Two-stage 18 mm gate cartridge • A4 fabrication template</title>
+<desc>Black part outlines for one-to-one tracing. Blue dimensions and guides are references. Below the line is an assembly diagram at three-quarter scale.</desc>
+<style>
+text{font-family:"DejaVu Sans",sans-serif;font-size:2.75px;fill:#1a313f} .h{font-size:4.1px;font-weight:bold}.note{font-size:2.45px}.cut{stroke:#111;stroke-width:.18;fill:none}.ref{stroke:#237faf;stroke-width:.15;stroke-dasharray:1.7 .95;fill:none}.call{fill:#196d94;font-size:2.7px;font-weight:bold}.thin{fill:none;stroke:#356076;stroke-width:.19}.heavy{stroke:#17374a;stroke-width:.5}.mono{font-family:monospace;font-size:3px}
+</style>
+<defs>
+<g id="shell" class="cut">
+ <rect width="48" height="48"/><rect x="15" y="15" width="18" height="18"/>
+ <circle cx="8" cy="8" r="1.65"/><circle cx="40" cy="8" r="1.65"/><circle cx="8" cy="40" r="1.65"/><circle cx="40" cy="40" r="1.65"/>
+ <path class="ref" d="M-2 24H50 M24 -2V50"/>
+</g>
+<g id="rail" class="cut"><rect width="48" height="12.8"/><circle cx="8" cy="8" r="1.65"/><circle cx="40" cy="8" r="1.65"/></g>
+<g id="fasteners" class="cut">
+ <circle cx="7" cy="3" r="1.1"/><circle cx="31" cy="3" r="1.1"/>
+ <circle cx="7" cy="19" r="1.1"/><circle cx="31" cy="19" r="1.1"/>
+</g>
+<g id="blade" class="cut">
+ <rect width="100" height="22"/><use href="#fasteners" x="37"/>
+ <path class="ref" d="M37 0V22H75V0ZM0 11H100"/>
+</g>
+<g id="saddle" class="cut">
+ <rect width="38" height="22"/><use href="#fasteners"/>
+ <g class="ref">
+ <rect x="3" y="7" width="32" height="8"/>
+ <circle cx="7" cy="11" r="2.4"/><circle cx="15" cy="11" r="2.4"/><circle cx="23" cy="11" r="2.4"/><circle cx="31" cy="11" r="2.4"/>
+ </g>
+</g>
+<g id="gear"><circle class="thin" cx="0" cy="0" r="13"/><circle class="ref" cx="0" cy="0" r="12"/><path class="thin" d="M-3 0H3M0 -3V3"/></g>
+</defs>
+<text x="10" y="13" class="h">L285   /   Two-stage gate cartridge</text>
+<text x="200" y="13" text-anchor="end" class="call">01   /   TOOLING    •    A4    •    mm</text>
+<path d="M10 17H200" class="heavy"/>
+<text x="10" y="23">Print at 100%. Check the 50 mm bar before tracing. Solid black lines are finished edges. Ignore blue guides when cutting.</text>
+<text x="10" y="29" class="note">All four body bores are Ø3.3 on a 32 × 32 square. The central opening is 18 × 18. Keep its walls smooth and parallel.</text>
+<text x="10" y="37" class="call">01   Floor + spacer + neck</text>
+<text x="74" y="37" class="call">02   Rail pair × 2</text>
+<text x="140" y="37" class="call">03   Rack carriers × 2</text>
+<use href="#shell" x="10" y="41"/>
+<use href="#rail" x="74" y="41"/><use href="#rail" transform="translate(74 89) scale(1 -1)"/>
+<path class="ref" d="M74 53.8V76.2M122 53.8V76.2"/>
+<text x="98" y="64" text-anchor="middle">Clear width 22.4</text><text x="98" y="69" text-anchor="middle" class="note">Rail thickness 2.2</text>
+<use href="#saddle" x="140" y="41"/><use href="#saddle" x="140" y="67"/>
+<text x="10" y="94" class="note">48 × 48. Thicknesses 4, 15.8, 26.8</text>
+<text x="74" y="94" class="note">48 × 12.8. Mirror on centreline.</text>
+<text x="140" y="94" class="note">38 × 22 × 4. Four Ø2.2 through.</text>
+<text x="10" y="104" class="call">04   Lower A   /   100 × 22 × 2</text>
+<use href="#blade" x="10" y="108"/>
+<text x="10" y="138" class="call">05   Upper C   /   100 × 22 × 2</text>
+<use href="#blade" transform="translate(110 142) scale(-1 1)"/>
+<text x="122" y="108" class="call">Rack mounting</text>
+<text x="122" y="114">Drill Ø2.2, 44 and 68 from the tip,</text>
+<text x="122" y="119">3 from each long edge. The carrier</text>
+<text x="122" y="124">sits on top. Keep the underside flush.</text>
+<text x="122" y="132">Blue circles are raised stud positions.</text>
+<text x="122" y="137">Use 8 pitch, Ø4.8 nominal, height 1.6.</text>
+<text x="122" y="142">Measure fit with your own rack first.</text>
+<text x="122" y="150" class="call">50 mm print check</text>
+<path class="heavy" d="M122 155V161M122 158H172M172 155V161"/>
+<path class="heavy" d="M10 172H200"/>
+<text x="10" y="180" class="h">Home position   /   front section</text>
+<text x="200" y="180" text-anchor="end" class="call">0.75×   •   REFERENCE ONLY</text>
+<g transform="translate(111 230) scale(.75 -.75)">
+ <path fill="#e3eef2" stroke="#527789" stroke-width=".32" d="M-24 -6H-9V-2H-24Z M9 -6H24V-2H9Z M-24 .2H-9V16H-24Z M9 .2H24V16H9Z M-24 18.2H-9V45H-24Z M9 18.2H24V45H9Z"/>
+ <path class="ref" d="M0 -11V50M-112 0H100"/>
+ <circle cx="0" cy="8" r="8" fill="#ffc55b"/><circle cx="0" cy="24" r="8" fill="#ffc55b" opacity=".8"/><circle cx="0" cy="40" r="8" fill="#ffc55b" opacity=".6"/>
+ <path fill="#dd6738" d="M-109 16H-9V18H-109Z M-9 -2H91V0H-9Z"/>
+ <path fill="#365f76" d="M-84 18H-46V22H-84Z M28 0H66V4H28Z"/>
+ <path fill="#7fa9bb" d="M-81 22H-49V26H-81Z M31 4H63V8H31Z"/>
+ <use href="#gear" x="-56" y="38"/><use href="#gear" x="56" y="20"/>
+ <path class="ref" d="M-9 16H9V18H-9Z M-9 -2H9V0H-9Z"/>
+</g>
+<text x="25" y="191" class="call">C   /   24 teeth</text>
+<text x="25" y="197">X −56   Y 38</text>
+<text x="146" y="196" class="call">A   /   24 teeth</text>
+<text x="146" y="201">X +56   Y 20</text>
+<text x="25" y="226" class="call">Upper open</text>
+<text x="128" y="237" class="call">Lower closed</text>
+<text x="10" y="244">Both drives advance 18 mm to the right. Orange shows the two independent blades. Actuators sit behind the section.</text>
+<path d="M10 250H200" class="thin"/>
+<text x="10" y="257" class="call">Stack from the outlet upwards</text>
+<text x="10" y="263">4 floor  /  2.2 lower rails  /  15.8 middle block  /  2.2 upper rails  /  26.8 neck. Through bolts M3 × 50, four places.</text>
+<text x="10" y="270">Top of the lower blade defines Y = 0. Bottom of the upper blade rests at Y = 16. Working clearance is 0.2 vertically.</text>
+<text x="10" y="278" class="call">Prototype for inert test balls only. Enclose both drives and check full motion by hand before connecting power.</text>
+<text x="10" y="286" class="note">Use together with Build.md. The joined moving parts, guards and supports require physical fit checks. This drawing contains no kerf allowance.</text>
+</svg>

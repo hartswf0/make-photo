@@ -1,0 +1,182 @@
+<!DOCTYPE html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>L285 | Two motors, one ball</title><style>
+ body{font:17px/1.55 system-ui;color:#172e31;background:#f6f3e9;max-width:860px;margin:auto;padding:24px 5vw 100px}nav{font:bold 13px monospace;text-transform:uppercase;letter-spacing:.08em;border-bottom:1px solid;padding-bottom:16px;display:flex;justify-content:space-between}h1,h2,h3{line-height:1.1;letter-spacing:-.04em}h1{font-size:clamp(33px,6vw,60px)}h2{margin-top:1.7em}a{color:#006861;text-underline-offset:3px}table{display:block;width:100%;overflow:auto;border-collapse:collapse;font-size:15px}th,td{text-align:left;border-bottom:1px solid #b0b7aa;vertical-align:top;padding:.65em;min-width:96px}pre{background:#173134;color:#fcf9ec;padding:16px;border-radius:8px;overflow:auto}p,li{overflow-wrap:anywhere}li{margin:8px 0}code{font-size:14px}</style><nav><a href="../index.html">← One turn</a><a download href="Build.md">Source ↓</a></nav><h1 id="l285-two-motors-one-ball">L285 | Two motors, one ball</h1>
+<p><strong>Bench prototype.</strong> Build the metering cartridge first. Use inert gauge balls and keep the drive behind a clear guard. The Technic drive is paired with a fabricated insert because the 18 mm throat and 2 mm shutters require finer spacing than the stud grid. No physical unit has been tested. The assembly is unsuitable for edible stock without a separate food-contact and cleaning assessment.</p>
+<p><a href="Gate-Core.svg">Print the A4 part patterns</a> at actual size. Check the 50 mm mark with a ruler. Trace the black outlines above the assembly drawing, allowing for your cutting tool. The lower drawing is at 75%. Use the template for the fabricated layers and the Sand3D model for overall placement. Rack teeth, supports and motor envelopes in the model are approximate.</p>
+<h2 id="parts-for-the-first-cartridge">Parts for the first cartridge</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">Qty</th>
+<th>Item</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">1</td>
+<td>Technic Hub 88012</td>
+<td>Secure at the rear with stop button exposed</td>
+</tr>
+<tr>
+<td style="text-align: right;">2</td>
+<td>Technic Large Motor 88013</td>
+<td>A lower and C upper</td>
+</tr>
+<tr>
+<td style="text-align: right;">2 each</td>
+<td>Technic 24-tooth spur 3648 or equivalent, rack 3743</td>
+<td>Direct pinion above each horizontal rack</td>
+</tr>
+<tr>
+<td style="text-align: right;">2 each</td>
+<td>6L cross axles and stiff motor cradles</td>
+<td>Adjust axle length for the actual mounting depth</td>
+</tr>
+<tr>
+<td style="text-align: right;">4 each</td>
+<td>Bushes and axle-bearing liftarms</td>
+<td>Support both ends adjacent to each gear</td>
+</tr>
+<tr>
+<td style="text-align: right;">1</td>
+<td>Color sensor 45605</td>
+<td>B, watching a sprung exit flag</td>
+</tr>
+<tr>
+<td style="text-align: right;">1 set</td>
+<td>Machined plastic layers, blades, carriers, rails</td>
+<td>See template. Use smooth rigid stock such as acetal for moving parts</td>
+</tr>
+<tr>
+<td style="text-align: right;">4 sets</td>
+<td>M3 × 50 flat-head screws and locking nuts</td>
+<td>Through the housing, clear of the slides</td>
+</tr>
+<tr>
+<td style="text-align: right;">8 sets</td>
+<td>M2 × 10 countersunk screws and nuts</td>
+<td>Fasten carriers with screw heads flush below the blades</td>
+</tr>
+<tr>
+<td style="text-align: right;">2 each</td>
+<td>Tail support shoes and removable covers</td>
+<td>Prevent flex and shield both mechanisms</td>
+</tr>
+</tbody>
+</table>
+<p>Also provide a rigid base, independent hopper supports, a catch tray large enough for a full dump, an outlet ramp and a removable blank for unloading the hopper. The frame and guards must suit the measured hardware. This list covers the metering core, not every fastener in the enclosure.</p>
+<h2 id="build-from-the-lower-gate-up">Build from the lower gate up</h2>
+<ol>
+<li>Set the lower gate's top face to Y = 0. Looking at the machine from the front, X is right, Y is up, Z points toward you. Sand3D uses Z for height. Centre the throat at X = Z = 0.</li>
+<li>Make three 48 × 48 layers from pattern 01 with a square 18 × 18 through hole, then cut four rails from pattern 02. Drill all four Ø3.3 holes as a matched stack on 32 mm centres. Countersink the underside of the floor flush with each screw head. Recess the nuts into the neck top in Ø8 × 6 deep counterbores. Insert the nuts before installing the funnel and check that both ends of every screw stay flush or below the surface. Keep internal edges smooth. Check that a 16.5 mm gauge falls freely through the aligned bore.</li>
+<li>Assemble the following stack. Keep the rails against the outer front and rear edges. The clear channel is 22.4 wide for a 22 wide blade. Nominal free play is 0.2 on either side and 0.2 vertically. A 2.0 blade must slide freely in a 2.2 channel under bolt preload.</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>From bottom up</th>
+<th>Y limits (mm)</th>
+<th style="text-align: right;">Thickness</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Floor</td>
+<td>−6 to −2</td>
+<td style="text-align: right;">4</td>
+</tr>
+<tr>
+<td>Lower rails and A blade</td>
+<td>−2 to 0.2</td>
+<td style="text-align: right;">2.2</td>
+</tr>
+<tr>
+<td>Metering block</td>
+<td>0.2 to 16</td>
+<td style="text-align: right;">15.8</td>
+</tr>
+<tr>
+<td>Upper rails and C blade</td>
+<td>16 to 18.2</td>
+<td style="text-align: right;">2.2</td>
+</tr>
+<tr>
+<td>Neck</td>
+<td>18.2 to 45</td>
+<td style="text-align: right;">26.8</td>
+</tr>
+</tbody>
+</table>
+<ol>
+<li>Make each 100 × 22 × 2 blade from flat stock. Ease only the sharp corners of the working edge, radius at most 0.25. Mount each 38 × 22 × 4 carrier on top, its centre 56 from the working tip. Drill the blade and carrier together at 44 and 68 from that tip, 3 in from both long edges. Countersink from below. Provide four raised stud bosses along each carrier centreline, 8 apart, starting 7 from the carrier end. Trial-fit a coupon before making the final part. The rack must stay seated without adhesive or rubbing against screw heads.</li>
+<li>Insert A from the right and C from the left. At home the left tip of A and right tip of C both lie at X = −9. A covers the square aperture while C leaves it clear. Slide either carrier right 18 mm to place its tip at X = +9. Add support shoes under the tails from |X| = 27 to 88, clearing the moving underside by 0.2. Leave the entire ±110 travel envelope free. Position stop tabs to arrest each carrier at −1 and +19 mm displacement from home, clear of the normal stroke. Never drive into the stops to establish zero.</li>
+<li>Attach both motors from the rear. Support each cross axle on both sides of its gear. Set spur and rack centreplanes at Z = 0. Place shims under the independent cradles until each drive moves by hand without binding or lifting the rack. Keep the axle parallel to Z. Use witness marks for home and full stroke.</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>Drive</th>
+<th>Pinion centre X, Y</th>
+<th>Rack centre X at home → advanced</th>
+<th style="text-align: right;">Rack pitch Y</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A lower</td>
+<td>+56, 20</td>
+<td>+47 → +65</td>
+<td style="text-align: right;">8</td>
+</tr>
+<tr>
+<td>C upper</td>
+<td>−56, 38</td>
+<td>−65 → −47</td>
+<td style="text-align: right;">26</td>
+</tr>
+</tbody>
+</table>
+<p>The pinion contacts the rack 9 mm either side of its centre at the stroke endpoints, leaving 7 mm to each rack end. The ideal 12 mm pitch radius gives 18.01 mm for 86°. A <a href="https://library.ldraw.org/library/official/parts/3743.dat">3743 rack</a> has ten teeth per 32 mm, so a tooth-count estimate gives 18.35 mm for the same command. <strong>Measure both actual strokes.</strong> Aim for 18.0 to 18.4 mm and verify that both openings clear completely. A 2° encoder error is about 0.43 mm before slop. Adjust indexing and repeat the tests if a tip protrudes. Never infer position from motor angle alone.</p>
+<h2 id="load-path">Load path</h2>
+<p>Support a 128 × 128 mm clear square bin, 112 mm high, on its own uprights. Under it fit a 45° funnel, 55 mm vertical drop to the 18 mm throat. The mouth is at Y = 100, throat at Y = 45. Each of its four thin inner panels is a trapezoid with parallel edges 128 and 18 and face altitude 77.78. Correct the outer seams for sheet thickness. Keep screw tips outside the flow. Use a removable lid and an isolation slide above the throat for servicing. The rectangular bin alone holds 1.835 L. Three hundred 16 mm spheres occupy about 0.643 L of solid volume. Space is available, but reliable discharge of that many successive balls remains untested.</p>
+<p>Below the floor transition to a 27 mm square outlet, then a sloping tray with a return flag. Follow the <a href="../motor/gates.guide.html">two-gate controller guide</a>. For the vane only, see step 3 of <a href="../motor/setup.guide.html#fit-and-align">Fit and align</a>. One optical transition can hide two touching balls, so independently count the balls during acceptance.</p>
+<h2 id="timing-and-rejection">Timing and rejection</h2>
+<p>Use <a href="../motor/gates.py">the two-motor program</a>. Never load the single-motor shuttle program onto this assembly. With the drives disengaged, confirm both shafts rotate counterclockwise as seen from the front for a positive command. With power off, align the blades manually before acknowledging HOME.</p>
+<table>
+<thead>
+<tr>
+<th>Ideal 2.4 s cycle</th>
+<th style="text-align: right;">Start</th>
+<th style="text-align: right;">Finish</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A advances</td>
+<td style="text-align: right;">624 ms</td>
+<td style="text-align: right;">792 ms</td>
+<td>Begin to release the lowest ball</td>
+</tr>
+<tr>
+<td>C advances</td>
+<td style="text-align: right;">720 ms</td>
+<td style="text-align: right;">888 ms</td>
+<td>Catch the descending follower</td>
+</tr>
+<tr>
+<td>A retracts</td>
+<td style="text-align: right;">1440 ms</td>
+<td style="text-align: right;">1608 ms</td>
+<td>Restore support</td>
+</tr>
+<tr>
+<td>C retracts</td>
+<td style="text-align: right;">1848 ms</td>
+<td style="text-align: right;">2016 ms</td>
+<td>Refill the lower pocket</td>
+</tr>
+</tbody>
+</table>
+<p>The release overlap is intentional. The upper blade starts <strong>96 ms after</strong> the lower one. The original constant-speed model has A open by 10.29 mm at that instant. Acceleration changes that position. With 500°/s and 8000°/s² the ideal ramp predicts about 32° of movement at 96 ms. Follow the firmware's encoder window and verify both blades with slow-motion video. A nearby simulated timing change from 96 to 97 ms produced a pinch in one load case. Treat that as a warning about sensitivity, not a measured hardware tolerance. A command to brake cannot mechanically close an open gate.</p>
+<p>Test unloaded with guards in place. Then try one, two, five, twenty and finally a full bin of gauge balls. At each stage stop on any extra ball, missed exit, gate drag, count mismatch, slipped rack or control fault. Record both encoder traces, real stroke and observed exits. On failure disconnect power, isolate the stock and clear the mechanism before restarting. Do not approve unattended use from a simulation score.</p></html>

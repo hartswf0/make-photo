@@ -1,0 +1,52 @@
+<!DOCTYPE html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Three stirred gate cartridges</title><style>
+ body{font:17px/1.55 system-ui;color:#172e31;background:#f6f3e9;max-width:860px;margin:auto;padding:24px 5vw 100px}nav{font:bold 13px monospace;text-transform:uppercase;letter-spacing:.08em;border-bottom:1px solid;padding-bottom:16px;display:flex;justify-content:space-between}h1,h2,h3{line-height:1.1;letter-spacing:-.04em}h1{font-size:clamp(33px,6vw,60px)}h2{margin-top:1.7em}a{color:#006861;text-underline-offset:3px}table{display:block;width:100%;overflow:auto;border-collapse:collapse;font-size:15px}th,td{text-align:left;border-bottom:1px solid #b0b7aa;vertical-align:top;padding:.65em;min-width:96px}pre{background:#173134;color:#fcf9ec;padding:16px;border-radius:8px;overflow:auto}p,li{overflow-wrap:anywhere}li{margin:8px 0}code{font-size:14px}</style><nav><a href="../index.html">← One turn</a><a download href="Variants.md">Source ↓</a></nav><h1 id="three-stirred-gate-cartridges">Three stirred gate cartridges</h1>
+<p>Each variant uses the <a href="Build.guide.html">L285 metering core</a>. A third motor drives a paddle inside the funnel to disturb arches above the throat. Use the <a href="../motor/stirred.guide.html">stirred controller</a> with its model setting matched to the hardware. Port D has its own rack. A and C retain their gate timing. The <a href="gates.glb">original L285</a> has no paddle.</p>
+<table>
+<thead>
+<tr>
+<th>Animated Sand3D model</th>
+<th style="text-align: right;">Funnel slope</th>
+<th style="text-align: right;">Mouth height</th>
+<th style="text-align: right;">Panel face altitude</th>
+<th style="text-align: right;">Paddle travel</th>
+<th style="text-align: right;">Nominal motor target</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="L216.glb">L216.glb</a></td>
+<td style="text-align: right;">55°</td>
+<td style="text-align: right;">123.55 mm</td>
+<td style="text-align: right;">95.89 mm</td>
+<td style="text-align: right;">8 mm</td>
+<td style="text-align: right;">38°</td>
+</tr>
+<tr>
+<td><a href="L264.glb">L264.glb</a></td>
+<td style="text-align: right;">65°</td>
+<td style="text-align: right;">162.95 mm</td>
+<td style="text-align: right;">130.14 mm</td>
+<td style="text-align: right;">4 mm</td>
+<td style="text-align: right;">19°</td>
+</tr>
+<tr>
+<td><a href="L192.glb">L192.glb</a></td>
+<td style="text-align: right;">45°</td>
+<td style="text-align: right;">100.00 mm</td>
+<td style="text-align: right;">77.78 mm</td>
+<td style="text-align: right;">4 mm</td>
+<td style="text-align: right;">19°</td>
+</tr>
+</tbody>
+</table>
+<p>The face altitude is the perpendicular distance between the 18 mm and 128 mm parallel edges of each inner trapezoid. The four panels meet at a square throat 45 mm above the closed lower gate. Height is Z in the source and Y in the GLB. Each 128 × 128 × 112 mm bin sits on uprights matched to the funnel height. The 320 spheres are static fit gauges.</p>
+<h2 id="follow-the-drive">Follow the drive</h2>
+<p>Viewed from the front, the extra 24-tooth pinion sits at X = −118 mm, height 78 mm. It drives a rack on a 66 mm pitch line. The carrier is linked to the paddle by an 86.5 mm long, 3 mm diameter rod. Its centerline passes through two guides and a 3.7 mm opening in the sloped panel at height 58 mm. Drill along the horizontal rod axis. Check the opening at both faces of the sloping wall.</p>
+<p>The pink paddle measures 3 mm along its travel, 12 mm across and 7 mm high. Its center starts at X = −11 mm. The <strong>D_paddle_X</strong> joint moves toward the throat center by the listed stroke. <strong>D_turn</strong> drives the pinion through the corresponding angle at a nominal 12 mm pitch radius.</p>
+<p>The GLB follows three cosine cycles in 2.4 seconds. The paddle reaches maximum insertion at 0.4, 1.2 and 2.0 seconds. The controller approximates those endpoints with profiled moves. Measure actual travel, delays and backlash under load. The motor body, carrier attachment, shaft connection, guides and supports are envelopes. Provide guards, service isolation and an independent physical stop before testing. Use dry inert spheres only.</p>
+<h2 id="rebuild-and-audit">Rebuild and audit</h2>
+<p>Use the <a href="CAD.guide.html">CAD environment</a>. Run from this directory with <a href="variants.py">variants.py</a>, <a href="gates.py">gates.py</a> and the sibling <a href="../sand/machine.py">machine.py</a> available.</p>
+<pre><code class="language-sh">python variants.py --audit
+python variants.py --model L264 --empty
+</code></pre>
+<p>The first command exports all three filled models and checks six channels of 301 keys per model. It samples 101 poses with the static fit gauges excluded. No intersecting mesh surfaces were detected in that screen. The test can miss full containment or contact between samples. It does not establish real drive torque, repeatable dispensing or food-contact suitability.</p></html>

@@ -1,0 +1,109 @@
+<!DOCTYPE html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>One Turn</title><style>
+ body{font:17px/1.55 system-ui;color:#172e31;background:#f6f3e9;max-width:860px;margin:auto;padding:24px 5vw 100px}nav{font:bold 13px monospace;text-transform:uppercase;letter-spacing:.08em;border-bottom:1px solid;padding-bottom:16px;display:flex;justify-content:space-between}h1,h2,h3{line-height:1.1;letter-spacing:-.04em}h1{font-size:clamp(33px,6vw,60px)}h2{margin-top:1.7em}a{color:#006861;text-underline-offset:3px}table{display:block;width:100%;overflow:auto;border-collapse:collapse;font-size:15px}th,td{text-align:left;border-bottom:1px solid #b0b7aa;vertical-align:top;padding:.65em;min-width:96px}pre{background:#173134;color:#fcf9ec;padding:16px;border-radius:8px;overflow:auto}p,li{overflow-wrap:anywhere}li{margin:8px 0}code{font-size:14px}</style><nav><a href="./index.html">← One turn</a><a download href="README.md">Source ↓</a></nav><h1 id="one-turn">One Turn</h1>
+<p><strong>A prompt is a design hypothesis. Count what comes out.</strong></p>
+<p><a href="index.html">Open the arena</a> · <a href="Leonidas.guide.html">Give the order</a> · <a href="Replication.guide.html">Inspect the prompt comparison</a> · <a href="motor/phone.html">Phone</a></p>
+<p>A LEGO Technic Gumball Emotion Machine with a nominal 300-ball reserve. The behavior to breed is one ball per intentional request, followed by successful reloading. A visitor can choose a feeling or skip. The phone changes its own rhythm and never sends an emotion label. Inspired by <a href="https://gumball-emotion-machine.webflow.io/">GEM</a>, the visitor controls disclosure.</p>
+<p><strong>Status</strong> · Engineering prototype. No physical builds, radio tests or real vends have been verified. Use inert test balls. The electrical controls and moving parts require a guarded supervised bench. The installation has no food-contact qualification. The 300-ball load describes storage and simulation. Continuous 300-vend performance remains unsolved.</p>
+<h2 id="what-to-build-first">What to build first</h2>
+<p>Start with the L285 gate cassette alone, then try L264 with a removable steep hopper and side paddle. This separates a metering failure from an empty throat. Print <a href="gate/Gate-Core.svg">the 1:1 cartridge pattern</a> at actual size. Verify the 50 mm bar before cutting. A Technic Hub 88012, two 88013 motors, two rack drives and a 45605 sensor operate the nominal gate pair. The optional paddle adds a third motor. The 18 mm throat, 2 mm shutters, transparent reservoir and mount interfaces need fabrication. Protect against a full dump on power loss. Motor braking cannot close an open shutter.</p>
+<table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Build</th>
+<th>Motion study</th>
+<th>Program and setup</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>L285 • passive feed</td>
+<td><a href="gate/Build.guide.html">Fabricated core and Technic drive</a></td>
+<td><a href="gate/gates.glb">GLB</a> · <a href="gate/CAD.guide.html">Sand3D</a></td>
+<td><a href="motor/gates.guide.html">Two gates</a></td>
+</tr>
+<tr>
+<td>L264 / L216 / L192 • powered paddle</td>
+<td><a href="gate/Variants.guide.html">Three feed variants</a></td>
+<td><a href="gate/L264.glb">65°</a> · <a href="gate/L216.glb">55°</a> · <a href="gate/L192.glb">45°</a></td>
+<td><a href="motor/stirred.guide.html">Three motors</a></td>
+</tr>
+<tr>
+<td>S1 • LEGO core</td>
+<td><a href="build/Assembly.html">159 parts</a> · <a href="build/Bench.guide.html">Steps</a></td>
+<td><a href="sand/sheet.svg">Three positions</a> · <a href="sand/machine.glb">GLB</a></td>
+<td><a href="motor/setup.guide.html">Crank</a></td>
+</tr>
+<tr>
+<td>D6 • five-plate drawer</td>
+<td><a href="build/D6.html">168 parts</a> · <a href="build/D6-Core.csv">Parts</a></td>
+<td><a href="sand/d6.glb">GLB</a> · <a href="sand/D6.guide.html">Limits</a></td>
+<td>Crank plus a separate mechanical stir drive</td>
+</tr>
+</tbody>
+</table>
+<p>The phone uses Web Bluetooth on Android Chrome over HTTPS. Match firmware to the fitted drive. Do not try the 360° crank program on a gate rack. Manual homing, a current ticket, a heartbeat and a clean sensor transition are required. Inspect the actual catch cup. Two touching balls can produce one sensor pulse. <a href="build/Trials.csv">Trial sheet</a></p>
+<h2 id="how-this-run-worked">How this run worked</h2>
+<p>Six specialists investigated <a href="film.guide.html">video and build references</a>, <a href="patterns.guide.html">packing patterns</a>, product construction, CAD, control and verification. Three of them bred branch-specific task and mutation prompts after reading training traces. Six additional blind designers executed two prose prompts. The swarm produced 300 unique tested configurations using six seeds, 24 selected agent rewrites and 270 rule-generated descendants. This count excludes exploratory screens and follow-up checks. Each machine has a parent record or seed designation. A donor is the available source, and the reason field shows which settings actually changed. Some mutations changed only the parent.</p>
+<p>The arena compiles six explicit fields in P. In M, Strategy chooses an operation. Browser crossover selects the higher-scoring parent, proposes a local child, tests it on five cases and keeps both outcomes visible. Untagged mutation text defaults to repair. The <a href="evolve.guide.html">separate model harness</a> generates and executes the prose, including hypermutation, with a user-configured compatible endpoint. The published tournament did not invoke that paid API. The <a href="https://arxiv.org/abs/2309.16797">Promptbreeder paper</a> motivates this separation.</p>
+<table>
+<thead>
+<tr>
+<th>Evidence</th>
+<th>Observed result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="campaign.json">Training</a></td>
+<td>300 × 5 runs. 35 machines achieved five clean exits. L285 led at 49.756 out of 50.</td>
+</tr>
+<tr>
+<td>Held-out screens</td>
+<td>The first three seeds and top three per family faced three extra conditions. L285 cleared two of three. High grip produced excessive overlap.</td>
+</tr>
+<tr>
+<td><a href="Replication.guide.html">Independent prompt execution</a></td>
+<td>The plain brief and the reverse-engineered gate brief each produced a single unique design across three agents per arm. Those designs cleared 3 and 8 of 12 new loads respectively.</td>
+</tr>
+<tr>
+<td><a href="series.json">Endurance</a></td>
+<td>Reuse the same balls after each command. L264 cleared 10/10 small-ball requests, 2 before failure on a 16-ball load, and 4 before failure with 300 balls. L216 cleared 8, 8 and 3 respectively.</td>
+</tr>
+<tr>
+<td><a href="motor/profile.txt">Drive profile</a></td>
+<td>A separate acceleration model gave L285 nine clean first turns at a 96 ms delay. High grip pinched at 97 ms. At 360 Hz a simulation step lasts 2.78 ms. Treat sensitivity to this substep offset as numerical and mechanical uncertainty.</td>
+</tr>
+<tr>
+<td><a href="motor/stirred-profile.txt">Stirred drive</a></td>
+<td>L264 at 96 ms gave eight clean first turns and a large-ball pinch. Idealized motion and acceleration-limited motion disagree.</td>
+</tr>
+<tr>
+<td>Physical qualification</td>
+<td>Zero verified cycles. No winner is ready to dispense food or operate unattended.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="scoring-and-limits">Scoring and limits</h2>
+<p>Rapier integrates rigid spheres under 9,810 mm/s² gravity at 360 Hz. Each trial begins with 0.7 s settling, 2.4 s prescribed motion and 0.35 s observation. A ball is counted once when its center first crosses 30 mm below the floor inside the exit region. A leak precedes a request or crosses outside the region. Contact overlap above 1 mm near the meter for four successive steps flags a pinch. This proxy can miss a real jam or flag numerical error. A missed crossing alone cannot prove a bridge. The trial uses a simplified neck and mouth, kinematic drives, nominal friction, no compliant parts and no torque, current or vane model. Some cases preload the throat. The 300-ball test begins with two balls there and 298 above for L285. The CAD spheres are static fit gauges.</p>
+<p>One clean exit earns 10. A miss earns zero. A pinch or blocked outlet costs 6, a double costs 12 and a leak costs 18. Subtract 0.2 per mm of peak overlap, capped at 4 mm per case. The five training cases are a queue, two one-move neighbors, small and large stock. The three withheld cases are one ball, an offset load and high grip. The simulator can continue after a fault for diagnosis. The hardware latches a fault instead.</p>
+<h2 id="reproduce">Reproduce</h2>
+<p>The ZIP contains all runtime assets. Extract it and serve this directory with a local HTTP server. For example, run the first command and open <a href="http://localhost:8080/">localhost</a>. Use a WebGL2 browser. The phone controller needs its own secure origin when used remotely.</p>
+<pre><code class="language-sh">python3 -m http.server 8080
+</code></pre>
+<p>Node 22+ and Python 3 run the local checks. The CAD and phone testing environments have separate dependencies described in their guides. Running the campaigns replaces the corresponding local JSON reports.</p>
+<pre><code class="language-sh">npm ci
+node evolve.mjs --self-test
+node campaign.mjs
+node replicate.mjs
+node endurance.mjs
+node series.mjs
+node motor/check_profile.mjs
+node motor/check_stir.mjs
+python3 rattle/test.py --hub
+python3 motor/test_hub.py
+python3 motor/test_gates.py
+python3 motor/test_stirred.py
+</code></pre>
+<p><a href="rattle/README.guide.html">Rattle</a> expresses integer guards for one acknowledged cycle and closed-pocket fit. Generated JavaScript and Python passed differential cases. Native compilation and AnTT proofs are pending. The <a href="sand/README.guide.html">Sand3D</a> scripts produce jointed assemblies. Surface intersection checks sample poses and exclude the illustrative stock. The LEGO cassette MPDs use official part references. Neither geometric test verifies clutch, backlash, structure or build tolerances.</p>
+<p>The local browser runtime includes Three.js (MIT) and Rapier (Apache 2.0). See the license files under vendor. Rebuild the rendering bundle with <code>npx esbuild lib.mjs --format=esm --bundle --minify --outfile=vendor/visual.mjs</code>. Copy the locked Rapier package's dist/rapier.mjs into vendor.</p></html>

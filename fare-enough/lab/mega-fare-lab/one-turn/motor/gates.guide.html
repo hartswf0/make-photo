@@ -1,0 +1,117 @@
+<!DOCTYPE html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>L285 • two independent gates</title><style>
+ body{font:17px/1.55 system-ui;color:#172e31;background:#f6f3e9;max-width:860px;margin:auto;padding:24px 5vw 100px}nav{font:bold 13px monospace;text-transform:uppercase;letter-spacing:.08em;border-bottom:1px solid;padding-bottom:16px;display:flex;justify-content:space-between}h1,h2,h3{line-height:1.1;letter-spacing:-.04em}h1{font-size:clamp(33px,6vw,60px)}h2{margin-top:1.7em}a{color:#006861;text-underline-offset:3px}table{display:block;width:100%;overflow:auto;border-collapse:collapse;font-size:15px}th,td{text-align:left;border-bottom:1px solid #b0b7aa;vertical-align:top;padding:.65em;min-width:96px}pre{background:#173134;color:#fcf9ec;padding:16px;border-radius:8px;overflow:auto}p,li{overflow-wrap:anywhere}li{margin:8px 0}code{font-size:14px}</style><nav><a href="../index.html">← One turn</a><a download href="gates.md">Source ↓</a></nav><h1 id="l285-two-independent-gates">L285 • two independent gates</h1>
+<p><strong>Supervised bench prototype.</strong> Test with dry, smooth 16 mm inert balls. Keep the hopper capped and place a catch bin under the exit. Both gates can be partly open during a stop, so the whole load may drop. A power loss or a brake command cannot close a gate. Use an independent manual hopper shutoff before servicing. Keep hands out, shield all pinch points and isolate power before any adjustment. The motor encoders cannot detect a detached rack.</p>
+<h2 id="setup">Setup</h2>
+<p>Use <a href="phone.html">the shared handset</a>, the <a href="setup.guide.html">Technic Hub and exit-vane guide</a>, and <strong><a href="gates.py">gates.py</a></strong> as the single program in Pybricks 3.6. The crank program would overrun these racks. Test motor polarity with both pinions uncoupled first.</p>
+<table>
+<thead>
+<tr>
+<th>Port</th>
+<th>Part</th>
+<th>Home</th>
+<th>Positive motion</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>Technic Large Motor 88013</td>
+<td>Lower gate centered and closed</td>
+<td>Open right</td>
+</tr>
+<tr>
+<td>B</td>
+<td>SPIKE Color Sensor 45605</td>
+<td>Dark background, vane free</td>
+<td>White pulse when a ball exits</td>
+</tr>
+<tr>
+<td>C</td>
+<td>Technic Large Motor 88013</td>
+<td>Upper gate left and open</td>
+<td>Close right</td>
+</tr>
+</tbody>
+</table>
+<p>Each motor drives its own 24-tooth pinion over a rack. Viewed facing the output shaft, counterclockwise rotation moves the rack right. Use witness marks on both blades. At a nominal 12 mm pitch radius an 86° turn moves 18.01 mm. Measure the actual displacement under the assembled guides. Aim for 18.0–18.4 mm with full aperture clearance. Fit stops 1 mm behind zero and 19 mm ahead of zero, leaving room for backlash. Inspect manually for binding along the entire stroke. Stop if either gate contacts its hard stop in normal use. The 2° encoder tolerance corresponds to about 0.42 mm before backlash.</p>
+<ol>
+<li>Connect with the hub idle and the program stopped. Start the program using the hub button. Check the phone says <strong>Two gates</strong> before confirming home. Confirm only after inspecting both marks, the exit and the guards.</li>
+<li>Run an empty test. A missing exit pulse locks the program with the upper gate closed and the lower open if the opening sequence completes. Power off, isolate the hopper and realign both racks before another run. Test the physical stop at no load.</li>
+<li>Run one sphere, then two with a second observer counting actual exits. Film both witness marks and the flag. Keep the feed small until the timing and count are repeatable. Stop on any pinch, displaced mark, missed pulse or uncommanded release. A successful pulse can still mask a pair touching each other.</li>
+<li>Any fault requires physical stop, isolation, inspection and manual rehoming. No automatic retry. The phone remains a request device. The hub schedules both motors.</li>
+</ol>
+<h2 id="cycle">Cycle</h2>
+<table>
+<thead>
+<tr>
+<th>Time after accepting V</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>624 ms</td>
+<td>A opens.</td>
+</tr>
+<tr>
+<td>A start + 96 ms</td>
+<td>C closes. Abort if delayed past 105 ms or if A is outside 28–39°.</td>
+</tr>
+<tr>
+<td>A start + 190 ms</td>
+<td>Require C at least 19° along.</td>
+</tr>
+<tr>
+<td>A start + 400 ms</td>
+<td>Both drives must have settled near 86°.</td>
+</tr>
+<tr>
+<td>1,440 ms</td>
+<td>A closes only after one complete exit pulse.</td>
+</tr>
+<tr>
+<td>1,848 ms</td>
+<td>C opens only after A returns within 2° of zero.</td>
+</tr>
+<tr>
+<td>2,400 ms</td>
+<td>Both at home. Brake and observe another 1,000 ms before accepting the result.</td>
+</tr>
+</tbody>
+</table>
+<p>The <a href="https://docs.pybricks.com/en/v3.6.0/pupdevices/motor.html">Pybricks motor profile</a> requests 500°/s, 8,000°/s² and a 50 mNm feedback limit. Drive timing is a hypothesis. The original arena translates blades at constant speed for 168 ms. A trapezoidal 86° move at the configured limits takes about 234.5 ms. At 96 ms the lower shaft should have traversed 32.4°, compared with 49.1° under the constant-speed assumption. The 105 ms cutoff rejects gross delay. It does <strong>not</strong> establish a safe timing margin.</p>
+<h2 id="why-one-millisecond-matters">Why one millisecond matters</h2>
+<p>Run <code>node motor/check_profile.mjs</code> from the source tree with the arena dependencies installed. It substitutes a prescribed trapezoidal trajectory in memory and retains the same balls, contact solver and cases. <a href="profile.txt">Recorded results</a> show status and peak sampled overlap in mm, in arena order. Only the 96 ms trial includes Bulk.</p>
+<table>
+<thead>
+<tr>
+<th>Simulated upper delay</th>
+<th>Single exits without flagged failures</th>
+<th>Failure</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>96 ms</td>
+<td>9 of 9</td>
+<td>None in this sample</td>
+</tr>
+<tr>
+<td>97–100 ms and 105 ms</td>
+<td>7 of 8 at each delay</td>
+<td>High grip pinched</td>
+</tr>
+<tr>
+<td>110 ms</td>
+<td>6 of 8</td>
+<td>Large and High grip pinched</td>
+</tr>
+<tr>
+<td>129 ms</td>
+<td>6 of 8</td>
+<td>Large pinched and High grip leaked</td>
+</tr>
+</tbody>
+</table>
+<p>A one-millisecond shift changes which 360 Hz solver step sees the blade. This test exposes sensitivity in the discrete model. It cannot measure physical timing tolerance. Real friction, motor tracking, button latency on the hub, backlash, vane drag and load deflection remain unverified. The controller does not claim to have solved high-grip feeding. Reject sticky or irregular stock in bench testing.</p>
+<p>Run <code>python3 motor/test_gates.py</code> for 14 controller scenarios with scripted motors, sensor pulses, jitter and failures. These test the Python decision logic independently of the Rapier trajectory.</p></html>

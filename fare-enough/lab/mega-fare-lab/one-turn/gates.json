@@ -1,0 +1,50 @@
+[
+  {
+    "id":"G1","parent":"S2","donor":null,
+    "P":"Put the upper stop one nominal diameter above the lower ledge. At one tenth turn start closing it. Inspect the second ball between 0.95 and 1.1 seconds before counting the exit.\nkind=gates bore=19 depth=16 slope=55 phase=0.1 stir=4",
+    "M":"If the Queue clears but either five-ball packing pinches, freeze the gate spacing. Bracket the bore by one step on each side. Test the larger balls separately for loss of delivery.",
+    "reason":"S2 pinches all five loads before discharge, even when a ball subsequently exits. Lowering the blade by 1.6 mm brings it closer to the waist of the stack."
+  },
+  {
+    "id":"G2","parent":"S2","donor":"S3",
+    "P":"Transfer the wheel's opening and start time to the two stops. Treat the wheel pocket dimension as gate spacing for this deliberately aggressive transfer. Count leaks independently from exits.\nkind=gates bore=20 depth=19.2 slope=55 phase=0 stir=4",
+    "M":"If the transferred dimensions drive a ball through a wall, discard the coupled change. Inherit only one parameter at a time and check the first contact.",
+    "reason":"S3 beats the gate seed. Test whether the donor's geometry and timing transfer across mechanisms despite different meanings of depth."
+  },
+  {
+    "id":"G3","parent":"S2","donor":null,
+    "P":"Delay upper blade motion to one fifth of a turn. Watch whether the pressure on the follower drops as the lower plate begins to move at 0.26 turns. Record any pinch or uncontrolled exit.\nkind=gates bore=19 depth=17.6 slope=55 phase=0.2 stir=4",
+    "M":"If first pinch shifts with blade timing and its magnitude persists, change blade height next. Do not delay closure past the onset of discharge.",
+    "reason":"S2 pinches near one second. Shifting the start by 240 ms tests whether the event follows blade motion."
+  },
+  {
+    "id":"G4","parent":"G1","donor":null,
+    "P":"Use a narrow guide with one diameter of storage. Start the upper stop at one tenth of a turn. Compare both five-ball packings to the straight queue. Reject any sustained pinch even on a successful drop.\nkind=gates bore=18 depth=16 slope=55 phase=0.1 stir=4",
+    "M":"Hold the guide and spacing fixed. Test earlier closure and keep a separate tally for reversed outcomes in the matched pair.",
+    "reason":"G1 cleared Queue at 0.31 mm peak penetration, but Five A and Five B reached 1.70 and 2.12 mm. Limit sideways movement of the follower."
+  },
+  {
+    "id":"G5","parent":"G1","donor":"S3",
+    "P":"Keep the gates one diameter apart and import only the wheel's 20 mm opening. Check if extra lateral clearance allows the displaced follower to rise. Count every escape.\nkind=gates bore=20 depth=16 slope=55 phase=0.1 stir=4",
+    "M":"Compare against the narrower sibling on identical seeds. If small balls pinch with extra width, keep the tighter guide and test donor timing separately.",
+    "reason":"G2 leaked on Five B and Large. This one-parameter crossover isolates the donor opening and preserves G1's improved spacing."
+  },
+  {
+    "id":"G6","parent":"G1","donor":null,
+    "P":"Remove the hopper sweep. Hold both blade timings, the guide and the funnel fixed. Log whether agitation is necessary for the Small load to seat.\nkind=gates bore=19 depth=16 slope=55 phase=0.1 stir=0",
+    "M":"If the same loads still pinch, treat agitation as secondary. Find the first blade contact and mutate the guide before reintroducing a paddle.",
+    "reason":"G1's Small load pinched at 1.033 s with the paddle moving. A passive control separates paddle effects from blade geometry."
+  },
+  {
+    "id":"G7","parent":"G1","donor":"S3",
+    "P":"Narrow the bore to 18 mm and take only the wheel's zero-delay start. Separate the stack before the first sweep reaches its maximum. Trace the first 170 ms of motion and all subsequent exits.\nkind=gates bore=18 depth=16 slope=55 phase=0 stir=4",
+    "M":"A pinch just above threshold still fails. Retain Queue and Small as regression tests. Vary sweep alone and compare the worst of the two five-ball packings. If Large remains blocked, require a different blade profile.",
+    "reason":"G1 cleared only Queue. Combine stack centering with an earlier close. Compare against G4 to isolate the timing contribution."
+  },
+  {
+    "id":"G8","parent":"G1","donor":null,
+    "P":"Feed the narrow guide through a steeper funnel. Keep the one-diameter spacing and the original closing time. Compare Five A and Five B at the first follower collision.\nkind=gates bore=18 depth=16 slope=65 phase=0.1 stir=4",
+    "M":"If a single displaced ball changes the result, rank by the worse packing first. Reverse the slope change whenever the queue regresses and keep the narrow guide for a new upper stop.",
+    "reason":"G1 failed both five-ball packings. Compare with G4 to test a steeper approach under the same centering constraint."
+  }
+]

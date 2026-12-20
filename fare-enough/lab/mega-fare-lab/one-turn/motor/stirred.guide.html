@@ -1,0 +1,79 @@
+<!DOCTYPE html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Three drives • optional stirring cartridge</title><style>
+ body{font:17px/1.55 system-ui;color:#172e31;background:#f6f3e9;max-width:860px;margin:auto;padding:24px 5vw 100px}nav{font:bold 13px monospace;text-transform:uppercase;letter-spacing:.08em;border-bottom:1px solid;padding-bottom:16px;display:flex;justify-content:space-between}h1,h2,h3{line-height:1.1;letter-spacing:-.04em}h1{font-size:clamp(33px,6vw,60px)}h2{margin-top:1.7em}a{color:#006861;text-underline-offset:3px}table{display:block;width:100%;overflow:auto;border-collapse:collapse;font-size:15px}th,td{text-align:left;border-bottom:1px solid #b0b7aa;vertical-align:top;padding:.65em;min-width:96px}pre{background:#173134;color:#fcf9ec;padding:16px;border-radius:8px;overflow:auto}p,li{overflow-wrap:anywhere}li{margin:8px 0}code{font-size:14px}</style><nav><a href="../index.html">← One turn</a><a download href="stirred.md">Source ↓</a></nav><h1 id="three-drives-optional-stirring-cartridge">Three drives • optional stirring cartridge</h1>
+<p>The extra 88013 on <strong>port D</strong> moves a small paddle just above the throat. It makes three out-and-back strokes in each 2.4-second gate cycle. A and C still meter the ball. B still watches the discharge vane. This is a bench prototype for dry, inert test balls.</p>
+<h2 id="match-the-hardware">Match the hardware</h2>
+<p>Install <a href="stirred.py">stirred.py</a> alone on the Technic Hub 88012 in Pybricks 3.6. Before downloading, set the <code>MODEL</code> line to the fitted cartridge. The setting is local to the hub. The phone cannot change stroke lengths. Keep the original <a href="gates.py">two-gate controller</a> on L285 with no paddle.</p>
+<table>
+<thead>
+<tr>
+<th>MODEL</th>
+<th style="text-align: right;">Hopper angle above horizontal</th>
+<th style="text-align: right;">D stroke</th>
+<th style="text-align: right;">Motor target</th>
+<th style="text-align: right;">Speed and acceleration</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>L264 (default)</td>
+<td style="text-align: right;">65°</td>
+<td style="text-align: right;">4 mm</td>
+<td style="text-align: right;">19°</td>
+<td style="text-align: right;">75°/s and 630°/s²</td>
+</tr>
+<tr>
+<td>L192</td>
+<td style="text-align: right;">45°</td>
+<td style="text-align: right;">4 mm</td>
+<td style="text-align: right;">19°</td>
+<td style="text-align: right;">75°/s and 630°/s²</td>
+</tr>
+<tr>
+<td>L216</td>
+<td style="text-align: right;">55°</td>
+<td style="text-align: right;">8 mm</td>
+<td style="text-align: right;">38°</td>
+<td style="text-align: right;">150°/s and 1,260°/s²</td>
+</tr>
+</tbody>
+</table>
+<ol>
+<li>Fit the <a href="gates.guide.html">A and C racks, isolated hopper shutoff and catch bin</a>. Follow the <a href="setup.guide.html">B vane calibration and BLE setup</a>. Guard the third drive and shield the pushrod opening as well. Keep the hub button reachable.</li>
+<li>Put a 24-tooth pinion above D's rack. Face the output shaft. Counterclockwise rotation must advance the rack toward the hopper center. The drawing locates the pinion center at x = −118 mm and height 78 mm above the lower gate, with a 66 mm rack pitch line. Support the 3 mm pushrod through two aligned guides at height 58 mm. Check free movement through the wall. The 3 mm thick, 12 mm wide, 7 mm high paddle starts with its center 11 mm to the left of the throat centerline.</li>
+<li>With power isolated, mark the retracted paddle as zero. Hand-check travel to the inner mark 4 or 8 mm away. Leave clearance beyond the mark for backlash. At 12 mm pitch radius the rounded motor targets give 3.98 and 7.96 mm. A 2° shaft error alone represents about 0.42 mm. Measure the real rack displacement before loading. A worn rack can slip undetected.</li>
+<li>First test motor direction uncoupled. With power isolated again, couple and set A closed, C open and D retracted. Close guards before powering. Connect <a href="phone.html">the handset</a> to the idle hub, start the installed program with its physical button and check the displayed cartridge ID before confirming home. Confirmation zeros all three encoders in place.</li>
+<li>Validate with an empty hopper first. A missed exit pulse should latch a fault before the final paddle stroke. Stop and rehome. Use a single test sphere for the first complete run. Film the witness marks and cup, then try two spheres. Increase fill only if the observed count, gate timing and all three endpoints agree. Reject sticky, irregular or oversize stock.</li>
+</ol>
+<h2 id="motion-and-stop-behavior">Motion and stop behavior</h2>
+<p>D advances at 0, 800 and 1,600 ms, then retracts at 400, 1,200 and 2,000 ms. Each <a href="https://docs.pybricks.com/en/v3.6.0/pupdevices/motor.html">profiled move</a> takes about 372 ms on paper, leaving about 28 ms to settle before reversal. The feedback torque limit is 30 mNm. These settings need physical validation. The firmware checks each endpoint, rejects delays over 20 ms and aborts on excess travel or stall. At 2,400 ms all three drives must be home. One additional second of exit monitoring precedes acknowledgment.</p>
+<p><strong>Stop at the physical hub</strong> if anything binds or the phone becomes unresponsive. A detected fault requests braking on all three motors, including D. A passive brake cannot guarantee that the hopper stays closed. Do not reach inside. Close the independent feed shutoff from outside the guard, isolate power, check for a free-flowing stack, clear the fault and align all marks before restarting. No automatic restart, reversal or second dose occurs.</p>
+<h2 id="evidence-and-limits">Evidence and limits</h2>
+<p>Run <code>python3 motor/test_stirred.py</code> for 14 scripted scenarios, including each cartridge, D overtravel, a disconnected paddle, lost heartbeats, missed timing and a phone stop. The tests use motor doubles.</p>
+<p>Run <code>node motor/check_stir.mjs</code> from the source tree to substitute trapezoidal motor trajectories for the arena's idealized blade and paddle motion. <a href="stirred-profile.txt">Results</a> list status and peak overlap in mm in arena order. Only the 96 ms run includes the bulk case.</p>
+<table>
+<thead>
+<tr>
+<th>Cartridge</th>
+<th>96 ms delay</th>
+<th>97 ms delay</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>L264</td>
+<td>8/9 single, Large pinched</td>
+<td>7/8 single, High grip pinched</td>
+</tr>
+<tr>
+<td>L192</td>
+<td>9/9 single</td>
+<td>7/8 single, High grip pinched</td>
+</tr>
+<tr>
+<td>L216</td>
+<td>8/9 single, High grip pinched</td>
+<td>6/8 single, Large and High grip pinched</td>
+</tr>
+</tbody>
+</table>
+<p>The 360 Hz solver can put two commands a millisecond apart on different simulation steps. These results challenge the timing margin. They do not predict the physical jam rate. The model prescribes rack movement and omits electrical load, torque saturation, lag, imperfect alignment, vane dynamics and gear backlash. No physical cartridge has been qualified.</p></html>

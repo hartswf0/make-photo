@@ -1,0 +1,26 @@
+<!DOCTYPE html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Single-pocket dispenser</title><style>
+ body{font:17px/1.55 system-ui;color:#172e31;background:#f6f3e9;max-width:860px;margin:auto;padding:24px 5vw 100px}nav{font:bold 13px monospace;text-transform:uppercase;letter-spacing:.08em;border-bottom:1px solid;padding-bottom:16px;display:flex;justify-content:space-between}h1,h2,h3{line-height:1.1;letter-spacing:-.04em}h1{font-size:clamp(33px,6vw,60px)}h2{margin-top:1.7em}a{color:#006861;text-underline-offset:3px}table{display:block;width:100%;overflow:auto;border-collapse:collapse;font-size:15px}th,td{text-align:left;border-bottom:1px solid #b0b7aa;vertical-align:top;padding:.65em;min-width:96px}pre{background:#173134;color:#fcf9ec;padding:16px;border-radius:8px;overflow:auto}p,li{overflow-wrap:anywhere}li{margin:8px 0}code{font-size:14px}</style><nav><a href="../index.html">← One turn</a><a download href="README.md">Source ↓</a></nav><h1 id="single-pocket-dispenser">Single-pocket dispenser</h1>
+<p><a href="sheet.svg">View the assembly and three cassette positions</a> · <a href="machine.glb">Open the animated GLB</a> · <a href="machine.trace.json">Inspect the geometry tree in metres</a></p>
+<p>A <a href="https://github.com/Sandflow-ai/sand3d">Sand3D 1.8.0</a> model using its <a href="https://github.com/Sandflow-ai/sand3d/blob/main/docs/api.md">placement, assembly and joint API</a>. Built and exported with Python 3.13.5 and bpy 5.2.6. The Python wheel runs headlessly. The GLB opens in glTF viewers without installing Python.</p>
+<h2 id="reproduce">Reproduce</h2>
+<p>Run in this directory with an isolated Python 3.13 environment.</p>
+<pre><code class="language-sh">python3.13 -m venv .venv
+. .venv/bin/activate
+python -m pip install sand3d==1.8.0 bpy==5.2.6
+python machine.py --fill --trace --animate
+python audit.py
+python render.py
+python sheet.py
+</code></pre>
+<p>The audit expects the default filled animated export. To inspect other positions or a taller bin, run these separately.</p>
+<pre><code class="language-sh">python machine.py --angle 90 --out isolated.glb
+python machine.py --angle 180 --vane 45 --out inspection.glb
+python machine.py --height 134.4 --sleeve 19.5 --out tall.glb
+</code></pre>
+<h2 id="what-moves">What moves</h2>
+<p>The bed is at Z = 0 mm. Look toward +Y from behind the motor. A clockwise turn moves the eccentric pin from X = −80 toward X = −32 mm. The 24 mm crank arm drives a Scotch yoke. The pocket center travels along +X by 24(1 − cos θ) mm. The 24 × 24 × 19.2 mm through pocket starts under the 19 mm sleeve. At 90° the inlet is covered. At 180° the floor opening aligns. At 360° the pocket returns home.</p>
+<p>The GLB contains the Sand3D joint metadata and a two-second drive animation sampled every 2.5°. The nominal speed is 180°/s. Acceleration and load are omitted. The exit vane pivots freely, independently of the crank. Its white spot aligns with the sensor axis at 45°. Moving it with the motor would falsely imply a successful dispense. Use the separate vane pose to inspect the optical path.</p>
+<h2 id="what-the-geometry-establishes">What the geometry establishes</h2>
+<p>The 128 × 128 × 115.2 mm straight bin contains 320 static spheres arranged in five ideal layers of 8 × 8. Perfect 16 mm diameters leave zero side clearance across each layer. An additional 84 static gauges illustrate the feed. These positions do not predict random packing or usable capacity.</p>
+<p>The default audit sampled 73 crank positions and 17 independent vane positions at 5° increments. It checked the pin, nose and optical marker against their expected coordinates, screened moving meshes against other groups for intersecting surfaces and read back the exported joint and channel counts. Broad-phase overlap below 0.002 mm is ignored to allow face contact. This screen misses full containment and collisions between samples. It excludes the static gauges.</p>
+<p>Use the separate LDraw cassette for brick placement. Here the stud-grid envelopes simplify studs, clearances, pins, cables, electronics and support brackets. The clear sleeve, funnel and windows are custom interfaces. Validate the fork, supply sleeve retention, vane bearings and motor mount on a bench. The blade needs enough travel and contrast to register once per passing ball. Dry test balls only. No physical build, friction, motor torque, food-contact suitability or jam-free operation has been established.</p></html>

@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One turn · Gumball Emotion Machine</title>
+<style>
+*{box-sizing:border-box}html{background:#ebe7da;color:#191b1b;font:16px/1.35 system-ui,sans-serif}
+body{max-width:510px;margin:auto;padding:20px 18px 40px}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header,footer,#meter{font:700 12px/1.5 ui-monospace,monospace;letter-spacing:.05em;text-transform:uppercase}
+h1{font-size:clamp(40px,12vw,62px);letter-spacing:-.07em;line-height:.94;margin:24px 0 12px}
+p{margin:8px 0 14px}button{font:inherit;font-weight:680;cursor:pointer;border:1.5px solid;border-radius:12px;background:none;color:inherit;padding:12px 14px;min-height:48px;touch-action:manipulation}
+button:disabled{opacity:.47;cursor:default}button:focus-visible{outline:3px solid #4667ff;outline-offset:2px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}.grid button{display:flex;gap:12px;align-items:center;text-align:left}
+i{border-radius:50%;width:26px;height:26px;background:var(--c);box-shadow:inset 0 -4px 0 #0002}
+.grid [aria-pressed=true]{background:white;box-shadow:inset 0 0 0 1px}
+#cue{height:8px;border-radius:5px;background:var(--tone,#999);opacity:.3}
+#vend,#arm{background:#202120;color:#fffdf3;width:100%;border:none;font-size:20px;min-height:56px}
+#stop{color:#fff;background:#ab241b;border:none;min-width:92px}#stop:disabled{opacity:.38}
+section{padding:14px 0;margin:14px 0;border-block:1px solid #908e82}
+#note{min-height:44px;margin:10px 0 0}#meter{color:#424447}#arm{margin-top:12px}
+small,details{display:block;font-size:14px;line-height:1.42}summary{cursor:pointer;font-weight:bold}a{color:inherit}
+footer{margin:20px 0}
+</style>
+<header><span>Emotion machine</span><span>01 / Handset</span></header>
+<h1>One turn.</h1>
+<p>Pick a feeling or skip. Your phone plays a rhythm. Every choice asks for one ball.</p>
+<div id="cue"></div>
+<div class="grid" id="moods">
+<button style="--c:#75a9ef"><i></i>Calm</button>
+<button style="--c:#ffb615"><i></i>Joyful</button>
+<button style="--c:#f38476"><i></i>Restless</button>
+<button style="--c:#9a9992" aria-pressed="true"><i></i>Skip</button>
+</div>
+<button id="vend" disabled>Dispense one</button>
+<section>
+<div class="row"><button id="pair">Connect hub</button><button id="stop" disabled>Stop</button></div>
+<p id="note" role="status">Keep guards closed and hands clear. Connect before starting the program.</p>
+<span id="meter">Disconnected</span>
+<button id="arm" hidden>Confirm home &amp; arm</button>
+</section>
+<small>Only control signals go to the hub. Your choice stays on this screen and clears after each turn. No camera or account.</small>
+<footer><span>Technic 88012</span><span>A C D · drives &nbsp; B · exit</span></footer>
+<details><summary>Operator setup &amp; faults</summary>
+<p>For a paddle, install <a href="stirred.py">stirred.py</a> and see the <a href="stirred.md">paddle guide</a>. Otherwise install <a href="gates.py">gates.py</a> for the <a href="gates.md">two-gate build</a> or <a href="hub.py">hub.py</a> for the <a href="setup.md">single crank</a>. Align home with power off. Fit guards. Power on, connect here, then press the hub button once.</p>
+<p>Keep this screen open. Stay by the hub. Press the physical hub button to stop the program if the link fails. A red light means stop, isolate power, inspect, clear and realign before restarting. Never reach into a powered mechanism.</p>
+</details>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), pair=$('pair'), stopBtn=$('stop'), arm=$('arm'), vend=$('vend'), note=$('note'), meter=$('meter'), cue=$('cue');
+const moods=[...document.querySelectorAll('#moods button')], rhythms=[[560],[170,120,270],[90,140,110,170,140],[]];
+const service='c5f50001-8280-46da-89f4-6d8051e4aeef', characteristic='c5f50002-8280-46da-89f4-6d8051e4aeef';
+const errors={PADDLE:'Paddle missed endpoint or deadline',STALL:'Drive stalled',ANGLE:'Drive missed target',DRIFT:'Unexpected motion or obstruction',LIMIT:'Rack travel exceeded',PHASE:'Gate timing off',LINK:'Heartbeat lost',TIME:'Drive timed out',LEAK:'Exit moved at rest',BLOCK:'Flag held or blocked',DOUBLE:'Second pulse',MISS:'No complete pulse',DEVICE:'Hardware error',HOME:'Home check failed',STOP:'Stop requested',INPUT:'Invalid or repeated command'};
+let stage='OFF', chosen=3, channel, device, seq=0, timer, session=0, buffer='', lastRx=0, queue=Promise.resolve(), ack=0, freshAt=0, clearAt=0;
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function select(index){
+  chosen=index;
+  moods.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+  cue.style.setProperty('--tone',moods[index].style.getPropertyValue('--c'));
+}
+function state(next,txt){
+  stage=next;
+  if(txt)note.textContent=txt;
+  pair.disabled=!['OFF','FAULT'].includes(stage);
+  stopBtn.disabled=!channel||stage==='FAULT';
+  vend.disabled=stage!=='READY';
+  arm.hidden=stage!=='HOME';
+  moods.forEach(b=>b.disabled=['CUE','BUSY'].includes(stage));
+}
+moods.forEach((b,i)=>b.onclick=()=>select(i));
+select(3);
+function fault(message){
+  ++session; clearInterval(timer);
+  const d=device;
+  channel=device=null; queue=Promise.resolve();
+  if(d?.gatt.connected)d.gatt.disconnect();
+  meter.textContent='Locked · inspect drive';
+  state('FAULT',message+'. Stop at the hub. Power off, inspect, realign and restart.');
+  cue.style.opacity=.3; navigator.vibrate?.(0); select(3);
+}
+function send(msg){
+  const ref=channel, id=session;
+  queue=queue.then(async()=>{
+    if(!ref||id!==session)return;
+    await ref.writeValueWithResponse(new Uint8Array([6,...new TextEncoder().encode(msg)]));
+  }).catch(()=>{if(id===session)fault('Write failed')});
+  return queue;
+}
+function abort(){
+  if(!channel||stage==='STOP')return;
+  state('STOP','Stop requested. Press the hub button if needed.');
+  clearInterval(timer);
+  const id=session;
+  send('X').then(()=>{if(session===id)fault('Stop requested')});
+  setTimeout(()=>{if(session===id)fault('No stop response')},500);
+}
+stopBtn.onclick=abort;
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&channel)abort()});
+function line(msg){
+  const [key,n]=msg.trim().split(' ');
+  if(key==='FAULT')return fault(errors[n]||'Hub fault');
+  if(key==='HOME'&&stage==='START'){
+    lastRx=Date.now(); arm.disabled=true;
+    state('HOME',['L264','L192','L216'].includes(n)?n+' · Confirm A closed, C open, D retracted, exit clear and guards closed.':n==='GATES'?'Two gates. Confirm A closed, C open, exit clear and guards closed.':'With guards closed, confirm the pocket is under the inlet and the exit is clear.');
+  }else if(key==='EYE'&&stage==='HOME'){
+    lastRx=Date.now(); meter.textContent='Exit reflection '+n+'%';
+    if(+n>15)clearAt=0;
+    else if(!clearAt)clearAt=lastRx;
+    arm.disabled=!clearAt||lastRx-clearAt<500;
+  }else if(key==='READY'&&((stage==='ARM'&&n==='1')||(stage==='BUSY'&&ack===seq&&+n===seq+1))){
+    seq=+n; lastRx=freshAt=Date.now(); meter.textContent='Armed · turn '+seq;
+    select(3);
+    state('READY',seq===1?'Ready. Keep hands clear.':'One exit pulse. Check the cup before the next turn.');
+  }else if(key==='IDLE'&&+n===seq&&['READY','CUE'].includes(stage)){
+    lastRx=freshAt=Date.now();
+  }else if(key==='RUN'&&stage==='BUSY'&&+n===seq){
+    lastRx=Date.now();meter.textContent='Turning · '+seq;
+  }else if(key==='VERIFY'&&stage==='BUSY'){
+    lastRx=Date.now();meter.textContent='Checking exit';
+  }else if(key==='OK'&&+n===seq&&stage==='BUSY'){
+    ack=seq;
+  }
+}
+function notify(event){
+  const data=event.target.value;
+  if(!data.byteLength||data.getUint8(0)!==1)return;
+  buffer+=new TextDecoder().decode(new Uint8Array(data.buffer,data.byteOffset+1,data.byteLength-1));
+  while(buffer.includes('\n')){
+    const pos=buffer.indexOf('\n'), msg=buffer.slice(0,pos);
+    buffer=buffer.slice(pos+1);
+    line(msg);
+    if(!channel)break;
+  }
+  if(buffer.length>96)fault('Unreadable status');
+}
+pair.onclick=async()=>{
+  const id=++session;
+  state('PAIR','Choose your Pybricks hub.');
+  try{
+    device=await navigator.bluetooth.requestDevice({filters:[{services:[service]}]});
+    device.addEventListener('gattserverdisconnected',()=>{if(session===id)fault('Disconnected')},{once:true});
+    const gatt=await device.gatt.connect();
+    const svc=await gatt.getPrimaryService(service);
+    const ch=await svc.getCharacteristic(characteristic);
+    ch.addEventListener('characteristicvaluechanged',ev=>{if(id===session)notify(ev)});
+    await ch.startNotifications();
+    if(id!==session)return;
+    channel=ch; buffer='';seq=ack=clearAt=0;
+    state('START','Press the hub button once to run the installed program.');
+    meter.textContent='Connected · waiting';
+    lastRx=Date.now();
+    timer=setInterval(()=>{
+      if(id!==session)return;
+      const limit=stage==='START'?30000:stage==='BUSY'?6000:1500;
+      if(Date.now()-lastRx>limit)return fault('No hub response');
+      if(stage!=='START')send('.');
+    },200);
+  }catch(err){
+    if(id!==session)return;
+    if(err.name==='NotFoundError'&&!device)state('OFF','No hub chosen. Turn on the idle hub and connect.');
+    else fault('Could not connect');
+  }
+};
+arm.onclick=()=>{
+  if(stage!=='HOME'||arm.disabled)return;
+  state('ARM','Waiting for the hub.');
+  send('.H');
+};
+vend.onclick=async()=>{
+  if(stage!=='READY')return;
+  const id=session, tones=rhythms[chosen];
+  state('CUE','Keep hands clear.');
+  if(tones.length)navigator.vibrate?.(tones);
+  for(let i=0;i<tones.length;i++){
+    cue.style.opacity=i%2?.3:1;
+    await sleep(tones[i]);
+    if(id!==session||stage!=='CUE')return;
+  }
+  cue.style.opacity=.3;
+  if(document.hidden||Date.now()-freshAt>700)return abort();
+  state('BUSY','Waiting for one exit pulse.');
+  send('V'+seq+'\n');
+};
+if(!isSecureContext||!navigator.bluetooth){
+  pair.disabled=true;
+  note.textContent='Open this page directly over HTTPS in Chrome on Android with Web Bluetooth enabled.';
+}
+</script>
+</html>

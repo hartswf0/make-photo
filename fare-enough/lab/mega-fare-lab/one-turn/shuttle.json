@@ -1,0 +1,66 @@
+[
+  {
+    "id": "D1",
+    "parent": "S1",
+    "donor": null,
+    "P": "Shorten the drawer by half a plate to reduce how far the following ball can enter. Hold the inlet and passive funnel fixed. Retain a 48 mm crank-driven slide stroke. Count downstream exits and reject sustained overlap even when a ball exits.\nkind=shuttle bore=19 depth=17.6 slope=55 phase=0 stir=0",
+    "M": "After a pinch near one second, change only pocket height. Compare contact peaks against the parent on both five-ball loads.",
+    "reason": "S1 pinched on Five B at 1.008 s despite one exit. Isolate height before changing the feed."
+  },
+  {
+    "id": "D2",
+    "parent": "S1",
+    "donor": "S3",
+    "P": "Keep the travelling drawer and borrow the rotor intake. Sweep a 4 mm paddle over the 20 mm throat to disturb the follower before transfer. Retain a 48 mm crank-driven slide stroke. Count downstream exits and reject sustained overlap even when a ball exits.\nkind=shuttle bore=20 depth=19.2 slope=55 phase=0 stir=4",
+    "M": "Preserve the donor intake if both five-ball loads clear. For a remaining large-ball pinch, lower the drawer and check clearance under the mask.",
+    "reason": "S1 pinched in three conditions. S3 offers a different neck width and active feed, transferable without adopting rotation."
+  },
+  {
+    "id": "D3",
+    "parent": "S1",
+    "donor": null,
+    "P": "Limit the drawer wall to five plate heights. Verify that the 0.8 mm gap under the mask still permits the largest specified ball to pass. Retain a 48 mm crank-driven slide stroke. Count downstream exits and reject sustained overlap even when a ball exits.\nkind=shuttle bore=19 depth=16 slope=55 phase=0 stir=0",
+    "M": "Keep the shallow drawer if Large improves. Add a short paddle sweep only if the shifted load or Small still pinches.",
+    "reason": "The passive seed pinched Large at 1.014 s. Test a full plate reduction against the smaller height change."
+  },
+  {
+    "id": "D4",
+    "parent": "S1",
+    "donor": "S3",
+    "P": "Center the follower with a narrow throat, leave intermediate pocket height and adopt the rotor’s 4 mm paddle stroke. Inspect the shifted five-ball load first. Retain a 48 mm crank-driven slide stroke. Count downstream exits and reject sustained overlap even when a ball exits.\nkind=shuttle bore=18 depth=17.6 slope=55 phase=0 stir=4",
+    "M": "When one size still binds, branch into a height reduction and an amplitude change. Reject any correction that moves the pinch to the opposite diameter.",
+    "reason": "Cross S3 agitation with the original narrower-inlet mutation to test whether the queue stays centered."
+  },
+  {
+    "id": "D5",
+    "parent": "D4",
+    "donor": null,
+    "P": "Retain the 18 mm guide and short sweep. Trim another half plate off the moving wall. Check the largest ball against both the neck and the overhead mask. Retain a 48 mm crank-driven slide stroke. Count downstream exits and reject sustained overlap even when a ball exits.\nkind=shuttle bore=18 depth=16 slope=55 phase=0 stir=4",
+    "M": "Hold the active intake fixed, minimize engagement of the second ball and verify tolerance under the top mask before widening the neck.",
+    "reason": "D4 cleared both five-ball loads but Large pinched at 1.197 s. The 16 mm passive trial cleared Large, so transfer its height constraint."
+  },
+  {
+    "id": "D6",
+    "parent": "D2",
+    "donor": null,
+    "P": "Use the wide 20 mm active intake to feed a five-plate drawer. Keep the 0.8 mm mask gap and check the 16.5 mm ball for at least 0.3 mm nominal vertical clearance. Test the small-ball follower for trapping. Retain a 48 mm crank-driven slide stroke. Count downstream exits and reject sustained overlap even when a ball exits.\nkind=shuttle bore=20 depth=16 slope=55 phase=0 stir=4",
+    "M": "Freeze the successful paddle and guide width. Reduce follower engagement by one plate only if the maximum ball still clears the fixed mask. Reject a pinch before crediting any exit.",
+    "reason": "D2 cleared four cases but Large reached 5.01 mm overlap. The passive five-plate trial cleared Large. Apply its height limit while preserving the donor feed."
+  },
+  {
+    "id": "D7",
+    "parent": "D2",
+    "donor": null,
+    "P": "Steepen the hopper and reduce wall height by half a plate. Retain the same wide active neck. Separate late follower contact from failure to load. Retain a 48 mm crank-driven slide stroke. Count downstream exits and reject sustained overlap even when a ball exits.\nkind=shuttle bore=20 depth=17.6 slope=65 phase=0 stir=4",
+    "M": "After a successful fill with a late pinch, compare a steeper wall and shallower drawer with the same drawer under the original slope. Change one variable in the next comparison.",
+    "reason": "D2 still pinched at 1.211 s. Test a joint geometry change as a competing repair without assuming which property causes the result."
+  },
+  {
+    "id": "D8",
+    "parent": "D4",
+    "donor": null,
+    "P": "Keep the narrow guide and intermediate pocket. Double only the paddle travel. Check whether a stronger sweep merely transfers the pinch to smaller balls. Retain a 48 mm crank-driven slide stroke. Count downstream exits and reject sustained overlap even when a ball exits.\nkind=shuttle bore=18 depth=17.6 slope=55 phase=0 stir=8",
+    "M": "Compare the two size extremes. If a longer stroke reverses which one fails, restore the original sweep and change pocket height instead.",
+    "reason": "D4 missed a clean Large transfer. Isolate agitation amplitude as an alternative to further narrowing or lowering the drawer."
+  }
+]

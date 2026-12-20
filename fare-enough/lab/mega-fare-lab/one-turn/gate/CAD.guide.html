@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>L285 motion study</title><style>
+ body{font:17px/1.55 system-ui;color:#172e31;background:#f6f3e9;max-width:860px;margin:auto;padding:24px 5vw 100px}nav{font:bold 13px monospace;text-transform:uppercase;letter-spacing:.08em;border-bottom:1px solid;padding-bottom:16px;display:flex;justify-content:space-between}h1,h2,h3{line-height:1.1;letter-spacing:-.04em}h1{font-size:clamp(33px,6vw,60px)}h2{margin-top:1.7em}a{color:#006861;text-underline-offset:3px}table{display:block;width:100%;overflow:auto;border-collapse:collapse;font-size:15px}th,td{text-align:left;border-bottom:1px solid #b0b7aa;vertical-align:top;padding:.65em;min-width:96px}pre{background:#173134;color:#fcf9ec;padding:16px;border-radius:8px;overflow:auto}p,li{overflow-wrap:anywhere}li{margin:8px 0}code{font-size:14px}</style><nav><a href="../index.html">← One turn</a><a download href="CAD.md">Source ↓</a></nav><h1 id="l285-motion-study">L285 motion study</h1>
+<p><a href="gates.glb">Open the animated model</a> · <a href="gates.trace.json">Inspect the geometry trace</a> · <a href="Build.guide.html">Build the cartridge</a></p>
+<p>The transparent throat holds still while two independent racks advance to the right. Follow the red A gate first. Its leading edge starts moving at 0.624 seconds. The blue C gate follows 96 milliseconds later. It crosses the throat while A withdraws. At 1.440 seconds A begins to return. At 1.848 seconds C follows. The independent sensor flag has no animation track. Motion of a motor cannot confirm a delivered ball.</p>
+<p>The 320 spheres in the bin are static 16 mm fit gauges in five 8 × 8 layers. They illustrate an ideal arrangement with no lateral clearance. The separate arena handles ball trajectories. The Sand3D source uses Z for height and the outlet is toward negative Y. The glTF export uses Y for height, metres at the root and millimetres inside the assembly.</p>
+<h2 id="reproduce">Reproduce</h2>
+<p>Keep <a href="../sand/machine.py">machine.py</a> in the sibling sand directory. Use an isolated Python 3.13 environment inside this directory.</p>
+<pre><code class="language-sh">python3.13 -m venv .venv
+. .venv/bin/activate
+python -m pip install sand3d==1.8.0 bpy==5.2.6
+python gates.py
+python audit_gates.py
+python gates.py --empty --out empty.glb
+</code></pre>
+<p>The audit samples 101 poses of the empty model. It checks for intersecting mesh surfaces with bounding-box overlap of at least 0.002 mm on every axis. It checks all four exported animation tracks, joint count, gauge count and scale. This screen can miss complete containment and events between samples.</p>
+<p>The gears use ideal module-one teeth and an 18 mm stroke. Calibrate the actual LEGO racks separately. The model simplifies shaft couplings, hardware, motor mounts and vane supports. Screws, guards, wiring, bearings, lid, service slide and mechanical stops require bench integration. The simulated contact model omits the extended blade tails and mounting hardware. Test with inert spheres only.</p></html>
