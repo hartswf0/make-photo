@@ -1215,6 +1215,8 @@
           x: 10.5,
           z: -25.0,
           exit_x: 12.6,
+          exit_blocked: false,
+          trapped_in_chamber: false,
           roller_angle: 0,
           running: true,
           reversing: false,
@@ -2156,16 +2158,24 @@
                 pr.item_vx = 0;
               }
             } else if (!pr.jammed) {
-              pr.item_vx = 1.25;
-              pr.item_x += pr.item_vx * dt;
-              if (inNip) {
-                it.permanent_crush_ratio = Math.min(0.72, it.permanent_crush_ratio + dt * 0.8);
-              }
-              // Bank bale ONLY after physical mass crosses press exit chute!
-              if (pr.item_x >= pr.exit_x) {
-                inv.commitDestination(it.instance_id, 'baled_after_press_exit', tick, { exited_press: true });
-                pr.active_item_id = null;
+              if (pr.exit_blocked && pr.item_x >= pr.exit_x - 0.15) {
+                // Outlet blocked: completed stroke traps bale in chamber without banking until exit clears!
+                pr.item_x = pr.exit_x - 0.15;
                 pr.item_vx = 0;
+                pr.trapped_in_chamber = true;
+              } else {
+                pr.trapped_in_chamber = false;
+                pr.item_vx = 1.25;
+                pr.item_x += pr.item_vx * dt;
+                if (inNip) {
+                  it.permanent_crush_ratio = Math.min(0.72, it.permanent_crush_ratio + dt * 0.8);
+                }
+                // Bank bale ONLY after physical mass crosses press exit chute and exit is clear!
+                if (pr.item_x >= pr.exit_x && !pr.exit_blocked) {
+                  inv.commitDestination(it.instance_id, 'baled_after_press_exit', tick, { exited_press: true });
+                  pr.active_item_id = null;
+                  pr.item_vx = 0;
+                }
               }
             }
           }
@@ -2209,6 +2219,22 @@
                 st.contractD.core.exposure_time_s = round6(simTime);
               }
             }
+          }
+        }
+      }
+
+      // 6b. Moving rig vs resting rubble (roof or sleeping debris) wake-on-impact
+      const rigSpd = Math.hypot(st.rig.vx, st.rig.vz);
+      if (rigSpd > 0.35) {
+        if (st.roof.detached && st.roof.settled) {
+          if (Math.abs(st.rig.x - st.roof.x) < st.roof.half[0] + 1.1 && Math.abs(st.rig.z - st.roof.z) < st.roof.half[2] + 1.3) {
+            applySecondImpactOnRubble({ target: 'roof', mass_kg: st.rig.mass_kg, vel: [st.rig.vx, 0, st.rig.vz] });
+          }
+        }
+        for (let di = 0; di < st.debris.length; di++) {
+          const d = st.debris[di];
+          if (d.sleeping && Math.hypot(st.rig.x - d.x, st.rig.z - d.z) < 1.35) {
+            applySecondImpactOnRubble({ target: 'debris', debris_index: di, mass_kg: st.rig.mass_kg, vel: [st.rig.vx, 0, st.rig.vz] });
           }
         }
       }
@@ -2419,6 +2445,152 @@
       }
       lines.push('0 NOFILE');
       return lines.join('\n') + '\n';
+    }
+
+    function importMPD(mpdText) {
+      if (typeof mpdText !== 'string' || !mpdText.trim()) {
+        return { ok: false, error: 'empty_mpd' };
+      }
+      const rawLines = mpdText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      let fileName = null;
+      let sawNoFile = false;
+      let pendingMeta = null;
+      const parsed = [];
+      for (const line of rawLines) {
+        if (line.startsWith('0 FILE ')) {
+          fileName = line.slice(7).trim();
+        } else if (line === '0 NOFILE') {
+          sawNoFile = true;
+        } else if (line.startsWith('0 !LEONIDAS_INSTANCE ')) {
+          const toks = line.split(/\s+/);
+          pendingMeta = { instance_id: toks[2] || null, host: toks[4] || 'world' };
+        } else if (line.startsWith('1 ')) {
+          const toks = line.split(/\s+/);
+          if (toks.length < 15) return { ok: false, error: 'malformed_type1_line', line };
+          const color = Number(toks[1]);
+          const lx = Number(toks[2]), ly = Number(toks[3]), lz = Number(toks[4]);
+          const partFile = toks.slice(14).join(' ');
+          const partId = partFile.replace(/\.dat$/i, '');
+          if (!LDRAW_CATALOG[partId]) {
+            if ($('partState')) $('partState').textContent = 'Unresolved geometry · ' + partId;
+            return { ok: false, error: 'unresolved_part', part_id: partId, rejected_visibly: true };
+          }
+          parsed.push({
+            instance_id: pendingMeta?.instance_id || ('INST-MPD-' + (parsed.length + 1)),
+            host: pendingMeta?.host || 'world',
+            ldraw_part_id: partId,
+            ldraw_color_code: Number.isFinite(color) ? color : 71,
+            pos: [round6(lx * M_PER_LDU), round6(-ly * M_PER_LDU), round6(-lz * M_PER_LDU)],
+          });
+          pendingMeta = null;
+        }
+      }
+      if (!fileName || !sawNoFile || parsed.length === 0) {
+        return { ok: false, error: 'invalid_mpd_structure', fileName, sawNoFile, parsed_count: parsed.length };
+      }
+      // Reload placements cleanly into inventory
+      for (const p of parsed) {
+        const existing = inv.get(p.instance_id);
+        if (existing) {
+          existing.pos = p.pos.slice();
+          existing.ldraw_color_code = p.ldraw_color_code;
+          existing.current_owner = p.host;
+        } else {
+          inv.register({
+            instance_id: p.instance_id,
+            ldraw_part_id: p.ldraw_part_id,
+            ldraw_color_code: p.ldraw_color_code,
+            current_owner: p.host,
+            pos: p.pos,
+            note: 'reloaded_from_mpd',
+          });
+        }
+      }
+      syncVisuals();
+      return {
+        ok: true,
+        file_name: fileName,
+        loaded_count: parsed.length,
+        instances: parsed.map((p) => p.instance_id),
+        sha256: sha256HexSync(mpdText),
+      };
+    }
+
+    function setPressExitBlocked(blocked) {
+      st.press.exit_blocked = !!blocked;
+      if (!st.press.exit_blocked && st.press.trapped_in_chamber) {
+        st.press.trapped_in_chamber = false;
+      }
+      return { ok: true, exit_blocked: st.press.exit_blocked, trapped_in_chamber: st.press.trapped_in_chamber };
+    }
+
+    function applySecondImpactOnRubble(opts = {}) {
+      const target = opts.target || 'roof'; // 'roof' | 'debris'
+      const mImp = opts.mass_kg ?? st.rig.mass_kg;
+      const vImp = opts.vel || [4.2, 0, 0];
+      const omegaImp = opts.omega || [0, 0, 0];
+      const rArm = opts.offset_r || [0.6, 0.25, 0.4];
+      const restitution = opts.restitution ?? 0.25;
+      // Closing velocity v_close = v_imp + omega_imp x r_arm
+      const wxr = [
+        omegaImp[1] * rArm[2] - omegaImp[2] * rArm[1],
+        omegaImp[2] * rArm[0] - omegaImp[0] * rArm[2],
+        omegaImp[0] * rArm[1] - omegaImp[1] * rArm[0],
+      ];
+      const vClose = [vImp[0] + wxr[0], vImp[1] + wxr[1], vImp[2] + wxr[2]];
+
+      if (target === 'roof' && st.roof.detached) {
+        const rf = st.roof;
+        const wasSettled = rf.settled;
+        const mRub = rf.mass_kg;
+        const muEff = (mImp * mRub) / (mImp + mRub);
+        const J = [muEff * (1 + restitution) * vClose[0], muEff * (1 + restitution) * vClose[1], muEff * (1 + restitution) * vClose[2]];
+        // Wake resting roof and apply equal-and-opposite impulse to both bodies
+        rf.settled = false;
+        rf.vx += J[0] / mRub;
+        rf.vy += Math.max(0.15, J[1] / mRub);
+        rf.vz += J[2] / mRub;
+        // Off-CoM torque impulse r x J / I
+        const I_z = mRub * 1.4;
+        rf.wz += (rArm[0] * J[1] - rArm[1] * J[0]) / I_z;
+        // Recoil on rig + deformable chassis cage
+        st.rig.vx -= J[0] / mImp;
+        st.rig.vz -= J[2] / mImp;
+        rigCage.applyImpact([0.85, 0, 0], [-J[0], -J[1], -J[2]]);
+        return {
+          ok: true,
+          target: 'roof',
+          was_settled: wasSettled,
+          woken: !rf.settled,
+          impulse_Ns: J.map(round6),
+          rubble_vel_after: [round6(rf.vx), round6(rf.vy), round6(rf.vz)],
+          impactor_recoil_dv: [round6(-J[0] / mImp), round6(-J[1] / mImp), round6(-J[2] / mImp)],
+        };
+      }
+
+      if (st.debris.length > 0) {
+        const d = st.debris[opts.debris_index || 0];
+        const wasSleeping = d.sleeping;
+        const mRub = d.mass_kg || 22.0;
+        const muEff = (mImp * mRub) / (mImp + mRub);
+        const J = [muEff * (1 + restitution) * vClose[0], muEff * (1 + restitution) * vClose[1], muEff * (1 + restitution) * vClose[2]];
+        d.sleeping = false;
+        d.vx += J[0] / mRub;
+        d.vy += Math.max(0.1, J[1] / mRub);
+        d.vz += J[2] / mRub;
+        st.rig.vx -= J[0] / mImp;
+        st.rig.vz -= J[2] / mImp;
+        return {
+          ok: true,
+          target: d.id,
+          was_sleeping: wasSleeping,
+          woken: !d.sleeping,
+          impulse_Ns: J.map(round6),
+          rubble_vel_after: [round6(d.vx), round6(d.vy), round6(d.vz)],
+          impactor_recoil_dv: [round6(-J[0] / mImp), round6(-J[1] / mImp), round6(-J[2] / mImp)],
+        };
+      }
+      return { ok: false, reason: 'no_resting_rubble_available' };
     }
 
     function exportLedger(meta = {}) {
@@ -2641,6 +2813,7 @@
       state,
       seedSpec,
       exportMPD,
+      importMPD,
       exportLedger,
       getInventory: (id) => (id ? inv.snapshot(id) : Array.from(inv.items.keys()).map((k) => inv.snapshot(k))),
       validateConnector: (req) => inv.validateConnector(req),
@@ -2664,6 +2837,8 @@
       stopPressFeed,
       reversePressRollers,
       recoverJammedPart,
+      setPressExitBlocked,
+      applySecondImpactOnRubble,
       stripPart,
       severRigWheel,
 
