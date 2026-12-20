@@ -1,0 +1,74 @@
+module,part,colour,quantity,title
+cover,3023b.dat,15,28,Plate  1 x  2
+cover,3024.dat,15,6,Plate  1 x  1
+cover,3460.dat,15,6,Plate  1 x  8
+cover,60479.dat,15,22,Plate  1 x 12
+crown,2431.dat,25,12,Tile  1 x  4 with Groove
+crown,3069b.dat,25,4,Tile  1 x  2 with Groove
+crown,3666.dat,1,12,Plate  1 x  6
+crown,3666.dat,25,4,Plate  1 x  6
+crown,60479.dat,25,4,Plate  1 x 12
+crown,6141.dat,15,4,Plate  1 x  1 Round
+crown,63864.dat,25,4,Tile  1 x  3
+cup,3069b.dat,1,2,Tile  1 x  2 with Groove
+cup,3622.dat,25,2,Brick  1 x  3
+cup,3622.dat,47,2,Brick  1 x  3
+cup,4162.dat,1,2,Tile  1 x  8
+cup,4162.dat,15,3,Tile  1 x  8
+cup,6111.dat,1,2,Brick  1 x 10
+cup,6111.dat,25,2,Brick  1 x 10
+cup,63864.dat,1,2,Tile  1 x  3
+drive,22169.dat,71,1,Electric Control+ L Motor
+feet,2453b.dat,25,4,Brick  1 x  1 x  5 with Solid Stud
+feet,3005.dat,25,16,Brick  1 x  1
+feet,3024.dat,25,12,Plate  1 x  1
+frame,2454b.dat,25,12,Brick  1 x  2 x  5 with Blocked Open Studs and Symmetric Inner Ridges
+frame,3004.dat,1,12,Brick  1 x  2
+frame,3004.dat,25,16,Brick  1 x  2
+frame,3024.dat,25,2,Plate  1 x  1
+frame,3666.dat,25,4,Plate  1 x  6
+frame,4477.dat,25,2,Plate  1 x 10
+frame,60479.dat,25,6,Plate  1 x 12
+funnel,3037.dat,15,24,Slope Brick 45  2 x  4
+funnel,3037.dat,71,24,Slope Brick 45  2 x  4
+funnel,3038.dat,71,16,Slope Brick 45  2 x  3
+funnel,3040b.dat,15,12,Slope Brick 45  2 x  1
+funnel,3046.dat,15,12,Slope Brick 45  2 x  2 Double Concave
+funnel,3046.dat,71,16,Slope Brick 45  2 x  2 Double Concave
+glass,2453b.dat,47,40,Brick  1 x  1 x  5 with Solid Stud
+glass,59349.dat,47,16,Panel  1 x  6 x  5
+mount,3005.dat,71,2,Brick  1 x  1
+neck,3005.dat,47,3,Brick  1 x  1
+neck,3010.dat,47,9,Brick  1 x  4
+neck,3622.dat,47,3,Brick  1 x  3
+plinth,2445.dat,71,2,Plate  2 x 12
+plinth,3027.dat,72,8,Plate  6 x 16
+plinth,3028.dat,71,10,Plate  6 x 12
+plinth,3070b.dat,72,9,Tile  1 x  1 with Groove
+plinth,4162.dat,72,9,Tile  1 x  8
+power,22127.dat,71,1,Electric Control+ Hub
+rim,2453b.dat,25,8,Brick  1 x  1 x  5 with Solid Stud
+rim,3024.dat,1,2,Plate  1 x  1
+rim,3710.dat,1,2,Plate  1 x  4
+rim,60479.dat,1,2,Plate  1 x 12
+rotor,2431.dat,14,2,Tile  1 x  4 with Groove
+rotor,3023b.dat,14,20,Plate  1 x  2
+rotor,3024.dat,14,12,Plate  1 x  1
+rotor,3024.dat,4,30,Plate  1 x  1
+rotor,3070b.dat,14,6,Tile  1 x  1 with Groove
+rotor,3460.dat,4,6,Plate  1 x  8
+rotor,3666.dat,14,8,Plate  1 x  6
+rotor,3705.dat,0,1,Technic Axle  4
+rotor,4032a.dat,14,5,Plate  2 x  2 Round with Axlehole
+rotor,4162.dat,14,4,Tile  1 x  8
+rotor,60479.dat,4,6,Plate  1 x 12
+rotor,87079.dat,14,1,Tile  2 x  4
+runway,3023b.dat,71,28,Plate  1 x  2
+runway,3024.dat,71,6,Plate  1 x  1
+runway,3069b.dat,71,3,Tile  1 x  2 with Groove
+runway,3070b.dat,71,3,Tile  1 x  1 with Groove
+runway,3460.dat,71,2,Plate  1 x  8
+runway,3666.dat,71,4,Plate  1 x  6
+runway,4162.dat,71,12,Tile  1 x  8
+runway,60479.dat,71,22,Plate  1 x 12
+runway,6636.dat,71,13,Tile  1 x  6

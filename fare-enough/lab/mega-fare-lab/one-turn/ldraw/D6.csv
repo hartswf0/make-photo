@@ -1,0 +1,101 @@
+module,part,colour,quantity,title
+cover,3021.dat,15,4,Plate  2 x  3
+cover,3023b.dat,15,4,Plate  1 x  2
+cover,3034.dat,15,2,Plate  2 x  8
+cover,3460.dat,15,3,Plate  1 x  8
+cover,3795.dat,15,4,Plate  2 x  6
+crank,32449.dat,1,2,Technic Beam  4 x  0.5 Liftarm
+crank,3705.dat,0,1,Technic Axle  4
+crank,3713.dat,71,2,Technic Bush with Two Flanges
+crank,4519.dat,14,1,Technic Axle  3
+crown,2431.dat,4,12,Tile  1 x  4 with Groove
+crown,3069b.dat,4,4,Tile  1 x  2 with Groove
+crown,3666.dat,15,12,Plate  1 x  6
+crown,3666.dat,4,4,Plate  1 x  6
+crown,60479.dat,4,4,Plate  1 x 12
+crown,6141.dat,15,4,Plate  1 x  1 Round
+crown,63864.dat,4,4,Tile  1 x  3
+cup,3069b.dat,15,2,Tile  1 x  2 with Groove
+cup,3622.dat,4,2,Brick  1 x  3
+cup,3622.dat,47,2,Brick  1 x  3
+cup,4162.dat,15,5,Tile  1 x  8
+cup,6111.dat,15,2,Brick  1 x 10
+cup,6111.dat,4,2,Brick  1 x 10
+cup,63864.dat,15,2,Tile  1 x  3
+drive,22169.dat,71,1,Electric Control+ L Motor
+feet,2453b.dat,4,2,Brick  1 x  1 x  5 with Solid Stud
+feet,2454b.dat,4,2,Brick  1 x  2 x  5 with Blocked Open Studs and Symmetric Inner Ridges
+feet,3004.dat,4,4,Brick  1 x  2
+feet,3005.dat,4,4,Brick  1 x  1
+feet,3023b.dat,4,4,Plate  1 x  2
+feet,3024.dat,4,4,Plate  1 x  1
+frame,2454b.dat,4,12,Brick  1 x  2 x  5 with Blocked Open Studs and Symmetric Inner Ridges
+frame,3004.dat,15,12,Brick  1 x  2
+frame,3004.dat,4,16,Brick  1 x  2
+frame,3024.dat,4,2,Plate  1 x  1
+frame,3666.dat,4,4,Plate  1 x  6
+frame,4477.dat,4,2,Plate  1 x 10
+frame,60479.dat,4,6,Plate  1 x 12
+funnel,3037.dat,15,24,Slope Brick 45  2 x  4
+funnel,3037.dat,71,24,Slope Brick 45  2 x  4
+funnel,3038.dat,71,16,Slope Brick 45  2 x  3
+funnel,3040b.dat,15,12,Slope Brick 45  2 x  1
+funnel,3046.dat,15,12,Slope Brick 45  2 x  2 Double Concave
+funnel,3046.dat,71,16,Slope Brick 45  2 x  2 Double Concave
+glass,2453b.dat,47,40,Brick  1 x  1 x  5 with Solid Stud
+glass,59349.dat,47,16,Panel  1 x  6 x  5
+mount,2453b.dat,72,4,Brick  1 x  1 x  5 with Solid Stud
+mount,3005.dat,72,8,Brick  1 x  1
+mount,3024.dat,72,8,Plate  1 x  1
+mount,63864.dat,15,2,Tile  1 x  3
+neck,3010.dat,47,6,Brick  1 x  4
+neck,3024.dat,71,2,Plate  1 x  1
+neck,3622.dat,47,3,Brick  1 x  3
+neck,3710.dat,71,2,Plate  1 x  4
+plinth,2445.dat,71,2,Plate  2 x 12
+plinth,3027.dat,72,8,Plate  6 x 16
+plinth,3028.dat,71,10,Plate  6 x 12
+plinth,3070b.dat,72,9,Tile  1 x  1 with Groove
+plinth,4162.dat,72,9,Tile  1 x  8
+power,22127.dat,71,1,Electric Control+ Hub
+rim,2453b.dat,4,8,Brick  1 x  1 x  5 with Solid Stud
+rim,3024.dat,15,2,Plate  1 x  1
+rim,3710.dat,15,2,Plate  1 x  4
+rim,60479.dat,15,2,Plate  1 x 12
+runway,2431.dat,71,5,Tile  1 x  4 with Groove
+runway,3008.dat,72,4,Brick  1 x  8
+runway,3009.dat,72,2,Brick  1 x  6
+runway,3010.dat,72,2,Brick  1 x  4
+runway,3021.dat,71,2,Plate  2 x  3
+runway,3021.dat,72,3,Plate  2 x  3
+runway,3023b.dat,71,9,Plate  1 x  2
+runway,3034.dat,72,4,Plate  2 x  8
+runway,3069b.dat,71,3,Tile  1 x  2 with Groove
+runway,3460.dat,72,6,Plate  1 x  8
+runway,3622.dat,72,4,Brick  1 x  3
+runway,3623.dat,72,4,Plate  1 x  3
+runway,3795.dat,71,9,Plate  2 x  6
+runway,3832.dat,72,2,Plate  2 x 10
+runway,4162.dat,71,2,Tile  1 x  8
+runway,4477.dat,72,4,Plate  1 x 10
+runway,6111.dat,72,2,Brick  1 x 10
+runway,63864.dat,71,2,Tile  1 x  3
+runway,6636.dat,71,8,Tile  1 x  6
+shuttle,11212.dat,4,3,Plate  3 x  3
+shuttle,2454b.dat,14,2,Brick  1 x  2 x  5 with Blocked Open Studs and Symmetric Inner Ridges
+shuttle,3002.dat,4,4,Brick  2 x  3
+shuttle,3004.dat,14,4,Brick  1 x  2
+shuttle,3021.dat,4,4,Plate  2 x  3
+shuttle,3022.dat,4,1,Plate  2 x  2
+shuttle,3023b.dat,4,1,Plate  1 x  2
+shuttle,3035.dat,4,1,Plate  4 x  8
+shuttle,3460.dat,4,7,Plate  1 x  8
+shuttle,3622.dat,4,2,Brick  1 x  3
+shuttle,3623.dat,4,9,Plate  1 x  3
+shuttle,3666.dat,4,9,Plate  1 x  6
+shuttle,3832.dat,4,5,Plate  2 x 10
+shuttle,4162.dat,14,2,Tile  1 x  8
+shuttle,4477.dat,4,5,Plate  1 x 10
+shuttle,54200.dat,14,3,Slope Brick 31  1 x  1 x  0.667
+shuttle,63864.dat,14,3,Tile  1 x  3
+shuttle,6636.dat,14,3,Tile  1 x  6

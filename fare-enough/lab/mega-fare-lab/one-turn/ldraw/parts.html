@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One Turn · LDraw parts</title>
+<style>
+*{box-sizing:border-box}body{margin:4vh auto 10vh;max-width:820px;padding:0 5%;box-sizing:content-box;background:#f3f2ec;color:#18242e;font:16px/1.45 system-ui,sans-serif}a{color:#144f9c;text-underline-offset:3px}h1{font-size:clamp(32px,7vw,66px);letter-spacing:-.06em;line-height:1;margin:.65em 0 .3em}h2{font-size:22px;letter-spacing:-.04em;margin:1.8em 0 .5em}table{font-size:14px;border-collapse:collapse;width:100%;text-align:left}td,th{padding:10px 4px;border-bottom:1px solid #14232e33}td:first-child{padding-left:0}th{font-size:11px;text-transform:uppercase}summary{padding:14px 0;cursor:pointer;font-weight:600}pre{background:#18242e;color:white;padding:16px;overflow:auto;font-size:13px;border-radius:12px}details{border-bottom:1px solid #14232e33}nav{display:flex;justify-content:space-between}
+</style>
+<nav><a href="../">← One Turn</a><a href="../One-Turn.zip">Full kit ↓</a></nav>
+<h1>LDraw assemblies</h1>
+<table><thead><tr><th>X-ray</th><th>Pieces</th><th>Model</th><th>Parts</th><th>Trace</th></tr></thead>
+<tbody id="models"></tbody></table>
+<p>Each MPD supplies the part numbers, colours, transforms and moving groups in the viewer. Tap a piece to see its source. The balls are test spheres.</p>
+<details><summary>What moves</summary>
+<p>A crank turns two different drawers. The twin gates use independent rack drives. The rotor indexes two pockets by half a turn. The four models are design studies. Physical fit, available colour combinations, motor restraints, wiring, sensing and reliable feeding remain unverified. The phone programs in the earlier lab target their own test rigs.</p>
+<p>Each replay starts from a single settled load of 300 balls with three staged at the throat. Rapier integrates gravity and contacts at 360 Hz using simplified surfaces and prescribed drive motion. The viewer interpolates samples at 45 Hz. Each exit counts one ball centre crossing 30 mm beneath the deck. A replay stops at the last sample before contact overlap exceeds 1 mm at the meter. This is a simulation warning, not a measured motor stall.</p>
+<p>Use the menu to switch from 18.5 mm to 16 mm. Try the <a href="../?model=G&amp;xray&amp;detail">double feed</a> and <a href="../?model=R&amp;ball=16&amp;xray&amp;detail">rotor pinch</a>. A loop resets the load.</p>
+</details>
+<details><summary>Reproduce the files</summary>
+<p>Run the following from the unzipped project with Node 24. Serve the project over HTTP to view it locally.</p>
+<pre>npm ci
+cd ldraw
+node cache.mjs
+node verify.mjs
+for model in S1 D6 G R
+do
+  node bake.mjs "$model" 300 18.5
+  node bake.mjs "$model" 300 16
+done
+cd ..
+python3 -m http.server 8000</pre>
+<p>To regenerate the MPDs, put the <a href="https://library.ldraw.org/library/updates/complete.zip">official parts archive</a> in the ldraw folder. With NumPy installed, run <code>python3 make.py</code> there before regenerating the cache. <code>python3 audit.py S1 D6 G R</code> lists bounding box intersections, including axle and gear connections. It does not test clutch or structural integrity.</p>
+</details>
+<h2>53 part designs</h2>
+<p>Geometry by the <a href="https://library.ldraw.org/">LDraw.org Parts Library</a> contributors. The <a href="library.json">259 source files</a> preserve authors, history and licenses. Three.js LDrawLoader converts surfaces and edges into a compressed geometry cache. Models group and animate those instances.</p>
+<p><a href="CAreadme.txt">Attribution</a> · <a href="CAlicense.txt">CC BY 2.0</a> · <a href="CAlicense4.txt">CC BY 4.0</a> · <a href="../vendor/three-LICENSE.txt">Three.js</a> · <a href="../vendor/rapier-LICENSE.txt">Rapier</a></p>
+<table><thead><tr><th>Source</th><th>Part</th><th>Author</th></tr></thead><tbody id="parts"></tbody></table>
+<script type="module">
+const row=(id,items)=>{let r=document.getElementById(id).insertRow();for(let [label,url] of items){let c=r.insertCell();if(url){c=c.appendChild(document.createElement('a'));c.href=url}c.textContent=label}};
+for(let [k,name,n] of [['S1','Drawer',543],['D6','Shallow',552],['G','Gates',479],['R','Rotor',634]])row('models',[[name,'../?model='+k+'&xray&detail'],[n],['MPD',k+'.mpd'],['CSV',k+'.csv'],['JSON',k+'.json']]);
+for(let [f,p] of Object.entries((await (await fetch('partmap.json')).json()).parts))row('parts',[[f,'https://library.ldraw.org/library/official/parts/'+f],[p.desc],[p.author]]);
+</script>
+</html>

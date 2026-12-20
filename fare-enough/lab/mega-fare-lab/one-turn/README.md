@@ -2,13 +2,17 @@
 
 **A prompt is a design hypothesis. Count what comes out.**
 
-[Open the arena](index.html) · [Give the order](Leonidas.md) · [Inspect the prompt comparison](Replication.md) · [Phone](motor/phone.html)
+[Watch the LDraw machines](index.html) · [Open the earlier arena](trials.html) · [Give the order](Leonidas.md) · [Inspect the prompt comparison](Replication.md) · [Phone](motor/phone.html)
 
 A LEGO Technic Gumball Emotion Machine with a nominal 300-ball reserve. The behavior to breed is one ball per intentional request, followed by successful reloading. A visitor can choose a feeling or skip. The phone changes its own rhythm and never sends an emotion label. Inspired by [GEM](https://gumball-emotion-machine.webflow.io/), the visitor controls disclosure.
 
 **Status** · Engineering prototype. No physical builds, radio tests or real vends have been verified. Use inert test balls. The electrical controls and moving parts require a guarded supervised bench. The installation has no food-contact qualification. The 300-ball load describes storage and simulation. Continuous 300-vend performance remains unsolved.
 
-## What to build first
+## LDraw viewer
+
+The four [LDraw assemblies](ldraw/parts.html) have distinct first-turn replays. G and R are exploratory brick mechanisms. The phone firmware and fabricated L285 dimensions below belong to the earlier trials. Match hardware before trying any motion.
+
+## Earlier engineering trials
 
 Start with the L285 gate cassette alone, then try L264 with a removable steep hopper and side paddle. This separates a metering failure from an empty throat. Print [the 1:1 cartridge pattern](gate/Gate-Core.svg) at actual size. Verify the 50 mm bar before cutting. A Technic Hub 88012, two 88013 motors, two rack drives and a 45605 sensor operate the nominal gate pair. The optional paddle adds a third motor. The 18 mm throat, 2 mm shutters, transparent reservoir and mount interfaces need fabrication. Protect against a full dump on power loss. Motor braking cannot close an open shutter.
 
