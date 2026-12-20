@@ -1,0 +1,13 @@
+run,stage,t,body,name,id,mass_kg,scratches,scratchesOnMesh,scratchHash,bendDeg
+A-fit,start,0,axle,Last axle,449,310,7,7,90536692,13
+A-fit,pull,0.9889,axle,Last axle,449,310,7,7,90536692,13
+A-fit,pin,2.0111,axle,Last axle,449,310,7,7,90536692,13
+A-fit,catch,2.8111,axle,Last axle,449,310,7,7,90536692,13
+A-fit,unhook,3.1222,axle,Last axle,449,310,7,7,90536692,13
+A-fit,fit,19.2,axle,Last axle,449,310,7,7,90536692,13
+B-press,start,0,axle,Last axle,449,310,7,7,90536692,13
+B-press,pull,0.9889,axle,Last axle,449,310,7,7,90536692,13
+B-press,pin,2.0111,axle,Last axle,449,310,7,7,90536692,13
+B-press,catch,2.8111,axle,Last axle,449,310,7,7,90536692,13
+B-press,unhook,3.1222,axle,Last axle,449,310,7,7,90536692,13
+B-press,press,7.6333,brick,Last axle,449,310,7,7,90536692,13

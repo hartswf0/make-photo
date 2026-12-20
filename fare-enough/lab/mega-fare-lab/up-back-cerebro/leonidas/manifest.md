@@ -66,3 +66,52 @@ NODE_PATH=/opt/node-tools/node_modules node tests/sled.cjs --no-takes # about 17
 ```
 
 To play it by hand, open `mountain-build.html?sled=B&side=1` (or `?sled=A`) and drive with the normal throttle key.
+
+## `?shed` minute (round 2; the sled line numbers above are now 10 lines lower)
+
+The minute is off unless the URL has `?shed`. With no flag, `api.shed` is `undefined` and every hook is an `api.shed?.…` call or a `!api.shed?.active` gate, so it does nothing. Every hook carries `// LEONIDAS ?shed`. Round 1 is kept in `tests/shed.cjs`: its predictions are in the header and its outputs are in `runs/shed/round1/`.
+
+### Insertion points
+
+- **L6574–6575, `resetRig`:** uses `m.homeYaw ?? pi`.
+- **L7040, `draw`:** `api.shed?.lens()`. This applies the catch, break and landing framing to the player's camera, or the side lens with `&side=±1`.
+- **L9984, `hands.aim`:** tap-to-inspect.
+- **L10787, `pressBlock`:** `api.shed.pressed(t,b)`.
+- **L13896–13898, `federal`:** `adopt` and `restore`.
+- **L17486 and L17639:** hide the "Fit tire" prompt while the minute is on.
+- **L17487 and L17640:** "Fit to carrier".
+- **L17502, Build tray:** "Flip axle end".
+- **L17578:** the header chip shows the step (`STEP n/5`) instead of the pails count.
+- **L17612 and L17626:** the dash line (`#feedback`) shows the step prompt and the shed messages. `#note` is hidden by CSS.
+- **L17706–17707:** `api.shed?.step(dt)` and `api.shed?.reset()`.
+- **L18059–18689:** the module. The `SHED` constants are at L18074.
+- **L18692, L18699 and L18713:** the flag lists and the start call.
+- **Inside the module:** `api.mountain.restart` (New tide) restarts the minute, and `api.bucket.reset` re-parks the pails.
+
+### Model
+
+- **Catch:** needs overlap > 0 and the straight hub outboard. The bent 13° hub slides off the diagonal.
+- **Link:** k = 4000 N/m, c = 250 N·s/m. It breaks the brace when its in-plane pull reaches Fbreak (lane bay 6.5 kN, press bay 8 kN).
+- **At the break:** the load drops to zero. The hook reseats unstretched on the rafter end, so the rig's own motion drags the roof. There is no fixed impulse.
+- **Hook slip:** after 0.15 s of slack, a roof tilt above 30°, or a pull above 12 kN.
+- **Roof:** a 2-D rigid body of 150 kg with μ 0.45, on the surviving eave, the ground and the press plate.
+- **Press:** the brick keeps the source's mass ("press keeps mass, changes shape"), and this is logged.
+
+### Layout
+
+| Item | Position or size |
+|---|---|
+| Road (carrier lane) | x −12.1…16, z 7.6…10.4. It is drawn on the ground: grey, white edges, dashed centre, "CARRIER ROAD", red-white kerb |
+| Truck | (−6.6, 17.2) |
+| Axle | x −8.1 |
+| Wrecker spawn | (−10.4, 13.4), yaw −π/2 |
+| Carrier | starts at 15 s, 1 m/s, x 11 → −7.4 |
+
+### Rerun
+
+```
+NODE_PATH=/opt/node-tools/node_modules node tests/shed.cjs --no-takes
+NODE_PATH=/opt/node-tools/node_modules node tests/shed.cjs --sled-baseline=<dir with pre-change sled CSVs>
+```
+
+`--only=touch` and `--only=takes` run just that part. Open `mountain-build.html?shed` to play.

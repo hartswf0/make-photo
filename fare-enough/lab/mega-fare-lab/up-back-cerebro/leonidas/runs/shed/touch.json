@@ -1,0 +1,980 @@
+{
+ "log": [
+  {
+   "step": "load",
+   "t": 0,
+   "x": -10.4,
+   "z": 13.4,
+   "yaw": -1.5707963267948966,
+   "v": 0,
+   "held": null,
+   "anch": true,
+   "mounted": [],
+   "ev": [],
+   "feedback": "1 Pull axle · Tap the last axle on the stripped truck, then drive away",
+   "feedbackVisible": true,
+   "chip": "STEP 1/5 SHED",
+   "dock": "Grab pail"
+  },
+  {
+   "step": "inspect taps",
+   "t": 0.1,
+   "x": -10.4,
+   "z": 13.4,
+   "yaw": -1.5707963267948966,
+   "v": 0,
+   "held": null,
+   "anch": true,
+   "mounted": [],
+   "ev": [
+    "inspect",
+    "inspect",
+    "inspect"
+   ],
+   "feedback": "1 Pull axle · Lane bay roof · ID 439 · 150 kg · 0 scratches · bend 0°",
+   "feedbackVisible": true,
+   "chip": "STEP 1/5 SHED",
+   "dock": "Grab pail",
+   "taps": [
+    {
+     "name": "Lane bay brace",
+     "at": [
+      98.31129270659784,
+      301.6653124686701
+     ],
+     "onScreen": true,
+     "hit": "Lane bay brace",
+     "text": "1 Pull axle · Lane bay brace · ID 438 · 22 kg · 0 scratches · bend 0° · breaks at 6.5 kN"
+    },
+    {
+     "name": "Lane bay post outer N",
+     "at": [
+      121.0341996236875,
+      307.0688869318505
+     ],
+     "onScreen": true,
+     "hit": "Lane bay post outer N",
+     "text": "1 Pull axle · Lane bay post outer N · ID 434 · 28 kg · 0 scratches · bend 0°"
+    },
+    {
+     "name": "Lane bay roof",
+     "at": [
+      121.22188266128455,
+      260.82621440061195
+     ],
+     "onScreen": true,
+     "hit": "Lane bay roof",
+     "text": "1 Pull axle · Lane bay roof · ID 439 · 150 kg · 0 scratches · bend 0°"
+    },
+    {
+     "name": "Last axle",
+     "at": [
+      127.69274058392644,
+      417.26294530635806
+     ],
+     "onScreen": true,
+     "hit": "Last axle",
+     "text": "1 Pull axle · Last axle · ID 449 · 310 kg · 7 scratches · bend 13° · straight hub out catches a brace, bent hub out slides off"
+    },
+    {
+     "name": "Carrier",
+     "at": [
+      264.29986256139364,
+      303.04793489289136
+     ],
+     "onScreen": true,
+     "hit": "Carrier fit socket",
+     "text": "Done · fitted · Carrier fit socket · ID 450 · 5200 kg · 0 scratches · bend 0° · socket takes: Last axle (fitted)"
+    }
+   ]
+  },
+  {
+   "step": "grab",
+   "t": 0.13333333333333333,
+   "x": -10.399999999999995,
+   "z": 13.399999776845378,
+   "yaw": -1.5707964458106956,
+   "v": 0.00004171914024794092,
+   "held": "Last axle",
+   "anch": true,
+   "mounted": [],
+   "ev": [
+    "inspect",
+    "inspect",
+    "inspect",
+    "inspect"
+   ],
+   "feedback": "1 Pull axle · Last axle · ID 449 · 310 kg · 7 scratches · bend 13° · straight hub out catches a brace, bent hub out slides off",
+   "feedbackVisible": true,
+   "chip": "STEP 1/5 SHED",
+   "dock": "Grab pail"
+  },
+  {
+   "step": "pulled",
+   "t": 3.866666666666655,
+   "x": -17.334122710887932,
+   "z": 13.327479557088783,
+   "yaw": -1.5914209010716465,
+   "v": -0.00014813108622072627,
+   "held": "Last axle",
+   "anch": false,
+   "mounted": [],
+   "ev": [
+    "inspect",
+    "inspect",
+    "inspect",
+    "inspect",
+    "pull"
+   ],
+   "feedback": "2 Pin · Last axle pulled · Last axle · ID 449 · 310 kg · 7 scratches · bend 13° · straight hub out catches a brace, bent hub out slides off",
+   "feedbackVisible": true,
+   "chip": "STEP 2/5 SHED",
+   "dock": "Grab pail"
+  },
+  {
+   "step": "backed up",
+   "t": 6.933333333333311,
+   "x": -13.41078175271719,
+   "z": 13.410077010920809,
+   "yaw": -1.590529490536293,
+   "v": 2.3365926052439302e-14,
+   "held": "Last axle",
+   "anch": false,
+   "mounted": [],
+   "ev": [
+    "inspect",
+    "inspect",
+    "inspect",
+    "inspect",
+    "pull"
+   ],
+   "feedback": "2 Pin · Mount → Left or Right wing",
+   "feedbackVisible": true,
+   "chip": "STEP 2/5 SHED",
+   "dock": "Grab pail"
+  },
+  {
+   "step": "mount tray",
+   "t": 7.044444444444422,
+   "x": -13.410781755619032,
+   "z": 13.410077157956007,
+   "yaw": -1.5905294121022526,
+   "v": 4.877728195001852e-15,
+   "held": "Last axle",
+   "anch": false,
+   "mounted": [],
+   "ev": [
+    "inspect",
+    "inspect",
+    "inspect",
+    "inspect",
+    "pull"
+   ],
+   "feedback": "2 Pin · Mount → Left or Right wing",
+   "feedbackVisible": true,
+   "chip": "STEP 2/5 SHED",
+   "dock": "Grab pail",
+   "tray": [
+    "Left wing",
+    "Top",
+    "Right wing",
+    "Rat",
+    "Pack"
+   ]
+  },
+  {
+   "step": "pinned",
+   "t": 7.299999999999977,
+   "x": -13.410781757647452,
+   "z": 13.41007726073569,
+   "yaw": -1.590529357275748,
+   "v": 1.294825335518922e-16,
+   "held": null,
+   "anch": false,
+   "mounted": [
+    "left"
+   ],
+   "ev": [
+    "inspect",
+    "inspect",
+    "inspect",
+    "inspect",
+    "pull",
+    "pin"
+   ],
+   "feedback": "3 Catch a brace · Straight end out · drive along the wall past a diagonal brace",
+   "feedbackVisible": true,
+   "chip": "STEP 3/5 SHED",
+   "dock": "Grab pail"
+  },
+  {
+   "step": "build tray",
+   "t": 7.4111111111110874,
+   "x": -13.410781757862884,
+   "z": 13.410077271651506,
+   "yaw": -1.5905293514528465,
+   "v": 2.672951596839976e-17,
+   "held": null,
+   "anch": false,
+   "mounted": [
+    "left"
+   ],
+   "ev": [
+    "inspect",
+    "inspect",
+    "inspect",
+    "inspect",
+    "pull",
+    "pin"
+   ],
+   "feedback": "3 Catch a brace · Straight end out · drive along the wall past a diagonal brace",
+   "feedbackVisible": true,
+   "chip": "STEP 3/5 SHED",
+   "dock": "Grab pail",
+   "tray": [
+    "Studs",
+    "Detach",
+    "Flip axle end",
+    "Scrap row"
+   ]
+  },
+  {
+   "step": "flipped (bent out)",
+   "t": 7.466666666666643,
+   "x": -13.41078175792135,
+   "z": 13.410077274614132,
+   "yaw": -1.590529349872473,
+   "v": 1.2144537333713453e-17,
+   "held": null,
+   "anch": false,
+   "mounted": [
+    "left"
+   ],
+   "ev": [
+    "inspect",
+    "inspect",
+    "inspect",
+    "inspect",
+    "pull",
+    "pin",
+    "flip"
+   ],
+   "feedback": "3 Catch a brace · Axle flipped · bent end out (slides off)",
+   "feedbackVisible": true,
+   "chip": "STEP 3/5 SHED",
+   "dock": "Grab pail"
+  },
+  {
+   "step": "flipped back (straight out)",
+   "t": 7.633333333333309,
+   "x": -13.410781758005232,
+   "z": 13.410077278864488,
+   "yaw": -1.590529347605174,
+   "v": 1.1390712338652547e-18,
+   "held": null,
+   "anch": false,
+   "mounted": [
+    "left"
+   ],
+   "ev": [
+    "inspect",
+    "inspect",
+    "inspect",
+    "inspect",
+    "pull",
+    "pin",
+    "flip",
+    "flip"
+   ],
+   "feedback": "3 Catch a brace · Axle flipped · straight end out (catches)",
+   "feedbackVisible": true,
+   "chip": "STEP 3/5 SHED",
+   "dock": "Grab pail"
+  },
+  {
+   "step": "roof",
+   "t": 14.099999999999953,
+   "x": -21.10047550682143,
+   "z": 13.060943744499342,
+   "yaw": -1.634644220866535,
+   "v": 4.535950205020818e-30,
+   "held": null,
+   "anch": false,
+   "mounted": [
+    "left"
+   ],
+   "ev": [
+    "inspect",
+    "inspect",
+    "inspect",
+    "inspect",
+    "pull",
+    "pin",
+    "flip",
+    "flip",
+    "catch",
+    "break",
+    "roofRelease",
+    "down",
+    "slip",
+    "down",
+    "roofLanded",
+    "roofFed",
+    "press"
+   ],
+   "feedback": "5 Unhook · Pressed · Press bay roof · ID 447 · 150 kg · 0 scratches · bend 0° · press keeps mass, changes shape",
+   "feedbackVisible": true,
+   "chip": "STEP 5/5 SHED",
+   "dock": "Grab pail"
+  },
+  {
+   "step": "build tray 2",
+   "t": 18.811111111111497,
+   "x": -16.192941319717825,
+   "z": 13.38264505247385,
+   "yaw": -1.6457326419111977,
+   "v": 1.9958715501412243e-14,
+   "held": null,
+   "anch": false,
+   "mounted": [
+    "left"
+   ],
+   "ev": [
+    "inspect",
+    "inspect",
+    "inspect",
+    "inspect",
+    "pull",
+    "pin",
+    "flip",
+    "flip",
+    "catch",
+    "break",
+    "roofRelease",
+    "down",
+    "slip",
+    "down",
+    "roofLanded",
+    "roofFed",
+    "press"
+   ],
+   "feedback": "5 Unhook · Build → Detach, then Fit to carrier or Pass → Smasher",
+   "feedbackVisible": true,
+   "chip": "STEP 5/5 SHED",
+   "dock": "Collect ×1",
+   "tray": [
+    "Studs",
+    "Detach",
+    "Flip axle end",
+    "Scrap row"
+   ]
+  },
+  {
+   "step": "detached",
+   "t": 20.366666666667296,
+   "x": -16.19294130111983,
+   "z": 13.382644804754884,
+   "yaw": -1.6457327743997976,
+   "v": 5.090715058895684e-24,
+   "held": null,
+   "anch": false,
+   "mounted": [],
+   "ev": [
+    "inspect",
+    "inspect",
+    "inspect",
+    "inspect",
+    "pull",
+    "pin",
+    "flip",
+    "flip",
+    "catch",
+    "break",
+    "roofRelease",
+    "down",
+    "slip",
+    "down",
+    "roofLanded",
+    "roofFed",
+    "press",
+    "unhook"
+   ],
+   "feedback": "5 Fit / Press · Unhooked · axle loose · grab it, then Fit to carrier or Pass → Smasher",
+   "feedbackVisible": true,
+   "chip": "STEP 5/5 SHED",
+   "dock": "Collect ×1"
+  },
+  {
+   "step": "tap axle",
+   "t": 20.666666666667343,
+   "x": -16.193034519803994,
+   "z": 13.383891778726197,
+   "yaw": -1.645065865885678,
+   "v": 0.0013516865163572865,
+   "held": "Last axle",
+   "anch": false,
+   "mounted": [],
+   "ev": [
+    "inspect",
+    "inspect",
+    "inspect",
+    "inspect",
+    "pull",
+    "pin",
+    "flip",
+    "flip",
+    "catch",
+    "break",
+    "roofRelease",
+    "down",
+    "slip",
+    "down",
+    "roofLanded",
+    "roofFed",
+    "press",
+    "unhook",
+    "inspect"
+   ],
+   "feedback": "5 Fit / Press · Last axle · ID 449 · 310 kg · 7 scratches · bend 13° · straight hub out catches a brace, bent hub out slides off",
+   "feedbackVisible": true,
+   "chip": "STEP 5/5 SHED",
+   "dock": "Collect ×1",
+   "at": [
+    191.02479344124592,
+    337.31479067807356
+   ]
+  },
+  {
+   "step": "at the road",
+   "t": 24.60000000000129,
+   "x": -8.979728198757604,
+   "z": 13.889958451201142,
+   "yaw": -1.5569947430627538,
+   "v": 4.582881969931049e-12,
+   "held": "Last axle",
+   "anch": false,
+   "mounted": [],
+   "ev": [
+    "inspect",
+    "inspect",
+    "inspect",
+    "inspect",
+    "pull",
+    "pin",
+    "flip",
+    "flip",
+    "catch",
+    "break",
+    "roofRelease",
+    "down",
+    "slip",
+    "down",
+    "roofLanded",
+    "roofFed",
+    "press",
+    "unhook",
+    "inspect"
+   ],
+   "feedback": "5 Fit / Press · Drive to the carrier on the road, or Pass → Smasher",
+   "feedbackVisible": true,
+   "chip": "STEP 5/5 SHED",
+   "dock": "Collect ×1"
+  },
+  {
+   "step": "carrier near",
+   "t": 32.60000000000254,
+   "x": -8.979728146416088,
+   "z": 13.88996224312209,
+   "yaw": -1.556992720512263,
+   "v": 0,
+   "held": "Last axle",
+   "anch": false,
+   "mounted": [],
+   "ev": [
+    "inspect",
+    "inspect",
+    "inspect",
+    "inspect",
+    "pull",
+    "pin",
+    "flip",
+    "flip",
+    "catch",
+    "break",
+    "roofRelease",
+    "down",
+    "slip",
+    "down",
+    "roofLanded",
+    "roofFed",
+    "press",
+    "unhook",
+    "inspect"
+   ],
+   "feedback": "5 Fit / Press · Fit to carrier (dock)",
+   "feedbackVisible": true,
+   "chip": "STEP 5/5 SHED",
+   "dock": "Collect ×1",
+   "canFit": true
+  },
+  {
+   "step": "mount tray 2",
+   "t": 32.71111111111367,
+   "x": -8.979728146416088,
+   "z": 13.88996224312209,
+   "yaw": -1.556992720512263,
+   "v": 0,
+   "held": "Last axle",
+   "anch": false,
+   "mounted": [],
+   "ev": [
+    "inspect",
+    "inspect",
+    "inspect",
+    "inspect",
+    "pull",
+    "pin",
+    "flip",
+    "flip",
+    "catch",
+    "break",
+    "roofRelease",
+    "down",
+    "slip",
+    "down",
+    "roofLanded",
+    "roofFed",
+    "press",
+    "unhook",
+    "inspect"
+   ],
+   "feedback": "5 Fit / Press · Fit to carrier (dock)",
+   "feedbackVisible": true,
+   "chip": "STEP 5/5 SHED",
+   "dock": "Collect ×1",
+   "tray": [
+    "Fit to carrier",
+    "Left wing",
+    "Top",
+    "Right wing",
+    "Rat",
+    "Pack"
+   ]
+  },
+  {
+   "step": "fit",
+   "t": 33.76666666666939,
+   "x": -8.979728146416088,
+   "z": 13.88996224312209,
+   "yaw": -1.556992720512263,
+   "v": 0,
+   "held": null,
+   "anch": false,
+   "mounted": [],
+   "ev": [
+    "inspect",
+    "inspect",
+    "inspect",
+    "inspect",
+    "pull",
+    "pin",
+    "flip",
+    "flip",
+    "catch",
+    "break",
+    "roofRelease",
+    "down",
+    "slip",
+    "down",
+    "roofLanded",
+    "roofFed",
+    "press",
+    "unhook",
+    "inspect",
+    "fit",
+    "carrierArrived"
+   ],
+   "feedback": "Done · fitted · Carrier in · fit socket ready",
+   "feedbackVisible": true,
+   "chip": "DONE",
+   "dock": "Collect ×1",
+   "dockLabel": "Collect ×1"
+  }
+ ],
+ "taps": [
+  {
+   "name": "Lane bay brace",
+   "at": [
+    98.31129270659784,
+    301.6653124686701
+   ],
+   "onScreen": true,
+   "hit": "Lane bay brace",
+   "text": "1 Pull axle · Lane bay brace · ID 438 · 22 kg · 0 scratches · bend 0° · breaks at 6.5 kN"
+  },
+  {
+   "name": "Lane bay post outer N",
+   "at": [
+    121.0341996236875,
+    307.0688869318505
+   ],
+   "onScreen": true,
+   "hit": "Lane bay post outer N",
+   "text": "1 Pull axle · Lane bay post outer N · ID 434 · 28 kg · 0 scratches · bend 0°"
+  },
+  {
+   "name": "Lane bay roof",
+   "at": [
+    121.22188266128455,
+    260.82621440061195
+   ],
+   "onScreen": true,
+   "hit": "Lane bay roof",
+   "text": "1 Pull axle · Lane bay roof · ID 439 · 150 kg · 0 scratches · bend 0°"
+  },
+  {
+   "name": "Last axle",
+   "at": [
+    127.69274058392644,
+    417.26294530635806
+   ],
+   "onScreen": true,
+   "hit": "Last axle",
+   "text": "1 Pull axle · Last axle · ID 449 · 310 kg · 7 scratches · bend 13° · straight hub out catches a brace, bent hub out slides off"
+  },
+  {
+   "name": "Carrier",
+   "at": [
+    264.29986256139364,
+    303.04793489289136
+   ],
+   "onScreen": true,
+   "hit": "Carrier fit socket",
+   "text": "Done · fitted · Carrier fit socket · ID 450 · 5200 kg · 0 scratches · bend 0° · socket takes: Last axle (fitted)"
+  }
+ ],
+ "identity": [
+  {
+   "stage": "start",
+   "t": 0,
+   "body": "axle",
+   "name": "Last axle",
+   "id": 449,
+   "mass_kg": 310,
+   "scratches": 7,
+   "scratchesOnMesh": 7,
+   "scratchHash": "90536692",
+   "bendDeg": 13
+  },
+  {
+   "stage": "pull",
+   "t": 2.6,
+   "body": "axle",
+   "name": "Last axle",
+   "id": 449,
+   "mass_kg": 310,
+   "scratches": 7,
+   "scratchesOnMesh": 7,
+   "scratchHash": "90536692",
+   "bendDeg": 13
+  },
+  {
+   "stage": "pin",
+   "t": 7.0556,
+   "body": "axle",
+   "name": "Last axle",
+   "id": 449,
+   "mass_kg": 310,
+   "scratches": 7,
+   "scratchesOnMesh": 7,
+   "scratchHash": "90536692",
+   "bendDeg": 13
+  },
+  {
+   "stage": "catch",
+   "t": 8.8,
+   "body": "axle",
+   "name": "Last axle",
+   "id": 449,
+   "mass_kg": 310,
+   "scratches": 7,
+   "scratchesOnMesh": 7,
+   "scratchHash": "90536692",
+   "bendDeg": 13
+  },
+  {
+   "stage": "press",
+   "t": 14.0667,
+   "body": "brick",
+   "name": "Press bay roof",
+   "id": 447,
+   "mass_kg": 150,
+   "scratches": 0,
+   "scratchesOnMesh": 0,
+   "scratchHash": "741638a5",
+   "bendDeg": 0
+  },
+  {
+   "stage": "unhook",
+   "t": 18.8222,
+   "body": "axle",
+   "name": "Last axle",
+   "id": 449,
+   "mass_kg": 310,
+   "scratches": 7,
+   "scratchesOnMesh": 7,
+   "scratchHash": "90536692",
+   "bendDeg": 13
+  },
+  {
+   "stage": "fit",
+   "t": 32.7111,
+   "body": "axle",
+   "name": "Last axle",
+   "id": 449,
+   "mass_kg": 310,
+   "scratches": 7,
+   "scratchesOnMesh": 7,
+   "scratchHash": "90536692",
+   "bendDeg": 13
+  }
+ ],
+ "events": [
+  {
+   "t": 0,
+   "type": "inspect",
+   "name": "Lane bay brace",
+   "text": "Lane bay brace · ID 438 · 22 kg · 0 scratches · bend 0° · breaks at 6.5 kN"
+  },
+  {
+   "t": 0.0333,
+   "type": "inspect",
+   "name": "Lane bay post outer N",
+   "text": "Lane bay post outer N · ID 434 · 28 kg · 0 scratches · bend 0°"
+  },
+  {
+   "t": 0.0667,
+   "type": "inspect",
+   "name": "Lane bay roof",
+   "text": "Lane bay roof · ID 439 · 150 kg · 0 scratches · bend 0°"
+  },
+  {
+   "t": 0.1,
+   "type": "inspect",
+   "name": "Last axle",
+   "text": "Last axle · ID 449 · 310 kg · 7 scratches · bend 13° · straight hub out catches a brace, bent hub out slides off"
+  },
+  {
+   "t": 2.6,
+   "type": "pull",
+   "by": "tether",
+   "force": 44.277397909153024
+  },
+  {
+   "t": 7.0556,
+   "type": "pin",
+   "rig": "Wrecker",
+   "slot": "left"
+  },
+  {
+   "t": 7.4111,
+   "type": "flip",
+   "bentEndOutboard": true,
+   "reach": 2.2489
+  },
+  {
+   "t": 7.5778,
+   "type": "flip",
+   "bentEndOutboard": false,
+   "reach": 2.2805
+  },
+  {
+   "t": 8.8,
+   "type": "catch",
+   "bay": "press",
+   "rig": "Wrecker",
+   "slot": "left",
+   "reach": 2.2848,
+   "gap": 1.1165,
+   "overlap": 1.1683,
+   "bentEndOutboard": false,
+   "dir": -1,
+   "rigV": 3.1996,
+   "rigYaw": -1.5857
+  },
+  {
+   "t": 9.3889,
+   "type": "break",
+   "bay": "press",
+   "dir": -1,
+   "toward": "press",
+   "Fx": 8123.7,
+   "F": 8138.2,
+   "tBreak": 0.5889,
+   "vRigAtCatch": 3.1996,
+   "vRigNow": 3.1965,
+   "yawAtCatch": -1.5857,
+   "yawNow": -1.6157
+  },
+  {
+   "t": 9.3889,
+   "type": "roofRelease",
+   "bay": "press",
+   "pivotX": -15,
+   "hookU": -0.6348,
+   "restLength": 1.9878
+  },
+  {
+   "t": 10.0333,
+   "type": "down",
+   "piece": "Press bay brace"
+  },
+  {
+   "t": 10.4222,
+   "type": "slip",
+   "bay": "press",
+   "why": "link slack 0.15 s",
+   "tHold": 1.0333,
+   "Jx": -1153.39,
+   "Jy": 203.95,
+   "roofVx": -3.9979,
+   "roofVy": -0.5289,
+   "rigV": 1.0134,
+   "Fmax": 8138.2
+  },
+  {
+   "t": 11.5333,
+   "type": "down",
+   "piece": "Press bay eave outer",
+   "x": -20.1086
+  },
+  {
+   "t": 11.6444,
+   "type": "roofLanded",
+   "bay": "press",
+   "dir": -1,
+   "centroid": [
+    -21.8913,
+    0.7116,
+    9
+   ],
+   "angleDeg": 0,
+   "where": "pressMouth",
+   "landedAfter": 2.2556,
+   "timedOut": false
+  },
+  {
+   "t": 11.6889,
+   "type": "roofFed",
+   "bay": "press"
+  },
+  {
+   "t": 14.0667,
+   "type": "press",
+   "source": "Press bay roof",
+   "brickId": 447,
+   "sourceId": 447,
+   "massRule": "press keeps mass, changes shape",
+   "sourceKg": 150,
+   "brickKg": 150,
+   "defaultRuleKg": 490
+  },
+  {
+   "t": 18.8222,
+   "type": "unhook",
+   "rig": "Wrecker"
+  },
+  {
+   "t": 20.3667,
+   "type": "inspect",
+   "name": "Last axle",
+   "text": "Last axle · ID 449 · 310 kg · 7 scratches · bend 13° · straight hub out catches a brace, bent hub out slides off"
+  },
+  {
+   "t": 32.7111,
+   "type": "fit",
+   "carrierX": -6.7111
+  },
+  {
+   "t": 33.4,
+   "type": "carrierArrived",
+   "planned": 33.4
+  },
+  {
+   "t": 33.7667,
+   "type": "inspect",
+   "name": "Carrier fit socket",
+   "text": "Carrier fit socket · ID 450 · 5200 kg · 0 scratches · bend 0° · socket takes: Last axle (fitted)"
+  }
+ ],
+ "messages": [
+  {
+   "t": 0,
+   "text": "Lane bay brace · ID 438 · 22 kg · 0 scratches · bend 0° · breaks at 6.5 kN"
+  },
+  {
+   "t": 0.0333,
+   "text": "Lane bay post outer N · ID 434 · 28 kg · 0 scratches · bend 0°"
+  },
+  {
+   "t": 0.0667,
+   "text": "Lane bay roof · ID 439 · 150 kg · 0 scratches · bend 0°"
+  },
+  {
+   "t": 0.1,
+   "text": "Last axle · ID 449 · 310 kg · 7 scratches · bend 13° · straight hub out catches a brace, bent hub out slides off"
+  },
+  {
+   "t": 2.6,
+   "text": "Last axle pulled · Last axle · ID 449 · 310 kg · 7 scratches · bend 13° · straight hub out catches a brace, bent hub out slides off"
+  },
+  {
+   "t": 7.4111,
+   "text": "Axle flipped · bent end out (slides off)"
+  },
+  {
+   "t": 7.5778,
+   "text": "Axle flipped · straight end out (catches)"
+  },
+  {
+   "t": 8.8,
+   "text": "Hooked · Press bay brace · straight hub seated · keep pulling"
+  },
+  {
+   "t": 9.3889,
+   "text": "Press bay brace broke · the hook drags the roof west"
+  },
+  {
+   "t": 10.4222,
+   "text": "Hook slipped off the press bay roof · link slack 0.15 s"
+  },
+  {
+   "t": 11.6444,
+   "text": "Press bay roof landed IN THE PRESS MOUTH · x -21.89"
+  },
+  {
+   "t": 14.0667,
+   "text": "Pressed · Press bay roof · ID 447 · 150 kg · 0 scratches · bend 0° · press keeps mass, changes shape"
+  },
+  {
+   "t": 18.8222,
+   "text": "Unhooked · axle loose · grab it, then Fit to carrier or Pass → Smasher"
+  },
+  {
+   "t": 20.3667,
+   "text": "Last axle · ID 449 · 310 kg · 7 scratches · bend 13° · straight hub out catches a brace, bent hub out slides off"
+  },
+  {
+   "t": 32.7111,
+   "text": "Last axle fitted to the carrier · Last axle · ID 449 · 310 kg · 7 scratches · bend 13° · straight hub out catches a brace, bent hub out slides off"
+  },
+  {
+   "t": 33.4,
+   "text": "Carrier in · fit socket ready"
+  },
+  {
+   "t": 33.7667,
+   "text": "Carrier fit socket · ID 450 · 5200 kg · 0 scratches · bend 0° · socket takes: Last axle (fitted)"
+  }
+ ]
+}

@@ -6571,8 +6571,8 @@ function dustStep(dt){
 function place(o,x,z,a=0){o.position.set(x,ground(x,z),z);o.rotation.set(0,a,0,'YXZ')}
 function resetRig(m){
  m.stick=0;m.gripping=false;m.hydraulic={turn:0,lift:0,curl:0,stick:0,grip:0};
- Object.assign(m,{x:m.home[0],z:m.home[1],yaw:pi,steer:0,v:0,travel:0,lift:0,curl:0,turn:0,loaded:false,stage:0,wait:0,tilt:0,wear:0});
- place(m.root,m.x,m.z,pi);m.root.scale.set(1,1,1);vehicleInit(m);m.pose(0,0,0,0,0,0)
+ Object.assign(m,{x:m.home[0],z:m.home[1],yaw:m.homeYaw??pi/* // LEONIDAS ?shed */,steer:0,v:0,travel:0,lift:0,curl:0,turn:0,loaded:false,stage:0,wait:0,tilt:0,wear:0});
+ place(m.root,m.x,m.z,m.homeYaw??pi/* // LEONIDAS ?shed */);m.root.scale.set(1,1,1);vehicleInit(m);m.pose(0,0,0,0,0,0)
 }
 function reset(){
  api.bucket?.take.unmount();api.resetPlay?.();api.bucket?.reset();
@@ -7037,7 +7037,7 @@ function draw(dt){
  if(dt>0&&typeof trees==='function')trees(clock,dt);if(dt>0&&typeof wild==='function')wild(clock,dt,foot||driver);if(dt>0&&typeof mill==='function')mill(clock,dt);
  rings.forEach((o,k)=>{let a=(clock*.64+k*.47)%1;o.scale.setScalar(.07+a*.99);o.material.opacity=.35*(1-a)});
  shades.forEach(([o,a])=>{a.visible=o.visible&&o.parent===scene;if(!a.visible)return;let {x,z}=o.position;a.position.set(x,ground(x,z)+.046,z);if(o===runner.root)a.scale.setScalar(1/(1+Math.max(0,runner.alt-ground(x,z))*.43));a.rotation.set(-pi/2,o.rotation.y,0,'YXZ')});
- if(!studio.follow(dt||.04)){loadView.update(dt);moveCam(dt||.04)}studs.update();api.mouseArm?.draw();api.burnBay?.draw();api.flame?.draw(dt);api.shot?.draw(dt);if(api.shot?.active)tether.guides(false);api.bucket?.draw();api.fingers?.pose();api.sled?.lens();photo();api.mountain?.frame();updateSound();if(clock>noteEnd)$('note').style.opacity=0;
+ if(!studio.follow(dt||.04)){loadView.update(dt);moveCam(dt||.04)}studs.update();api.mouseArm?.draw();api.burnBay?.draw();api.flame?.draw(dt);api.shot?.draw(dt);if(api.shot?.active)tether.guides(false);api.bucket?.draw();api.fingers?.pose();api.sled?.lens();api.shed?.lens();/* // LEONIDAS ?shed */photo();api.mountain?.frame();updateSound();if(clock>noteEnd)$('note').style.opacity=0;
 }
 const animal=()=>!!api.donkey?.ridden;
 function unride(){if(animal())api.donkey.dismount()}
@@ -9981,6 +9981,7 @@ const hands=(()=>{
    else{jobText=studs.count>=512?'Tray full · Undo to reclaim':'Aim for a stud · Pinch to zoom'}
    return
   }
+  if(api.shed?.inspect(e.clientX,e.clientY)){sync();return} // LEONIDAS ?shed
   if(canGrip()&&!tether.held&&tether.tap(e.clientX,e.clientY)){pulse(10);sync()}
  }
  function keydown(e,k){
@@ -10783,6 +10784,7 @@ const recycle=api.recycle=(()=>{
    }
    b.originName=t.originName||t.name;b.fireType=t.fireType||'metal';b.pressID=id;
    swatch(b,tint);b.mass=clamp((t.mass||1)*.69,.49,1.65);
+   if(t!==b&&api.shed?.owns(t))api.shed.pressed(t,b); // LEONIDAS ?shed
    fly(b,from,new V(x,level(x,z,b),z),null,true);
    return b
  }
@@ -13891,7 +13893,9 @@ const federal=api.federal=(()=>{
    for(const r of owned.values()){r.owner='world';r.version++;changed.set(r.id,r)}
    owned.clear();air.clear();peer.clear()
  }
- return {rigs,id,move,changes,apply,reset,step,resetPeer:()=>peer.clear(),
+ // LEONIDAS ?shed: a pressed shed part's brick shares its source's record (same id).
+ const adopt=(t,src)=>{const old=entities.get(t);entities.set(t,record(src));return old},restoreRecord=(t,old)=>{if(old)entities.set(t,old);else entities.delete(t)}; // LEONIDAS ?shed
+ return {rigs,id,move,changes,apply,reset,step,adopt,restore:restoreRecord,resetPeer:()=>peer.clear(),
    lease:t=>{const r=record(t);return {...(api.coop?.viewer?peer.get(r.id)||{id:r.id,version:0,owner:'world'}:r)}},
    remote:id=>peer.get(id)?.owner||'world'}
 })();
@@ -17479,7 +17483,8 @@ const dash=api.dash=(()=>{
      item(m.name,rawName(m),()=>shot.pass(m)).dataset.receiver=m.i
     }
   }else if(name==='mount'){
-   if(api.parts.canFit())item('fit','Fit tire',()=>api.parts.fit()).className='hot';
+   if(api.parts.canFit()&&!api.shed?.active)item('fit','Fit tire',()=>api.parts.fit()).className='hot'; // LEONIDAS ?shed: no tire prompt during the minute
+   if(api.shed?.canFit)item('fit','Fit to carrier',()=>api.shed.fit()).className='hot'; // LEONIDAS ?shed
    if(api.mutant.canMount){
     item('left','Left wing',()=>api.mutant.mount('left'));
     item('place','Top',()=>api.mutant.mount('top')).className='hot';
@@ -17494,6 +17499,7 @@ const dash=api.dash=(()=>{
   }else if(name==='rig'){
    item('brick','Studs',()=>hands.snap(true));
    if(api.mutant.stats.count)item('undo','Detach',()=>api.mutant.undo());
+   if(api.shed?.canFlip)item('reset','Flip axle end',()=>api.shed.flip()); // LEONIDAS ?shed
    item('fit','Scrap row',()=>api.parts.scrapyard(driver));
    const a=neighbors().find(q=>api.critter.items?.(q)?.length);
    if(a)item('wild','Unclip '+a.name,()=>api.critter.undo(a));
@@ -17569,7 +17575,8 @@ const dash=api.dash=(()=>{
   btn('fleet',op?'press':watch?'wild':foot?'walk':animal()?'wild':m.name,fleetName,true,'','Switch vehicle');
   const speed=Math.round(abs(foot?.v??(animal()?api.donkey.state.speed:m.v))*3.6);
   const rate=!snap&&!watch&&(op||reach(driver,-20,12)<47)?bucket.count()+'/3 <small>PAILS</small>':op?press.made+' <small>made</small>':snap?studs.count+' fitted':watch?'':speed+' <small>km/h</small>';
-  if(rate!==previous){$('rate').innerHTML=rate;previous=rate}
+  const chip=api.shed?.active&&!snap&&!watch&&!op?api.shed.chip():rate; // LEONIDAS ?shed: minute step instead of the pails count
+  if(chip!==previous){$('rate').innerHTML=chip;previous=chip}
   btn('navCam','camera',studio.live?'Cut':op?['Bay','Ram','Tilt',pair.viewer?'Driver':'Out','Orbit'][angle]:watch||foot?'Drive':lenses[angle],true,loadView.tracking?'focused':'','Camera · '+lenses[angle]);
   btn('navSound',sound?'sound':'mute','',true,sound?'focused':'',sound?'Mute':'Sound on');
   btn('pairBtn','pair',pair.linked?'2P':pair.seat?'Invite':'Co-op',true,pair.linked?'focused':'','Two players · QR invite');
@@ -17602,6 +17609,7 @@ const dash=api.dash=(()=>{
    if(!held&&p.lost(m))b='Wheel off · Find a tire';
    v=held?Math.max(tether.tension,tether.charge):0
   }else b=jobText;
+  if(api.shed&&tar&&!op&&!shot.active)b=api.shed.describe(tar)||b; // LEONIDAS ?shed
   if(!held&&pair.linked&&!op&&press.count&&!hot&&!parked){a='Delivered';b=press.count+' waiting for your partner'}
   if(!held&&!op&&active&&!hot&&!parked&&press.busy){a='Smasher';b=press.phase;v=press.progress}
   if(!parked&&!hot&&!watch&&!foot&&active&&!running&&mode!=='mount'&&!shot.active&&reach(driver,-20,12)<47){
@@ -17615,6 +17623,7 @@ const dash=api.dash=(()=>{
     if(!held&&!op&&press.count&&!press.auto&&!press.busy){a='At the press';b='Waiting for partner'}
    }
    if(noteEnd>clock&&!held&&!op&&!hot&&reach(driver,-20,12)>47){a='';b=$('note').textContent}
+   if(api.shed?.active&&!op&&!hot&&!parked){const q=api.shed.line(tar,held);a=q.a;b=q.b;v=q.v} // LEONIDAS ?shed
    const tag=a+'|'+b;line.hidden=!a&&!b;
   if(tag!==prevState){line.innerHTML=(a?'<b></b>':'')+(a&&b?' · ':'')+'<span></span><i></i>';if(a)line.firstChild.textContent=a;line.querySelector('span').textContent=b;prevState=tag}
   if(line.lastChild)line.lastChild.style.width=Math.round(100*v)+'%';
@@ -17627,7 +17636,8 @@ const dash=api.dash=(()=>{
    if(rig&&!hot&&!held&&!bucket.take.mounted&&bucket.won&&!pair.seat&&driver.z>38){label='New tide';ic='reset';action=()=>{reset();api.practice()}}
    else if(rig&&!hot&&!held&&!bucket.take.mounted&&bucket.count()===3&&!bucket.won&&reach(driver,-15,9)<4){label='Line up';ic='drive';action=()=>bucket.launch()}
    else if(rig&&!hot&&!held&&bucket.next()){label='Grab pail';ic='hand';action=()=>bucket.grab()}
-   else if(p.canFit()){label='Fit tire';action=()=>p.fit()}
+   else if(p.canFit()&&!api.shed?.active){label='Fit tire';action=()=>p.fit()} // LEONIDAS ?shed: no tire prompt during the minute
+   else if(api.shed?.canFit){label='Fit to carrier';action=()=>api.shed.fit()} // LEONIDAS ?shed
    else if(r.count){label='Place ×'+r.count;ic='place';action=()=>r.deposit()}
    else if(rig&&press.available&&!hot){label='Collect ×'+press.available;ic='brick';action=()=>press.collect()}
   }
@@ -17693,8 +17703,8 @@ const dash=api.dash=(()=>{
 
 
 Object.assign(api,{hands,salvage,studs,
- stepPlay(dt){api.shot?.step?.(dt);herd.step(dt);salvage.step(dt);tether.step(dt);contact.step(dt);recycle.step(dt);api.parts?.step(dt);api.smasher?.step(dt);api.fire?.step(dt);api.mutant?.step(dt);api.federal?.step()},
- resetPlay(){hands.leave();api.flame?.reset();api.fire?.reset();api.shot?.reset(true);api.smasher?.reset();api.mutant?.reset();tether.reset();studs.reset();herd.reset();salvage.reset();recycle.reset();api.burnBay?.reset();contact.reset();api.parts?.reset();api.federal?.reset()}
+ stepPlay(dt){api.shot?.step?.(dt);herd.step(dt);salvage.step(dt);tether.step(dt);api.shed?.step(dt);/* // LEONIDAS ?shed */contact.step(dt);recycle.step(dt);api.parts?.step(dt);api.smasher?.step(dt);api.fire?.step(dt);api.mutant?.step(dt);api.federal?.step()},
+ resetPlay(){hands.leave();api.flame?.reset();api.fire?.reset();api.shot?.reset(true);api.smasher?.reset();api.mutant?.reset();tether.reset();studs.reset();herd.reset();salvage.reset();recycle.reset();api.burnBay?.reset();contact.reset();api.parts?.reset();api.federal?.reset();api.shed?.reset()/* // LEONIDAS ?shed */}
 });
 // One stage, one camera pipeline, one programme recording. Camera pixels stay off the programme.
 api.mountain=(()=>{
@@ -18046,16 +18056,647 @@ if(new URLSearchParams(location.search).has('sled'))api.sled=(()=>{
   state:()=>({...s,t}),step:sec=>advance(sec),throttleTrace(fn){thrFn=typeof fn==='function'?fn:null},side(v=1){side=v}}
 })();
 
+// ── Shed minute · opt-in only (?shed). LEONIDAS ?shed
+// Without the flag api.shed stays undefined and every hook elsewhere (all written
+// `api.shed?.…` and marked `// LEONIDAS ?shed`) does nothing.
+// The minute: a stripped truck holds its last axle, a fixed piece with a break force
+// that the wrecker tether pulls exactly like a salvage section (pull ÷ threshold ≥ 1).
+// Pinned crosswise in a side hardpoint (mutant.mount 'left'/'right') the axle is a hook.
+// A catch forms only when overlap = reach past the rig's side − gap to a bay's diagonal
+// brace is above 0 at the moment the axle passes the brace. The catch is a tension-only
+// spring-damper from the axle (rig-fixed) to the brace. When its in-plane pull reaches the
+// brace's break force, that bay's outer eave drops and its roof panel becomes a 2-D rigid
+// body (pull axis × vertical) that pivots on the surviving inner eave, gets the pull
+// impulse and lands wherever the integration puts it. A kinematic carrier advances along
+// the lane ("the road") at a fixed pace and holds when its swept footprint would hit a piece.
+// Units: SI (m, s, kg, N) unless a name says otherwise. Game masses (t.mass) are tonnes.
+if(new URLSearchParams(location.search).has('shed'))api.shed=(()=>{
+ const SHED=Object.freeze({
+  seed:20261220,           // one seed for every random number the minute uses (scratches)
+  g:9.81,
+  // Shed: two bays side by side along x, braced wall on the north face (z = zN).
+  zN:11.0,zS:7.0,eaveH:2.6,post:.14,eaveW:.16,eaveD:.18,roofT:.08,over:.15,overIn:.04,overZ:.25,
+  postMass:28,eaveMass:40,braceMass:22,roofMass:150,                        // kg
+  // Each bay: inner post line (shared side), outer post line, brace break force (N).
+  // Brace foot sits at the inner post, its top at the outer post; when it breaks the
+  // outer eave (tied to the brace top) drops and the inner eave survives.
+  bays:Object.freeze([
+   Object.freeze({key:'lane',name:'Lane bay',xin:-14.9,xout:-12.3,Fbreak:6500}),
+   Object.freeze({key:'press',name:'Press bay',xin:-15.0,xout:-17.6,Fbreak:8000})]),
+  // Catch link (rig hardpoint → brace), tension only: F = k·ext + c·ext'.
+  k:4000,c:250,rigMass:3580,   // N/m, N·s/m, kg (Wrecker tether mass 3.58 t)
+  // Hook rule (round 2): the straight hub face seats on the diagonal; the bent hub face
+  // (13°) slides off it. A catch needs overlap > 0 AND the straight end outboard.
+  // After the brace breaks its load drops to zero (the brace takes its own stored energy with
+  // it). The hook then seats on the roof's rafter end above the hook point (wall edge, z = zN)
+  // with zero stretch, and the rig's further motion loads the same spring-damper (rest length
+  // = hardpoint-to-rafter distance at the break). No fixed impulse: the roof moves
+  // only by this force, gravity and contact. A hook on a rafter end holds only under load: it
+  // drops off when the link stays slack for slackT, when the roof tilts past slipTiltDeg (the
+  // rafter end turns out of the hook), or when the tension exceeds slipF (the hook rides over).
+  slackT:.15,slipTiltDeg:30,slipF:12000,
+  // Roof contact model (penalty springs, regularized Coulomb friction)
+  mu:.45,kc:3e5,zeta:.6,vreg:.03,sub:8,eaveR:.08,settle:.4,timeout:10,
+  // Lane ("the road") and carrier. x decreasing = westbound toward the shed.
+  lane:Object.freeze({x0:-12.1,x1:16,z0:7.6,z1:10.4}),   // west edge = 5 cm past the lane bay's drip line
+  carrier:Object.freeze({len:5.2,wid:2.3,deck:1.05,x0:11,xStop:-7.4,z:9,pace:1.0,tStart:15,margin:.35,fitReach:6.5,mass:5200}),
+  // Press rule for a shed part: the brick keeps the source's mass (the press changes shape, not mass).
+  massRule:'press keeps mass, changes shape',
+  // Stripped truck and its last axle. bendAt: distance from the axle centre where the
+  // bent end starts (+x side); the rest of that half is bent bendDeg in the axle's local xy.
+  truck:Object.freeze({x:-6.6,z:17.2,len:4.8}),   // north of the drive line, so a rig can reverse east along the wall
+  axle:Object.freeze({x:-8.1,len:2.3,bendAt:.25,bendDeg:13,mass:310,threshold:44,scratches:7,r:.07,hub:.17}),
+  rig:Object.freeze({x:-10.4,z:13.4,yaw:-pi/2}),
+  pails:Object.freeze([[-22.6,2.6],[-21.0,2.4],[-19.4,2.6]])   // tutorial pails parked off the site
+ });
+ let K=SHED,on=false,tm=0,side=0;
+ const zMid=(SHED.zN+SHED.zS)/2;
+ const mat=c=>new T.MeshLambertMaterial({color:c}),unit=new T.BoxGeometry(1,1,1),rod=new T.CylinderGeometry(1,1,1,16);
+ const box=(p,c,x,y,z,w,h,d,m)=>{const o=new T.Mesh(unit,m||mat(c));o.position.set(x,y,z);o.scale.set(w,h,d);o.castShadow=o.receiveShadow=true;p.add(o);return o};
+ // Seeded generator (mulberry32). Every random number in the minute comes from here.
+ const prng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+ const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(16)};
+ const pieces=[],bodyOf=o=>{while(o&&!o.userData.shedBody)o=o.parent;return o?.userData.shedBody};
+ function piece(name,role,kg,root,extra={}){
+  const p={name,role,mass:kg/1000,root,state:'standing',shedRec:{name,scratches:[],bendDeg:0},...extra};
+  root.name=name;root.userData.shedBody=p;scene.add(root);p.home=root.position.clone();p.rot=root.quaternion.clone();p.home0=p.home.clone();p.rot0=p.rot.clone();
+  pieces.push(p);federal.id(p);return p
+ }
+ // ── Shed
+ const corners=[];for(const b of SHED.bays)for(const x of [b.xin,b.xout])for(const z of [SHED.zN,SHED.zS])corners.push(ground(x,z));
+ const Ye=Math.max(...corners)+SHED.eaveH;   // underside of the roof = top of the eave beams
+ const bays=SHED.bays.map(B=>{
+  const bay={...B,dOut:Math.sign(B.xout-B.xin),posts:[],eaves:{},broken:false,caught:false};
+  for(const x of [B.xin,B.xout])for(const z of [SHED.zN,SHED.zS]){
+   const g=ground(x,z),h=Ye-SHED.eaveD-g,r=new T.Group();r.position.set(x,g,z);
+   box(r,0x8d6c48,0,h/2,0,SHED.post,h,SHED.post);
+   const p=piece(B.name+' post '+(x===B.xout?'outer':'inner')+' '+(z===SHED.zN?'N':'S'),'post',SHED.postMass,r,{bay,x,z,h,outer:x===B.xout});
+   p.ob={x,z,r:.1};bay.posts.push(p)
+  }
+  for(const x of [B.xin,B.xout]){
+   const r=new T.Group();r.position.set(x,Ye-SHED.eaveD/2,zMid);
+   box(r,0x6f5338,0,0,0,SHED.eaveW,SHED.eaveD,SHED.zN-SHED.zS+.2);
+   bay.eaves[x===B.xout?'outer':'inner']=piece(B.name+' eave '+(x===B.xout?'outer':'inner'),'eave',SHED.eaveMass,r,{bay})
+  }
+  // Brace in the north wall plane, foot at the inner post, top at the outer post.
+  const gf=ground(B.xin,SHED.zN),top=Ye-SHED.eaveD,dx=B.xout-B.xin,dy=top-gf,L=Math.hypot(dx,dy);
+  const br=new T.Group();br.position.set(B.xin,gf,SHED.zN);br.rotation.z=Math.atan2(dy,dx);
+  const bm=box(br,0xc98a3c,L/2,0,0,L,.11,.09);
+  bay.brace=piece(B.name+' brace','brace',SHED.braceMass,br,{bay,foot:new V(B.xin,gf,SHED.zN),top:new V(B.xout,top,SHED.zN),L,beta0:Math.atan2(dy,dx),mesh:bm,Fbreak:B.Fbreak});
+  bay.brace.shedRec.breakN=B.Fbreak;
+  // Roof panel: from the inner post line to the outer post line plus the outer overhang.
+  const xa=B.xin-bay.dOut*SHED.overIn,xb=B.xout+bay.dOut*SHED.over,len=abs(xb-xa),depth=SHED.zN-SHED.zS+2*SHED.overZ;
+  const rr=new T.Group();rr.position.set((xa+xb)/2,Ye+SHED.roofT/2,zMid);
+  box(rr,0xa4512e,0,0,0,len,SHED.roofT,depth);   // rust-red sheet: reads apart from the grey road and the press pad
+  for(let i=0;i<7;i++)box(rr,0x6b2d18,0,SHED.roofT/2+.008,-depth/2+depth*(i+.5)/7,len-.02,.016,.05);
+  rr.traverse(o=>{if(o.material){o.material.polygonOffset=true;o.material.polygonOffsetFactor=-6;o.material.polygonOffsetUnits=-8}});   // draws over the press plate's own offset decal
+  bay.roof=piece(B.name+' roof','roof',SHED.roofMass,rr,{bay,a:len/2,b:SHED.roofT/2,depth,halfX:len/2,halfY:SHED.roofT/2,halfZ:depth/2,centered:true,radius:Math.min(1.4,len/2),rise:0,material:'steel',fireType:'metal'});
+  return bay
+ });
+ const bayByKey=Object.fromEntries(bays.map(b=>[b.key,b]));
+ // ── Stripped truck (frame rails, cab shell, spring hangers, jack stands)
+ const TR=SHED.truck,tg=ground(TR.x,TR.z),truckRoot=new T.Group();truckRoot.position.set(TR.x,tg,TR.z);
+ for(const s of [-1,1]){box(truckRoot,0x2f4f6e,0,.82,s*.48,TR.len,.22,.09);box(truckRoot,0x5b5f63,-1.5,.62,s*.48,.9,.09,.08);box(truckRoot,0x6e5a3a,-1.5,.3,s*.48,.18,.6,.18);box(truckRoot,0x8b8f92,1.45,.2,s*.48,.5,.4,.5)}
+ box(truckRoot,0x2f4f6e,1.65,1.75,0,1.5,1.5,2.1);box(truckRoot,0x1b2228,2.41,1.95,0,.04,.7,1.7);
+ const truck=piece('Stripped truck','truck',2600,truckRoot);
+ const truckObs=[-1.9,-.7,.5,1.6].map(dx=>({x:TR.x+dx,z:TR.z,r:.85}));
+ // ── The last axle: straight half, differential, bent outer end, two hub flanges, scratches.
+ const A=SHED.axle,half=A.len/2,lb=half-A.bendAt,th=A.bendDeg*pi/180;
+ const steel=mat(0x4a4e52),rust=mat(0xb4532a),bright=new T.MeshBasicMaterial({color:0xf2efe6});
+ const axleRoot=new T.Group();axleRoot.name='Last axle';
+ const shaft=(x0,y0,x1,y1,r,m)=>{const o=new T.Mesh(rod,m);const L=Math.hypot(x1-x0,y1-y0);o.scale.set(r,L,r);o.position.set((x0+x1)/2,(y0+y1)/2,0);o.rotation.z=Math.atan2(y1-y0,x1-x0)-pi/2;o.castShadow=true;axleRoot.add(o);return o};
+ shaft(-half,0,A.bendAt,0,A.r,steel);
+ const bx=A.bendAt+lb*cos(th),by=lb*sin(th);shaft(A.bendAt,0,bx,by,A.r,rust);
+ const diff=new T.Mesh(new T.SphereGeometry(.2,16,12),steel);diff.position.set(-.12,0,0);diff.scale.set(1,1,.92);diff.castShadow=true;axleRoot.add(diff);
+ const hubA=shaft(-half-.03,0,-half+.03,0,A.hub,steel),hubB=shaft(bx-.03*cos(th),by-.03*sin(th),bx+.03*cos(th),by+.03*sin(th),A.hub,rust);
+ box(axleRoot,0x2b2b2b,-.62,.1,0,.16,.06,.2);box(axleRoot,0x2b2b2b,A.bendAt-.05,.1,0,.16,.06,.2);
+ // Paint marks so the bent end can be pointed at: an orange collar at the kink and a white
+ // band on the straight hub (the face that catches).
+ const kink=new T.Mesh(rod,mat(0xff7a1a));kink.scale.set(A.r*1.45,.09,A.r*1.45);kink.position.set(A.bendAt,0,0);kink.rotation.z=pi/2;axleRoot.add(kink);
+ const band=new T.Mesh(rod,bright);band.scale.set(A.r*1.3,.06,A.r*1.3);band.position.set(-half+.1,0,0);band.rotation.z=pi/2;axleRoot.add(band);
+ // Tips (outer hub faces) in axle-local coordinates. B is the bent end.
+ const tipA=new V(-half-.03,0,0),tipB=new V(bx+.03*cos(th),by+.03*sin(th),0);
+ const scratchRows=(()=>{const r=prng(SHED.seed),out=[];for(let i=0;i<A.scratches;i++){
+  out.push({u:+(.06+.84*r()).toFixed(4),a:+(2*pi*r()).toFixed(4),len:+(.05+.11*r()).toFixed(4),tilt:+((r()-.5)*.9).toFixed(4)})}return out})();
+ for(const s of scratchRows){
+  // scratches lie on the straight shaft surface (x from -half to bendAt), visible as bright strips
+  const x=-half+.04+s.u*(A.bendAt+half-.08),o=new T.Mesh(unit,bright);
+  o.position.set(x,(A.r+.004)*cos(s.a),(A.r+.004)*sin(s.a));o.rotation.set(s.a,s.tilt,0);o.scale.set(s.len,.006,.012);o.userData.scratch=true;axleRoot.add(o)
+ }
+ // Reach lost on the bent side when a side hardpoint aligns the axle by its bounding box:
+ // the straight hub face is the box edge, the bent hub face sits inside it (bend + tilted rim).
+ axleRoot.updateMatrixWorld(true);const axleBox=new T.Box3().setFromObject(axleRoot);
+ const axleRec={name:'Last axle',scratches:scratchRows,bendDeg:A.bendDeg,bentEnd:'+x',bendShortening:+(lb*(1-cos(th))).toFixed(4),
+  reachLoss:+((axleBox.max.x-tipB.x)-(tipA.x-axleBox.min.x)).toFixed(4)};
+ const axle={root:axleRoot,name:'Last axle',kind:'structure',anchored:true,point:new V(),threshold:A.threshold,mass:A.mass/1000,
+  radius:.6,rise:0,velocity:new V(),offset:.25,held:false,preferred:true,halfX:half+.03,halfY:.22,halfZ:.22,centered:true,
+  material:'steel',fireType:'metal',tint:0x5d6166,shedRec:axleRec,
+  detach(force){
+   if(!axle.anchored)return axle.root;
+   axle.anchored=false;axle.kind='cargo';axle.velocity.set(0,0,0);axle.home=axle.root.position.clone();axle.rot=axle.root.quaternion.clone();
+   event('pull',{by:tether.held===axle?'tether':'detach',force:force?.length?.()??0});ident('pull',axle);
+   say('Last axle pulled · '+describe(axle));return axle.root
+  }};
+ axleRoot.userData.shedBody=axle;scene.add(axleRoot);
+ const axleHome=new V(A.x,tg+.5,TR.z),axleHomeQ=new T.Quaternion().setFromAxisAngle(new V(0,1,0),-pi/2);
+ federal.id(axle);tether.bodies.push(axle);   // anchored target the tether can grab and break
+ // ── Carrier: kinematic flatbed with a fit socket, heading west along the lane.
+ const C0=SHED.carrier,carRoot=new T.Group();carRoot.name='Carrier';
+ box(carRoot,0x2e6b4f,0,C0.deck-.12,-.6,C0.wid,.16,C0.len-1.2);
+ box(carRoot,0x2e6b4f,0,1.45,C0.len/2-.75,C0.wid,1.5,1.3);box(carRoot,0x1b2228,0,1.75,C0.len/2-.09,1.9,.6,.04);
+ for(const z of [-1.9,-.6,1.7])for(const s of [-1,1]){const w=new T.Mesh(rod,mat(0x1d1a17));w.scale.set(.42,.3,.42);w.rotation.z=pi/2;w.position.set(s*(C0.wid/2-.1),.42,z);carRoot.add(w)}
+ const socket=new T.Group();socket.position.set(0,C0.deck,-1.2);carRoot.add(socket);
+ for(const s of [-1,1]){box(socket,0xf2b51d,s*.7,.08,0,.18,.16,.5);box(socket,0xf2b51d,s*.7,.18,-.18,.18,.08,.14);box(socket,0xf2b51d,s*.7,.18,.18,.18,.08,.14)}
+ scene.add(carRoot);
+ const carBody={name:'Carrier',role:'carrier',root:carRoot,mass:C0.mass/1000,shedRec:{name:'Carrier fit socket',scratches:[],bendDeg:0,takes:'Last axle'}};
+ carRoot.userData.shedBody=carBody;federal.id(carBody);
+ // ── The road: the carrier lane painted on the ground (grey asphalt, solid white edges,
+ // dashed white centre, CARRIER ROAD lettering, red-white kerb at the west end), draped on the
+ // terrain. The press mouth keeps its own dark pad and yellow chevrons.
+ const road=(()=>{
+  const L0=SHED.lane,len=L0.x1-L0.x0,wid=L0.z1-L0.z0,cv=document.createElement('canvas');cv.width=2048;cv.height=Math.round(2048*wid/len);
+  const g=cv.getContext('2d'),W=cv.width,H=cv.height,px=W/len;
+  g.fillStyle='#5d6266';g.fillRect(0,0,W,H);
+  for(let i=0;i<900;i++){g.fillStyle=i%2?'#686d71':'#54595d';g.fillRect((i*733)%W,(i*389)%H,3,3)}
+  g.fillStyle='#f4f1e8';g.fillRect(0,.06*px,W,.12*px);g.fillRect(0,H-.18*px,W,.12*px);
+  for(let x=1.0;x<len-1;x+=3)g.fillRect(x*px,H/2-.06*px,1.5*px,.12*px);
+  for(let i=0;i<6;i++){g.fillStyle=i%2?'#f4f1e8':'#c8321e';g.fillRect(0,i*H/6,.3*px,H/6)}
+  g.save();g.fillStyle='#f4f1e8';g.font='bold '+Math.round(.62*px)+'px sans-serif';g.textBaseline='middle';
+  for(const x of [3.5,13.5,22])g.fillText('CARRIER ROAD ◀',x*px,H*.3);g.restore();
+  const tex=new T.CanvasTexture(cv);tex.anisotropy=4;
+  const geo=new T.PlaneGeometry(len,wid,Math.ceil(len/.5),Math.ceil(wid/.5));geo.rotateX(-pi/2);
+  const pos=geo.attributes.position;
+  for(let i=0;i<pos.count;i++){const x=pos.getX(i)+(L0.x0+L0.x1)/2,z=pos.getZ(i)+(L0.z0+L0.z1)/2;pos.setY(i,ground(x,z)+.035)}
+  pos.needsUpdate=true;geo.computeVertexNormals();
+  const o=new T.Mesh(geo,new T.MeshLambertMaterial({map:tex,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
+  o.position.set((L0.x0+L0.x1)/2,0,(L0.z0+L0.z1)/2);o.receiveShadow=true;o.name='Carrier road';scene.add(o);return o
+ })();
+ const car={x:C0.x0,state:'waiting',tArr:null,minClear:Infinity,clearBy:null,holdAt:null,holdBy:null,holdClear:null,fitted:false};
+ // ── Link cable (visual only)
+ const cableMat=new T.MeshBasicMaterial({color:0xffbd50}),cable=new T.Mesh(rod,cableMat);cable.visible=false;scene.add(cable);
+ // Hook marker at the brace/roof end of the cable and a tip marker on the outboard hub
+ // (green = straight face out, red = bent face out).
+ const hookMark=new T.Mesh(new T.SphereGeometry(.16,14,10),cableMat);hookMark.visible=false;scene.add(hookMark);
+ const tipMat=new T.MeshBasicMaterial({color:0x37e07a}),tipMark=new T.Mesh(new T.SphereGeometry(.13,14,10),tipMat);tipMark.visible=false;scene.add(tipMark);
+ const cold=new T.Color(0xffbd50),hot=new T.Color(0xff2a10);
+ // ── State
+ let link=null,mountedOn=null,events=[],trace=[],ids=[],roofs=[],falls=[],laneFirst=null,adopt=[],deco=[],lastTip=null,nextTrace=0,passes=[],lastInspect=null,lastFrame=null;
+ const obsAdded=[];
+ function event(type,o={}){const e={t:+tm.toFixed(4),type,...o};events.push(e);return e}
+ function idOf(o){return federal.id(o)}
+ // ── Messages. #note is hidden by the page CSS, so while ?shed is on the dash line (#feedback)
+ // shows the minute's step prompt and, for a few seconds, the latest shed message.
+ let msg=null,flipped=0;const shown=[];
+ function say(text){msg={text,at:clock,t:+tm.toFixed(4)};shown.push(msg);if(shown.length>200)shown.shift();notify(text)}
+ function stage(held){
+  const row=mountRow(),broken=bays.filter(b=>b.broken),brick=deco.find(([b])=>b.shedRec?.name===axleRec.name)?.[0];
+  if(car.fitted)return {n:6,a:'Done · fitted',b:'Last axle on the carrier · Yard menu → New tide restarts the minute'};
+  if(brick)return {n:6,a:'Done · pressed',b:describe(brick)+' · '+K.massRule};
+  if(axle.anchored)return {n:1,a:'1 Pull axle',b:held===axle?'Drive away until it tears off the truck':'Tap the last axle on the stripped truck, then drive away'};
+  if(!row)return broken.length&&(axle.pressing||axle.removed)?{n:5,a:'5 Press',b:'Smasher is taking the axle'}:
+   {n:broken.length?5:2,a:broken.length?'5 Fit / Press':'2 Pin',b:held===axle?(broken.length?(canFit()?'Fit to carrier (dock)':'Drive to the carrier on the road, or Pass → Smasher'):'Mount → Left or Right wing'):'Tap the axle to grab it'};
+  if(row.a.slot==='top')return {n:2,a:'2 Pin',b:'Pin it in a side wing, not on top · Build → Detach'};
+  const g=hookGeom(row.m);
+  if(link&&!link.R)return {n:4,a:'4 Pull',b:'Hooked · '+link.bay.name+' brace '+(link.Fx/1000).toFixed(1)+' / '+(link.bay.Fbreak/1000).toFixed(1)+' kN · keep driving',v:clamp(link.Fx/link.bay.Fbreak)};
+  if(link)return {n:4,a:'4 Pull',b:'Dragging the '+link.bay.name.toLowerCase()+' roof · '+(link.F/1000).toFixed(1)+' kN · stop to let go',v:clamp(link.F/link.bay.Fbreak)};
+  if(broken.length)return {n:5,a:'5 Unhook',b:'Build → Detach, then Fit to carrier or Pass → Smasher'};
+  return {n:3,a:'3 Catch a brace',b:g.bentOut?'Bent end is out, it will slide off · Build → Flip axle end':'Straight end out · drive along the wall past a diagonal brace'}
+ }
+ function line(tar,held){
+  const st=stage(held);let b=st.b;
+  if(msg&&clock-msg.at<3.5)b=msg.text;
+  else if(tar?.shedRec&&!held)b=describe(tar);
+  return {a:st.a,b,v:st.v||0,step:st.n}
+ }
+ // ── Framing nudges for the player's camera at catch, break and landing (sim time).
+ let frames=[];
+ function frameOn(kind,o){frames.push({kind,t:tm,...o});if(frames.length>8)frames.shift()}
+ function framing(){
+  let best=null;
+  for(const f of frames){
+   const dt=tm-f.t,hold=f.kind==='catch'?1.3:f.kind==='break'?2.4:1.4,w=clamp(dt/(f.kind==='land'?.12:.35))*clamp(1-(dt-hold)/.6);
+   if(w>0&&(!best||f.t>=best.f.t))best={f,w:w*w*(3-2*w)}
+  }
+  if(!best)return null;
+  const f=best.f,port=Math.pow(Math.max(1,.95/Math.max(.2,camera.aspect)),.6);let look,off,fov=40;
+  if(f.kind==='catch'){
+   const hw=link&&link.m===f.m?anchorOf(link).clone().lerp(f.m.root.position,.5):f.P.clone().lerp(f.m.root.position,.5);
+   look=hw;look.y=Math.max(look.y,f.P.y);off=new V(-f.h*7.5,4.6,.6)
+  }else if(f.kind==='break'){
+   const b=f.bay;look=new V((b.xin+b.xout)/2+f.h*1.2,1.4,zMid+.5);off=new V(-f.h*4,9,11.5)
+  }else{look=new V(f.R.cx,.6,zMid);off=new V(-1.5,12,-7.5)}
+  off.multiplyScalar(port);return {w:best.w,pos:look.clone().add(off),look,fov,kind:f.kind}
+ }
+ function ident(stage,o){
+  const r=o.shedRec,vis=[];o.root.traverse(q=>{if(q.userData.scratch)vis.push(q)});
+  const row={stage,t:+tm.toFixed(4),body:o===axle?'axle':o.role||'brick',name:r.name,id:idOf(o),mass_kg:+(o.mass*1000).toFixed(3),
+   scratches:r.scratches.length,scratchesOnMesh:vis.length,scratchHash:hash(JSON.stringify(r.scratches)),bendDeg:r.bendDeg};
+  ids.push(row);return row
+ }
+ function describe(t){
+  const r=t?.shedRec;if(!r)return '';
+  let x=r.breakN?' · breaks at '+(r.breakN/1000).toFixed(1)+' kN':'';
+  if(r.takes)x+=' · socket takes: '+r.takes+(car.fitted?' (fitted)':'');
+  if(t===axle){const row=mountRow();x+=' · straight hub out catches a brace, bent hub out slides off'+(row&&row.a.slot!=='top'?' · now '+(hookGeom(row.m).bentOut?'BENT':'STRAIGHT')+' end out':'')}
+  if(r.pressedFrom)x+=' · '+K.massRule;
+  return r.name+' · ID '+idOf(t)+' · '+Math.round(t.mass*1000)+' kg · '+r.scratches.length+' scratches · bend '+r.bendDeg+'°'+x
+ }
+ const inLane=(x,z)=>x>=K.lane.x0&&x<=K.lane.x1&&z>=K.lane.z0&&z<=K.lane.z1;
+ // Same mouth geometry as smasher.zone (X -32.2..-18.95, half-width widening toward the pad), Z = 9.
+ const inPress=(x,z)=>x>=-32.2&&x<=-18.95&&abs(z-9)<2.17+clamp((x+25.45)*.34,0,1.6);
+ // ── Hook geometry: outboard tip, rig side line, overlap with a brace.
+ const tmpA=new V(),tmpB=new V();
+ function mountRow(){for(const m of machines){const a=mutant.items(m).find(a=>a.t===axle);if(a)return {m,a}}return null}
+ // Wall-referenced: n = unit toward the braced wall (−z), rig half-extent along n,
+ // reach = how far the axle's wall-side end gets past the rig's side, gap = rig side → brace plane.
+ // overlap = reach − gap (= penetration of the axle end past the brace plane).
+ function hookGeom(m){
+  m.root.updateMatrixWorld(true);
+  const a=axleRoot.localToWorld(tmpA.copy(tipA)),b=axleRoot.localToWorld(tmpB.copy(tipB));
+  const bentOut=b.z<a.z,out=(bentOut?b:a).clone(),inn=(bentOut?a:b).clone(),c=m.root.position;
+  const hw=abs(sin(m.yaw))*m.w/2+abs(cos(m.yaw))*m.l/2,reach=(c.z-out.z)-hw,gap=(c.z-K.zN)-hw;
+  return {out,inn,bentOut,reach,gap,overlap:reach-gap}
+ }
+ // Point where the axle line crosses the wall plane (the hook point), or null.
+ function planeHit(g){const a=g.inn,b=g.out;if((a.z-K.zN)*(b.z-K.zN)>0)return null;const u=(K.zN-a.z)/(b.z-a.z);return a.clone().lerp(b,u)}
+ function braceX(bay,y){const f=bay.brace.foot,tp=bay.brace.top;const u=(y-f.y)/(tp.y-f.y);return u<0||u>1?null:f.x+(tp.x-f.x)*u}
+ function hookStep(dt){
+  const row=mountRow(),was=mountedOn;
+  mountedOn=row?row.m:null;
+  if(row&&!was){event('pin',{rig:row.m.label,slot:row.a.slot});ident('pin',axle)}
+  if(!row&&was){if(link)release('unhook');event('unhook',{rig:was.label});ident('unhook',axle);say('Unhooked · axle loose · grab it, then Fit to carrier or Pass → Smasher')}
+  if(!row){cable.visible=false;hookMark.visible=false;tipMark.visible=false;lastTip=null;return}
+  const m=row.m,slot=row.a.slot;
+  if(slot==='top'){tipMark.visible=false;lastTip=null;return}
+  const g=hookGeom(m),hp=planeHit(g),probe=hp||g.out;
+  tipMark.visible=true;tipMark.position.copy(g.out);tipMat.color.setHex(g.bentOut?0xff3b2a:0x37e07a);
+  // Pass test: the axle point at the wall (or the tip if it does not reach) crosses a brace's x at that height.
+  if(!link&&lastTip)for(const bay of bays){
+   if(bay.broken)continue;
+   const xc0=braceX(bay,lastTip.y),xc1=braceX(bay,probe.y);if(xc0==null||xc1==null)continue;
+   const s0=Math.sign(lastTip.x-xc0),s1=Math.sign(probe.x-xc1);
+   if(s0===s1||s0===0||g.gap>4||g.gap< -.5)continue;
+   const caught=g.overlap>0&&!g.bentOut;
+   const pass=event(caught?'catch':'miss',{bay:bay.key,rig:m.label,slot,reach:+g.reach.toFixed(4),gap:+g.gap.toFixed(4),overlap:+g.overlap.toFixed(4),
+    bentEndOutboard:g.bentOut,dir:Math.sign(probe.x-lastTip.x),rigV:+m.v.toFixed(4),rigYaw:+m.yaw.toFixed(4)});
+   passes.push(pass);
+   if(caught){
+    const P=new V(xc1,probe.y,K.zN);
+    link={bay,m,local:m.root.worldToLocal(probe.clone()),P,L0:0,ext:0,F:0,Fx:0,t0:tm,vAt:m.v,yawAt:m.yaw};
+    bay.caught=true;ident('catch',axle);frameOn('catch',{P:P.clone(),m,h:Math.sign(probe.x-lastTip.x)||1});
+    say('Hooked · '+bay.name+' brace · straight hub seated · keep pulling');beep(330,.12)
+   }else{
+    const why=g.overlap<=0?(g.reach<0?'axle on the far side':'short by '+(-g.overlap).toFixed(2)+' m'):'bent end out: its hub face slides off the diagonal';
+    pass.why=why;
+    say('Missed '+bay.name+' brace · '+why+(g.bentOut&&g.overlap>0?' · Build → Flip axle end':''))
+   }
+   break
+  }
+  lastTip=probe.clone();
+  if(link)linkStep(dt)
+ }
+ // Link anchor in world: the brace point P before the break, the roof's rafter end after it.
+ function anchorOf(L){
+  if(!L.R)return L.P;
+  const R=L.R,c=cos(R.th),s=sin(R.th);return new V(R.cx+L.u*c-L.w*s,R.cy+L.u*s+L.w*c,K.zN)
+ }
+ function linkStep(dt){
+  const L=link,m=L.m,hw=m.root.localToWorld(L.local.clone()),A=anchorOf(L),vec=A.clone().sub(hw),len=vec.length();
+  const ext=Math.max(0,len-L.L0),rate=(ext-L.ext)/Math.max(dt,1e-6);L.ext=ext;L.len=len;
+  const F=ext>0?Math.max(0,K.k*ext+K.c*rate):0,dir=len>1e-9?vec.multiplyScalar(1/len):new V(),Fx=F*abs(dir.x);
+  L.F=F;L.Fx=Fx;L.rate=rate;L.Fmax=Math.max(L.Fmax||0,F);
+  // Load on the rig at the hardpoint: translation and yaw (mass includes the mounted payload).
+  const M=K.rigMass+1000*(mutant.inspect(m)?.mass||0),I=M*(m.w*m.w+m.l*m.l)/12;
+  const ax=F*dir.x/M*dt,az=F*dir.z/M*dt,s=sin(m.yaw),c=cos(m.yaw);
+  m.v+=ax*s+az*c;m.side+=ax*c-az*s;
+  const rx=hw.x-m.root.position.x,rz=hw.z-m.root.position.z;m.angular+=(rz*F*dir.x-rx*F*dir.z)/I*dt;
+  cable.visible=true;cable.position.copy(hw).add(A).multiplyScalar(.5);cable.scale.set(.05,Math.max(.01,len),.05);
+  cable.quaternion.setFromUnitVectors(new V(0,1,0),len>1e-9?dir:new V(0,1,0));hookMark.visible=true;hookMark.position.copy(A);
+  if(!L.R){
+   cableMat.color.copy(cold).lerp(hot,clamp(Fx/L.bay.Fbreak));
+   if(Fx>=L.bay.Fbreak)breakBay(L.bay,Math.sign(-dir.x)||1,L,hw);
+   return
+  }
+  // After the break: the reaction acts on the roof (2-D, x–y; the cable's z part is not applied).
+  const R=L.R,px=A.x-R.cx,py=A.y-R.cy,fx=-F*dir.x,fy=-F*dir.y;
+  R.efx=fx;R.efy=fy;R.etq=px*fy-py*fx;R.Jx=(R.Jx||0)+fx*dt;R.Jy=(R.Jy||0)+fy*dt;
+  cableMat.color.copy(cold).lerp(hot,clamp(F/L.bay.Fbreak));
+  const tilt=abs(R.th)*180/pi;L.slack=F>0?0:(L.slack||0)+dt;
+  const why=!R.live?'roof landed':L.slack>=K.slackT?'link slack '+K.slackT+' s':tilt>K.slipTiltDeg?'roof tilt '+tilt.toFixed(1)+'°':F>K.slipF?'tension '+(F/1000).toFixed(1)+' kN':'';
+  if(why){
+   event('slip',{bay:L.bay.key,why,tHold:+(tm-L.tBreak).toFixed(4),Jx:+R.Jx.toFixed(2),Jy:+R.Jy.toFixed(2),roofVx:+R.vx.toFixed(4),roofVy:+R.vy.toFixed(4),rigV:+m.v.toFixed(4),Fmax:+L.Fmax.toFixed(1)});
+   R.efx=R.efy=R.etq=0;link=null;cable.visible=false;hookMark.visible=false;L.bay.caught=false;
+   say('Hook slipped off the '+L.bay.name.toLowerCase()+' roof · '+why)
+  }
+ }
+ function release(why){if(!link)return;event('release',{why,bay:link.bay.key});if(link.R){link.R.efx=link.R.efy=link.R.etq=0}link.bay.caught=false;link=null;cable.visible=false;hookMark.visible=false}
+ // ── Break: outer eave + outer posts topple, brace falls about its foot, roof → rigid body.
+ function breakBay(bay,d,L,hw){
+  const tb=tm-L.t0;
+  event('break',{bay:bay.key,dir:d,toward:d>0?'lane':'press',Fx:+L.Fx.toFixed(1),F:+L.F.toFixed(1),
+   tBreak:+tb.toFixed(4),vRigAtCatch:+L.vAt.toFixed(4),vRigNow:+L.m.v.toFixed(4),yawAtCatch:+L.yawAt.toFixed(4),yawNow:+L.m.yaw.toFixed(4)});
+  bay.broken=true;beep(60,.3);toss(L.P,24,4,0xc98a3c);
+  // Brace: pinned at its foot, falls in its own plane.
+  const br=bay.brace;br.state='falling';falls.push({p:br,kind:'brace',beta:br.beta0,w:0,L:br.L});
+  // Outer posts and the outer eave fall together toward the pull direction.
+  const posts=bay.posts.filter(p=>p.outer);
+  for(const p of posts){p.state='falling';const i=obstacles.indexOf(p.ob);if(i>=0)obstacles.splice(i,1)}
+  const e=bay.eaves.outer;e.state='falling';
+  falls.push({kind:'frame',posts,eave:e,d,phi:.03,w:0,h:posts[0].h});
+  // Roof panel: starts at rest; only the hook, gravity and contacts move it.
+  const r=bay.roof,other=bays.find(b=>b!==bay),Mr=r.mass*1000;
+  r.state='falling';
+  const R={p:r,bay,d,cx:r.root.position.x,cy:r.root.position.y,th:0,vx:0,vy:0,w:0,a:r.a,b:r.b,m:Mr,I:Mr*(r.a*r.a+r.b*r.b)/3,
+   eave:{x:bay.xin,y:Ye-K.eaveR},other,still:0,t0:tm,path:[],live:true,efx:0,efy:0,etq:0,Jx:0,Jy:0};
+  roofs.push(R);
+  // The brace load drops to zero; the hook seats on the rafter end above the hook point, unstretched.
+  const u=clamp(L.P.x-R.cx,-R.a,R.a),w=-R.b;
+  Object.assign(L,{R,u,w,tBreak:tm});
+  const A=anchorOf(L);L.L0=A.distanceTo(hw);L.ext=0;
+  event('roofRelease',{bay:bay.key,pivotX:bay.xin,hookU:+u.toFixed(4),restLength:+L.L0.toFixed(4)});
+  frameOn('break',{bay,h:d});
+  say(bay.name+' brace broke · the hook drags the roof '+(d>0?'east':'west'))
+ }
+ const plateY=ground(-24.24,9)+.033,floorAt=x=>abs(x+22.75)<=2.825&&abs(zMid-9)<=2.325?Math.max(ground(x,zMid),plateY):ground(x,zMid);
+ function contacts(R,add){
+  const c=cos(R.th),s=sin(R.th);
+  const W=(u,w)=>[R.cx+u*c-w*s,R.cy+u*s+w*c];
+  // ground under each corner (the roof lies along x at z = zMid); the press mouth's flat plate
+  // (5.65 m x 4.65 m at x -22.75, top = ground(-24.24, 9) + 0.033, same numbers as the press) counts as ground
+  for(const [u,w] of [[-R.a,-R.b],[R.a,-R.b],[R.a,R.b],[-R.a,R.b]]){const [x,y]=W(u,w),gy=floorAt(x);if(y<gy)add(x,y,0,1,gy-y,'ground')}
+  // surviving eave: round beam top, radius eaveR
+  if(R.eave){
+   const ex=R.eave.x-R.cx,ey=R.eave.y-R.cy,eu=ex*c+ey*s,ew=-ex*s+ey*c,qu=clamp(eu,-R.a,R.a),qw=clamp(ew,-R.b,R.b);
+   let du=eu-qu,dw=ew-qw,d=Math.hypot(du,dw),pen,nu,nw;
+   if(d>1e-9){pen=K.eaveR-d;nu=du/d;nw=dw/d}else{nw=ew>=0?1:-1;nu=0;pen=K.eaveR+R.b-abs(ew);dw=0;}
+   if(pen>0){const [qx,qy]=W(d>1e-9?qu:eu,d>1e-9?qw:nw*R.b);add(qx,qy,-(nu*c-nw*s),-(nu*s+nw*c),pen,'eave')}
+  }
+  // the other bay's roof while it still stands: static box
+  const o=R.other;
+  if(o&&o.roof.state==='standing'){
+   const p=o.roof.root.position,x0=p.x-o.roof.a,x1=p.x+o.roof.a,y0=p.y-o.roof.b,y1=p.y+o.roof.b;
+   for(const [u,w] of [[-R.a,-R.b],[R.a,-R.b],[R.a,R.b],[-R.a,R.b]]){
+    const [x,y]=W(u,w);if(x<=x0||x>=x1||y<=y0||y>=y1)continue;
+    const pl=x-x0,pr=x1-x,pd=y-y0,pu=y1-y,mn=Math.min(pl,pr,pd,pu);
+    if(mn===pu)add(x,y,0,1,pu,'otherRoof');else if(mn===pd)add(x,y,0,-1,pd,'otherRoof');else if(mn===pl)add(x,y,-1,0,pl,'otherRoof');else add(x,y,1,0,pr,'otherRoof')
+   }
+   for(const [x,y] of [[x0,y1],[x1,y1],[x0,y0],[x1,y0]]){
+    const ex=x-R.cx,ey=y-R.cy,eu=ex*c+ey*s,ew=-ex*s+ey*c;if(abs(eu)>=R.a||abs(ew)>=R.b)continue;
+    const pa=R.a-abs(eu),pb=R.b-abs(ew);
+    if(pb<=pa){const nw=ew>=0?1:-1;add(x,y,-(-nw*s),-(nw*c),pb,'otherRoof')}else{const nu=eu>=0?1:-1;add(x,y,-(nu*c),-(nu*s),pa,'otherRoof')}
+   }
+  }
+ }
+ function roofStep(R,dt){
+  const h=dt/K.sub;
+  for(let k=0;k<K.sub;k++){
+   let fx=R.efx||0,fy=-R.m*K.g+(R.efy||0),tq=R.etq||0,touch=false,support='';
+   const cc=2*K.zeta*Math.sqrt(K.kc*R.m*.5);
+   contacts(R,(px,py,nx,ny,pen,what)=>{
+    const rx=px-R.cx,ry=py-R.cy,vpx=R.vx-R.w*ry,vpy=R.vy+R.w*rx,vn=vpx*nx+vpy*ny;
+    const Fn=K.kc*pen-cc*vn;if(Fn<=0)return;
+    const tx=-ny,ty=nx,vt=vpx*tx+vpy*ty,Ft=-K.mu*Fn*vt/Math.max(abs(vt),K.vreg);
+    const Fx=Fn*nx+Ft*tx,Fy=Fn*ny+Ft*ty;fx+=Fx;fy+=Fy;tq+=rx*Fy-ry*Fx;touch=true;support+=what[0]
+   });
+   R.vx+=fx/R.m*h;R.vy+=fy/R.m*h;R.w+=tq/R.I*h;R.cx+=R.vx*h;R.cy+=R.vy*h;R.th+=R.w*h;R.touch=touch;R.support=support
+  }
+  const r=R.p.root;r.position.set(R.cx,R.cy,zMid);r.rotation.set(0,0,R.th);
+  if(!R.framed&&(R.cy<Ye-1.2||abs(R.th)>.35)){R.framed=true;frameOn('land',{R})}   // frame the fall before it lands (the press scans its mouth every 0.056 s)
+  const sp=Math.hypot(R.vx,R.vy);
+  R.efx=R.efy=R.etq=0;
+  R.still=R.touch&&R.support.includes('g')&&sp<.05&&abs(R.w)<.08?R.still+dt:0;
+  if(tm-R.t0>=R.nextPath||R.nextPath==null){R.nextPath=(R.nextPath??0)+1/30;R.path.push([+(tm-R.t0).toFixed(4),+R.cx.toFixed(4),+R.cy.toFixed(4),+R.th.toFixed(4)])}
+  if(R.still>=K.settle||tm-R.t0>K.timeout)land(R)
+ }
+ function land(R){
+  R.live=false;const p=R.p;p.state='down';
+  const x=R.cx,z=zMid,lane=inLane(x,z),press=inPress(x,z);
+  R.result={bay:R.bay.key,dir:R.d,centroid:[+x.toFixed(4),+R.cy.toFixed(4),+z.toFixed(4)],angleDeg:+(R.th*180/pi).toFixed(3),
+   where:lane?'lane':press?'pressMouth':'neither',landedAfter:+(tm-R.t0).toFixed(4),timedOut:R.still<K.settle};
+  event('roofLanded',R.result);
+  if(link&&link.R===R)release('roof landed');
+  if(!R.framed){R.framed=true;frameOn('land',{R})}
+  say(R.bay.name+' roof landed '+(lane?'IN THE ROAD':press?'IN THE PRESS MOUTH':'clear of road and press')+' · x '+x.toFixed(2));
+  // From now on it is a loose piece: the tether can grab it and the press feeds it by its own rule.
+  Object.assign(p,{velocity:new V(),offset:R.b,home:p.root.position.clone(),rot:p.root.quaternion.clone()});
+  tether.register(p);p.registered=true
+ }
+ function fallStep(f,dt){
+  if(f.done)return;
+  if(f.kind==='brace'){
+   const goal=f.p.bay.dOut>0?0:pi;
+   f.w+=-(3*K.g/(2*f.L))*cos(f.beta)*dt;f.beta+=f.w*dt;
+   if(f.p.bay.dOut>0?f.beta<=goal+.04:f.beta>=goal-.04){f.beta=f.p.bay.dOut>0?goal+.04:goal-.04;f.done=true;f.p.state='down';event('down',{piece:f.p.name})}
+   f.p.root.rotation.z=f.beta;return
+  }
+  // posts + eave: φ'' = (Σ m_i g r_i / Σ m_i r_i²)·sin φ about the post feet
+  const mp=K.postMass*f.posts.length,me=K.eaveMass,num=(mp/2+me)*K.g,den=(mp/3+me)*f.h;
+  f.w+=num/den*sin(f.phi)*dt;f.phi+=f.w*dt;
+  const end=pi/2-Math.atan2(.08,f.h);if(f.phi>=end){f.phi=end;f.done=true}
+  for(const p of f.posts)p.root.rotation.z=-f.d*f.phi;
+  const e=f.eave,R0=f.h+K.eaveD/2,g0=f.posts.reduce((s,p)=>s+p.root.position.y,0)/f.posts.length,x0=f.posts[0].x;
+  e.root.position.set(x0+f.d*R0*sin(f.phi),g0+R0*cos(f.phi),zMid);e.root.rotation.z=-f.d*f.phi;
+  if(f.done){for(const p of [...f.posts,e])p.state='down';event('down',{piece:e.name,x:+e.root.position.x.toFixed(4)})}
+ }
+ // ── Lane and carrier
+ const bb=new T.Box3();
+ function loose(){
+  const out=[];
+  for(const p of pieces)if(p.state!=='standing'&&!p.pressing&&!p.disabled&&p.root.parent&&p.root.visible)out.push(p);
+  if(!axle.anchored&&!car.fitted&&!mountedOn&&tether.held!==axle&&axle.root.parent===scene&&!axle.disabled)out.push(axle);
+  return out
+ }
+ function laneStep(){
+  if(laneFirst)return;
+  for(const p of loose()){bb.setFromObject(p.root);if(bb.max.x>=K.lane.x0&&bb.min.x<=K.lane.x1&&bb.max.z>=K.lane.z0&&bb.min.z<=K.lane.z1){
+   laneFirst={t:+tm.toFixed(4),name:p.name||p.shedRec.name,id:idOf(p)};event('laneEntry',laneFirst);break}}
+ }
+ function carrierStep(dt){
+  const C=K.carrier;
+  if(car.state==='arrived'){placeCarrier();return}
+  if(tm<C.tStart){car.state='waiting';placeCarrier();return}
+  const want=Math.min(C.pace*dt,car.x-C.xStop),front=car.x-C.len/2;
+  let gap=Infinity,who=null;
+  for(const p of loose()){
+   bb.setFromObject(p.root);
+   if(bb.max.z<C.z-C.wid/2||bb.min.z>C.z+C.wid/2)continue;
+   if(bb.max.y<ground(bb.max.x,C.z)+.04)continue;
+   if(bb.min.x>front)continue;
+   const g=front-bb.max.x;if(g<gap){gap=g;who=p}
+  }
+  if(who&&gap<car.minClear){car.minClear=gap;car.clearBy={name:who.name||who.shedRec.name,id:idOf(who)}}
+  if(who&&gap-want<C.margin){
+   if(car.state!=='held'){car.holdAt=+tm.toFixed(4);car.holdBy={name:who.name||who.shedRec.name,id:idOf(who)};car.holdClear=+gap.toFixed(4);
+    event('carrierHold',{by:car.holdBy,clearance:car.holdClear,x:+car.x.toFixed(4)});say('Carrier stopped · '+car.holdBy.name+' '+gap.toFixed(2)+' m ahead')}
+   car.state='held'
+  }else{
+   if(car.state==='held')event('carrierResume',{x:+car.x.toFixed(4)});
+   car.x-=want;car.state='moving';
+   if(car.x<=C.xStop+1e-9){car.x=C.xStop;car.state='arrived';car.tArr=+tm.toFixed(4);event('carrierArrived',{t:car.tArr,planned:+(C.tStart+(C.x0-C.xStop)/C.pace).toFixed(4)});say('Carrier in · fit socket ready')}
+  }
+  placeCarrier()
+ }
+ function placeCarrier(){carRoot.position.set(car.x,ground(car.x,K.carrier.z),K.carrier.z);carRoot.rotation.set(0,-pi/2,0)}
+ // ── Fit to carrier
+ const socketPos=()=>{carRoot.updateMatrixWorld(true);return socket.getWorldPosition(new V())};
+ function canFit(){
+  if(!on||car.fitted||axle.anchored||axle.pressing||axle.removed)return false;
+  const held=tether.held===axle,row=mountRow(),mine=row&&row.m===driver&&mutant.items(driver).at(-1)?.t===axle;
+  if(!held&&!mine)return false;
+  return dist(driver.root.position,socketPos())<K.carrier.fitReach
+ }
+ function fit(){
+  if(!canFit())return false;
+  if(tether.held===axle)tether.drop();else mutant.undo(driver);
+  tether.retire(axle);
+  axle.stored=true;axle.disabled=true;axle.held=false;axle.velocity.set(0,0,0);axleRoot.userData.slung=true;
+  axleRoot.scale.set(1,1,1);socket.add(axleRoot);axleRoot.position.set(0,.3,0);axleRoot.quaternion.identity();
+  federal.move(axle,'world');car.fitted=true;event('fit',{carrierX:+car.x.toFixed(4)});ident('fit',axle);
+  say('Last axle fitted to the carrier · '+describe(axle));beep(430,.11);return true
+ }
+ // ── Press hook (called from recycle.pressBlock): the brick takes the source's identity.
+ const owns=t=>!!(on&&t&&(t===axle||pieces.includes(t)));
+ function pressed(t,b){
+  if(!owns(t))return;
+  const old=federal.adopt(b,t);adopt.push([b,old]);
+  // Stated rule (K.massRule): the press keeps the source's mass and changes its shape.
+  const defaultKg=+(b.mass*1000).toFixed(3);b.shedRec={...t.shedRec,pressedFrom:t.shedRec.name};b.mass=t.mass;
+  // Same scratches (same seeded rows, same count) and the bend, drawn on the brick.
+  b.root.updateMatrixWorld(true);const B=new T.Box3().setFromObject(b.root),sz=B.getSize(new V()),inv=b.root.matrixWorld.clone().invert();
+  const top=new V(0,B.max.y,0).applyMatrix4(inv).y,dg=new T.Group();dg.name='Shed identity';
+  for(const s of t.shedRec.scratches){const o=new T.Mesh(unit,bright);o.position.set((s.u-.5)*sz.x*.8,top+.004,(Math.sin(s.a)*.4)*sz.z);o.rotation.y=s.tilt;o.scale.set(s.len,.006,.014);o.userData.scratch=true;dg.add(o)}
+  if(t.shedRec.bendDeg){const o=new T.Mesh(rod,rust);const L=.32;o.scale.set(A.r,L,A.r);const a=t.shedRec.bendDeg*pi/180;o.position.set(sz.x*.5+L*.5*cos(a),top*.5+L*.5*sin(a),0);o.rotation.z=a-pi/2;dg.add(o)}
+  b.root.add(dg);b.root.userData.shedBody=b;deco.push([b,dg]);
+  event('press',{source:t.shedRec.name,brickId:idOf(b),sourceId:idOf(t),massRule:K.massRule,sourceKg:+(t.mass*1000).toFixed(3),brickKg:+(b.mass*1000).toFixed(3),defaultRuleKg:defaultKg});ident('press',b);
+  say('Pressed · '+describe(b));
+ }
+ // ── Tap to inspect (called from hands.aim before the tether tap). True = tap consumed.
+ const ray=new T.Raycaster(),ndc=new T.Vector2();
+ function inspect(x,y){
+  if(!on)return false;
+  const r=view.getBoundingClientRect();ndc.set(2*(x-r.left)/r.width-1,1-2*(y-r.top)/r.height);camera.updateMatrixWorld();ray.setFromCamera(ndc,camera);
+  const roots=[...pieces.map(p=>p.root),axleRoot,carRoot,...deco.map(([b])=>b.root)].filter(o=>o.parent&&o.visible);
+  const hits=ray.intersectObjects(roots,true).map(h=>bodyOf(h.object)).filter(Boolean),t=hits.includes(axle)?axle:hits[0];if(!t)return false;   // the axle sits in the truck frame: name it first
+  const s=describe(t);lastInspect={t:+tm.toFixed(4),name:t.shedRec.name,text:s};event('inspect',lastInspect);say(s);
+  // A grabbable part anywhere along the ray (axle, landed roof, brick) leaves the tap to the tether.
+  const grabbable=o=>o===axle||o.registered||o.tag==='bale';
+  return !hits.some(grabbable)
+ }
+ // ── Flip the pinned axle end for end (Build tray). Same slot, same rig, other hub outboard.
+ function canFlip(){const row=on&&mountRow();return !!(row&&row.m===driver&&row.a.slot!=='top'&&!link)}
+ function flip(){
+  if(!canFlip())return false;
+  const row=mountRow(),r=row.a.root,H=row.a.holder;H.updateMatrixWorld(true);
+  const B=new T.Box3().setFromObject(r),c=B.getCenter(new V()),cl=H.worldToLocal(c.clone());
+  const q=new T.Quaternion().setFromAxisAngle(new V(0,1,0),pi);
+  r.position.sub(cl).applyQuaternion(q).add(cl);r.quaternion.premultiply(q);r.updateMatrixWorld(true);
+  flipped++;lastTip=null;const g=hookGeom(row.m);event('flip',{bentEndOutboard:g.bentOut,reach:+g.reach.toFixed(4)});
+  say('Axle flipped · '+(g.bentOut?'bent end out (slides off)':'straight end out (catches)'));return true
+ }
+ // ── Pails: the Slopfeeder pails stand on the site; park them while ?shed is on.
+ function parkPails(){
+  const pails=tether.bodies.filter(t=>t.tag==='pail');
+  pails.forEach((t,i)=>{const [x,z]=K.pails[i%K.pails.length];t.root.position.set(x,ground(x,z),z)})
+ }
+ const baseBucketReset=api.bucket.reset;
+ api.bucket.reset=function(){const r=baseBucketReset.apply(this,arguments);if(on)parkPails();return r};
+ // ── Reset / start
+ function reset(){
+  link=null;cable.visible=false;hookMark.visible=false;tipMark.visible=false;mountedOn=null;lastTip=null;tm=0;nextTrace=0;
+  events=[];trace=[];ids=[];roofs=[];falls=[];passes=[];laneFirst=null;lastInspect=null;frames=[];lastFrame=null;msg=null;flipped=0;shown.length=0;
+  // pieces home
+  for(const p of pieces){
+   if(p.registered){const i=tether.bodies.indexOf(p);if(i>=0)tether.bodies.splice(i,1);p.registered=false}
+   p.home=p.home0.clone();p.rot=p.rot0.clone();scene.add(p.root);p.root.position.copy(p.home);p.root.quaternion.copy(p.rot);p.root.scale.set(1,1,1);p.root.visible=true;p.root.userData.slung=false;
+   p.state='standing';p.disabled=p.removed=p.pressing=p.held=p.stored=false;delete p.kind;p.flight=false;p.pressID=0
+  }
+  for(const b of bays){b.broken=b.caught=false;b.brace.root.rotation.z=b.brace.beta0}
+  for(const o of obsAdded){const i=obstacles.indexOf(o);if(i>=0)obstacles.splice(i,1)}obsAdded.length=0;
+  for(const b of bays)for(const p of b.posts){obstacles.push(p.ob);obsAdded.push(p.ob)}
+  for(const o of truckObs){obstacles.push(o);obsAdded.push(o)}
+  // axle back on the truck, anchored
+  if(tether.held===axle)tether.drop();
+  const row=mountRow();if(row){const rows=mutant.items(row.m),i=rows.indexOf(row.a);if(i>=0)rows.splice(i,1);row.a.holder?.parent?.remove(row.a.holder);mutant.refresh(row.m)}
+  scene.add(axleRoot);axleRoot.position.copy(axleHome);axleRoot.quaternion.copy(axleHomeQ);axleRoot.scale.set(1,1,1);axleRoot.visible=true;axleRoot.userData.slung=false;
+  Object.assign(axle,{anchored:true,kind:'structure',held:false,disabled:false,removed:false,stored:false,pressing:false,flight:false,locked:false,pressID:0,sleep:false});
+  axle.velocity.set(0,0,0);axle.home=axleHome.clone();axle.rot=axleHomeQ.clone();
+  axleRoot.updateMatrixWorld(true);axle.point.copy(axleRoot.localToWorld(new V(-.12,0,0)));
+  if(!tether.bodies.includes(axle))tether.bodies.push(axle);
+  // bricks that took a shed identity
+  for(const [b,old] of adopt)federal.restore(b,old);adopt=[];
+  for(const [b,dg] of deco){b.root.remove(dg);delete b.shedRec;if(b.root.userData.shedBody===b)delete b.root.userData.shedBody}deco=[];
+  // carrier
+  Object.assign(car,{x:K.carrier.x0,state:'waiting',tArr:null,minClear:Infinity,clearBy:null,holdAt:null,holdBy:null,holdClear:null,fitted:false});placeCarrier();
+  // wrecker beside the truck
+  garage.home=[K.rig.x,K.rig.z];garage.homeYaw=K.rig.yaw;resetRig(garage);
+  parkPails();
+  for(const p of pieces)p.root.updateMatrixWorld(true)
+ }
+ // "New tide" (Yard menu) under ?shed restarts the minute instead of the pails intro.
+ const baseRestart=api.mountain?.restart;
+ if(api.mountain)api.mountain.restart=function(){if(!on)return baseRestart.apply(this,arguments);window.yard.reset();pick(0);start(lastStart);event('newTide',{});sync();resize()};
+ let lastStart={};
+ function start(o={}){lastStart=o;
+  const over={};
+  for(const k of Object.keys(SHED))if(typeof o[k]==='number'&&Number.isFinite(o[k]))over[k]=o[k];
+  if(o.carrier)over.carrier=Object.freeze({...SHED.carrier,...o.carrier});
+  K=Object.freeze({...SHED,...over});on=true;reset();ident('start',axle);return K
+ }
+ function sampleTrace(){
+  if(tm<nextTrace)return;nextTrace+=1/30;
+  const m=garage,R=roofs.find(r=>r.live)||roofs.at(-1);
+  trace.push({t:+tm.toFixed(4),rigX:+m.x.toFixed(4),rigZ:+m.z.toFixed(4),rigV:+m.v.toFixed(4),linkExt:link?+link.ext.toFixed(4):0,linkF:link?+link.F.toFixed(2):0,linkFx:link?+link.Fx.toFixed(2):0,
+   roofX:R?+R.cx.toFixed(4):null,roofY:R?+R.cy.toFixed(4):null,roofTh:R?+R.th.toFixed(4):null,carX:+car.x.toFixed(4),car:car.state})
+ }
+ function watchPress(){
+  for(const r of roofs)if(r.result&&!r.fed&&r.p.pressing){r.fed=true;r.result.fedToPress=true;event('roofFed',{bay:r.bay.key})}
+  if(axle.pressing&&!axle.fedLogged){axle.fedLogged=true;event('axleFed',{})}
+  if(!axle.pressing)axle.fedLogged=false
+ }
+ function step(dt){
+  if(!on||dt<=0)return;tm+=dt;
+  hookStep(dt);
+  for(const R of roofs)if(R.live)roofStep(R,dt);
+  for(const f of falls)fallStep(f,dt);
+  laneStep();carrierStep(dt);watchPress();sampleTrace()
+ }
+ // Side lens for takes (?shed&side=1): camera south of the shed looking north.
+ function lens(){
+  if(!on)return;
+  if(side){
+   const cx=-14.6;camera.position.set(cx,7.2,zMid-17*side);focus.set(cx,1.6,zMid);
+   camera.fov=58;camera.updateProjectionMatrix();camera.lookAt(focus);return
+  }
+  // Player camera: blend toward the catch / break / landing framing for a moment.
+  const f=framing();if(!f)return;
+  camera.position.lerp(f.pos,f.w);focus.lerp(f.look,f.w);camera.fov+=(f.fov-camera.fov)*f.w;camera.updateProjectionMatrix();camera.lookAt(focus);lastFrame={kind:f.kind,w:+f.w.toFixed(3)}
+ }
+ function summary(){
+  return {K,events,identity:ids,roofs:roofs.map(r=>r.result||{bay:r.bay.key,live:true}),passes,laneFirst,
+   carrier:{state:car.state,x:car.x,tArr:car.tArr,planned:K.carrier.tStart+(K.carrier.x0-K.carrier.xStop)/K.carrier.pace,minClear:Number.isFinite(car.minClear)?car.minClear:null,clearBy:car.clearBy,holdAt:car.holdAt,holdBy:car.holdBy,holdClear:car.holdClear,fitted:car.fitted},
+   lastInspect,messages:shown.map(m=>({t:m.t,text:m.text})),flips:flipped}
+ }
+ return {constants:SHED,start,reset,step,lens,describe,inspect,fit,pressed,owns,summary,ident,
+  get K(){return K},get active(){return on},get t(){return tm},get axle(){return axle},get bays(){return bayByKey},get pieces(){return pieces},
+  get link(){return link},get events(){return events},get trace(){return trace},get identity(){return ids},get carrier(){return car},
+  chip(){const n=stage(tether.held).n;return n>5?'DONE':'STEP '+n+'/5 <small>SHED</small>'},
+  get canFit(){return canFit()},get canFlip(){return canFlip()},flip,line,stage:()=>stage(tether.held),get frame(){return lastFrame},get framing(){return framing()},get roofBodies(){return roofs},get socket(){return socketPos()},get Ye(){return Ye},
+  hook:()=>{const r=mountRow();return r&&r.a.slot!=='top'?{...hookGeom(r.m),slot:r.a.slot}:null},
+  side(v=1){side=v},
+  // Test helper: put the driven rig at a pose (the mounted axle moves with it).
+  pose(x,z,yaw,v=0){const m=driver;Object.assign(m,{x,z,yaw,v,side:0,angular:0,steer:0});m.root.position.set(x,ground(x,z),z);m.root.rotation.set(0,yaw,0,'YXZ');m.root.updateMatrixWorld(true);lastTip=null}}
+})();
+
 const options=new URLSearchParams(location.search);
 let chosen=['tow','trash','dig','runner'].indexOf(options.get('rig'));pick(chosen<0?1:chosen);
-if(![...options.keys()].some(k=>['room','join','coop','yard','park','walk','fire','press','rig','fine','bench','scrap','animal','ride','garage','bay','make','studs','sled'].includes(k)))bucket.take.start();
+if(![...options.keys()].some(k=>['room','join','coop','yard','park','walk','fire','press','rig','fine','bench','scrap','animal','ride','garage','bay','make','studs','sled','shed'].includes(k)))bucket.take.start(); // LEONIDAS ?shed (flag added to this list)
 const roomId=options.get('room')||options.get('join');
 if(roomId)api.coop.join(roomId,options.get('seat'));
 else if(options.has('coop')){if(options.get('coop')==='drive')api.practice();api.coop.open();if(['drive','smash'].includes(options.get('coop')))api.coop.invite(options.get('coop'))}
 else if(options.has('park'))api.critter.enter(options.get('park')||'Donkey');
 if(!roomId&&!options.has('coop')){
 if(options.has('garage'))api.parts.garageRun(driver);
-if(!['fine','bench','scrap','press','fire','walk','animal','ride','rig','garage','bay','make','sled'].some(k=>options.has(k)))api.practice();
+if(!['fine','bench','scrap','press','fire','walk','animal','ride','rig','garage','bay','make','sled','shed'].some(k=>options.has(k)))api.practice(); // LEONIDAS ?shed (flag added to this list)
 if(options.has('fine'))api.practice(true);
 if(options.has('bench'))api.parts.bench(driver);
 if(options.has('scrap'))api.parts.scrapyard(driver);
@@ -18069,6 +18710,7 @@ if(options.has('ride')&&api.donkey)ride();if(options.has('studs')){draw(.01);han
 
 window.yard={bucket,federal,rigs:federal.rigs,coop,replica,net,shot,mutant,herd,salvage,tether,studs,hands,contact,recycle,loadView,dash,parts,fire,smasher,burnBay,flame,advance,draw,pick,reset,autoStart,gotoSpot,sites,api,machines,junk,renderer,scene,camera,photo,resize,simulate,earth,studio};
 if(api.sled){window.yard.sled=api.sled;api.sled.start({mode:options.get('sled')||'B'});if(options.has('side'))api.sled.side(+options.get('side')||1)}
+if(api.shed){window.yard.shed=api.shed;pick(0);api.shed.start();if(options.has('side'))api.shed.side(+options.get('side')||1)} // LEONIDAS ?shed
 sync();resize();if(options.has('parts')&&studs.active)api.tray.open();if(options.has("make"))studio.start();requestAnimationFrame(loop);
 })();
 

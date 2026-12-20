@@ -1,0 +1,110 @@
+[
+ {
+  "t": 1.6222,
+  "type": "pull",
+  "by": "tether",
+  "force": 45.23609148191946
+ },
+ {
+  "t": 6.4111,
+  "type": "pin",
+  "rig": "Wrecker",
+  "slot": "left"
+ },
+ {
+  "t": 7.5222,
+  "type": "catch",
+  "bay": "press",
+  "rig": "Wrecker",
+  "slot": "left",
+  "reach": 2.3058,
+  "gap": 1.1921,
+  "overlap": 1.1138,
+  "bentEndOutboard": false,
+  "dir": -1,
+  "rigV": 3,
+  "rigYaw": -1.5777
+ },
+ {
+  "t": 8.1556,
+  "type": "break",
+  "bay": "press",
+  "dir": -1,
+  "toward": "press",
+  "Fx": 8107.5,
+  "F": 8117,
+  "tBreak": 0.6333,
+  "vRigAtCatch": 3,
+  "vRigNow": 2.9769,
+  "yawAtCatch": -1.5777,
+  "yawNow": -1.6038
+ },
+ {
+  "t": 8.1556,
+  "type": "roofRelease",
+  "bay": "press",
+  "pivotX": -15,
+  "hookU": -0.6361,
+  "restLength": 1.9914
+ },
+ {
+  "t": 8.8,
+  "type": "down",
+  "piece": "Press bay brace"
+ },
+ {
+  "t": 9.1,
+  "type": "slip",
+  "bay": "press",
+  "why": "link slack 0.15 s",
+  "tHold": 0.9444,
+  "Jx": -1058.22,
+  "Jy": 124.15,
+  "roofVx": -3.5422,
+  "roofVy": -0.5845,
+  "rigV": 0,
+  "Fmax": 8117
+ },
+ {
+  "t": 10.2111,
+  "type": "roofLanded",
+  "bay": "press",
+  "dir": -1,
+  "centroid": [
+   -20.913,
+   0.6951,
+   9
+  ],
+  "angleDeg": -0.678,
+  "where": "pressMouth",
+  "landedAfter": 2.0556,
+  "timedOut": false
+ },
+ {
+  "t": 10.2222,
+  "type": "roofFed",
+  "bay": "press"
+ },
+ {
+  "t": 10.3,
+  "type": "down",
+  "piece": "Press bay eave outer",
+  "x": -20.1086
+ },
+ {
+  "t": 12.6556,
+  "type": "press",
+  "source": "Press bay roof",
+  "brickId": 447,
+  "sourceId": 447,
+  "massRule": "press keeps mass, changes shape",
+  "sourceKg": 150,
+  "brickKg": 150,
+  "defaultRuleKg": 490
+ },
+ {
+  "t": 33.4,
+  "type": "carrierArrived",
+  "planned": 33.4
+ }
+]
