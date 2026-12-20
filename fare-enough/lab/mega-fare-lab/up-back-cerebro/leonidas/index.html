@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Up Back / Leonidas 300 — First Minute Film &amp; Verification Viewer</title>
+  <style>
+    :root {
+      --bg: #0c0e12;
+      --surface: #151922;
+      --surface-2: #1c222e;
+      --border: #2a3345;
+      --text: #e6ebf5;
+      --muted: #98a4bc;
+      --accent: #f59e0b;
+      --accent-2: #38bdf8;
+      --pass: #22c55e;
+      --warn: #eab308;
+      --reject: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    a { color: var(--accent-2); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 32px 20px 64px;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 24px;
+      margin-bottom: 32px;
+    }
+    .kicker {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(1.75rem, 3vw, 2.5rem);
+      line-height: 1.15;
+    }
+    .lead {
+      color: var(--muted);
+      max-width: 78ch;
+      margin: 0 0 20px;
+      font-size: 1.02rem;
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 18px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.96rem;
+      border: 1px solid var(--border);
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover { text-decoration: none; transform: translateY(-1px); }
+    .btn-primary {
+      background: var(--accent);
+      color: #111317;
+      border-color: var(--accent);
+    }
+    .btn-primary:hover { background: #fbbf24; }
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border-color: #3a465e;
+    }
+    .btn-secondary:hover { border-color: var(--accent-2); }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin: 24px 0 36px;
+    }
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .stat-label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .stat-val {
+      font-size: 1.45rem;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+    .stat-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    h2 {
+      font-size: 1.35rem;
+      margin: 36px 0 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .video-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      gap: 20px;
+    }
+    @media (max-width: 540px) {
+      .video-grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .card-body { padding: 16px 18px; }
+    .card h3 { margin: 0 0 6px; font-size: 1.08rem; }
+    .card p { margin: 0 0 10px; color: var(--muted); font-size: 0.92rem; }
+    video {
+      width: 100%;
+      display: block;
+      background: #000;
+      aspect-ratio: 16 / 9;
+    }
+    .meta-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .tag {
+      font-size: 12px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .stills-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+    }
+    figure {
+      margin: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    figure img {
+      width: 100%;
+      display: block;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      background: #000;
+    }
+    figcaption {
+      padding: 12px 14px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    figcaption strong { color: var(--text); }
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    th, td {
+      padding: 11px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    tr:last-child td { border-bottom: none; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.85em;
+      background: var(--surface-2);
+      padding: 2px 5px;
+      border-radius: 4px;
+      color: #dbeafe;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+    .badge-pass { background: rgba(34, 197, 94, 0.16); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.4); }
+    .badge-warn { background: rgba(234, 179, 8, 0.16); color: #fde047; border: 1px solid rgba(234, 179, 8, 0.4); }
+    .badge-reject { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+    footer {
+      margin-top: 48px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.86rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="kicker">SCION / Leonidas 300 &middot; Up Back</div>
+      <h1>First Minute — Game Film &amp; Verification Viewer</h1>
+      <p class="lead">
+        Playable isolated integration (<code>breakaway-v2-leonidas.html?lastwheel</code>), untouched protected baseline (<code>breakaway-v2.html?scans</code>), deterministic WebGL game films, 6 live stills, and the full 43-receipt <code>dispatch.py</code> + Gate verification ledger.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="../breakaway-v2-leonidas.html?lastwheel">Play Leonidas First Minute (?lastwheel)</a>
+        <a class="btn btn-secondary" href="../breakaway-v2.html?scans">Play Baseline Breakaway v2</a>
+        <a class="btn btn-secondary" href="../breakaway-v2-leonidas.html?lastwheel&amp;seed=300148">Launch Canonical Seed (300148)</a>
+      </div>
+    </header>
+
+    <section class="stats" aria-label="Verification summary">
+      <div class="stat">
+        <div class="stat-label">Verified Receipts</div>
+        <div class="stat-val">43 / 43</div>
+        <div class="stat-sub">11 Build &middot; 11 Challenge &middot; 21 Observe*</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Blind Classification</div>
+        <div class="stat-val" style="color: var(--pass);">11 / 11 (100%)</div>
+        <div class="stat-sub">22 opaque reps matched private keys</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Ablation Null Check</div>
+        <div class="stat-val" style="color: var(--pass);">11 / 11 PASS</div>
+        <div class="stat-sub"><code>--disable-cause</code> zeroed divergence</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Playwright Gate Suite</div>
+        <div class="stat-val" style="color: var(--pass);">8 / 8 PASS</div>
+        <div class="stat-sub">0 JS/WebGL errors &middot; 0 open modals (F7)</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Protected Baseline</div>
+        <div class="stat-val" style="color: var(--accent-2);">0 Bytes Changed</div>
+        <div class="stat-sub"><code>breakaway-v2.html</code> untouched</div>
+      </div>
+    </section>
+
+    <h2>Game Films (1280&times;720 H.264, SwiftShader WebGL, 0 Errors)</h2>
+    <div class="video-grid">
+      <article class="card">
+        <video controls playsinline preload="metadata" poster="still-01-wreck-tow.png">
+          <source src="up-back-first-minute.mp4" type="video/mp4" />
+          Your browser does not support HTML5 video.
+        </video>
+        <div class="card-body">
+          <h3>Primary Cut — Protected Baseline (<code>up-back-first-minute.mp4</code>)</h3>
+          <p>
+            63.0 s scripted baseline tour on untouched <code>breakaway-v2.html?scans</code> covering Wrecker tow, spare <code>Paddle</code> wheel fit, garage wall impact, Creek Salvage hydraulic smasher press, and overhead <code>?cerebro</code> autonomous route replay with burned-in honesty captions.
+          </p>
+          <div class="meta-tags">
+            <span class="tag">63.0 s</span>
+            <span class="tag">1280&times;720 &middot; 24 fps</span>
+            <span class="tag">seed=133701</span>
+            <span class="tag">0 errors</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <video controls playsinline preload="metadata" poster="still-06-leonidas-wip.png">
+          <source src="up-back-leonidas-wip.mp4" type="video/mp4" />
+          Your browser does not support HTML5 video.
+        </video>
+        <div class="card-body">
+          <h3>Secondary Cut — Integrator WIP (<code>up-back-leonidas-wip.mp4</code>)</h3>
+          <p>
+            24.0 s capture of <code>breakaway-v2-leonidas.html?lastwheel</code> stepping the unified <code>yard.leonidas</code> First-Minute API: braced rim pull (<code>lastWheelId=459</code>), muddy-bend hub drive, sagging-gate prop + convoy clear, and press-fused studded chock placement.
+          </p>
+          <div class="meta-tags">
+            <span class="tag">24.0 s</span>
+            <span class="tag">1280&times;720 &middot; 24 fps</span>
+            <span class="tag">?lastwheel</span>
+            <span class="tag">0 errors</span>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <h2>Live Rendered Stills (1280&times;720)</h2>
+    <div class="stills-grid">
+      <figure>
+        <a href="still-01-wreck-tow.png"><img src="still-01-wreck-tow.png" alt="Still 01: Wrecker towing derelict wreck" loading="lazy" /></a>
+        <figcaption><strong>01 &middot; Wreck Tow (Baseline Beat 1):</strong> Red Wrecker towing the photo-scanned derelict <code>wreck</code> on cable into Creek Salvage beside loose tires and the Smasher press.</figcaption>
+      </figure>
+      <figure>
+        <a href="still-02-wheel-fit.png"><img src="still-02-wheel-fit.png" alt="Still 02: Refuse truck fitting Paddle spare wheel" loading="lazy" /></a>
+        <figcaption><strong>02 &middot; Wheel Fit (Baseline Beat 2):</strong> KNOX CO. Refuse rig fitting a <code>Paddle</code> spare wheel (<code>+6% mass &middot; Bounce</code>, <code>friction 1.133</code>) with ejected road wheel beside hub.</figcaption>
+      </figure>
+      <figure>
+        <a href="still-03-salvage-collapse.png"><img src="still-03-salvage-collapse.png" alt="Still 03: Refuse truck shedding wheel at garage wall" loading="lazy" /></a>
+        <figcaption><strong>03 &middot; Garage Impact (Baseline Beat 3):</strong> Refuse rig sheds its front wheel (<code>Wheel off &middot; -6% mass</code>) on wall impact while the baseline garage wall remains standing (honest caveat noted).</figcaption>
+      </figure>
+      <figure>
+        <a href="still-04-smasher-block.png"><img src="still-04-smasher-block.png" alt="Still 04: Pressed studded Bale block at Creek Salvage" loading="lazy" /></a>
+        <figcaption><strong>04 &middot; Smasher Block (Baseline Beat 4):</strong> Pressed studded <code>Bale</code> held at Creek Salvage (<code>-25, 9</code>) with additional pressed blocks and the yellow chevron intake pad.</figcaption>
+      </figure>
+      <figure>
+        <a href="still-05-cerebro-replay.png"><img src="still-05-cerebro-replay.png" alt="Still 05: Overhead Cerebro route replay" loading="lazy" /></a>
+        <figcaption><strong>05 &middot; Cerebro Replay (Baseline Beat 5):</strong> Overhead <code>?cerebro</code> view showing recorded press intake route and <code>Right</code> branch layover route with active autonomous transfer.</figcaption>
+      </figure>
+      <figure>
+        <a href="still-06-leonidas-wip.png"><img src="still-06-leonidas-wip.png" alt="Still 06: Leonidas First-Minute WIP build" loading="lazy" /></a>
+        <figcaption><strong>06 &middot; Leonidas First-Minute (<code>?lastwheel</code>):</strong> Integrated Wrecker staged with bare front hub (<code>Wheel off &middot; Grab a tire and tap Fit</code>) and active First-Minute convoy/gate state.</figcaption>
+      </figure>
+    </div>
+
+    <h2>Dispatch Receipts &amp; Integrated Gate Results</h2>
+    <p class="lead" style="margin-bottom: 16px;">
+      <code>python3 dispatch.py check</code> verified <strong>43 receipts</strong> across 300 orders / 100 trials / 10 teams with <strong>0 schema, dependency, or critic-ownership errors</strong>: <code>22 complete</code> (11 First-Minute Build + 11 Independent Blind Challenge), <code>21 inconclusive</code> (*Observe orders honestly marked inconclusive because YouTube datacenter <code>LOGIN_REQUIRED</code> gated uncut video playback; no anti-bot gate was bypassed), and <code>0 blocked</code>.
+    </p>
+
+    <div class="table-wrap" style="margin-bottom: 24px;">
+      <table>
+        <thead>
+          <tr>
+            <th>Gate / Verification Stage (<code>tests/leonidas-lastwheel.py</code>, <code>seed=300148</code>)</th>
+            <th>Measured Outcome</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>0. Staging &amp; Physical Contract (F7)</strong></td>
+            <td>Single scarce <code>lastWheelId=459</code> (400 kg), <code>foldedPanelId=54</code> (460 kg), <code>gateId=288</code> sagging at <code>1.7073 m</code> (&lt; 2.05 m), tow truck bare front-left hub (<code>5/6</code>), <code>0</code> open modals.</td>
+            <td><span class="badge badge-pass">PASS</span></td>
+          </tr>
+          <tr>
+            <td><strong>1. Step 1 Rim Pull (<code>050</code>+<code>072</code>)</strong></td>
+            <td>Bracing shell cut drag <code>3.78&times;</code> (<code>1.7513</code> &rarr; <code>0.4634 studs</code>), triggering clean joint <code>SPLIT</code> at <code>tick=66</code> (<code>208.46 N</code>, <code>5.3233 studs</code> recoil).</td>
+            <td><span class="badge badge-pass">PASS</span></td>
+          </tr>
+          <tr>
+            <td><strong>2. Step 2 Muddy Bend (<code>022</code>+<code>045</code>+<code>063</code>)</strong></td>
+            <td>Bare hub: <code>68.0862 studs</code>. Fitted wheel: <code>88.8049 studs</code> (<code>+30.4%</code> distance, <code>3.50 s</code> tire contact), soil volume conserved (<code>|&Delta;V| &le; 3e-6 m&sup3;</code>).</td>
+            <td><span class="badge badge-pass">PASS</span></td>
+          </tr>
+          <tr>
+            <td><strong>3. Step 3 Sagging Gate (<code>001</code>+<code>002</code>+<code>021</code>) + 4th Use</strong></td>
+            <td>Wheel prop raised clearance to <code>2.1392 m</code> (convoy cleared). Unbacked pull collapsed in <code>0.2667 s</code>; backed pull held at <code>2.1184 m</code>. Emergent 4th use (hinge counterweight mount) cleared at <code>2.1340 m</code> without crushing wheel.</td>
+            <td><span class="badge badge-pass">PASS</span></td>
+          </tr>
+          <tr>
+            <td><strong>4. Step 4 Press Chock (<code>051</code>+<code>054</code>+<code>092</code>, F3)</strong></td>
+            <td>Early release rescued wheel intact; animal &amp; cab blocked (F3). Full press fused <code>[459, 54] &rarr; chockId=461</code> conserving <code>860 kg</code>, 8 LDraw studs, <code>parts.canFit() === false</code>; propped gate to <code>2.1548 m</code>.</td>
+            <td><span class="badge badge-pass">PASS</span></td>
+          </tr>
+          <tr>
+            <td><strong>5. Cerebro Non-Duplication &amp; Round-2 Persistence</strong></td>
+            <td>After chock press, <code>replayDestination('hub')</code> halted at empty donor spot (<code>activeWheelCount=0</code>, zero duplication). <code>nextRound()</code> preserved shell flex, mud rut, dented gate, and chock prop.</td>
+            <td><span class="badge badge-pass">PASS</span></td>
+          </tr>
+          <tr>
+            <td><strong>6. Seeded Determinism &amp; Clean Exit</strong></td>
+            <td>Repeated <code>seed=300148</code> runs produced bit-identical outputs and 5-event logs. <code>leonidas.leave()</code> restored all 15 baseline yard spares, 6 tow wheels, smasher, and Cerebro.</td>
+            <td><span class="badge badge-pass">PASS</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Wave 3 Independent Blind Challenge Highlights (11 First-Minute Trials)</th>
+            <th>Key Finding / Counterexample</th>
+            <th>Verdict</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong><code>050</code> / <code>072</code></strong> (Step 1 Rim Pull &amp; Seam Grip)</td>
+            <td>Bracing cuts drag; full-throttle yank counterexample snapped joint at <code>186.21 N</code> (bracing sufficient, not strictly necessary). Corner-seam grip preserved <code>1.0235 m</code> scoop hull and dislodged support crate.</td>
+            <td><span class="badge badge-pass">QUALIFIED PASS</span></td>
+          </tr>
+          <tr>
+            <td><strong><code>022</code> / <code>045</code></strong> (Step 2 Battery Roll &amp; Plate Cascade)</td>
+            <td>Lowering battery 2 studs cut roll <code>-33.9%</code> with snag boundary at <code>~0.18 studs</code>. Plate removal dropped driven wheels <code>6 &rarr; 5</code> (<code>+77.5%</code> steer, <code>-29.7%</code> distance).</td>
+            <td><span class="badge badge-pass">PASS</span></td>
+          </tr>
+          <tr>
+            <td><strong><code>063</code></strong> (Step 2 Soft Coil vs. Second-Rig Rut)</td>
+            <td>Stiff coil eliminated bind &amp; rut depth; <strong>hard rejection</strong> of Team VII&rarr;IX second-rig traversal claim because <code>Pickup id=14</code> never traversed the rut in the isolated fixture.</td>
+            <td><span class="badge badge-reject">PARTIAL REJECT</span></td>
+          </tr>
+          <tr>
+            <td><strong><code>001</code> / <code>002</code> / <code>021</code></strong> (Step 3 Gate Post, Strap &amp; Counterweight)</td>
+            <td>Loose post dropped gate <code>12.49 studs</code> in <code>0.05 s</code>; taut strap (&lt; <code>0.90 studs</code> slack) arrested 3/3 drops; stealing 920 kg counterweight required finite actuator torque cap &lt; <code>7736.83 N&middot;m</code>.</td>
+            <td><span class="badge badge-warn">SUPPORTED W/ CAVEATS</span></td>
+          </tr>
+          <tr>
+            <td><strong><code>051</code> / <code>054</code> / <code>092</code></strong> (Step 4 Hopper, Deadman &amp; Chock Ramp)</td>
+            <td>End-grip pitch cleared narrow hopper (&gt; <code>2.2 studs</code> offset); deadman hold rescued <code>4/4</code> wheels vs. <code>1/4</code>; <code>1+2</code> stepped chock staircase climbed <code>3.4695 studs</code>, beating both flat row and sheer stack.</td>
+            <td><span class="badge badge-pass">SUPPORTED</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <footer>
+      <span>Repository: <a href="https://github.com/hartswf0/make-photo">hartswf0/make-photo</a> &middot; Path: <code>fare-enough/lab/mega-fare-lab/up-back-cerebro/leonidas/</code></span>
+      <span>Test Suite: <a href="../tests/leonidas-lastwheel.py">tests/leonidas-lastwheel.py</a></span>
+    </footer>
+  </div>
+</body>
+</html>
