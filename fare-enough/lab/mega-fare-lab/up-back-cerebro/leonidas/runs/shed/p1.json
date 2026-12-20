@@ -1,0 +1,100 @@
+{
+ "a": {
+  "hook": {
+   "bentOut": false,
+   "overlap": 1.0168323868996598,
+   "gap": 1.228907083632318
+  },
+  "passes": [
+   {
+    "t": 7.5222,
+    "type": "catch",
+    "bay": "press",
+    "rig": "Wrecker",
+    "slot": "left",
+    "reach": 2.3054,
+    "gap": 1.1921,
+    "overlap": 1.1133,
+    "bentEndOutboard": false,
+    "dir": -1,
+    "rigV": 3,
+    "rigYaw": -1.5777
+   }
+  ],
+  "poses": 0
+ },
+ "b": {
+  "hook": {
+   "bentOut": true,
+   "overlap": 0.9797927861085611,
+   "gap": 1.228907083632318
+  },
+  "passes": [
+   {
+    "t": 7.5111,
+    "type": "miss",
+    "bay": "press",
+    "rig": "Wrecker",
+    "slot": "left",
+    "reach": 2.2686,
+    "gap": 1.1922,
+    "overlap": 1.0763,
+    "bentEndOutboard": true,
+    "dir": -1,
+    "rigV": 3,
+    "rigYaw": -1.5777,
+    "why": "bent end out: its hub face slides off the diagonal"
+   }
+  ],
+  "poses": 0
+ },
+ "c": {
+  "hook": {
+   "bentOut": false,
+   "overlap": -3.4992667961844113,
+   "gap": 1.228907083632318
+  },
+  "passes": [
+   {
+    "t": 7.4667,
+    "type": "miss",
+    "bay": "press",
+    "rig": "Wrecker",
+    "slot": "right",
+    "reach": -2.3759,
+    "gap": 1.1645,
+    "overlap": -3.5404,
+    "bentEndOutboard": false,
+    "dir": -1,
+    "rigV": 3,
+    "rigYaw": -1.5819,
+    "why": "axle on the far side"
+   }
+  ],
+  "poses": 0
+ },
+ "d": {
+  "hook": {
+   "bentOut": false,
+   "overlap": -0.2753085545905041,
+   "gap": 2.5999925667432544
+  },
+  "passes": [
+   {
+    "t": 3.0889,
+    "type": "miss",
+    "bay": "press",
+    "rig": "Wrecker",
+    "slot": "left",
+    "reach": 2.3164,
+    "gap": 2.5981,
+    "overlap": -0.2818,
+    "bentEndOutboard": false,
+    "dir": -1,
+    "rigV": 3,
+    "rigYaw": -1.5689,
+    "why": "short by 0.28 m"
+   }
+  ]
+ }
+}

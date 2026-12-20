@@ -1,0 +1,194 @@
+{
+ "runA": {
+  "grab": true,
+  "can": true,
+  "fit": true,
+  "ids": [
+   {
+    "stage": "start",
+    "t": 0,
+    "body": "axle",
+    "name": "Last axle",
+    "id": 449,
+    "mass_kg": 310,
+    "scratches": 7,
+    "scratchesOnMesh": 7,
+    "scratchHash": "90536692",
+    "bendDeg": 13
+   },
+   {
+    "stage": "pull",
+    "t": 0.9889,
+    "body": "axle",
+    "name": "Last axle",
+    "id": 449,
+    "mass_kg": 310,
+    "scratches": 7,
+    "scratchesOnMesh": 7,
+    "scratchHash": "90536692",
+    "bendDeg": 13
+   },
+   {
+    "stage": "pin",
+    "t": 2.0111,
+    "body": "axle",
+    "name": "Last axle",
+    "id": 449,
+    "mass_kg": 310,
+    "scratches": 7,
+    "scratchesOnMesh": 7,
+    "scratchHash": "90536692",
+    "bendDeg": 13
+   },
+   {
+    "stage": "catch",
+    "t": 2.8111,
+    "body": "axle",
+    "name": "Last axle",
+    "id": 449,
+    "mass_kg": 310,
+    "scratches": 7,
+    "scratchesOnMesh": 7,
+    "scratchHash": "90536692",
+    "bendDeg": 13
+   },
+   {
+    "stage": "unhook",
+    "t": 3.1222,
+    "body": "axle",
+    "name": "Last axle",
+    "id": 449,
+    "mass_kg": 310,
+    "scratches": 7,
+    "scratchesOnMesh": 7,
+    "scratchHash": "90536692",
+    "bendDeg": 13
+   },
+   {
+    "stage": "fit",
+    "t": 19.2,
+    "body": "axle",
+    "name": "Last axle",
+    "id": 449,
+    "mass_kg": 310,
+    "scratches": 7,
+    "scratchesOnMesh": 7,
+    "scratchHash": "90536692",
+    "bendDeg": 13
+   }
+  ],
+  "events": [
+   "pull",
+   "pin",
+   "catch",
+   "release",
+   "unhook",
+   "carrierArrived",
+   "laneEntry",
+   "fit"
+  ],
+  "socket": [
+   -6.2,
+   1.4810700297355652,
+   9
+  ],
+  "axleWorld": [
+   -6.2,
+   1.7810700297355653,
+   9
+  ]
+ },
+ "runB": {
+  "grab": true,
+  "sent": true,
+  "ids": [
+   {
+    "stage": "start",
+    "t": 0,
+    "body": "axle",
+    "name": "Last axle",
+    "id": 449,
+    "mass_kg": 310,
+    "scratches": 7,
+    "scratchesOnMesh": 7,
+    "scratchHash": "90536692",
+    "bendDeg": 13
+   },
+   {
+    "stage": "pull",
+    "t": 0.9889,
+    "body": "axle",
+    "name": "Last axle",
+    "id": 449,
+    "mass_kg": 310,
+    "scratches": 7,
+    "scratchesOnMesh": 7,
+    "scratchHash": "90536692",
+    "bendDeg": 13
+   },
+   {
+    "stage": "pin",
+    "t": 2.0111,
+    "body": "axle",
+    "name": "Last axle",
+    "id": 449,
+    "mass_kg": 310,
+    "scratches": 7,
+    "scratchesOnMesh": 7,
+    "scratchHash": "90536692",
+    "bendDeg": 13
+   },
+   {
+    "stage": "catch",
+    "t": 2.8111,
+    "body": "axle",
+    "name": "Last axle",
+    "id": 449,
+    "mass_kg": 310,
+    "scratches": 7,
+    "scratchesOnMesh": 7,
+    "scratchHash": "90536692",
+    "bendDeg": 13
+   },
+   {
+    "stage": "unhook",
+    "t": 3.1222,
+    "body": "axle",
+    "name": "Last axle",
+    "id": 449,
+    "mass_kg": 310,
+    "scratches": 7,
+    "scratchesOnMesh": 7,
+    "scratchHash": "90536692",
+    "bendDeg": 13
+   },
+   {
+    "stage": "press",
+    "t": 7.6333,
+    "body": "brick",
+    "name": "Last axle",
+    "id": 449,
+    "mass_kg": 310,
+    "scratches": 7,
+    "scratchesOnMesh": 7,
+    "scratchHash": "90536692",
+    "bendDeg": 13
+   }
+  ],
+  "events": [
+   "pull",
+   "pin",
+   "catch",
+   "release",
+   "unhook",
+   "axleFed",
+   "press"
+  ],
+  "brick": {
+   "id": 449,
+   "axleId": 449,
+   "mass": 0.31,
+   "name": "Last axle"
+  }
+ }
+}

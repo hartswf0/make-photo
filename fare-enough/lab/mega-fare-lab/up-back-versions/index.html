@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#141714">
+<title>Up Back · All versions | Mega F.A.R.E. Lab</title>
+<meta name="description" content="Open and compare the playable Up Back yards, Breakaway builds, Bucket Bet crossings and Little River films in Mega F.A.R.E. Lab.">
+<style>
+*{box-sizing:border-box} :root{color-scheme:dark;--bg:#141714;--line:#41453d;--ink:#f3efdf;--dim:#bdbfb1;--hot:#ffb278;--mono:ui-monospace,Consolas,monospace}
+body{margin:0 auto;max-width:1430px;padding:0 clamp(15px,4.5vw,68px) 95px;background:var(--bg);color:var(--ink);font:16px/1.4 Arial,sans-serif}
+a,button,select,input,summary{color:inherit;font:inherit;cursor:pointer;touch-action:manipulation}a{text-underline-offset:4px}button,select,input{border:1px solid var(--line);border-radius:4px;background:none;padding:9px 14px;min-height:42px}button,summary,select{font-weight:bold}a:hover,summary:hover,button:hover{color:var(--hot)}button:hover,select:hover{border-color:var(--hot)}:focus-visible{outline:3px solid #96e6dd;outline-offset:3px} [hidden]{display:none!important}
+nav,.bar,.title,.controls,.line,.tools,.choices,.foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap}nav,.bar,.title,.line,.foot{justify-content:space-between}
+nav,.kicker,.code,.count,.path,.foot{font:12px/1.4 var(--mono)}nav{padding:19px 0;border-bottom:1px solid var(--line)}nav a,.open,.photo,.label{text-decoration:none}
+.title{margin:22px 0;align-items:end}h1,h2,h3,p{margin:0}h1{font-size:clamp(56px,7vw,94px);letter-spacing:-.07em;line-height:.98}.count{color:var(--hot);letter-spacing:.04em;white-space:nowrap;padding-left:8px}
+.hot,button[aria-pressed=true]{background:var(--hot);color:#161815;border-color:var(--hot);font-weight:bold}.hot:hover,button[aria-pressed=true]:hover{background:#ffd3b2;color:#151713}.hot{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;padding:10px 16px;min-height:44px}
+.bar{margin-bottom:18px}.controls{gap:6px}.controls button,.tools button{font:600 14px Arial;padding:8px 12px}.tools{gap:6px}input{min-width:0;width:210px;cursor:text;background:#20251f}input::placeholder{color:#b6baae}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:clamp(14px,2vw,28px);row-gap:32px}
+article{min-width:0;display:flex;flex-direction:column;border-bottom:1px solid var(--line);position:relative}
+.photo{display:block;overflow:hidden;background:#292e27;position:relative;border-radius:3px}img{width:100%;display:block;aspect-ratio:2/1;object-fit:cover}.photo img{transition:transform .3s}.photo:hover img{transform:scale(1.04)}.photo:after{content:'➚';position:absolute;right:9px;top:9px;background:#141714da;color:var(--ink);padding:2px 8px;font-size:18px;border-radius:2px}
+.kicker{color:var(--hot);text-transform:uppercase;letter-spacing:.08em;margin:13px 0 4px}.code,.path,.foot{color:var(--dim)}h3{font-size:clamp(21px,2vw,30px);letter-spacing:-.035em;line-height:1.08}
+p{color:var(--dim);margin:7px 0 12px;line-height:1.43;text-wrap:pretty}.line{margin-top:auto;padding:0 0 7px;gap:4px}.line button,.line a,summary{font-size:14px;padding:10px 0;min-height:42px;border:0}.line button{padding:9px}.open{font-weight:bold;color:var(--hot)}details{border-top:1px solid var(--line)}summary{color:var(--dim)}.choices{gap:4px 14px;margin-bottom:9px}.choices a,.choices button{padding:7px 0;border:none;text-decoration:underline;text-underline-offset:4px;font:14px/1.4 Arial;min-height:34px}.path{overflow-wrap:anywhere;display:block;margin:4px 0 12px}
+.compact{grid-template-columns:1fr;gap:0}.compact article{display:grid;grid-template-columns:120px minmax(0,1fr) 178px;gap:0 18px;padding:12px 0;align-items:center}.compact .photo{grid-row:1/3}.compact .line{grid-row:1;grid-column:3;margin:0;padding:0}.compact details{grid-column:3;grid-row:2;border:none}.compact .copy{grid-column:2;grid-row:1/3}.compact .kicker,.compact p{margin:2px 0}.compact h3{font-size:22px}.compact .photo:after{display:none}
+#tray{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);width:max-content;max-width:96vw;padding:7px 9px 7px 16px;background:#242c24;border:1px solid var(--hot);box-shadow:0 5px 36px #000;border-radius:5px;z-index:5;font-size:14px;display:flex;gap:16px;align-items:center}
+#tray button{border:0;font-size:20px;padding:4px 10px}#compare h2{font-size:clamp(34px,5vw,64px);letter-spacing:-.055em;line-height:1}#pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(12px,2vw,32px)}
+.side{min-width:0}.select{display:flex;gap:10px;align-items:center;margin-bottom:12px}.select b{font:700 18px var(--mono);color:var(--hot)}select{background:#212620;min-width:0;width:100%;font-size:18px;padding:9px 7px}.screen{background:#20251f;overflow:hidden}.screen img{aspect-ratio:1.85}.screen iframe{width:100%;display:block;height:clamp(370px,56vh,700px);border:0}.actions{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}.actions>*{flex:1;white-space:nowrap;font-size:15px}.facts{border-top:1px solid var(--line);margin:8px 0 16px;display:grid;grid-template-columns:1fr 1fr;gap:0 clamp(12px,2vw,32px)}.fact{padding:14px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere;min-width:0}.fact .kicker{margin:0 0 6px}.fact .path{margin:0}
+.foot{margin-top:38px;padding-top:17px;border-top:1px solid var(--line)}#status{min-height:18px;color:var(--hot);font:13px var(--mono)}#empty{padding:60px 0}#quick{margin-top:15px;gap:8px 18px}#quick a{color:var(--hot);font-size:15px;padding:7px 0}
+@media(max-width:1000px){.grid:not(.compact){grid-template-columns:repeat(2,minmax(0,1fr))}.tools{flex:1}.tools input{flex:1;min-width:160px}}
+@media(max-width:680px){.title{margin:18px 0}.count{display:block;padding:7px 0 0}.controls{display:grid;width:100%;grid-template-columns:repeat(3,1fr)}.controls button{padding:7px 3px}nav{padding:15px 0}.compact article{grid-template-columns:88px minmax(0,1fr);gap:4px 12px}.compact .photo{grid-row:1}.compact img{aspect-ratio:1.35}.compact .copy{grid-row:1}.compact .line{grid-row:2;grid-column:1/3;justify-content:start;gap:14px}.compact details{grid-row:3;grid-column:1/3}.compact p{font-size:14px}.compact h3{font-size:19px}.compact .kicker{font-size:10px}select{font-size:16px;padding:6px 1px}.select{display:block}.select b{display:block;margin:0 0 6px}.screen img{aspect-ratio:1.25}.actions>*{padding:9px 4px;font-size:14px}.fact{font-size:14px}.title .tools{flex:auto}.title .tools button{flex:1}.fact .kicker{font-size:11px}#quick{gap:3px 14px}.screen iframe{height:420px}.hot{font-size:14px;padding:10px}.side .actions{display:grid;grid-template-columns:1fr}.side .actions button{white-space:normal}#pair.running{grid-template-columns:1fr;gap:12px}.running .side:not(:has(iframe)){display:none}#pair.running .screen iframe{height:60dvh}}
+@media(max-width:555px){.grid:not(.compact){grid-template-columns:1fr;row-gap:25px}h3{font-size:25px}}
+@media(max-width:680px){#compare .title{align-items:center}#compare .title .tools{gap:5px}#compare .title .tools button{white-space:nowrap;padding:8px}#compare .title h2{font-size:30px}.select select{font-size:15px}.fact strong{font-size:16px;display:block;line-height:1.1;margin-bottom:8px}}
+@media(prefers-reduced-motion:reduce){.photo img{transition:none}}
+</style>
+</head>
+<body>
+<nav><a href="../">← Mega F.A.R.E. Lab</a><a href="../../../../">Make Photo →</a></nav>
+<main>
+<div id="browse">
+ <div class="title"><h1>Up Back <span class="count" id="count"></span></h1><a class="hot" href="#compare/breakaway/v2">Compare A / B</a></div>
+ <div class="bar"><div class="controls" id="filters" role="group" aria-label="Filter versions"></div>
+ <div class="tools"><input id="search" type="search" aria-label="Search versions and modes" placeholder="Find a rig, film or build"><button id="layout">List view</button></div></div>
+ <div id="cards" class="grid"></div>
+ <div hidden id="empty">No matching versions. <button id="reset">Show all</button></div>
+ <div id="tray" hidden><span id="prompt" role="status"></span><button id="cancel" aria-label="Clear selection">×</button></div>
+</div>
+<div id="compare" hidden>
+ <div class="title"><h2 tabindex="-1">Compare</h2><div class="tools"><button id="copy">Copy link</button><button id="back">All versions</button></div></div>
+ <div id="status" role="status"></div>
+ <div id="pair"></div><div class="facts" id="facts"></div>
+ <div class="choices" id="quick"><b>Try another pair</b><a href="#compare/breakaway/v2">Breakaway &amp; v2</a><a href="#compare/feeder/slop">Two Slopfeeders</a><a href="#compare/chorus/mountain">Chorus &amp; Mountain</a><a href="#compare/rain/country">Original &amp; Cross Country</a><a href="#compare/river/leonidas">Little River &amp; Leonidas</a><a href="#compare/porch/technic">Porch &amp; Technic</a></div>
+</div>
+</main>
+<div class="foot"><a href="../">Mega F.A.R.E. Lab</a><span>Up Back · December 2026</span><a href="https://github.com/hartswf0/make-photo/tree/main/fare-enough/lab/mega-fare-lab/">Repository →</a></div>
+<noscript>Use JavaScript to compare builds, or <a href="../">open the lab directory</a>.</noscript>
+<script>
+const yard='up-back/', c='up-back-cerebro/', brick=yard+'ldraw/', river=yard+'little-river/';
+const shots={'Crew cameras':'?make','Stud workshop':'?fine','Co-op':'?coop'};
+const scenes={'Run Switchback 47':'?rig=runner','Take 01':'?take=1'};
+const rows=[
+// id, title, family, file, focus, first action, distinguishing feature, alternate starts and supporting files
+['v2','Breakaway v2','Breakaway',c+'breakaway-v2.html',
+ 'Teach a part a route or throw a scanned crate until it splits.',
+ 'Open Salvage lot. Grab the kindling crate and throw it.',
+ 'Starts in the refuse truck. Cerebro can learn a path and fork it. The salvage lot adds dents and split wood.',
+ {'Salvage lot':'?scans','Teach a route':'?cerebro','Garage':'?garage','Smasher':'?press','Scrap row':'?scrap',...shots}],
+['mountain','Mountain Build','Bucket Bet',c+'mountain-build.html',
+ 'Switch between the shore and the yard. Fit LDraw parts to a moving animal.',
+ 'Tap Yard to leave the crossing, or open Raccoon parts below.',
+ 'The shared pail moves between the crossing and the yard. Two dollies follow the action. Touch, hand and head controls share the scene.',
+ {'Raccoon parts':'?animal=Raccoon&studs&parts','Donkey parts':'?animal=Donkey&studs&parts','Yard':'?yard','Camera studio':'?make','Part licenses':c+'ldraw26/CAreadme.txt'}],
+['bet','The Bucket Bet','Bucket Bet',c+'bucket-bet.html',
+ 'Pull three numbered iron panels into the tidal ironworks.',
+ 'Start in the excavator. Tap Pull panel and watch the forge count.',
+ 'A panel is the load. The press, crew and chant respond to each forging. Motion controls reject stale gestures.',
+ {'Crew view':'?crew','Press':'?press',...shots,'Leonidas · Field reel':c+'bucket-bet-reel/','Motion notes':c+'motion-reliability.md'}],
+['chorus','Who Crosses?','Bucket Bet',c+'slopfeeder-chorus.html',
+ 'Answer the crew’s rhythm. Join the crossing or stay on shore.',
+ 'Tap the pail. Wait for the hands, then strike on the cue.',
+ 'The Slopfeeder chorus uses one shared pail. The last response decides whether you go with the crew.',
+ {'Yard':'?yard','Press':'?press',...shots}],
+['slop','Slopfeeder','Bucket Bet',c+'slopfeeder.html',
+ 'Pass three orange pails to the press and drive onto the landing craft.',
+ 'Start with the mud pail. Tap Pass and follow the pail counter.',
+ 'A hauler supplies the press. Choose Drop, Pass, Mount or Shoot. A second operator can run the press.',
+ {'Press':'?press','Hauler':'?rig=trash',...shots}],
+['feeder','Slop Feeder','Bucket Bet',c+'slop-feeder.html',
+ 'Raise three bridge spans with the Smasher and cross to the beacon.',
+ 'Tap Pass pail. Watch a span rise after the press cycles.',
+ 'The cook opens the scene. Each crushed load lifts a section of the road. The finish is the beacon.',
+ {'Restart at shore':'?practice','Smasher':'?press',...shots}],
+['breakaway','Breakaway','Breakaway',c+'breakaway.html',
+ 'Rip off tires, smash the garage or strap wings to a donkey.',
+ 'Grab a load with the wrecker. Pass it to the Smasher.',
+ 'The original breakable yard combines free rigging, co-op handoffs, animal studs and a working press.',
+ {'Garage demolition':'?rig=trash&garage','Smasher':'?rig=trash&press','Fire yard':'?rig=trash&fire','Swap tires':'?scrap','Animal park':'?rig=trash&park=Donkey','Donkey wings':'?animal=Donkey&studs','Raccoon studs':'?animal=Raccoon&studs','Drive co-op':'?rig=trash&garage&coop=drive','Smash co-op':'?coop=smash','Head Butter':'?headbutter','Make':'?make'}],
+['cerebro','Cerebro','Yard',c,
+ 'Drive the brick fleet or shoot the yard from two camera dollies.',
+ 'Choose Make. Scrub the cut and switch to the crew view.',
+ 'Camera rigs are part of the yard. Rebuild a camera and reshoot the same moment.',
+ {'Make the yard':'?make','Construction set':'?rig=dig','Raccoon':'?animal=Raccoon','Blue jay':'?animal=Blue%20jay','Ride':'?ride','Yard film':c+'yard.mp4','Edit data':c+'Yard-Cut.json','Lens log':c+'Exposures.json'}],
+['country','Cross Country','Yard',yard,
+ 'Take Switchback 47 over the ridge, then switch to two-stick digging.',
+ 'Hold the picture to drive. Drag to steer and tap Jump.',
+ 'Free drive adds the rally pickup, boost and jumps to the creek yard. The auto runs let you take over mid-route.',
+ {'Auto run':'?rig=runner&auto','Cut the bank':'?rig=dig&auto','Tow and press':'?rig=tow&auto','Refuse':'?rig=trash&auto','Walk':'?walk','Field reel':'?tour','Donkey':'?animal=Donkey','Ride':'?ride','Cardinal':'?animal=Cardinal','Raccoon':'?animal=Raccoon','Film':yard+'Cross-Country.mp4','Source ZIP':yard+'Cross-Country-Studio.zip','Checks':yard+'checks.json'}],
+['garden','Salvage Garden','Yard','up-back-works/',
+ 'Run one shift from a stranded pickup to three loads of soil.',
+ 'Tap Shift to start. Steer to take over from the driver.',
+ 'The job links the wrecker, bin and excavator. An overhead cable moves wheels and a seed tin to the skip.',{}],
+['rain','After Rain','Yard',yard+'after-rain.html',
+ 'Explore the original Creek Salvage yard on foot or in the wrecker.',
+ 'Hook the stranded pickup, or open Walk to start at the den.',
+ 'The early three-machine yard has a wrecker, refuse truck and excavator. Auto runs the job.',
+ {'Walk':'?walk','Auto':'?auto','Tour':'?tour','Dig':'?rig=dig','Film':yard+'after-rain.mp4','Studio ZIP':yard+'Up-Back-Studio.zip','References':yard+'references.json'}],
+['technic','Technic Workshop','LDraw',brick+'technics.html',
+ 'Operate a five-tooth bucket, a recovery winch or the Deere loader.',
+ 'Open Excavator and use ARM to work the boom and bucket.',
+ 'Three rig studies and a garage fridge bring articulated tools, a spring hatch and a soda crate into Little River.',
+ {'Excavator':'?rig=dig','Recovery':'?rig=tow','Loader':'?rig=deere','Garage':'?site=fridge','Credits':brick+'Technic-Credits.txt'}],
+['porch','Back Porch','LDraw',brick+'porch.html',
+ 'Rebuild the 474-piece porch inside the music film.',
+ 'Open Porch at 10s. Choose Build to inspect the joinery.',
+ 'The porch gets a dedicated assembly with hand-placed joints. Jump directly to the gallery shot.',
+ {'Porch at 10s':'?at=10','Native view':'?native','Credits':brick+'Porch-Credits.txt'}],
+['ldraw','Little River · LDraw','LDraw',brick,
+ 'Carry pieces between models, change an axle and export the build.',
+ 'Choose Build and find Switchback 47. Detach an axle, then drive.',
+ 'The dedicated brick edition keeps parts rigid at moving joints and corrects MPD colors. Removing an axle changes wheel grip.',
+ {...scenes,'Native view':'?native','Workshop notes':brick+'Workshop.md'}],
+['leonidas','Leonidas','Film',river+'leonidas/',
+ 'Review a 51-shot screen test and intervene in twelve auditions.',
+ 'Open Duck breakout, or use Phone film to watch the vertical cut.',
+ 'Phones start on a rendered film. Live 3D opens the yard on demand. Studio can brace a gate or flume before impact.',
+ {'Duck breakout':'?audition=11','Fast drive':'?rig=runner&quality=fast','Live 3D':'?live=1&quality=full','Phone film':'?watch=1','MP4':river+'leonidas/pocket.mp4','Shot list':river+'leonidas/edl.json','Test notes':river+'leonidas/README.md'}],
+['rocky','Rocky Top','Film',yard+'rocky-top/',
+ 'Switch between the song, a brick build and the film crew.',
+ 'Choose Studio, then Cut to crew. Try recording a reel.',
+ 'An early brick version of the score adds a spatial radio, an LDraw switch and a model editor.',
+ {...scenes,'Native view':'?native'}],
+['river','Little River','Film',river,
+ 'Play the original five-act Rocky Top film and take over the drive.',
+ 'Press Play. Drag to drive, then return to Screening.',
+ 'The vocal track sets the clock. The camera moves through the ridge, river and wildlife in the original sculpted world.',
+ {...scenes,'Soundtrack':river+'Rocky-Top-Little-River.mp3'}],
+['preview','Preview II','Film',yard+'preview-v2/',
+ 'Replay ten vehicle tests in the After Rain screening room.',
+ 'Choose a take. Freeze the run and step through contact.',
+ 'The Switchback 47 playtest pairs a scrubbable timeline with field recordings. The workprint is a separate film.',
+ {'Take 01':'?take=1','Take 06':'?take=6','Take 10':'?take=10','Workprint':yard+'preview-v2/workprint.mp4','Sound credits':yard+'preview-v2/credits.md'}]
+];
+const $=id=>document.getElementById(id);
+const builds=rows.map(([id,name,group,path,focus,start,change,links])=>({
+ id,name,group,path,focus,start,change,links,
+ file:path.endsWith('/')?path+'index.html':path,
+ url:'../'+path, img:'frames/'+id+'.webp'
+}));
+const find=id=>builds.find(b=>b.id===id);
+const groups=['All','Yard','Breakaway','Bucket Bet','Film','LDraw'];
+let group='All',first=null,scrollYBefore=0;
+const source=b=>'https://github.com/hartswf0/make-photo/blob/main/fare-enough/lab/mega-fare-lab/'+b.file;
+const link=(url,name)=>'<a target="_blank" rel="noopener" href="'+url.replaceAll('&','&amp;')+'">'+name+'</a>';
+function extras(b){
+ return '<div class="choices">'+Object.entries(b.links).map(([name,path])=>link(path.startsWith('?')?b.url+path:'../'+path,name)).join('')+'</div>'+link(source(b),'View source →');
+}
+function still(b){return '<img loading="lazy" alt="" src="'+b.img+'">'}
+function card(b){
+ return '<article data-id="'+b.id+'"><a class="photo" href="'+b.url+'" aria-label="Launch '+b.name+'">'+still(b)+'</a>'+
+ '<div class="copy"><div class="kicker">'+b.group+'</div><h3><a class="label" href="'+b.url+'">'+b.name+'</a></h3><p>'+b.focus+'</p></div>'+
+ '<div class="line"><a class="open" href="'+b.url+'">Open →</a><button data-pick="'+b.id+'"></button></div>'+
+ '<details><summary>'+(Object.keys(b.links).length?'Launch options':'Details')+'</summary><p>'+b.start+'</p>'+extras(b)+'<span class="path">'+b.file+'</span></details></article>';
+}
+$('cards').innerHTML=builds.map(card).join('');
+$('filters').innerHTML=groups.map(g=>'<button>'+g+'</button>').join('');
+const normalize=t=>t.toLowerCase().replace(/[^a-z0-9]/g,'');
+function filter(){
+ const terms=$('search').value.toLowerCase().trim().split(/\s+/).map(normalize);
+ let count=0;
+ for(const el of $('cards').children){
+  const b=find(el.dataset.id);
+  const words=normalize(['Up Back',b.name,b.group,b.focus,b.start,b.change,b.file,...Object.keys(b.links)].join(' '));
+  el.hidden=(group!=='All'&&b.group!==group)||!terms.every(term=>words.includes(term));
+  if(!el.hidden)count++;
+ }
+ $('empty').hidden=count>0;
+ $('count').textContent=(count===builds.length?count:count+' / '+builds.length)+' VERSIONS';
+ for(const el of $('filters').children)el.setAttribute('aria-pressed',el.textContent===group);
+}
+$('filters').onclick=e=>{if(e.target.matches('button')){group=e.target.textContent;filter()}};
+$('search').oninput=filter;
+$('reset').onclick=()=>{group='All';$('search').value='';filter()};
+$('layout').onclick=()=>{$('layout').textContent=$('cards').classList.toggle('compact')?'Grid view':'List view'};
+function select(id){
+ first=id;
+ $('tray').hidden=!first;
+ $('prompt').textContent=first?'A · '+find(id).name+'  /  Choose another version for B':'';
+ for(const el of document.querySelectorAll('[data-pick]')){
+  const chosen=el.dataset.pick===first;
+  el.textContent=chosen?'✓ A · Remove':first?'+ Compare as B':'+ Compare';
+  el.setAttribute('aria-pressed',chosen);
+  el.setAttribute('aria-label',el.textContent+' · '+find(el.dataset.pick).name);
+ }
+}
+$('cards').onclick=e=>{
+ const next=e.target.dataset.pick;
+ if(!next)return;
+ if(!first||next===first)select(first?null:next);
+ else location.hash='compare/'+first+'/'+next;
+};
+$('cancel').onclick=()=>select(null);
+function panel(b,other,i){
+ const letter=i?'B':'A';
+ const opts=builds.map(item=>'<option value="'+item.id+'" '+(item===b?'selected':item===other?'disabled':'')+'>'+item.name+'</option>').join('');
+ return '<section class="side"><label class="select"><b>'+letter+'</b><select aria-label="Version '+letter+'">'+opts+'</select></label>'+
+ '<div class="screen">'+still(b)+'</div><div class="actions"><a class="hot" href="'+b.url+'" target="_blank" rel="noopener">Open '+letter+' →</a><button>Run here</button></div></section>';
+}
+function compare(a,b){
+ const pair=[a,b];
+ $('pair').classList.remove('running');
+ $('pair').innerHTML=panel(a,b,0)+panel(b,a,1);
+ $('facts').innerHTML=[
+ ['Focus',x=>'<strong>'+x.name+'</strong> '+x.focus],['Try first',x=>x.start],['Distinctive features',x=>x.change],
+ ['Launch options',x=>extras(x)],['File',x=>'<span class="path">'+x.file+'</span>']
+ ].map(([heading,fn])=>pair.map(x=>'<div class="fact"><div class="kicker">'+heading+'</div>'+fn(x)+'</div>').join('')).join('');
+ for(const [i,side] of [...$('pair').children].entries()){
+  const button=side.querySelector('button'),screen=side.querySelector('.screen'),sel=side.querySelector('select');
+  sel.onchange=()=>{if(sel.value===pair[1-i].id){sel.value=pair[i].id;return}const ids=pair.map(x=>x.id);ids[i]=sel.value;location.hash='compare/'+ids.join('/')};
+  button.onclick=()=>{
+   const active=screen.querySelector('iframe');
+   if(active){screen.innerHTML=still(pair[i]);button.textContent='Run here'}
+   else{
+    const frame=document.createElement('iframe');
+    frame.title=pair[i].name;frame.src=pair[i].url;frame.allowFullscreen=true;
+    screen.replaceChildren(frame);button.textContent='Stop preview';
+   }
+   $('pair').classList.toggle('running',!!$('pair').querySelector('iframe'));
+  };
+ }
+}
+function route(){
+ const [mode,left,right]=location.hash.slice(1).split('/');
+ const a=find(left),b=find(right);
+ const show=!!(mode==='compare'&&a&&b&&a!==b);
+ if(show&&!$('browse').hidden)scrollYBefore=window.scrollY;
+ $('browse').hidden=show;$('compare').hidden=!show;
+ $('status').textContent='';select(null);
+ if(show){
+  compare(a,b);document.title=a.name+' / '+b.name+' · Up Back';window.scrollTo(0,0);
+ }else{
+  document.title='Up Back · All versions | Mega F.A.R.E. Lab';
+  $('pair').replaceChildren();window.scrollTo(0,scrollYBefore);
+ }
+}
+$('back').onclick=()=>{history.pushState(null,'',location.pathname);route()};
+$('copy').onclick=async()=>{
+ const url=location.href;
+ try{await navigator.clipboard.writeText(url);$('status').textContent='Comparison link copied.'}
+ catch{window.prompt('Copy comparison link',url)}
+};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&e.target!==$('search')){if(first)select(null);else if(!$('compare').hidden)$('back').click()}});
+window.addEventListener('hashchange',route);
+filter();route();
+</script>
+</body>
+</html>

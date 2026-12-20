@@ -34,13 +34,28 @@ Object.defineProperty(HTMLVideoElement.prototype,'videoHeight',{value:480});
 HTMLVideoElement.prototype.requestVideoFrameCallback=fn=>{fixture.callback=fn;return 1};
 HTMLVideoElement.prototype.cancelVideoFrameCallback=()=>{fixture.callback=null};
 window.VideoFrame=class {close(){}};
+// Run the actual recognition worker source synchronously against fixture time.
+const blobText=new Map(), NativeBlob=Blob, nativeURL=URL.createObjectURL;
+window.Blob=class extends NativeBlob{constructor(parts,options){super(parts,options);this.source=parts.join('')}};
+URL.createObjectURL=b=>{const url=nativeURL.call(URL,b);blobText.set(url,b.source);return url};
+window.MessageChannel=class {constructor(){
+  this.port2={};this.port1={postMessage:v=>this.port2.onmessage({data:v})};
+}};
 window.Worker = class {
-  constructor(){fixture.workers.push(this)}
-  postMessage({type,k,time,seq,width,height,head}) {
+  constructor(url,opts){
+    if(opts.name.includes('gestures')){
+      const init=Function('postMessage','let onmessage;'+blobText.get(url)+';return onmessage;')(data=>this.onmessage({data}));
+      this.postMessage=data=>init({data});
+      fixture.recognizer=this;
+    }else fixture.workers.push(this);
+  }
+  respond({data}){this.port.postMessage({m:data,s:data.s})}
+  postMessage({type,k,time,seq,width,height,head,s,port}) {
+    if(type==='bind'){this.port=port;return}
     if(!type){
       fixture.sent=(fixture.sent||0)+1;
       if(width*height>384*384)throw Error('Oversized frame');
-      fixture.frame={time,seq,head};
+      fixture.frame={time,seq,head,s};
     }
     if (type === 'load') {
       fixture.loads.push(k);
@@ -88,7 +103,7 @@ async () => {
       now += 40;
       const head = {l:{x:.40+lean,y:.5}, r:{x:.60+lean,y:.5}};
       mock.callback?.(now,{mediaTime:now/1000,captureTime:now});
-      worker.onmessage({data:{...mock.frame,head:mock.frame.head?head:null,hands,sides}});
+      worker.respond({data:{...mock.frame,head:mock.frame.head?head:null,hands,sides}});
       advance(.04);
     }
   }
@@ -134,7 +149,7 @@ async () => {
   check(fingers.digits && !fingers.digits.index.pinch && !y.tether.held,
         'Open palm should only arm the grip');
   const send=()=>{now+=40;mock.callback(now,{mediaTime:now/1000,captureTime:now});return mock.frame};
-  const respond=(frame,points)=>worker.onmessage({data:{...frame,head:null,hands:points,sides:['Left']}});
+  const respond=(frame,points)=>worker.respond({data:{...frame,head:null,hands:points,sides:['Left']}});
   const old=send(),count=mock.sent;
   for(let k=0;k<100;k++)mock.callback(now,{mediaTime:now/1000+k/10000,captureTime:now});
   check(mock.sent===count&&fingers.stats.inFlight===1,'Backlog generated more than one request');
@@ -228,7 +243,7 @@ async () => {
   check(fingers.stats.invalid>=5&&fingers.stats.busySkips>=90,'Missing rejection counters');
   el('stopMotion').click();
   check(!mock.callback,'Frame callback leaked past stop');
-  check(!fingers.active && worker.terminated && mock.stops===1,
+  check(!fingers.active && worker.terminated && mock.recognizer.terminated && mock.stops===1,
         'Stop must release camera and vision worker');
   frames(2,[pinch],.15);
   check(!fingers.digits && !press.busy, 'Late worker reply restarted controls');
@@ -246,13 +261,13 @@ async () => {
   const next=mock.workers.at(-1),restarted=send();
   respond(restarted,[pinch]);
   check(fingers.stats.inFlight===1&&!fingers.cursor,'Old worker took over after restart');
-  next.onmessage({data:{...restarted,head:null,hands:[open],sides:['Left']}});
+  next.respond({data:{...restarted,head:null,hands:[open],sides:['Left']}});
   check(fingers.cursor&&!fingers.cursor.pinch,'New worker did not regain control');
   const stalled=send();
   now+=3800;
   await new Promise(r=>setTimeout(r,200));
   check(!fingers.active&&!mock.callback&&next.terminated&&mock.stops===2,'Stall did not shut down');
-  next.onmessage({data:{...stalled,hands:[pinch]}});
+  next.respond({data:{...stalled,hands:[pinch]}});
   check(!fingers.cursor&&!y.tether.held,'Stalled input committed a gesture');
   return 'Rejected stale, duplicate, short, nonfinite and over-budget samples. Motion passed: lean, recenter, two hands, grip, recovery, feint, sweep, press, offhand pass, stop, denial';
 }
