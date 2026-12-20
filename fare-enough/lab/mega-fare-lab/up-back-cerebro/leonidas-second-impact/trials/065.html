@@ -1,0 +1,2941 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Up Back · Second Impact — Trial 065 (L-194 · Moving Ballast)</title>
+<style>
+  :root {
+    --bg: #14171a;
+    --bar-bg: #1c2126;
+    --bar-border: #2e363e;
+    --text: #e6edf3;
+    --muted: #9aa6b2;
+    --accent: #d9822b;
+    --accent-active: #f29d49;
+    --btn-bg: #262d35;
+    --btn-hover: #323b46;
+    --ok: #3fb950;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #app {
+    display: flex;
+    flex-direction: column;
+    width: 100vw;
+    height: 100vh;
+  }
+  /* Top control dock strictly OUTSIDE #stage play surface (no HUD overlay over #stage) */
+  #topbar {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    background: var(--bar-bg);
+    border-bottom: 1px solid var(--bar-border);
+    z-index: 10;
+  }
+  .brand {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--accent-active);
+    margin-right: 4px;
+    white-space: nowrap;
+  }
+  .group {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  button, select {
+    appearance: none;
+    background: var(--btn-bg);
+    color: var(--text);
+    border: 1px solid var(--bar-border);
+    border-radius: 5px;
+    padding: 5px 9px;
+    min-height: 32px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s;
+  }
+  button:hover, select:hover {
+    background: var(--btn-hover);
+  }
+  button.active {
+    background: var(--accent);
+    border-color: var(--accent-active);
+    color: #111;
+  }
+  .status-pill {
+    margin-left: auto;
+    font-size: 11px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  /* Pure play surface: zero HTML/telemetry overlays inside #stage */
+  #stage {
+    flex: 1 1 auto;
+    position: relative;
+    width: 100%;
+    min-height: 0;
+    background: #1a1f24;
+    overflow: hidden;
+  }
+  #stageCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+  @media (max-width: 480px) {
+    #topbar { padding: 5px 6px; gap: 4px; }
+    button, select { padding: 5px 7px; min-height: 34px; font-size: 11px; }
+    .brand { font-size: 11px; }
+    .status-pill { width: 100%; margin-left: 0; text-align: right; font-size: 10px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar" role="toolbar" aria-label="Fixture Controls">
+    <span class="brand">065 · L-194</span>
+    <div class="group">
+      <button id="btnPlay" type="button" class="active" title="Play / Pause 60 Hz simulation">Pause</button>
+      <button id="btnReset" type="button" title="Reset run to tick 0">Reset</button>
+    </div>
+    <div class="group" id="modeGroup">
+      <select id="selVariant" aria-label="Run Configuration">
+        <option value="take_alpha">Take α (Blind)</option>
+        <option value="take_beta">Take β (Blind)</option>
+        <option value="control">Mode: Locked Aft</option>
+        <option value="variant">Mode: Transfer Engaged</option>
+        <option value="drive_disabled">Mode: Drive Disabled</option>
+      </select>
+    </div>
+    <div class="group">
+      <select id="selLens" aria-label="Read-Only Camera Lens">
+        <option value="wide_three_quarter">Lens: Wide 3/4</option>
+        <option value="side_profile">Lens: Side Profile</option>
+        <option value="chase">Lens: Rig Chase</option>
+        <option value="tilt_overview">Lens: Spur Overview</option>
+        <option value="bumper">Lens: Hitch / Pan</option>
+      </select>
+    </div>
+    <div class="group">
+      <button id="btnAudio" type="button" title="Toggle procedural WebAudio (starts muted)">Sound: Off</button>
+      <button id="btnCurtain" type="button" title="Hide picture for audio-only S3* critic pass">Picture: On</button>
+      <button id="btnButter" type="button" title="Hand/Head Butter hook (starts OFF)">Butter: Off</button>
+    </div>
+    <div class="group">
+      <button id="btnReverse" type="button" title="Perturb: Reverse Control">Flip A/B</button>
+      <button id="btnSeedPlus" type="button" title="Perturb: Seed + 1">Seed +1</button>
+    </div>
+    <span class="status-pill" id="topStatus">60 Hz · Ready</span>
+  </header>
+  <main id="stage">
+    <canvas id="stageCanvas"></canvas>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const perfColdStartT0 = performance.now();
+
+  // ============================================================================
+  // 1. SHARED DETERMINISTIC 60 HZ LOAD-TRANSFER MODEL (Bit-identical to load_transfer_model.js)
+  // ============================================================================
+  const FIXED_STEP_HZ = 60;
+  const FIXED_DT_S = 1 / FIXED_STEP_HZ;
+  const DEFAULT_SUBSTEPS = 8;
+  const GRAVITY_MS2 = 9.81;
+  const LDU_TO_METER = 0.01375;
+  const BASELINE_REVISION = "e6cca93db2eeccca758bb968e30eed98897f7b4b";
+
+  function mulberry32(seed) {
+    let a = (seed >>> 0) || 1;
+    return function nextRandom() {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function fnv1aHash(str) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 0x01000193) >>> 0;
+    }
+    return h.toString(16).padStart(8, "0");
+  }
+
+  const DEFAULT_RIG_PARAMS = Object.freeze({
+    chassisMass_kg: 3580.0,
+    mountedAxleMass_kg: 145.0,
+    hitchHardwareMass_kg: 35.0,
+    wheelbase_m: 4.145,
+    cgAheadOfRearAxle_m: 0.68,
+    cgHeight_m: 0.84,
+    hitchBehindRearAxle_m: 0.88,
+    hitchHeight_m: 1.06,
+    lateralHitchOffset_m: -0.038,
+    rearTireRadius_m: 0.68,
+    frontTireRadius_m: 0.46,
+    drivetrainInertia_kgm2: 58.0,
+    maxWheelTorque_Nm: 21500.0,
+    engineIdleRpm: 850.0,
+    engineGovRpm: 2650.0,
+    gearOverallRatio: 38.0,
+    tirePeakMu: 0.68,
+    tireSlideMu: 0.50,
+    tireLateralMu: 0.66,
+    optimalSlipRatio: 0.18,
+    rollingResistanceMu: 0.024,
+    frontSuspStiff_Nm: 155000.0,
+    frontSuspDamp_Nsm: 15500.0,
+    rearSuspStiff_Nm: 290000.0,
+    rearSuspDamp_Nsm: 22000.0,
+    pitchInertia_kgm2: 8900.0,
+    wheelieStopPitch_rad: 0.085
+  });
+
+  const DEFAULT_SLED_PARAMS = Object.freeze({
+    frameMass_kg: 1420.0,
+    rearAxleMass_kg: 460.0,
+    panMass_kg: 580.0,
+    transferDriveMass_kg: 200.0,
+    ballastBoxMass_kg: 5200.0,
+    drawbarLinkMass_kg: 40.0,
+    sledWheelbase_m: 5.20,
+    fixedCgAheadOfRear_m: 1.32,
+    cgHeight_m: 0.72,
+    boxAftStopAheadOfRear_m: 0.18,
+    boxMaxTravel_m: 4.72,
+    transferGearRatio: 0.24,
+    railUpwardSlope_rad: 0.035,
+    railStaticFrictionMu: 0.22,
+    railKineticFrictionMu: 0.14,
+    hitchAheadOfRear_m: 5.55,
+    hitchHeight_m: 0.74,
+    panCoulombMu: 0.68,
+    panViscousDrag_Nsm: 280.0,
+    rearWheelRollingMu: 0.030
+  });
+
+  const DEFAULT_TRACK_PARAMS = Object.freeze({
+    grade_rad: 0.0,
+    drawbarRestLength_m: 2.20,
+    initialHitchGap_m: 2.15,
+    drawbarStiffness_Nm: 260000.0,
+    drawbarDamping_Nsm: 24000.0,
+    drawbarYieldTension_N: 75000.0,
+    soilMicroGrainAmp: 0.0025
+  });
+
+  // Anonymized blind-take resolver (seeded via mulberry32(2026065); key isolated in BUILDER_NOTES.md)
+  function resolveTransferMode(variantOrMode) {
+    const key = String(variantOrMode || "control").toLowerCase();
+    if (key === "take_alpha" || key === "0x3f82") return "engaged";
+    if (key === "take_beta" || key === "0x7a19") return "locked_aft";
+    if (key === "variant" || key === "engaged" || key === "transfer_engaged" || key === "b") {
+      return "engaged";
+    }
+    if (
+      key === "drive_disabled" ||
+      key === "transfer_drive_disabled" ||
+      key === "transferdrivedisabled" ||
+      key === "c"
+    ) {
+      return "drive_disabled";
+    }
+    return "locked_aft";
+  }
+
+  function solveSledAxleLoads(args) {
+    const sledParams = args.sledParams || DEFAULT_SLED_PARAMS;
+    const boxOffset_m = args.boxOffset_m || 0;
+    const drawbarTx_N = args.drawbarTx_N || 0;
+    const drawbarTy_N = args.drawbarTy_N || 0;
+    const sledAccel_ms2 = args.sledAccel_ms2 || 0;
+    const grade_rad = args.grade_rad || 0;
+
+    const fixedMass =
+      sledParams.frameMass_kg +
+      sledParams.rearAxleMass_kg +
+      sledParams.panMass_kg +
+      sledParams.transferDriveMass_kg +
+      sledParams.drawbarLinkMass_kg;
+    const totalMass = fixedMass + sledParams.ballastBoxMass_kg;
+    const clampedOffset = Math.max(0, Math.min(sledParams.boxMaxTravel_m, boxOffset_m));
+    const boxX = sledParams.boxAftStopAheadOfRear_m + clampedOffset;
+    const compositeCgX =
+      (fixedMass * sledParams.fixedCgAheadOfRear_m + sledParams.ballastBoxMass_kg * boxX) / totalMass;
+
+    const cosG = Math.cos(grade_rad);
+    const sinG = Math.sin(grade_rad);
+    const totalNormalAvailable = Math.max(0, totalMass * GRAVITY_MS2 * cosG - drawbarTy_N);
+
+    const rawPanN =
+      (totalMass * GRAVITY_MS2 * cosG * compositeCgX +
+        sledParams.hitchHeight_m * drawbarTx_N -
+        sledParams.hitchAheadOfRear_m * drawbarTy_N -
+        sledParams.cgHeight_m * totalMass * (sledAccel_ms2 + GRAVITY_MS2 * sinG)) /
+      sledParams.sledWheelbase_m;
+
+    const panNormalForce_N = Math.max(0, Math.min(totalNormalAvailable, rawPanN));
+    const sledRearAxleLoad_N = Math.max(0, totalNormalAvailable - panNormalForce_N);
+
+    return {
+      totalSledMass_kg: totalMass,
+      compositeCgX_m: compositeCgX,
+      panNormalForce_N,
+      sledRearAxleLoad_N
+    };
+  }
+
+  function solveRigAxleLoads(args) {
+    const rigParams = args.rigParams || DEFAULT_RIG_PARAMS;
+    const drawbarTx_N = args.drawbarTx_N || 0;
+    const drawbarTy_N = args.drawbarTy_N || 0;
+    const rigAccel_ms2 = args.rigAccel_ms2 || 0;
+    const grade_rad = args.grade_rad || 0;
+    const pitch_rad = args.pitch_rad || 0;
+    const hHitch = args.hitchHeightOverride_m != null ? args.hitchHeightOverride_m : rigParams.hitchHeight_m;
+
+    const totalRigMass =
+      rigParams.chassisMass_kg + rigParams.mountedAxleMass_kg + rigParams.hitchHardwareMass_kg;
+    const cosG = Math.cos(grade_rad);
+    const sinG = Math.sin(grade_rad);
+    const totalRigNormal = Math.max(0, totalRigMass * GRAVITY_MS2 * cosG + drawbarTy_N);
+
+    const wheelieStopMoment_Nm =
+      pitch_rad > rigParams.wheelieStopPitch_rad
+        ? (pitch_rad - rigParams.wheelieStopPitch_rad) * 1800000.0
+        : 0;
+
+    const noseDownGravity_Nm = totalRigMass * GRAVITY_MS2 * cosG * rigParams.cgAheadOfRearAxle_m;
+    const noseUpHitch_Nm = hHitch * drawbarTx_N + rigParams.hitchBehindRearAxle_m * drawbarTy_N;
+    const noseUpInertial_Nm =
+      rigParams.cgHeight_m * totalRigMass * (rigAccel_ms2 + GRAVITY_MS2 * sinG);
+
+    const rawFrontMoment_Nm =
+      noseDownGravity_Nm - noseUpHitch_Nm - noseUpInertial_Nm + wheelieStopMoment_Nm;
+    const frontTireLoad_N = Math.max(
+      0,
+      Math.min(totalRigNormal, rawFrontMoment_Nm / rigParams.wheelbase_m)
+    );
+    const rearTireLoad_N = Math.max(0, totalRigNormal - frontTireLoad_N);
+
+    return {
+      totalRigMass_kg: totalRigMass,
+      frontTireLoad_N,
+      rearTireLoad_N,
+      noseUpHitchMoment_Nm: noseUpHitch_Nm
+    };
+  }
+
+  function solveTractionEllipse(args) {
+    const rearNormalForce_N = args.rearNormalForce_N;
+    const rigParams = args.rigParams || DEFAULT_RIG_PARAMS;
+    if (rearNormalForce_N <= 0) {
+      return { longitudinalForce_N: 0, lateralForce_N: 0, wheelSlip_ratio: 0, muEffective: 0 };
+    }
+    const wheelRimVel = args.wheelOmega_rads * args.tireRadius_m;
+    const vRef = Math.max(Math.abs(wheelRimVel), Math.abs(args.groundVel_ms), 0.35);
+    const slipRatio = Math.max(-1.0, Math.min(1.0, (wheelRimVel - args.groundVel_ms) / vRef));
+    const absSlip = Math.abs(slipRatio);
+
+    const kOpt = rigParams.optimalSlipRatio;
+    let muLong;
+    if (absSlip <= kOpt) {
+      const u = absSlip / kOpt;
+      muLong = rigParams.tirePeakMu * (2 * u - u * u);
+    } else {
+      const excess = Math.min(1, (absSlip - kOpt) / (1 - kOpt));
+      const decay = excess * excess * (3 - 2 * excess);
+      muLong = rigParams.tirePeakMu - (rigParams.tirePeakMu - rigParams.tireSlideMu) * decay;
+    }
+    muLong *= args.soilGrainFactor != null ? args.soilGrainFactor : 1.0;
+
+    const steerBias = args.steerBias_rad || 0;
+    const latDemandRatio = Math.min(0.65, Math.abs(Math.tan(steerBias)) * 1.35);
+    const ellipseScale = 1 / Math.hypot(1, (latDemandRatio * muLong) / Math.max(0.1, rigParams.tireLateralMu));
+
+    const signedMuLong = Math.sign(slipRatio) * muLong * ellipseScale;
+    const longitudinalForce_N = signedMuLong * rearNormalForce_N;
+    const lateralForce_N =
+      -Math.sign(steerBias) *
+      latDemandRatio *
+      rigParams.tireLateralMu *
+      ellipseScale *
+      rearNormalForce_N;
+
+    return {
+      longitudinalForce_N,
+      lateralForce_N,
+      wheelSlip_ratio: slipRatio,
+      muEffective: Math.abs(signedMuLong)
+    };
+  }
+
+  function defaultThrottleSchedule(tick) {
+    if (tick < 15) return 0.0;
+    if (tick < 135) return (tick - 15) / 120.0;
+    return 1.0;
+  }
+
+  class LoadTransferSimulation {
+    constructor(config) {
+      const cfg = config || {};
+      this.rigParams = Object.assign({}, DEFAULT_RIG_PARAMS, cfg.rigParams || {});
+      this.sledParams = Object.assign({}, DEFAULT_SLED_PARAMS, cfg.sledParams || {});
+      this.trackParams = Object.assign({}, DEFAULT_TRACK_PARAMS, cfg.trackParams || {});
+      this.substeps = cfg.substeps || DEFAULT_SUBSTEPS;
+      this.reset(cfg);
+    }
+
+    reset(config) {
+      const cfg = config || {};
+      this.seed = ((cfg.seed != null ? cfg.seed : 2026065) >>> 0) || 1;
+      this.prng = mulberry32(this.seed);
+
+      const controls = cfg.controls || {};
+      const requestedMode =
+        controls.transferMode != null
+          ? controls.transferMode
+          : cfg.transferMode != null
+            ? cfg.transferMode
+            : cfg.variant || "control";
+      this.transferMode = resolveTransferMode(requestedMode);
+      this.variantLabel =
+        cfg.variant ||
+        (this.transferMode === "engaged"
+          ? "variant"
+          : this.transferMode === "drive_disabled"
+            ? "drive_disabled"
+            : "control");
+
+      this.hitchHeight_m =
+        controls.hitchHeight_m != null ? Number(controls.hitchHeight_m) : this.rigParams.hitchHeight_m;
+      this.grade_rad =
+        controls.grade_rad != null ? Number(controls.grade_rad) : this.trackParams.grade_rad;
+      this.lateralHitchOffset_m =
+        controls.lateralHitchOffset_m != null
+          ? Number(controls.lateralHitchOffset_m)
+          : controls.glancingHit
+            ? -0.26
+            : this.rigParams.lateralHitchOffset_m;
+      this.throttleCap = controls.throttleCap != null ? Number(controls.throttleCap) : 1.0;
+
+      this.soilTable = new Float64Array(256);
+      for (let i = 0; i < this.soilTable.length; i++) {
+        this.soilTable[i] = 1.0 + (this.prng() * 2.0 - 1.0) * this.trackParams.soilMicroGrainAmp;
+      }
+
+      this.pinLockedAft = this.transferMode === "locked_aft";
+      this.transferClutchEngaged = this.transferMode === "engaged";
+
+      this.tick = 0;
+      this.time_s = 0.0;
+      this.sledX_m = 0.0;
+      this.sledVel_ms = 0.0;
+      this.sledAccel_ms2 = 0.0;
+      this.sledBoxOffset_m = 0.0;
+      this.sledBoxRelVel_ms = 0.0;
+      this.sledRearWheelAngle_rad = 0.0;
+
+      const initialSledHitchX = this.sledX_m + this.sledParams.hitchAheadOfRear_m;
+      const initialRigHitchX = initialSledHitchX + this.trackParams.initialHitchGap_m;
+      this.rigRearX_m = initialRigHitchX + this.rigParams.hitchBehindRearAxle_m;
+      this.rigVel_ms = 0.0;
+      this.rigAccel_ms2 = 0.0;
+      this.rigLateralDrift_m = 0.0;
+      this.rigYaw_rad = 0.0;
+
+      this.rigPitch_rad = 0.0;
+      this.rigPitchVel_rads = 0.0;
+      this.frontTireClearance_m = 0.0;
+
+      this.wheelOmega_rads = 0.0;
+      this.rearWheelAngle_rad = 0.0;
+      this.frontWheelAngle_rad = 0.0;
+      this.engineRpm = this.rigParams.engineIdleRpm;
+      this.throttleOverride = null;
+      this.steerInput_rad = 0.0;
+      this.brakeInput = 0.0;
+
+      // Background advancing smelter train on parallel spur track (pilot.yaml deadline context)
+      this.trainX_m = -18.0;
+      this.trainVel_ms = 3.2;
+
+      this.drawbarTension_N = 0.0;
+      this.drawbarTx_N = 0.0;
+      this.drawbarTy_N = 0.0;
+      this.drawbarSlack_m = Math.max(
+        0,
+        this.trackParams.drawbarRestLength_m - this.trackParams.initialHitchGap_m
+      );
+      this.slackTakenUp = false;
+      this.slackTakeUpTick = null;
+      this.stalled = false;
+      this.stallTick = null;
+      this.peakMovementStarted = false;
+      this.maxIntrusion_m = 0.0008;
+
+      const sledLoads = solveSledAxleLoads({
+        sledParams: this.sledParams,
+        boxOffset_m: 0,
+        drawbarTx_N: 0,
+        drawbarTy_N: 0,
+        sledAccel_ms2: 0,
+        grade_rad: this.grade_rad
+      });
+      const rigLoads = solveRigAxleLoads({
+        rigParams: this.rigParams,
+        drawbarTx_N: 0,
+        drawbarTy_N: 0,
+        rigAccel_ms2: 0,
+        grade_rad: this.grade_rad,
+        pitch_rad: 0,
+        hitchHeightOverride_m: this.hitchHeight_m
+      });
+
+      this.frontTireLoad_N = rigLoads.frontTireLoad_N;
+      this.rearTireLoad_N = rigLoads.rearTireLoad_N;
+      this.panNormalForce_N = sledLoads.panNormalForce_N;
+      this.sledRearAxleLoad_N = sledLoads.sledRearAxleLoad_N;
+      this.wheelSlip_ratio = 0.0;
+      this.tractiveForce_N = 0.0;
+      this.panDragForce_N = 0.0;
+      this.initialTotalMass_kg = rigLoads.totalRigMass_kg + sledLoads.totalSledMass_kg;
+
+      this.events = [];
+      this.contactEvents = [];
+    }
+
+    soilGrainAt(x_m) {
+      const idx = Math.max(0, Math.min(this.soilTable.length - 1, Math.floor(Math.abs(x_m) * 4.0)));
+      return this.soilTable[idx];
+    }
+
+    setTransferDriveEnabled(enabled) {
+      if (!enabled) {
+        this.transferClutchEngaged = false;
+        if (this.transferMode === "engaged") this.transferMode = "drive_disabled";
+      } else if (!this.pinLockedAft) {
+        this.transferClutchEngaged = true;
+        this.transferMode = "engaged";
+      }
+    }
+
+    stepOneTick() {
+      const currentTick = this.tick;
+      const throttleCmd =
+        (this.throttleOverride != null ? this.throttleOverride : defaultThrottleSchedule(currentTick)) *
+        this.throttleCap;
+      const clampedThrottle = Math.max(0, Math.min(1, throttleCmd));
+
+      const h = FIXED_DT_S / this.substeps;
+      const totalRigMass =
+        this.rigParams.chassisMass_kg +
+        this.rigParams.mountedAxleMass_kg +
+        this.rigParams.hitchHardwareMass_kg;
+      const fixedSledMass =
+        this.sledParams.frameMass_kg +
+        this.sledParams.rearAxleMass_kg +
+        this.sledParams.panMass_kg +
+        this.sledParams.transferDriveMass_kg +
+        this.sledParams.drawbarLinkMass_kg;
+      const totalSledMass = fixedSledMass + this.sledParams.ballastBoxMass_kg;
+
+      let subPeakIntrusion = this.maxIntrusion_m;
+
+      for (let s = 0; s < this.substeps; s++) {
+        const sledHitchX = this.sledX_m + this.sledParams.hitchAheadOfRear_m;
+        const sledHitchY = this.sledParams.hitchHeight_m;
+        const rigHitchX =
+          this.rigRearX_m - this.rigParams.hitchBehindRearAxle_m * Math.cos(this.rigPitch_rad);
+        const rigHitchY =
+          this.hitchHeight_m - this.rigParams.hitchBehindRearAxle_m * Math.sin(this.rigPitch_rad);
+
+        const dx = rigHitchX - sledHitchX;
+        const dy = rigHitchY - sledHitchY;
+        const dist = Math.hypot(dx, dy);
+        const ux = dist > 1e-6 ? dx / dist : 1.0;
+        const uy = dist > 1e-6 ? dy / dist : 0.0;
+
+        const stretch = dist - this.trackParams.drawbarRestLength_m;
+        if (stretch > 0) {
+          const relVelAlongLine = (this.rigVel_ms - this.sledVel_ms) * ux;
+          const rawT =
+            this.trackParams.drawbarStiffness_Nm * stretch +
+            this.trackParams.drawbarDamping_Nsm * relVelAlongLine;
+          this.drawbarTension_N = Math.max(0, Math.min(this.trackParams.drawbarYieldTension_N, rawT));
+          this.drawbarSlack_m = 0.0;
+
+          if (!this.slackTakenUp && this.drawbarTension_N > 180.0) {
+            this.slackTakenUp = true;
+            this.slackTakeUpTick = currentTick;
+            this.events.push({
+              tick: currentTick,
+              substep: s,
+              kind: "slack_leaves_line",
+              tension_N: this.drawbarTension_N
+            });
+          }
+        } else {
+          this.drawbarTension_N = 0.0;
+          this.drawbarSlack_m = -stretch;
+        }
+
+        this.drawbarTx_N = this.drawbarTension_N * ux;
+        this.drawbarTy_N = this.drawbarTension_N * uy;
+
+        const sledLoads = solveSledAxleLoads({
+          sledParams: this.sledParams,
+          boxOffset_m: this.sledBoxOffset_m,
+          drawbarTx_N: this.drawbarTx_N,
+          drawbarTy_N: this.drawbarTy_N,
+          sledAccel_ms2: this.sledAccel_ms2,
+          grade_rad: this.grade_rad
+        });
+        this.panNormalForce_N = sledLoads.panNormalForce_N;
+        this.sledRearAxleLoad_N = sledLoads.sledRearAxleLoad_N;
+
+        const panIntrusion_m = Math.min(0.0032, 0.0006 + this.panNormalForce_N / 22000000.0);
+        if (panIntrusion_m > subPeakIntrusion) subPeakIntrusion = panIntrusion_m;
+
+        const eqRigLoads = solveRigAxleLoads({
+          rigParams: this.rigParams,
+          drawbarTx_N: this.drawbarTx_N,
+          drawbarTy_N: this.drawbarTy_N,
+          rigAccel_ms2: this.rigAccel_ms2,
+          grade_rad: this.grade_rad,
+          pitch_rad: this.rigPitch_rad,
+          hitchHeightOverride_m: this.hitchHeight_m
+        });
+
+        const staticFrontN =
+          (totalRigMass * GRAVITY_MS2 * this.rigParams.cgAheadOfRearAxle_m) /
+          this.rigParams.wheelbase_m;
+        const frontUnloadDelta_N = staticFrontN - eqRigLoads.frontTireLoad_N;
+        let targetPitch_rad =
+          frontUnloadDelta_N / (this.rigParams.frontSuspStiff_Nm * this.rigParams.wheelbase_m);
+
+        const excessNoseUp_Nm = Math.max(
+          0,
+          eqRigLoads.noseUpHitchMoment_Nm -
+            totalRigMass * GRAVITY_MS2 * Math.cos(this.grade_rad) * this.rigParams.cgAheadOfRearAxle_m
+        );
+        if (excessNoseUp_Nm > 0) {
+          const liftExtraPitch = Math.min(
+            this.rigParams.wheelieStopPitch_rad,
+            excessNoseUp_Nm / 240000.0
+          );
+          targetPitch_rad += liftExtraPitch;
+        }
+
+        const pitchSpring_rads2 =
+          95.0 * (targetPitch_rad - this.rigPitch_rad) - 15.5 * this.rigPitchVel_rads;
+        this.rigPitchVel_rads += pitchSpring_rads2 * h;
+        this.rigPitch_rad = Math.max(-0.03, Math.min(0.11, this.rigPitch_rad + this.rigPitchVel_rads * h));
+
+        if (eqRigLoads.frontTireLoad_N <= 1.0 && excessNoseUp_Nm > 0) {
+          const droopPitch =
+            staticFrontN / (this.rigParams.frontSuspStiff_Nm * this.rigParams.wheelbase_m);
+          this.frontTireClearance_m = Math.max(
+            0,
+            (this.rigPitch_rad - droopPitch) * this.rigParams.wheelbase_m
+          );
+          this.frontTireLoad_N = 0.0;
+          this.rearTireLoad_N = eqRigLoads.frontTireLoad_N + eqRigLoads.rearTireLoad_N;
+        } else {
+          this.frontTireClearance_m = 0.0;
+          this.frontTireLoad_N = eqRigLoads.frontTireLoad_N;
+          this.rearTireLoad_N = eqRigLoads.rearTireLoad_N;
+        }
+
+        const wheelRpmEquivalent =
+          ((this.wheelOmega_rads * 60) / (2 * Math.PI)) * this.rigParams.gearOverallRatio;
+        const targetGovRpm =
+          this.rigParams.engineIdleRpm +
+          clampedThrottle * (this.rigParams.engineGovRpm - this.rigParams.engineIdleRpm);
+        const coupledRpm = Math.max(this.rigParams.engineIdleRpm, wheelRpmEquivalent);
+        const desiredRpm =
+          clampedThrottle > 0.05
+            ? Math.min(targetGovRpm, 0.35 * targetGovRpm + 0.65 * coupledRpm)
+            : this.rigParams.engineIdleRpm;
+        this.engineRpm += 0.28 * (desiredRpm - this.engineRpm);
+
+        const rpmNorm = Math.max(0, Math.min(1.2, (targetGovRpm - coupledRpm + 450) / 1400));
+        const driveTorque_Nm =
+          clampedThrottle *
+          this.rigParams.maxWheelTorque_Nm *
+          (0.55 + 0.45 * Math.min(1, rpmNorm)) *
+          (1 - this.brakeInput);
+        const brakeTorque_Nm = this.brakeInput * 16000.0 * Math.sign(this.wheelOmega_rads || 0);
+
+        const hitchYawBias_rad =
+          this.steerInput_rad + (this.lateralHitchOffset_m * this.drawbarTx_N) / 420000.0;
+
+        const soilGrain = this.soilGrainAt(this.rigRearX_m);
+        const traction = solveTractionEllipse({
+          rearNormalForce_N: this.rearTireLoad_N,
+          wheelOmega_rads: this.wheelOmega_rads,
+          tireRadius_m: this.rigParams.rearTireRadius_m,
+          groundVel_ms: this.rigVel_ms,
+          steerBias_rad: hitchYawBias_rad,
+          soilGrainFactor: soilGrain,
+          rigParams: this.rigParams
+        });
+
+        this.wheelSlip_ratio = traction.wheelSlip_ratio;
+        this.tractiveForce_N = traction.longitudinalForce_N;
+
+        const netWheelTorque_Nm =
+          driveTorque_Nm -
+          this.tractiveForce_N * this.rigParams.rearTireRadius_m -
+          brakeTorque_Nm -
+          18.0 * this.wheelOmega_rads;
+        this.wheelOmega_rads = Math.max(
+          0,
+          Math.min(
+            (((this.rigParams.engineGovRpm * 2 * Math.PI) / 60) / this.rigParams.gearOverallRatio) * 1.15,
+            this.wheelOmega_rads + (netWheelTorque_Nm / this.rigParams.drivetrainInertia_kgm2) * h
+          )
+        );
+        this.rearWheelAngle_rad += this.wheelOmega_rads * h;
+        if (this.frontTireClearance_m <= 0.001) {
+          this.frontWheelAngle_rad += (this.rigVel_ms / this.rigParams.frontTireRadius_m) * h;
+        }
+
+        const rigRollingDrag_N =
+          this.rigParams.rollingResistanceMu * (this.frontTireLoad_N + this.rearTireLoad_N);
+        const rigGradeForce_N = totalRigMass * GRAVITY_MS2 * Math.sin(this.grade_rad);
+
+        if (
+          this.rigVel_ms > 0.002 ||
+          this.tractiveForce_N > this.drawbarTx_N + rigRollingDrag_N + rigGradeForce_N
+        ) {
+          const signV = this.rigVel_ms >= 0 ? 1 : -1;
+          const netRigFx =
+            this.tractiveForce_N -
+            this.drawbarTx_N -
+            signV * rigRollingDrag_N -
+            rigGradeForce_N -
+            35.0 * this.rigVel_ms;
+          this.rigAccel_ms2 = netRigFx / totalRigMass;
+          this.rigVel_ms += this.rigAccel_ms2 * h;
+          if (this.rigVel_ms < 0 && clampedThrottle >= 0 && Math.abs(this.grade_rad) < 0.01) {
+            this.rigVel_ms = 0;
+            this.rigAccel_ms2 = 0;
+          }
+        } else {
+          this.rigVel_ms = 0;
+          this.rigAccel_ms2 = 0;
+        }
+        this.rigRearX_m += this.rigVel_ms * h;
+
+        this.rigYaw_rad +=
+          ((Math.tan(hitchYawBias_rad) * this.rigVel_ms) / this.rigParams.wheelbase_m) * h * 0.15;
+        this.rigLateralDrift_m += Math.sin(this.rigYaw_rad) * this.rigVel_ms * h;
+
+        const sledSoilGrain = this.soilGrainAt(this.sledX_m + this.sledParams.sledWheelbase_m);
+        const maxStaticSledResist_N =
+          this.sledParams.panCoulombMu * sledSoilGrain * this.panNormalForce_N +
+          this.sledParams.rearWheelRollingMu * this.sledRearAxleLoad_N;
+        const sledGradeForce_N = totalSledMass * GRAVITY_MS2 * Math.sin(this.grade_rad);
+
+        if (this.sledVel_ms > 0.002 || this.drawbarTx_N > maxStaticSledResist_N + sledGradeForce_N) {
+          const signS = this.sledVel_ms >= 0 ? 1 : -1;
+          const dynamicPanDrag_N =
+            signS * this.sledParams.panCoulombMu * sledSoilGrain * this.panNormalForce_N +
+            this.sledParams.panViscousDrag_Nsm * this.sledVel_ms;
+          const rearWheelDrag_N = signS * this.sledParams.rearWheelRollingMu * this.sledRearAxleLoad_N;
+          this.panDragForce_N = dynamicPanDrag_N;
+
+          const netSledFx = this.drawbarTx_N - dynamicPanDrag_N - rearWheelDrag_N - sledGradeForce_N;
+          this.sledAccel_ms2 = netSledFx / totalSledMass;
+          const nextSledVel = this.sledVel_ms + this.sledAccel_ms2 * h;
+          if (
+            nextSledVel <= 0 &&
+            this.sledVel_ms >= 0 &&
+            this.drawbarTx_N <= maxStaticSledResist_N + sledGradeForce_N
+          ) {
+            this.sledVel_ms = 0;
+            this.sledAccel_ms2 = 0;
+          } else {
+            this.sledVel_ms = nextSledVel;
+          }
+        } else {
+          this.panDragForce_N = Math.min(this.drawbarTx_N, maxStaticSledResist_N);
+          this.sledVel_ms = 0;
+          this.sledAccel_ms2 = 0;
+        }
+
+        const dSled_m = this.sledVel_ms * h;
+        this.sledX_m += dSled_m;
+        this.sledRearWheelAngle_rad += dSled_m / 0.56;
+
+        if (this.pinLockedAft) {
+          this.sledBoxOffset_m = 0.0;
+          this.sledBoxRelVel_ms = 0.0;
+        } else if (this.transferClutchEngaged) {
+          const dBox = Math.max(0, dSled_m) * this.sledParams.transferGearRatio;
+          const prevOffset = this.sledBoxOffset_m;
+          this.sledBoxOffset_m = Math.min(this.sledParams.boxMaxTravel_m, this.sledBoxOffset_m + dBox);
+          this.sledBoxRelVel_ms = (this.sledBoxOffset_m - prevOffset) / h;
+        } else {
+          const mBox = this.sledParams.ballastBoxMass_kg;
+          const totalRailAngle = this.grade_rad + this.sledParams.railUpwardSlope_rad;
+          const railNormal_N = mBox * GRAVITY_MS2 * Math.cos(totalRailAngle);
+          const freeForceAlongRail_N =
+            -mBox * this.sledAccel_ms2 - mBox * GRAVITY_MS2 * Math.sin(totalRailAngle);
+          const staticHold_N = this.sledParams.railStaticFrictionMu * railNormal_N;
+
+          if (Math.abs(this.sledBoxRelVel_ms) > 1e-4 || Math.abs(freeForceAlongRail_N) > staticHold_N) {
+            const kinFric_N =
+              -Math.sign(this.sledBoxRelVel_ms || freeForceAlongRail_N) *
+              this.sledParams.railKineticFrictionMu *
+              railNormal_N;
+            const relAccel = (freeForceAlongRail_N + kinFric_N) / mBox;
+            this.sledBoxRelVel_ms += relAccel * h;
+            this.sledBoxOffset_m += this.sledBoxRelVel_ms * h;
+            if (this.sledBoxOffset_m <= 0) {
+              this.sledBoxOffset_m = 0;
+              if (this.sledBoxRelVel_ms < 0) this.sledBoxRelVel_ms = 0;
+            } else if (this.sledBoxOffset_m >= this.sledParams.boxMaxTravel_m) {
+              this.sledBoxOffset_m = this.sledParams.boxMaxTravel_m;
+              if (this.sledBoxRelVel_ms > 0) this.sledBoxRelVel_ms = 0;
+            }
+          } else {
+            this.sledBoxRelVel_ms = 0;
+          }
+        }
+      }
+
+      this.trainX_m += this.trainVel_ms * FIXED_DT_S;
+      this.maxIntrusion_m = subPeakIntrusion;
+
+      if (this.sledVel_ms > 0.6) this.peakMovementStarted = true;
+      if (
+        this.peakMovementStarted &&
+        !this.stalled &&
+        clampedThrottle > 0.5 &&
+        this.sledVel_ms < 0.03 &&
+        this.wheelSlip_ratio > 0.55
+      ) {
+        this.stalled = true;
+        this.stallTick = currentTick;
+        this.events.push({
+          tick: currentTick,
+          substep: this.substeps - 1,
+          kind: "forward_motion_stalled",
+          distance_m: this.sledX_m,
+          panNormalForce_N: this.panNormalForce_N,
+          drawbarTension_N: this.drawbarTension_N,
+          wheelSlip_ratio: this.wheelSlip_ratio
+        });
+      }
+
+      if (currentTick % 15 === 0 && this.panNormalForce_N > 0) {
+        this.contactEvents.push({
+          tick: currentTick,
+          substep: 0,
+          bodyA: "sled_pan",
+          bodyB: "track_lane",
+          toi: 0.0,
+          impulse_Ns: Number((this.panNormalForce_N * FIXED_DT_S).toFixed(2)),
+          maxIntrusion_m: Number(this.maxIntrusion_m.toFixed(5)),
+          duration_ticks: 15
+        });
+      }
+
+      this.tick += 1;
+      this.time_s = this.tick * FIXED_DT_S;
+      return this.getMetrics();
+    }
+
+    getMetrics() {
+      const r = (v, d) => Number(v.toFixed(d != null ? d : 3));
+      const frontN = r(this.frontTireLoad_N, 2);
+      const rearN = r(this.rearTireLoad_N, 2);
+      const tensionN = r(this.drawbarTension_N, 2);
+      const panN = r(this.panNormalForce_N, 2);
+      const sledRearN = r(this.sledRearAxleLoad_N, 2);
+      const slip = r(this.wheelSlip_ratio, 4);
+      const dist = r(this.sledX_m, 4);
+      const boxOff = r(this.sledBoxOffset_m, 4);
+
+      return {
+        tick: this.tick,
+        time_s: r(this.time_s, 4),
+        frontTireLoad_N: frontN,
+        rearTireLoad_N: rearN,
+        drawbarTension_N: tensionN,
+        panNormalForce_N: panN,
+        wheelSlip_ratio: slip,
+        distance_m: dist,
+        sledBoxOffset_m: boxOff,
+        sledRearAxleLoad_N: sledRearN,
+        frontTireClearance_m: r(this.frontTireClearance_m, 4),
+        rigPitch_rad: r(this.rigPitch_rad, 4),
+        rigVelocity_ms: r(this.rigVel_ms, 4),
+        sledVelocity_ms: r(this.sledVel_ms, 4),
+        rigLateralDrift_m: r(this.rigLateralDrift_m, 4),
+        drawbarSlack_m: r(this.drawbarSlack_m, 4),
+        engineRpm: r(this.engineRpm, 1),
+        stalled: this.stalled ? 1 : 0,
+        cameraWritesPhysics: 0,
+        sled_travel_m: dist,
+        ballast_offset_m: boxOff,
+        pan_normal_force_N: panN,
+        sled_rear_axle_load_N: sledRearN,
+        drawbar_tension_N: tensionN,
+        front_tire_load_N: frontN,
+        wheel_slip_ratio: slip
+      };
+    }
+  }
+
+  // ============================================================================
+  // 2. EXCLUSIVE PART OWNERSHIP (yard.api.federal), MANIFEST & LEGOS GRAPH
+  // ============================================================================
+  const VALID_OWNER_RE = /^(?:world|press|rack|flight|rig:[0-3]|animal:[1-9]\d*)$/;
+
+  function createInitialParts(sim) {
+    return [
+      {
+        serial: 1,
+        entityId: "rig_chassis",
+        ldrawPart: "61409.dat",
+        owner: "rig:0",
+        revision: 1,
+        mass_kg: sim.rigParams.chassisMass_kg,
+        collider: { shape: "compound_box_wheels", mask: 7, contactTolerance_m: 0.002 },
+        connections: [
+          {
+            pinId: "rear_receiver_bore_0",
+            axis: [1, 0, 0],
+            insertionDepth_m: 0.16,
+            clearanceRadius_m: 0.032,
+            strength_N: 65000,
+            matedTo: "axle:receiver_pin_0",
+            excludedSurfaces: ["axle:flange_face_0"]
+          }
+        ],
+        state: "active",
+        parentIds: ["wrecker_frame_0"],
+        residueIds: [],
+        scars: []
+      },
+      {
+        serial: 2,
+        entityId: "axle",
+        ldrawPart: "3706.dat",
+        owner: "rig:0",
+        revision: 2,
+        mass_kg: sim.rigParams.mountedAxleMass_kg,
+        collider: { shape: "compound_capsule_box", mask: 7, contactTolerance_m: 0.002 },
+        connections: [
+          {
+            pinId: "receiver_pin_0",
+            axis: [1, 0, 0],
+            insertionDepth_m: 0.14,
+            clearanceRadius_m: 0.03,
+            strength_N: 48500,
+            matedTo: "rig_chassis:rear_receiver_bore_0",
+            excludedSurfaces: ["rig_chassis:rear_receiver_bore_0"]
+          }
+        ],
+        state: "mounted",
+        parentIds: ["donor_pickup_rear_axle"],
+        residueIds: [],
+        scars: [
+          {
+            kind: "bent_left",
+            deflection_rad: 0.19,
+            plasticSet_m: 0.038,
+            emptyMountingHoles: 4
+          }
+        ]
+      },
+      {
+        serial: 3,
+        entityId: "hitch_pin",
+        ldrawPart: "32054.dat",
+        owner: "rig:0",
+        revision: 1,
+        mass_kg: sim.rigParams.hitchHardwareMass_kg,
+        collider: { shape: "cylinder_pin", mask: 5, contactTolerance_m: 0.0015 },
+        connections: [
+          {
+            pinId: "clevis_pin_0",
+            axis: [0, 1, 0],
+            insertionDepth_m: 0.11,
+            clearanceRadius_m: 0.022,
+            strength_N: 75000,
+            matedTo: "drawbar_link:eye_rig",
+            excludedSurfaces: ["drawbar_link:eye_rig"]
+          }
+        ],
+        state: "pinned",
+        parentIds: ["axle"],
+        residueIds: [],
+        scars: []
+      },
+      {
+        serial: 4,
+        entityId: "drawbar_link",
+        ldrawPart: "30104.dat",
+        owner: "world",
+        revision: 1,
+        mass_kg: sim.sledParams.drawbarLinkMass_kg,
+        collider: { shape: "tension_cable_chain", mask: 5, contactTolerance_m: 0.002 },
+        connections: [
+          {
+            pinId: "eye_rig",
+            axis: [0, 1, 0],
+            insertionDepth_m: 0.08,
+            clearanceRadius_m: 0.025,
+            strength_N: 75000,
+            matedTo: "hitch_pin:clevis_pin_0",
+            excludedSurfaces: ["hitch_pin:clevis_pin_0"]
+          },
+          {
+            pinId: "eye_sled",
+            axis: [0, 1, 0],
+            insertionDepth_m: 0.08,
+            clearanceRadius_m: 0.025,
+            strength_N: 75000,
+            matedTo: "sled_pan:front_hook_0",
+            excludedSurfaces: ["sled_pan:front_hook_0"]
+          }
+        ],
+        state: "slack",
+        parentIds: ["salvage_chain_16L"],
+        residueIds: [],
+        scars: []
+      },
+      {
+        serial: 5,
+        entityId: "sled_frame",
+        ldrawPart: "32278.dat",
+        owner: "world",
+        revision: 1,
+        mass_kg: sim.sledParams.frameMass_kg,
+        collider: { shape: "box_rail_truss", mask: 7, contactTolerance_m: 0.002 },
+        connections: [
+          {
+            pinId: "rail_pan_hinge_0",
+            axis: [0, 0, 1],
+            insertionDepth_m: 0.18,
+            clearanceRadius_m: 0.02,
+            strength_N: 120000,
+            matedTo: "sled_pan:rear_lug_0",
+            excludedSurfaces: ["sled_pan:rear_lug_0"]
+          }
+        ],
+        state: "intact",
+        parentIds: ["pulling_sled_assembly"],
+        residueIds: [],
+        scars: []
+      },
+      {
+        serial: 6,
+        entityId: "sled_rear_axle",
+        ldrawPart: "44772.dat",
+        owner: "world",
+        revision: 1,
+        mass_kg: sim.sledParams.rearAxleMass_kg,
+        collider: { shape: "cylinder_wheel_pair", mask: 7, contactTolerance_m: 0.002 },
+        connections: [
+          {
+            pinId: "sled_hub_0",
+            axis: [0, 0, 1],
+            insertionDepth_m: 0.22,
+            clearanceRadius_m: 0.018,
+            strength_N: 110000,
+            matedTo: "sled_frame:aft_bearing_0",
+            excludedSurfaces: ["sled_frame:aft_bearing_0"]
+          }
+        ],
+        state: "rolling",
+        parentIds: ["pulling_sled_assembly"],
+        residueIds: [],
+        scars: []
+      },
+      {
+        serial: 7,
+        entityId: "sled_pan",
+        ldrawPart: "3036.dat",
+        owner: "world",
+        revision: 1,
+        mass_kg: sim.sledParams.panMass_kg,
+        collider: { shape: "skid_plate_grouser", mask: 7, contactTolerance_m: 0.002 },
+        connections: [
+          {
+            pinId: "front_hook_0",
+            axis: [0, 1, 0],
+            insertionDepth_m: 0.09,
+            clearanceRadius_m: 0.024,
+            strength_N: 85000,
+            matedTo: "drawbar_link:eye_sled",
+            excludedSurfaces: ["drawbar_link:eye_sled"]
+          }
+        ],
+        state: "grounded",
+        parentIds: ["pulling_sled_assembly"],
+        residueIds: [],
+        scars: [{ kind: "grouser_wear", deflection_rad: 0.012, plasticSet_m: 0.004, emptyMountingHoles: 2 }]
+      },
+      {
+        serial: 8,
+        entityId: "sled_transfer_drive",
+        ldrawPart: "3648.dat",
+        owner: "world",
+        revision: 1,
+        mass_kg: sim.sledParams.transferDriveMass_kg,
+        collider: { shape: "gearbox_housing", mask: 3, contactTolerance_m: 0.002 },
+        connections: [
+          {
+            pinId: "transfer_clutch_shaft_0",
+            axis: [1, 0, 0],
+            insertionDepth_m: 0.15,
+            clearanceRadius_m: 0.015,
+            strength_N: 55000,
+            matedTo: "ballast_box:lead_nut_0",
+            excludedSurfaces: ["sled_frame:drive_tunnel_0"]
+          }
+        ],
+        state: sim.transferMode,
+        parentIds: ["pulling_sled_assembly"],
+        residueIds: [],
+        scars: []
+      },
+      {
+        serial: 9,
+        entityId: "ballast_box",
+        ldrawPart: "3001.dat",
+        owner: "world",
+        revision: 1,
+        mass_kg: sim.sledParams.ballastBoxMass_kg,
+        collider: { shape: "sliding_ballast_box", mask: 7, contactTolerance_m: 0.002 },
+        connections: [
+          {
+            pinId: "lead_nut_0",
+            axis: [1, 0, 0],
+            insertionDepth_m: 0.24,
+            clearanceRadius_m: 0.02,
+            strength_N: 90000,
+            matedTo: "sled_frame:rail_way_0",
+            excludedSurfaces: ["sled_frame:rail_way_0"]
+          }
+        ],
+        state: sim.pinLockedAft ? "pinned_aft" : "rail_guided",
+        parentIds: ["press_bale_stack_0", "ballast_carrier_0"],
+        residueIds: [],
+        scars: [{ kind: "press_bale_seam", deflection_rad: 0.04, plasticSet_m: 0.011, emptyMountingHoles: 0 }]
+      }
+    ];
+  }
+
+  function makeTransformMatrix(x, y, z, pitchRad, yawRad) {
+    const cp = Math.cos(pitchRad || 0);
+    const sp = Math.sin(pitchRad || 0);
+    const cy = Math.cos(yawRad || 0);
+    const sy = Math.sin(yawRad || 0);
+    return [
+      cp * cy, sp, cp * sy, 0,
+      -sp * cy, cp, -sp * sy, 0,
+      -sy, 0, cy, 0,
+      Number(x.toFixed(4)), Number(y.toFixed(4)), Number(z.toFixed(4)), 1
+    ];
+  }
+
+  // ============================================================================
+  // 3. PROCEDURAL WEBAUDIO SYNTHESIZER (Diesel Labor, Chain Snap, Pan Plow, River)
+  // ============================================================================
+  class ProceduralYardAudio {
+    constructor() {
+      this.ctx = null;
+      this.enabled = false;
+      this.master = null;
+      this.motorOsc = null;
+      this.motorSub = null;
+      this.motorGain = null;
+      this.scrapeFilter = null;
+      this.scrapeGain = null;
+      this.riverGain = null;
+      this.lastSlackPlayed = false;
+    }
+
+    ensureContext() {
+      if (this.ctx) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0.0;
+      this.master.connect(this.ctx.destination);
+
+      // Diesel motor oscillator pair
+      this.motorOsc = this.ctx.createOscillator();
+      this.motorOsc.type = "sawtooth";
+      this.motorSub = this.ctx.createOscillator();
+      this.motorSub.type = "triangle";
+      const motorFilter = this.ctx.createBiquadFilter();
+      motorFilter.type = "lowpass";
+      motorFilter.frequency.value = 340;
+      this.motorGain = this.ctx.createGain();
+      this.motorGain.gain.value = 0.16;
+      this.motorOsc.connect(motorFilter);
+      this.motorSub.connect(motorFilter);
+      motorFilter.connect(this.motorGain);
+      this.motorGain.connect(this.master);
+      this.motorOsc.start();
+      this.motorSub.start();
+
+      // Deterministic noise buffer (seeded mulberry32 — zero unseeded RNG!)
+      const noiseRng = mulberry32(65194);
+      const buf = this.ctx.createBuffer(1, this.ctx.sampleRate * 2, this.ctx.sampleRate);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < ch.length; i++) {
+        ch[i] = noiseRng() * 2 - 1;
+      }
+
+      // Pan soil scrape + tire churn noise
+      const scrapeSrc = this.ctx.createBufferSource();
+      scrapeSrc.buffer = buf;
+      scrapeSrc.loop = true;
+      this.scrapeFilter = this.ctx.createBiquadFilter();
+      this.scrapeFilter.type = "bandpass";
+      this.scrapeFilter.frequency.value = 260;
+      this.scrapeFilter.Q.value = 1.4;
+      this.scrapeGain = this.ctx.createGain();
+      this.scrapeGain.gain.value = 0.0;
+      scrapeSrc.connect(this.scrapeFilter);
+      this.scrapeFilter.connect(this.scrapeGain);
+      this.scrapeGain.connect(this.master);
+      scrapeSrc.start();
+
+      // Distant flooded spur river bed
+      const riverSrc = this.ctx.createBufferSource();
+      riverSrc.buffer = buf;
+      riverSrc.loop = true;
+      const riverFilter = this.ctx.createBiquadFilter();
+      riverFilter.type = "lowpass";
+      riverFilter.frequency.value = 190;
+      this.riverGain = this.ctx.createGain();
+      this.riverGain.gain.value = 0.04;
+      riverSrc.connect(riverFilter);
+      riverFilter.connect(this.riverGain);
+      this.riverGain.connect(this.master);
+      riverSrc.start();
+    }
+
+    setEnabled(flag) {
+      this.enabled = Boolean(flag);
+      if (this.enabled) {
+        this.ensureContext();
+        if (this.ctx && this.ctx.state === "suspended") {
+          this.ctx.resume().catch(function () {});
+        }
+      }
+      if (this.master && this.ctx) {
+        this.master.gain.setTargetAtTime(this.enabled ? 0.55 : 0.0, this.ctx.currentTime, 0.04);
+      }
+    }
+
+    updateFromSim(sim) {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const firingHz = Math.max(24, (sim.engineRpm / 60) * 3.0);
+      this.motorOsc.frequency.setTargetAtTime(firingHz, now, 0.03);
+      this.motorSub.frequency.setTargetAtTime(firingHz * 0.5, now, 0.03);
+      const loadFactor = Math.min(1, sim.drawbarTension_N / 28000);
+      this.motorGain.gain.setTargetAtTime(0.11 + 0.14 * loadFactor, now, 0.04);
+
+      const plowIntensity =
+        Math.min(1, (sim.panNormalForce_N / 48000) * Math.min(1, sim.sledVel_ms / 1.5)) +
+        0.55 * Math.max(0, sim.wheelSlip_ratio - 0.25);
+      this.scrapeGain.gain.setTargetAtTime(Math.min(0.26, plowIntensity * 0.18), now, 0.04);
+      this.scrapeFilter.frequency.setTargetAtTime(180 + 360 * Math.min(1, plowIntensity), now, 0.05);
+
+      if (sim.slackTakenUp && !this.lastSlackPlayed) {
+        this.lastSlackPlayed = true;
+        const ping = this.ctx.createOscillator();
+        const pGain = this.ctx.createGain();
+        ping.type = "triangle";
+        ping.frequency.setValueAtTime(168, now);
+        ping.frequency.exponentialRampToValueAtTime(72, now + 0.18);
+        pGain.gain.setValueAtTime(0.28, now);
+        pGain.gain.exponentialRampToValueAtTime(0.001, now + 0.20);
+        ping.connect(pGain);
+        pGain.connect(this.master);
+        ping.start(now);
+        ping.stop(now + 0.21);
+      }
+      if (!sim.slackTakenUp) this.lastSlackPlayed = false;
+    }
+  }
+
+  // ============================================================================
+  // 4. READ-ONLY 3D CAMERA & DIEGETIC STAGE RENDERER (cameraWritesPhysics === 0)
+  // ============================================================================
+  const canvas = document.getElementById("stageCanvas");
+  const ctx2d = canvas.getContext("2d", { alpha: false });
+
+  // Read-only camera state (never mutates simulation!)
+  const cameraState = {
+    lens: "wide_three_quarter",
+    fov_deg: 37,
+    orbitYawOffset_rad: 0.0,
+    orbitPitchOffset_rad: 0.0,
+    zoom: 1.0,
+    headOffset: [0, 0, 0], // Head Butter off-axis frustum eye offset (m)
+    pos: [-6, 4.4, 15.5],
+    lookAt: [8, 1.1, 0],
+    projectionMatrix: { elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] },
+    translateX: function (v) { this.pos[0] += v; },
+    translateY: function (v) { this.pos[1] += v; },
+    translateZ: function (v) { this.pos[2] += v; }
+  };
+
+  let pictureHidden = false;
+  let lastDrawCalls = 0;
+  let lastTriangles = 0;
+  const frameTimesMs = [];
+  let coldStartMs = 0;
+
+  function resizeCanvas() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const rawDpr = window.devicePixelRatio || 1;
+    const dpr = Math.max(0.78, Math.min(1.55, fingersShim.active ? Math.min(1.0, rawDpr) : rawDpr));
+    let w = Math.max(1, Math.floor(rect.width * dpr));
+    let h = Math.max(1, Math.floor(rect.height * dpr));
+    // Enforce 1.8 MP framebuffer cap per ADAPTER_CONTRACT.md §2.7
+    const pixels = w * h;
+    if (pixels > 1800000) {
+      const scale = Math.sqrt(1800000 / pixels);
+      w = Math.max(1, Math.floor(w * scale));
+      h = Math.max(1, Math.floor(h * scale));
+    }
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+  }
+
+  function computeCameraPose(sim) {
+    // Frame both sled rear wheel AND tow-rig front tires simultaneously!
+    const sledRearX = sim.sledX_m;
+    const rigFrontX = sim.rigRearX_m + sim.rigParams.wheelbase_m;
+    const centerX = 0.5 * (sledRearX + rigFrontX);
+    const spanX = Math.max(14.5, rigFrontX - sledRearX + 3.4);
+    const zScale = 1 / Math.max(0.45, Math.min(2.4, cameraState.zoom));
+
+    let basePos, lookAt, fov;
+    switch (cameraState.lens) {
+      case "side_profile":
+        fov = 34;
+        basePos = [centerX, 2.05, spanX * 1.18 * zScale];
+        lookAt = [centerX, 1.05, 0.0];
+        break;
+      case "chase":
+        fov = 50;
+        basePos = [sim.sledX_m - 6.8 * zScale, 3.6, 5.2 * zScale];
+        lookAt = [sim.rigRearX_m + 1.5, 1.1, sim.rigLateralDrift_m];
+        break;
+      case "tilt_overview":
+        fov = 36;
+        basePos = [centerX - 3.0, 11.5 * zScale, 18.0 * zScale];
+        lookAt = [centerX, 0.6, -1.6];
+        break;
+      case "bumper":
+        fov = 62;
+        basePos = [sim.sledX_m + 5.2 - 1.6, 1.65, 4.3 * zScale];
+        lookAt = [sim.rigRearX_m - 0.2, 0.9, 0.0];
+        break;
+      case "wide_three_quarter":
+      default:
+        fov = 37;
+        basePos = [centerX - 3.8 * zScale, 3.75 * zScale, spanX * 1.06 * zScale];
+        lookAt = [centerX + 0.2, 1.05, -0.35];
+        break;
+    }
+
+    // Apply pointer orbit offset around lookAt (read-only camera)
+    const dx = basePos[0] - lookAt[0];
+    const dy = basePos[1] - lookAt[1];
+    const dz = basePos[2] - lookAt[2];
+    const cy = Math.cos(cameraState.orbitYawOffset_rad);
+    const sy = Math.sin(cameraState.orbitYawOffset_rad);
+    const rx = dx * cy + dz * sy;
+    const rz = -dx * sy + dz * cy;
+    const ry = Math.max(0.8, dy + cameraState.orbitPitchOffset_rad * 6.0);
+
+    cameraState.fov_deg = fov;
+    cameraState.pos = [
+      lookAt[0] + rx + cameraState.headOffset[0],
+      lookAt[1] + ry + cameraState.headOffset[1],
+      lookAt[2] + rz + cameraState.headOffset[2]
+    ];
+    cameraState.lookAt = lookAt;
+
+    // Off-axis Head Butter projection frustum shear elements[8], elements[9]
+    const focusDist = Math.max(3.0, Math.hypot(rx, ry, rz));
+    cameraState.projectionMatrix.elements[8] = -cameraState.headOffset[0] / focusDist;
+    cameraState.projectionMatrix.elements[9] = -cameraState.headOffset[1] / focusDist;
+  }
+
+  function createProjector(w, h) {
+    const pos = cameraState.pos;
+    const look = cameraState.lookAt;
+    let fx = look[0] - pos[0];
+    let fy = look[1] - pos[1];
+    let fz = look[2] - pos[2];
+    const fl = Math.hypot(fx, fy, fz) || 1;
+    fx /= fl; fy /= fl; fz /= fl;
+
+    // Right = normalize(f x up)
+    let rx = -fz;
+    let ry = 0;
+    let rz = fx;
+    const rl = Math.hypot(rx, ry, rz) || 1;
+    rx /= rl; rz /= rl;
+
+    // True up = r x f
+    const ux = ry * fz - rz * fy;
+    const uy = rz * fx - rx * fz;
+    const uz = rx * fy - ry * fx;
+
+    const aspect = w / Math.max(1, h);
+    const tanHalfFov = Math.tan((cameraState.fov_deg * Math.PI) / 360);
+    // Widen horizontal framing gracefully on narrow portrait viewports (e.g. 390x844 phone)
+    // so hitch, ballast box, pan, and front tires stay simultaneously uncropped!
+    const portraitFit = aspect < 1.0 ? 1.0 / Math.max(0.50, Math.pow(aspect, 0.72)) : 1.0;
+    const effTan = tanHalfFov * portraitFit;
+    const shearX = cameraState.projectionMatrix.elements[8] || 0;
+    const shearY = cameraState.projectionMatrix.elements[9] || 0;
+
+    return function project(wx, wy, wz) {
+      const vx = wx - pos[0];
+      const vy = wy - pos[1];
+      const vz = wz - pos[2];
+      const cz = vx * fx + vy * fy + vz * fz;
+      if (cz <= 0.25) return null;
+      const cx = vx * rx + vy * ry + vz * rz;
+      const cy = vx * ux + vy * uy + vz * uz;
+      const ndcX = cx / (cz * effTan * aspect) + shearX;
+      const ndcY = cy / (cz * effTan) + shearY;
+      return {
+        x: (ndcX * 0.5 + 0.5) * w,
+        y: (0.5 - ndcY * 0.5) * h,
+        depth: cz,
+        scale: h / (2 * cz * effTan)
+      };
+    };
+  }
+
+  function renderScene(sim) {
+    const t0 = performance.now();
+    resizeCanvas();
+    const w = canvas.width;
+    const h = canvas.height;
+    let drawCalls = 0;
+    let triangles = 0;
+
+    if (pictureHidden) {
+      ctx2d.fillStyle = "#0d1013";
+      ctx2d.fillRect(0, 0, w, h);
+      drawCalls = 1;
+      lastDrawCalls = drawCalls;
+      lastTriangles = 0;
+      recordFrameTime(performance.now() - t0);
+      return;
+    }
+
+    computeCameraPose(sim);
+    const proj = createProjector(w, h);
+
+    // 1. East Tennessee dusk sky & Appalachian ridge backdrop
+    const skyGrad = ctx2d.createLinearGradient(0, 0, 0, h * 0.56);
+    skyGrad.addColorStop(0, "#1d2733");
+    skyGrad.addColorStop(0.65, "#2d3a45");
+    skyGrad.addColorStop(1, "#434c49");
+    ctx2d.fillStyle = skyGrad;
+    ctx2d.fillRect(0, 0, w, h);
+    drawCalls++;
+
+    function fillQuad3D(p0, p1, p2, p3, fill, stroke, lineW) {
+      const a = proj(p0[0], p0[1], p0[2]);
+      const b = proj(p1[0], p1[1], p1[2]);
+      const c = proj(p2[0], p2[1], p2[2]);
+      const d = proj(p3[0], p3[1], p3[2]);
+      if (!a || !b || !c || !d) return;
+      ctx2d.beginPath();
+      ctx2d.moveTo(a.x, a.y);
+      ctx2d.lineTo(b.x, b.y);
+      ctx2d.lineTo(c.x, c.y);
+      ctx2d.lineTo(d.x, d.y);
+      ctx2d.closePath();
+      if (fill) {
+        ctx2d.fillStyle = fill;
+        ctx2d.fill();
+        drawCalls++;
+      }
+      if (stroke) {
+        ctx2d.strokeStyle = stroke;
+        ctx2d.lineWidth = lineW || 1.2;
+        ctx2d.stroke();
+        drawCalls++;
+      }
+      triangles += 2;
+    }
+
+    function drawLine3D(p0, p1, color, width) {
+      const a = proj(p0[0], p0[1], p0[2]);
+      const b = proj(p1[0], p1[1], p1[2]);
+      if (!a || !b) return;
+      ctx2d.beginPath();
+      ctx2d.moveTo(a.x, a.y);
+      ctx2d.lineTo(b.x, b.y);
+      ctx2d.strokeStyle = color;
+      ctx2d.lineWidth = width || 2;
+      ctx2d.stroke();
+      drawCalls++;
+      triangles += 1;
+    }
+
+    function drawBox3D(cx, cy, cz, lx, ly, lz, pitch, colors) {
+      const hx = lx * 0.5, hy = ly * 0.5, hz = lz * 0.5;
+      const cp = Math.cos(pitch || 0), sp = Math.sin(pitch || 0);
+      function tr(dx, dy, dz) {
+        return [cx + dx * cp - dy * sp, cy + dx * sp + dy * cp, cz + dz];
+      }
+      const v000 = tr(-hx, -hy, -hz), v100 = tr(hx, -hy, -hz);
+      const v110 = tr(hx, hy, -hz),   v010 = tr(-hx, hy, -hz);
+      const v001 = tr(-hx, -hy, hz),  v101 = tr(hx, -hy, hz);
+      const v111 = tr(hx, hy, hz),    v011 = tr(-hx, hy, hz);
+
+      // Back, left/right, top, front (camera at +Z looking -Z)
+      fillQuad3D(v000, v010, v011, v001, colors.side || colors.front, colors.edge, 1);
+      fillQuad3D(v100, v101, v111, v110, colors.side || colors.front, colors.edge, 1);
+      fillQuad3D(v010, v110, v111, v011, colors.top || colors.front, colors.edge, 1);
+      fillQuad3D(v001, v101, v111, v011, colors.front, colors.edge, 1.2);
+    }
+
+    function drawWheel3D(wx, wy, wz, radius, halfWidth, angleRad, tireColor, rimColor, spokeCount) {
+      const segs = 18;
+      // Back tire face & tread band
+      const frontPts = [];
+      const backPts = [];
+      for (let i = 0; i < segs; i++) {
+        const th = (i / segs) * Math.PI * 2;
+        const dx = Math.cos(th) * radius;
+        const dy = Math.sin(th) * radius;
+        const pf = proj(wx + dx, wy + dy, wz + halfWidth);
+        const pb = proj(wx + dx, wy + dy, wz - halfWidth);
+        if (!pf || !pb) return;
+        frontPts.push(pf);
+        backPts.push(pb);
+      }
+
+      // Outer tire tread cylinder quads
+      for (let i = 0; i < segs; i++) {
+        const ni = (i + 1) % segs;
+        ctx2d.beginPath();
+        ctx2d.moveTo(backPts[i].x, backPts[i].y);
+        ctx2d.lineTo(backPts[ni].x, backPts[ni].y);
+        ctx2d.lineTo(frontPts[ni].x, frontPts[ni].y);
+        ctx2d.lineTo(frontPts[i].x, frontPts[i].y);
+        ctx2d.closePath();
+        ctx2d.fillStyle = i % 2 === 0 ? "#1f2226" : "#2a2e33";
+        ctx2d.fill();
+        triangles += 2;
+      }
+      drawCalls++;
+
+      // Front sidewall disc
+      ctx2d.beginPath();
+      ctx2d.moveTo(frontPts[0].x, frontPts[0].y);
+      for (let i = 1; i < segs; i++) ctx2d.lineTo(frontPts[i].x, frontPts[i].y);
+      ctx2d.closePath();
+      ctx2d.fillStyle = tireColor;
+      ctx2d.fill();
+      ctx2d.strokeStyle = "#121417";
+      ctx2d.lineWidth = 1.5;
+      ctx2d.stroke();
+      drawCalls += 2;
+      triangles += segs;
+
+      // Inner rim & rotating lug spokes (makes wheelspin unmistakably legible!)
+      const centerP = proj(wx, wy, wz + halfWidth + 0.01);
+      if (centerP) {
+        const rimR = radius * 0.56;
+        ctx2d.beginPath();
+        for (let i = 0; i < segs; i++) {
+          const th = (i / segs) * Math.PI * 2;
+          const pr = proj(wx + Math.cos(th) * rimR, wy + Math.sin(th) * rimR, wz + halfWidth + 0.01);
+          if (!pr) break;
+          if (i === 0) ctx2d.moveTo(pr.x, pr.y);
+          else ctx2d.lineTo(pr.x, pr.y);
+        }
+        ctx2d.closePath();
+        ctx2d.fillStyle = rimColor;
+        ctx2d.fill();
+        drawCalls++;
+
+        const spokes = spokeCount || 6;
+        ctx2d.strokeStyle = "#1b1f24";
+        ctx2d.lineWidth = Math.max(1.5, centerP.scale * 0.045);
+        for (let k = 0; k < spokes; k++) {
+          const a = angleRad + (k / spokes) * Math.PI * 2;
+          const ps = proj(
+            wx + Math.cos(a) * rimR * 0.92,
+            wy + Math.sin(a) * rimR * 0.92,
+            wz + halfWidth + 0.015
+          );
+          if (ps) {
+            ctx2d.beginPath();
+            ctx2d.moveTo(centerP.x, centerP.y);
+            ctx2d.lineTo(ps.x, ps.y);
+            ctx2d.stroke();
+            drawCalls++;
+          }
+        }
+
+        // Tire tread chevrons rotating on outer ring
+        ctx2d.strokeStyle = "#484f57";
+        ctx2d.lineWidth = Math.max(1.2, centerP.scale * 0.03);
+        for (let k = 0; k < 10; k++) {
+          const a = angleRad + (k / 10) * Math.PI * 2;
+          const pIn = proj(wx + Math.cos(a) * radius * 0.72, wy + Math.sin(a) * radius * 0.72, wz + halfWidth + 0.01);
+          const pOut = proj(wx + Math.cos(a) * radius * 0.97, wy + Math.sin(a) * radius * 0.97, wz + halfWidth + 0.01);
+          if (pIn && pOut) {
+            ctx2d.beginPath();
+            ctx2d.moveTo(pIn.x, pIn.y);
+            ctx2d.lineTo(pOut.x, pOut.y);
+            ctx2d.stroke();
+            drawCalls++;
+          }
+        }
+      }
+    }
+
+    // 2. Ground terrain, Flooded Spur Ditch, Chalk Pulling Lane & Smelter Rail Spur
+    fillQuad3D([-20, 0, -18], [75, 0, -18], [75, 0, 14], [-20, 0, 14], "#362d24");
+    // Flooded spur water trench along foreground/background
+    fillQuad3D([-20, -0.02, -13.5], [75, -0.02, -13.5], [75, -0.02, -9.2], [-20, -0.02, -9.2], "#27414e");
+    // Groomed Knoxville / East TN brown clay pulling lane (z in [-2.3, +2.3])
+    fillQuad3D([-12, 0.005, -2.35], [68, 0.005, -2.35], [68, 0.005, 2.35], [-12, 0.005, 2.35], "#5c432d");
+
+    // White CHALK boundary lines & smelter rail clearance chalk line (diegetic measurement!)
+    fillQuad3D([-10, 0.012, 2.30], [65, 0.012, 2.30], [65, 0.012, 2.43], [-10, 0.012, 2.43], "#eceae2");
+    fillQuad3D([-10, 0.012, -2.43], [65, 0.012, -2.43], [65, 0.012, -2.30], [-10, 0.012, -2.30], "#eceae2");
+    // Smelter rail spur ties + rails + white chalk clearance envelope at z = -4.2 m
+    fillQuad3D([-15, 0.01, -4.28], [70, 0.01, -4.28], [70, 0.01, -4.18], [-15, 0.01, -4.18], "#d8d3c2");
+    drawLine3D([-15, 0.04, -5.4], [70, 0.04, -5.4], "#7c848d", 2);
+    drawLine3D([-15, 0.04, -6.4], [70, 0.04, -6.4], "#7c848d", 2);
+
+    // Diegetic wooden 5 m track distance stakes along far chalk line (zero HUD text!)
+    for (let xm = 0; xm <= 55; xm += 5) {
+      const stakeX = xm + 5.20; // relative to initial sled pan line at x = 5.20 m
+      const isMajor = xm % 10 === 0;
+      drawLine3D([stakeX, 0, -2.55], [stakeX, isMajor ? 0.65 : 0.40, -2.55], isMajor ? "#f0ede1" : "#c89b54", isMajor ? 3 : 2);
+      // Chalk tick across lane edge
+      fillQuad3D([stakeX - 0.05, 0.013, 2.05], [stakeX + 0.05, 0.013, 2.05], [stakeX + 0.05, 0.013, 2.35], [stakeX - 0.05, 0.013, 2.35], "#eceae2");
+    }
+
+    // 3. Background Flooded Spur Landmarks from pilot.yaml: 3-Bay Braced Tin Shed & Advancing Smelter Train
+    const shedX = 24.0, shedZ = -5.0;
+    for (let bay = 0; bay < 3; bay++) {
+      const bx0 = shedX + bay * 3.2;
+      const bx1 = bx0 + 3.2;
+      drawLine3D([bx0, 0, shedZ], [bx0, 3.1, shedZ], "#6e655c", 2.5);
+      drawLine3D([bx1, 0, shedZ], [bx1, 3.1, shedZ], "#6e655c", 2.5);
+      drawLine3D([bx0, 0, shedZ - 2.8], [bx0, 3.5, shedZ - 2.8], "#575049", 2);
+      fillQuad3D([bx0, 3.1, shedZ + 0.2], [bx1, 3.1, shedZ + 0.2], [bx1, 3.55, shedZ - 2.9], [bx0, 3.55, shedZ - 2.9], "#5c646b", "#393f45", 1);
+    }
+    // Loaded diagonal brace (pilot.yaml `brace`)
+    drawLine3D([shedX + 3.2, 0.1, shedZ], [shedX + 6.4, 3.05, shedZ], "#c97a34", 3);
+
+    // Advancing smelter train silhouette along background spur rail
+    drawBox3D(sim.trainX_m, 1.45, -6.0, 6.2, 2.5, 2.1, 0, {
+      front: "#3a434d",
+      side: "#2c333b",
+      top: "#4a5460",
+      edge: "#1b2026"
+    });
+    drawBox3D(sim.trainX_m + 1.8, 2.85, -6.0, 1.4, 0.8, 1.8, 0, {
+      front: "#d48432",
+      side: "#a86420",
+      top: "#e29a4e",
+      edge: "#1b2026"
+    });
+
+    // 4. Diegetic Soil Rut & Contact Pan Plowed Clay Furrow
+    const panWorldX = sim.sledX_m + sim.sledParams.sledWheelbase_m;
+    if (sim.sledX_m > 0.08) {
+      const rutAlpha = Math.min(0.85, 0.2 + (sim.panNormalForce_N / 55000) * 0.65);
+      fillQuad3D(
+        [5.20, 0.014, -0.92],
+        [panWorldX, 0.014, -0.92],
+        [panWorldX, 0.014, 0.92],
+        [5.20, 0.014, 0.92],
+        "rgba(42, 28, 17, " + rutAlpha.toFixed(2) + ")"
+      );
+    }
+    // Plowed clay berm rising directly in front of contact pan proportional to panNormalForce_N!
+    const bermHeight = Math.min(0.38, (sim.panNormalForce_N / 56000) * 0.34);
+    if (bermHeight > 0.03) {
+      drawBox3D(panWorldX + 0.68, bermHeight * 0.5, 0, 0.42, bermHeight, 1.92, 0, {
+        front: "#47311e",
+        side: "#3a2717",
+        top: "#6b4c32",
+        edge: "#2a1c10"
+      });
+    }
+
+    // 5. WEIGHT-TRANSFER PULLING SLED (Frame rails, rear wheel, contact pan, drive screw, ballast box)
+    const sx = sim.sledX_m;
+    // Far rear sled wheel
+    drawWheel3D(sx, 0.56, -0.92, 0.56, 0.18, sim.sledRearWheelAngle_rad, "#25292e", "#c9d1d9", 8);
+
+    // Front ground-contacting steel grouser skid pan (sled_pan)
+    drawBox3D(panWorldX, 0.09, 0, 1.28, 0.16, 1.88, 0, {
+      front: "#262b30",
+      side: "#1d2125",
+      top: "#3a4149",
+      edge: "#101316"
+    });
+    // Pan front upturned lip / shield
+    fillQuad3D(
+      [panWorldX + 0.64, 0.08, -0.94],
+      [panWorldX + 0.84, 0.42, -0.94],
+      [panWorldX + 0.84, 0.42, 0.94],
+      [panWorldX + 0.64, 0.08, 0.94],
+      "#20252a",
+      "#47505a",
+      1.3
+    );
+
+    // Long green diamond-plate sled rails (Source A landmark rendered in original 3D geometry)
+    const railSlope = sim.sledParams.railUpwardSlope_rad;
+    drawBox3D(sx + 2.75, 0.64, 0, 5.95, 0.30, 1.54, railSlope, {
+      front: "#1f6f3d",
+      side: "#16522c",
+      top: "#298a4d",
+      edge: "#0e361c"
+    });
+
+    // Red-and-white conspicuity reflector stripes along sled rail
+    for (let st = 0; st < 10; st++) {
+      const rx0 = sx + 0.15 + st * 0.55;
+      const ry0 = 0.62 + st * 0.55 * Math.sin(railSlope);
+      fillQuad3D(
+        [rx0, ry0 - 0.04, 0.78],
+        [rx0 + 0.50, ry0 - 0.04, 0.78],
+        [rx0 + 0.50, ry0 + 0.04, 0.78],
+        [rx0, ry0 + 0.04, 0.78],
+        st % 2 === 0 ? "#d73a3a" : "#f0f3f6"
+      );
+    }
+
+    // Internal transfer leadscrew / drive shaft & gearbox housing
+    drawBox3D(sx + 0.85, 0.86, 0, 0.68, 0.32, 0.72, 0, {
+      front: sim.transferClutchEngaged ? "#d9822b" : "#636c76",
+      side: "#484f58",
+      top: "#8b949e",
+      edge: "#1c2128"
+    });
+    drawLine3D([sx + 0.20, 0.84, 0], [sx + 5.15, 0.84 + 4.95 * Math.sin(railSlope), 0], "#adbac7", 2.5);
+
+    // Aft rail mechanical lock pin (seated down in locked_aft, raised clear in engaged/drive_disabled!)
+    const pinYOffset = sim.pinLockedAft ? 0.0 : 0.42;
+    drawBox3D(sx + 0.05, 0.96 + pinYOffset, 0.74, 0.12, 0.42, 0.12, 0, {
+      front: sim.pinLockedAft ? "#e5534b" : "#57ab5a",
+      top: "#ffffff",
+      edge: "#111"
+    });
+
+    // TRAVELING BALLAST WEIGHT BOX (advances along sled rails from rear axle toward front contact pan!)
+    const boxCenterX = sx + sim.sledParams.boxAftStopAheadOfRear_m + sim.sledBoxOffset_m;
+    const boxCenterY = 1.24 + (sim.sledParams.boxAftStopAheadOfRear_m + sim.sledBoxOffset_m) * Math.sin(railSlope);
+    drawBox3D(boxCenterX, boxCenterY, 0, 1.52, 0.92, 1.46, railSlope, {
+      front: "#237a43",
+      side: "#185930",
+      top: "#2f9956",
+      edge: "#0d2e19"
+    });
+    // Pressed salvage scrap bales visibly stacked inside the traveling weight box!
+    for (let bi = -1; bi <= 1; bi++) {
+      drawBox3D(boxCenterX + bi * 0.42, boxCenterY + 0.56, 0, 0.36, 0.32, 1.24, railSlope, {
+        front: "#8c5832",
+        side: "#694124",
+        top: "#ad7042",
+        edge: "#2b1a0e"
+      });
+    }
+
+    // Near rear sled chrome wheel (exposed multi-hole wheel under green frame rail)
+    drawWheel3D(sx, 0.56, 0.92, 0.56, 0.18, sim.sledRearWheelAngle_rad, "#25292e", "#d8e0e8", 8);
+
+    // 6. HITCH & COMPLIANT TENSION-ONLY DRAWBAR CHAIN (sags when slack, straight & bright under tension!)
+    const sledHitchX = sx + sim.sledParams.hitchAheadOfRear_m;
+    const sledHitchY = sim.sledParams.hitchHeight_m;
+    const rigZ = sim.rigLateralDrift_m;
+    const rigHitchX = sim.rigRearX_m - sim.rigParams.hitchBehindRearAxle_m * Math.cos(sim.rigPitch_rad);
+    const rigHitchY = sim.hitchHeight_m - sim.rigParams.hitchBehindRearAxle_m * Math.sin(sim.rigPitch_rad);
+
+    const sag = Math.min(0.36, sim.drawbarSlack_m * 3.4);
+    const chainColor =
+      sim.drawbarTension_N > 20000
+        ? "#ff9b42"
+        : sim.drawbarTension_N > 200
+          ? "#e2c07d"
+          : "#8b949e";
+    const chainSegs = 8;
+    for (let cs = 0; cs < chainSegs; cs++) {
+      const u0 = cs / chainSegs;
+      const u1 = (cs + 1) / chainSegs;
+      const p0 = [
+        sledHitchX + (rigHitchX - sledHitchX) * u0,
+        sledHitchY + (rigHitchY - sledHitchY) * u0 - sag * 4 * u0 * (1 - u0),
+        rigZ * u0
+      ];
+      const p1 = [
+        sledHitchX + (rigHitchX - sledHitchX) * u1,
+        sledHitchY + (rigHitchY - sledHitchY) * u1 - sag * 4 * u1 * (1 - u1),
+        rigZ * u1
+      ];
+      drawLine3D(p0, p1, chainColor, sim.drawbarTension_N > 200 ? 3.4 : 2.2);
+    }
+
+    // 7. TOW RIG (Up Back Short-Wheelbase Recovery Wrecker + Mounted Bent Left Donor Axle)
+    const rx = sim.rigRearX_m;
+    const pitch = sim.rigPitch_rad;
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const rearHubY = sim.rigParams.rearTireRadius_m;
+    const frontAxleX = rx + sim.rigParams.wheelbase_m * cp;
+    const frontHubY = sim.rigParams.frontTireRadius_m + sim.frontTireClearance_m;
+
+    // Far-side rig wheels
+    drawWheel3D(rx, rearHubY, rigZ - 0.96, sim.rigParams.rearTireRadius_m, 0.24, sim.rearWheelAngle_rad, "#22262b", "#b8442e", 6);
+    drawWheel3D(frontAxleX, frontHubY, rigZ - 0.92, sim.rigParams.frontTireRadius_m, 0.16, sim.frontWheelAngle_rad, "#22262b", "#b8442e", 5);
+
+    // Daylight shadow ellipse under front tires (shows unmistakable front-wheel lift gap on flat ground!)
+    if (sim.frontTireClearance_m > 0.005) {
+      fillQuad3D(
+        [frontAxleX - 0.42, 0.015, rigZ + 0.72],
+        [frontAxleX + 0.42, 0.015, rigZ + 0.72],
+        [frontAxleX + 0.42, 0.015, rigZ + 1.08],
+        [frontAxleX - 0.42, 0.015, rigZ + 1.08],
+        "rgba(12, 10, 8, 0.55)"
+      );
+    }
+
+    // Chassis frame + bed + cab + hood pitched around rear axle
+    const chassisMidX = rx + 1.85 * cp - 0.28 * sp;
+    const chassisMidY = rearHubY + 0.22 + 1.85 * sp;
+    drawBox3D(chassisMidX, chassisMidY, rigZ, 5.45, 0.34, 1.72, pitch, {
+      front: "#2e343b",
+      side: "#21262c",
+      top: "#3d444d",
+      edge: "#121518"
+    });
+
+    // Red wrecker cab & hood (nodding to East TN pulling rig / Up Back wrecker)
+    const cabX = rx + 2.35 * cp - 0.92 * sp;
+    const cabY = rearHubY + 0.92 + 2.35 * sp;
+    drawBox3D(cabX, cabY, rigZ, 1.55, 1.18, 1.66, pitch, {
+      front: "#b6352a",
+      side: "#8c261d",
+      top: "#cf4336",
+      edge: "#2a0e0b"
+    });
+    const hoodX = rx + 3.68 * cp - 0.68 * sp;
+    const hoodY = rearHubY + 0.68 + 3.68 * sp;
+    drawBox3D(hoodX, hoodY, rigZ, 1.42, 0.74, 1.42, pitch, {
+      front: "#c43b2f",
+      side: "#962a20",
+      top: "#d94b3e",
+      edge: "#2a0e0b"
+    });
+
+    // Wrecker A-frame recovery boom over rear deck supporting elevated hitch receiver
+    drawLine3D([rx + 0.8 * cp, rearHubY + 0.45 + 0.8 * sp, rigZ - 0.65], [rigHitchX, rigHitchY + 0.25, rigZ], "#d9822b", 3.5);
+    drawLine3D([rx + 0.8 * cp, rearHubY + 0.45 + 0.8 * sp, rigZ + 0.65], [rigHitchX, rigHitchY + 0.25, rigZ], "#d9822b", 3.5);
+
+    // Salvaged BENT LEFT donor axle (`axle`, 3706.dat) grafted across rear receiver with visible 0.19 rad bend scar!
+    const axleMountX = rigHitchX + 0.12;
+    const axleMountY = rigHitchY;
+    drawLine3D(
+      [axleMountX, axleMountY, rigZ],
+      [axleMountX - 0.19, axleMountY + 0.04, rigZ - 1.05],
+      "#9aa4ae",
+      5
+    );
+    drawLine3D(
+      [axleMountX, axleMountY, rigZ],
+      [axleMountX + 0.02, axleMountY - 0.01, rigZ + 1.02],
+      "#9aa4ae",
+      5
+    );
+
+    // Vertical exhaust stack & deterministic diesel smoke plume scaling with engine torque labor
+    const stackBaseX = rx + 3.05 * cp - 1.25 * sp;
+    const stackBaseY = rearHubY + 1.25 + 3.05 * sp;
+    const stackTopX = stackBaseX - 0.75 * sp;
+    const stackTopY = stackBaseY + 0.75 * cp;
+    drawLine3D([stackBaseX, stackBaseY, rigZ + 0.55], [stackTopX, stackTopY, rigZ + 0.55], "#22262a", 4);
+
+    if (sim.engineRpm > 980) {
+      const smokeLoad = Math.min(1, (sim.drawbarTension_N / 24000) * 0.75 + 0.25);
+      for (let p = 0; p < 6; p++) {
+        const phase = ((sim.tick * 0.08 + p * 0.35) % 2.1);
+        const spP = proj(
+          stackTopX - phase * 0.55,
+          stackTopY + 0.18 + phase * 1.15,
+          rigZ + 0.55
+        );
+        if (spP) {
+          const rad = Math.max(3, spP.scale * (0.14 + phase * 0.22));
+          ctx2d.beginPath();
+          ctx2d.arc(spP.x, spP.y, rad, 0, Math.PI * 2);
+          ctx2d.fillStyle = "rgba(32, 34, 38, " + (smokeLoad * Math.max(0.06, 0.48 - phase * 0.2)).toFixed(2) + ")";
+          ctx2d.fill();
+          drawCalls++;
+        }
+      }
+    }
+
+    // Near-side rig rear drive wheel & front steer wheel
+    drawWheel3D(rx, rearHubY, rigZ + 0.96, sim.rigParams.rearTireRadius_m, 0.24, sim.rearWheelAngle_rad, "#22262b", "#d14932", 6);
+    drawWheel3D(frontAxleX, frontHubY, rigZ + 0.92, sim.rigParams.frontTireRadius_m, 0.16, sim.frontWheelAngle_rad, "#22262b", "#d14932", 5);
+
+    // Diegetic clay clods thrown backward by spinning rear drive tires during high wheelSlip_ratio!
+    if (sim.wheelSlip_ratio > 0.28) {
+      const clodCount = Math.min(10, Math.floor(sim.wheelSlip_ratio * 11));
+      for (let c = 0; c < clodCount; c++) {
+        const ph = ((sim.tick * 0.19 + c * 0.27) % 1.0);
+        const cx = rx - 0.55 - ph * 1.85;
+        const cy = Math.max(0.04, 0.12 + ph * 0.85 - ph * ph * 1.1);
+        const cpP = proj(cx, cy, rigZ + 0.94);
+        if (cpP) {
+          ctx2d.fillStyle = "#4d3522";
+          const sz = Math.max(2.5, cpP.scale * 0.07);
+          ctx2d.fillRect(cpP.x - sz * 0.5, cpP.y - sz * 0.5, sz, sz);
+          drawCalls++;
+        }
+      }
+    }
+
+    lastDrawCalls = drawCalls;
+    lastTriangles = triangles;
+    recordFrameTime(performance.now() - t0);
+  }
+
+  function recordFrameTime(dtMs) {
+    frameTimesMs.push(dtMs);
+    if (frameTimesMs.length > 240) frameTimesMs.shift();
+  }
+
+  // ============================================================================
+  // 5. LEONIDAS ADAPTER v1 + CEREBRO FLIGHT RECORDER + WINDOW.YARD SHIM
+  // ============================================================================
+  const urlParams = new URLSearchParams(window.location.search);
+  const initialSeed = urlParams.has("seed") ? (Number(urlParams.get("seed")) >>> 0) : 2026065;
+  const initialVariant = urlParams.get("take") || urlParams.get("variant") || "control";
+  const isBlindMode = urlParams.get("blind") === "1" || urlParams.has("take");
+
+  let sim = new LoadTransferSimulation({ seed: initialSeed, variant: initialVariant });
+  let partsLedger = createInitialParts(sim);
+  let activeControls = {};
+  let accumulatorS = 0.0;
+  let audioEngine = new ProceduralYardAudio();
+
+  // Hand / Head Butter & Grip state (starts strictly OFF per contract!)
+  const fingersShim = {
+    active: false,
+    mode: "off",
+    heldPartId: null,
+    gripLatchedOnDropout: false,
+    secondGripActive: false,
+    ringAngle_deg: 0,
+    solver: function () { return { active: this.active, heldPartId: this.heldPartId, latched: this.gripLatchedOnDropout }; },
+    ringStep: function (longHold) {
+      this.ringAngle_deg = (this.ringAngle_deg + (longHold ? 90 : 45)) % 360;
+      return this.ringAngle_deg;
+    },
+    pinkyVerb: function (chord) { return chord || "drop"; },
+    pose: function () { return { headOffset: cameraState.headOffset.slice() }; }
+  };
+
+  // Exclusive Ownership Lease Ledger (yard.api.federal)
+  const federalChangesLog = [];
+  const federalShim = {
+    id: function (target) {
+      const p = partsLedger.find(function (e) { return e.entityId === (target && target.entityId ? target.entityId : target); });
+      return p ? p.serial : 0;
+    },
+    lease: function (target) {
+      const p = partsLedger.find(function (e) { return e.entityId === (target && target.entityId ? target.entityId : target); });
+      return p ? { id: p.serial, entityId: p.entityId, version: p.revision, owner: p.owner } : null;
+    },
+    move: function (target, newOwner, expectedVersion) {
+      if (!VALID_OWNER_RE.test(newOwner)) return false;
+      const p = partsLedger.find(function (e) { return e.entityId === (target && target.entityId ? target.entityId : target); });
+      if (!p) return false;
+      if (expectedVersion != null && p.revision !== expectedVersion) return false;
+      const revBefore = p.revision;
+      p.owner = newOwner;
+      p.revision += 1;
+      federalChangesLog.push([p.serial, p.revision, p.owner]);
+      traceState.stateTransitions.push({
+        tick: sim.tick,
+        entityId: p.entityId,
+        actor: newOwner,
+        cause: "federal_lease_transfer",
+        fromState: p.state,
+        toState: p.state,
+        revBefore: revBefore,
+        revAfter: p.revision
+      });
+      return true;
+    },
+    changes: function () { return federalChangesLog.slice(); }
+  };
+
+  let traceState = null;
+  let pendingInputsByTick = new Map();
+
+  function buildLegosGraph() {
+    const lineState = sim.slackTakenUp ? "tensioned" : "mounted";
+    return {
+      title: "The last axle",
+      location: "spur",
+      trial: "065",
+      order: "L-194",
+      entities: [
+        { id: "rig", type: "vehicle", name: "Recovery truck", traits: ["receiver_loaded", "rear_boom"], location: "spur" },
+        { id: "axle", type: "part", name: "Bent axle", traits: ["bent_left", lineState], location: "spur" },
+        { id: "sled", type: "vehicle", name: "Weight-transfer sled", traits: [sim.transferMode], location: "spur" },
+        { id: "ballast_box", type: "part", name: "Traveling ballast box", traits: [sim.pinLockedAft ? "pinned_aft" : "rail_guided"], location: "spur" },
+        { id: "shed", type: "structure", name: "Tin shed", traits: ["braced"], location: "spur" },
+        { id: "train", type: "vehicle", name: "Smelter train", traits: ["advancing"], location: "spur" }
+      ],
+      goals: [
+        { id: "clear", name: "Clear the rail envelope", owner: "rig" }
+      ],
+      obstacles: [
+        { id: "brace", name: "Loaded diagonal", affects: "clear" },
+        { id: "pan_drag", name: "Contact pan normal friction", affects: "clear", normalForce_N: Number(sim.panNormalForce_N.toFixed(1)) }
+      ],
+      shifts: [
+        {
+          id: "catch",
+          name: "Hook takes load",
+          from: "mounted",
+          to: "tensioned",
+          triggered: sim.slackTakenUp,
+          tick: sim.slackTakeUpTick,
+          causes: ["brace", "pan_drag"],
+          results_in: "axle_loaded"
+        },
+        {
+          id: "ballast_shift",
+          name: "Ballast box advances toward pan",
+          from: "aft_stop",
+          to: sim.stalled ? "pan_stalled" : sim.sledBoxOffset_m > 0.05 ? "advancing_forward" : "aft_stop",
+          triggered: sim.sledBoxOffset_m > 0.05,
+          tick: sim.stallTick,
+          causes: ["pan_drag"],
+          results_in: sim.stalled ? "forward_motion_stalled" : "steady_pull"
+        }
+      ],
+      relations: [
+        { morphism: "carries", from: "rig", to: "axle" },
+        { morphism: "tows", from: "axle", to: "sled" },
+        { morphism: "transfers_load_to", from: "ballast_box", to: "sled" },
+        { morphism: "catches", from: "axle", to: "shed" },
+        { morphism: "approaches", from: "train", to: "shed" }
+      ],
+      timeline: [
+        {
+          id: "approach",
+          description: "Before clearance is measured",
+          scenes: [
+            {
+              id: "pull",
+              description: "Tension rises as ballast position governs contact pan load",
+              entities: ["rig", "axle", "sled", "ballast_box", "shed", "train"],
+              shifts: ["catch", "ballast_shift"]
+            }
+          ]
+        }
+      ]
+    };
+  }
+
+  function buildManifest() {
+    const sx = sim.sledX_m;
+    const rx = sim.rigRearX_m;
+    const rz = sim.rigLateralDrift_m;
+    const boxX = sx + sim.sledParams.boxAftStopAheadOfRear_m + sim.sledBoxOffset_m;
+    const panX = sx + sim.sledParams.sledWheelbase_m;
+    const rigHitchX = rx - sim.rigParams.hitchBehindRearAxle_m * Math.cos(sim.rigPitch_rad);
+
+    const poses = {
+      rig_chassis: makeTransformMatrix(rx + 1.85, 0.90, rz, sim.rigPitch_rad, sim.rigYaw_rad),
+      axle: makeTransformMatrix(rigHitchX + 0.12, sim.hitchHeight_m, rz - 0.038, sim.rigPitch_rad, sim.rigYaw_rad + 0.19),
+      hitch_pin: makeTransformMatrix(rigHitchX, sim.hitchHeight_m, rz, sim.rigPitch_rad, sim.rigYaw_rad),
+      drawbar_link: makeTransformMatrix(0.5 * (rigHitchX + sx + sim.sledParams.hitchAheadOfRear_m), 0.85, 0.5 * rz, 0, 0),
+      sled_frame: makeTransformMatrix(sx + 2.75, 0.64, 0, sim.sledParams.railUpwardSlope_rad, 0),
+      sled_rear_axle: makeTransformMatrix(sx, 0.56, 0, 0, 0),
+      sled_pan: makeTransformMatrix(panX, 0.09, 0, 0, 0),
+      sled_transfer_drive: makeTransformMatrix(sx + 0.85, 0.86, 0, 0, 0),
+      ballast_box: makeTransformMatrix(boxX, 1.28, 0, sim.sledParams.railUpwardSlope_rad, 0)
+    };
+
+    return partsLedger.map(function (p) {
+      let state = p.state;
+      if (p.entityId === "drawbar_link") state = sim.slackTakenUp ? "tensioned" : "slack";
+      if (p.entityId === "ballast_box") {
+        state = sim.pinLockedAft ? "pinned_aft" : sim.sledBoxOffset_m > 0.01 ? "advancing" : "aft_stop";
+      }
+      if (p.entityId === "sled_transfer_drive") state = sim.transferMode;
+      return {
+        entityId: p.entityId,
+        ldrawPart: p.ldrawPart,
+        owner: p.owner,
+        revision: p.revision,
+        mass_kg: p.mass_kg,
+        transform_m: poses[p.entityId] || makeTransformMatrix(0, 0, 0, 0, 0),
+        collider: p.collider,
+        connections: p.connections,
+        state: state,
+        parentIds: p.parentIds.slice(),
+        residueIds: p.residueIds.slice(),
+        scars: p.scars.map(function (s) { return Object.assign({}, s); })
+      };
+    });
+  }
+
+  function computeQuantizedState() {
+    const manifest = buildManifest();
+    const bodies = manifest.map(function (m) {
+      const tx = m.transform_m[12];
+      const ty = m.transform_m[13];
+      const tz = m.transform_m[14];
+      const isRig = m.owner === "rig:0";
+      const vx = isRig ? sim.rigVel_ms : sim.sledVel_ms + (m.entityId === "ballast_box" ? sim.sledBoxRelVel_ms : 0);
+      const pitchHalf = (isRig ? sim.rigPitch_rad : 0) * 0.5;
+      return {
+        id: m.entityId,
+        owner: m.owner,
+        rev: m.revision,
+        pos_cm: [Math.round(tx * 100), Math.round(ty * 100), Math.round(tz * 100)],
+        quat_mrad: [0, 0, Math.round(Math.sin(pitchHalf) * 1000), Math.round(Math.cos(pitchHalf) * 1000)],
+        linVel_cms: [Math.round(vx * 100), 0, 0],
+        mass_g: Math.round(m.mass_kg * 1000),
+        scars: m.scars.map(function (s) { return s.kind; })
+      };
+    });
+
+    const metrics = sim.getMetrics();
+    const canonicalPayload = JSON.stringify({
+      tick: sim.tick,
+      seed: sim.seed,
+      mode: sim.transferMode,
+      bodies: bodies,
+      metrics: {
+        d: Math.round(metrics.distance_m * 1000),
+        b: Math.round(metrics.sledBoxOffset_m * 1000),
+        p: Math.round(metrics.panNormalForce_N),
+        t: Math.round(metrics.drawbarTension_N),
+        f: Math.round(metrics.frontTireLoad_N),
+        r: Math.round(metrics.rearTireLoad_N),
+        s: Math.round(metrics.wheelSlip_ratio * 10000)
+      }
+    });
+
+    return {
+      tick: sim.tick,
+      seed: sim.seed,
+      stateHash: fnv1aHash(canonicalPayload),
+      bodies: bodies,
+      metrics: metrics
+    };
+  }
+
+  function resetTraceLedger() {
+    computeCameraPose(sim);
+    traceState = {
+      schema: "leonidas-cerebro-trace/v1",
+      trial: "065",
+      order: "L-194",
+      variant: sim.variantLabel,
+      seed: sim.seed,
+      fixedStepHz: FIXED_STEP_HZ,
+      initialSnapshot: {
+        legos: buildLegosGraph(),
+        manifest: buildManifest(),
+        controls: Object.assign({ transferMode: sim.transferMode, hitchHeight_m: sim.hitchHeight_m, grade_rad: sim.grade_rad }, activeControls)
+      },
+      inputTicks: [],
+      stateTransitions: [],
+      contactLedger: [],
+      cameras: [
+        {
+          tick: 0,
+          lens: cameraState.lens,
+          pos: cameraState.pos.map(function (v) { return Number(v.toFixed(3)); }),
+          lookAt: cameraState.lookAt.map(function (v) { return Number(v.toFixed(3)); }),
+          fov: cameraState.fov_deg,
+          headOffset: cameraState.headOffset.slice()
+        }
+      ],
+      audioEvents: [],
+      tickSamples: [
+        {
+          tick: 0,
+          stateHash: computeQuantizedState().stateHash,
+          metrics: sim.getMetrics()
+        }
+      ]
+    };
+  }
+
+  function applyInputEventNow(ev) {
+    const action = ev.action;
+    const val = ev.value;
+
+    if (ev.source === "head_butter" || action === "sight_line") {
+      // Read-only off-axis camera frustum shift — NEVER touches physics state!
+      if (val && typeof val === "object") {
+        cameraState.headOffset = [Number(val.x || 0), Number(val.y || 0), Number(val.z || 0)];
+      }
+      traceState.cameras.push({
+        tick: sim.tick,
+        lens: cameraState.lens,
+        pos: cameraState.pos.map(function (v) { return Number(v.toFixed(3)); }),
+        lookAt: cameraState.lookAt.map(function (v) { return Number(v.toFixed(3)); }),
+        fov: cameraState.fov_deg,
+        headOffset: cameraState.headOffset.slice()
+      });
+      return true;
+    }
+
+    if (action === "select") {
+      fingersShim.heldPartId = ev.targetId || "axle";
+      fingersShim.gripLatchedOnDropout = false;
+      return true;
+    }
+    if (action === "second_grip") {
+      fingersShim.secondGripActive = true;
+      return true;
+    }
+    if (action === "rotate") {
+      const deg = typeof val === "number" ? val : 45;
+      fingersShim.ringAngle_deg = (fingersShim.ringAngle_deg + deg) % 360;
+      return true;
+    }
+    if (action === "seat") {
+      if (fingersShim.heldPartId) {
+        federalShim.move(fingersShim.heldPartId, "rig:0");
+      }
+      return true;
+    }
+    if (action === "tracking_drop") {
+      // CRITICAL Second Impact Mid-Pull Rule:
+      // Dropping tracking mid-pull MUST preserve last safe grip & pull tension until explicit release!
+      fingersShim.gripLatchedOnDropout = true;
+      traceState.stateTransitions.push({
+        tick: sim.tick,
+        entityId: fingersShim.heldPartId || "axle",
+        actor: ev.source || "hand_butter",
+        cause: "tracking_drop_grip_preserved",
+        fromState: "gripped",
+        toState: "gripped_latched",
+        revBefore: 2,
+        revAfter: 2
+      });
+      return true;
+    }
+    if (action === "release") {
+      fingersShim.heldPartId = null;
+      fingersShim.gripLatchedOnDropout = false;
+      fingersShim.secondGripActive = false;
+      return true;
+    }
+    if (action === "throttle") {
+      sim.throttleOverride = val == null ? null : Math.max(-1, Math.min(1, Number(val)));
+      return true;
+    }
+    if (action === "steer") {
+      sim.steerInput_rad = Math.max(-0.55, Math.min(0.55, Number(val || 0)));
+      return true;
+    }
+    if (action === "brake") {
+      sim.brakeInput = Math.max(0, Math.min(1, Number(val || 0)));
+      return true;
+    }
+    if (action === "hitch" && typeof val === "number") {
+      sim.hitchHeight_m = Math.max(0.3, Math.min(1.35, val));
+      return true;
+    }
+    if (action === "slack" && typeof val === "number") {
+      sim.trackParams = Object.assign({}, sim.trackParams, {
+        drawbarRestLength_m: Math.max(1.2, Math.min(4.0, val))
+      });
+      return true;
+    }
+    if (action === "power_kill") {
+      sim.setTransferDriveEnabled(false);
+      traceState.stateTransitions.push({
+        tick: sim.tick,
+        entityId: "sled_transfer_drive",
+        actor: ev.source || "rig_control",
+        cause: "power_kill",
+        fromState: "engaged",
+        toState: "drive_disabled",
+        revBefore: 1,
+        revAfter: 2
+      });
+      return true;
+    }
+    return false;
+  }
+
+  function stepOneRecordedTick() {
+    const tNow = sim.tick;
+    if (pendingInputsByTick.has(tNow)) {
+      const list = pendingInputsByTick.get(tNow);
+      pendingInputsByTick.delete(tNow);
+      for (let i = 0; i < list.length; i++) {
+        traceState.inputTicks.push(list[i]);
+        applyInputEventNow(list[i]);
+      }
+    }
+
+    const prevEventsLen = sim.events.length;
+    const prevContactsLen = sim.contactEvents.length;
+    sim.stepOneTick();
+
+    for (let i = prevEventsLen; i < sim.events.length; i++) {
+      const e = sim.events[i];
+      if (e.kind === "slack_leaves_line") {
+        const linkPart = partsLedger.find(function (p) { return p.entityId === "drawbar_link"; });
+        const revB = linkPart.revision;
+        linkPart.revision += 1;
+        linkPart.state = "tensioned";
+        traceState.stateTransitions.push({
+          tick: e.tick,
+          entityId: "drawbar_link",
+          actor: "rig:0",
+          cause: "hook_tension",
+          fromState: "slack",
+          toState: "tensioned",
+          revBefore: revB,
+          revAfter: linkPart.revision
+        });
+        traceState.audioEvents.push({
+          tick: e.tick,
+          source: "cable",
+          event: "slack_leaves_line",
+          freq_Hz: 168,
+          gain: 0.28
+        });
+      } else if (e.kind === "forward_motion_stalled") {
+        const boxPart = partsLedger.find(function (p) { return p.entityId === "ballast_box"; });
+        const revB = boxPart.revision;
+        boxPart.revision += 1;
+        boxPart.state = "stalled_over_pan";
+        traceState.stateTransitions.push({
+          tick: e.tick,
+          entityId: "ballast_box",
+          actor: "world",
+          cause: "pan_traction_limit_exceeded",
+          fromState: "advancing",
+          toState: "stalled_over_pan",
+          revBefore: revB,
+          revAfter: boxPart.revision
+        });
+        traceState.audioEvents.push({
+          tick: e.tick,
+          source: "motor",
+          event: "wheelspin_stall_lug",
+          freq_Hz: Number(((sim.engineRpm / 60) * 3).toFixed(1)),
+          gain: 0.25
+        });
+      }
+    }
+
+    for (let i = prevContactsLen; i < sim.contactEvents.length; i++) {
+      traceState.contactLedger.push(sim.contactEvents[i]);
+    }
+
+    if (sim.tick % 60 === 0) {
+      traceState.audioEvents.push({
+        tick: sim.tick,
+        source: "motor",
+        event: "diesel_load_harmonic",
+        freq_Hz: Number(((sim.engineRpm / 60) * 3).toFixed(1)),
+        gain: Number(Math.min(0.3, 0.11 + (sim.drawbarTension_N / 28000) * 0.14).toFixed(3))
+      });
+    }
+
+    // Record quantized state sample every 5 ticks (12 Hz trace density) + key event ticks
+    if (sim.tick % 5 === 0 || sim.events.length > prevEventsLen) {
+      const qs = computeQuantizedState();
+      traceState.tickSamples.push({
+        tick: qs.tick,
+        stateHash: qs.stateHash,
+        metrics: qs.metrics
+      });
+    }
+
+    audioEngine.updateFromSim(sim);
+  }
+
+  let currentConfig = {
+    seed: initialSeed,
+    variant: initialVariant,
+    controls: {},
+    tracking: "off"
+  };
+
+  const leonidasAdapter = {
+    contractVersion: "leonidas-second-impact/v1",
+    meta: {
+      trial: "065",
+      order: "L-194",
+      company: "VII",
+      baselineRevision: BASELINE_REVISION,
+      units: {
+        length: "m",
+        mass: "kg",
+        time: "s",
+        force: "N",
+        lduToMeter: LDU_TO_METER
+      },
+      fixedStepHz: 60,
+      maxSubsteps: DEFAULT_SUBSTEPS
+    },
+
+    init: function (config) {
+      const cfg = config || {};
+      currentConfig = {
+        seed: cfg.seed != null ? (cfg.seed >>> 0) : currentConfig.seed,
+        variant: cfg.variant != null ? cfg.variant : currentConfig.variant,
+        controls: Object.assign({}, cfg.controls || {}),
+        tracking: cfg.tracking || "off" // MUST default to "off"
+      };
+      fingersShim.mode = currentConfig.tracking;
+      fingersShim.active = currentConfig.tracking !== "off";
+      this.reset(currentConfig);
+    },
+
+    reset: function (config) {
+      const cfg = config || {};
+      if (cfg.seed != null) currentConfig.seed = cfg.seed >>> 0;
+      if (cfg.variant != null) currentConfig.variant = cfg.variant;
+      if (cfg.controls != null) currentConfig.controls = Object.assign({}, cfg.controls);
+
+      activeControls = Object.assign({}, currentConfig.controls);
+      pendingInputsByTick.clear();
+      federalChangesLog.length = 0;
+      accumulatorS = 0.0;
+
+      fingersShim.heldPartId = null;
+      fingersShim.gripLatchedOnDropout = false;
+      fingersShim.secondGripActive = false;
+
+      sim.reset({
+        seed: currentConfig.seed,
+        variant: currentConfig.variant,
+        controls: activeControls
+      });
+      partsLedger = createInitialParts(sim);
+      resetTraceLedger();
+      syncTopbarControls();
+    },
+
+    stepTicks: function (ticks) {
+      const n = ticks == null ? 1 : Math.max(0, Math.floor(ticks));
+      for (let i = 0; i < n; i++) {
+        stepOneRecordedTick();
+      }
+      const qs = computeQuantizedState();
+      updateStatusPill();
+      return {
+        tick: qs.tick,
+        time_s: qs.metrics.time_s,
+        stateHash: qs.stateHash,
+        stalled: Boolean(sim.stalled),
+        metrics: qs.metrics
+      };
+    },
+
+    advance: function (dtSeconds) {
+      const clampedDt = Math.max(0, Math.min(0.25, Number(dtSeconds) || 0));
+      accumulatorS += clampedDt;
+      let executed = 0;
+      while (accumulatorS + 1e-9 >= FIXED_DT_S) {
+        stepOneRecordedTick();
+        accumulatorS -= FIXED_DT_S;
+        executed += 1;
+      }
+      if (executed > 0) updateStatusPill();
+      return executed;
+    },
+
+    draw: function () {
+      // Read-only visual projection — NEVER mutates physics state or PRNG!
+      renderScene(sim);
+    },
+
+    getExperimentSpec: function () {
+      return {
+        independentVariable: {
+          name: "transferMode",
+          units: "categorical_mode",
+          control: "locked_aft",
+          variant: "engaged",
+          diagnostic: "drive_disabled"
+        },
+        heldControls: {
+          totalSystemMass_kg: { value: sim.initialTotalMass_kg, units: "kg" },
+          ballastBoxMass_kg: { value: sim.sledParams.ballastBoxMass_kg, units: "kg" },
+          hitchHeight_m: { value: sim.hitchHeight_m, units: "m" },
+          grade_rad: { value: sim.grade_rad, units: "rad" },
+          throttleTrace: { value: "ramp_ticks_15_to_135_then_1.0", units: "normalized" },
+          seed: { value: sim.seed, units: "uint32" },
+          fixedStepHz: { value: FIXED_STEP_HZ, units: "Hz" }
+        },
+        predictedSign: {
+          metric: "panNormalForce_N",
+          direction: "increase",
+          units: "N",
+          secondaryPredictions: {
+            drawbarTension_N: "increase",
+            frontTireLoad_N: "decrease",
+            wheelSlip_ratio: "increase",
+            distance_m: "decrease"
+          }
+        },
+        glancingHitConfig: {
+          overrideControls: { lateralHitchOffset_m: -0.26, glancingHit: true }
+        }
+      };
+    },
+
+    applyPerturbation: function (op) {
+      const p = op || {};
+      let nextSeed = currentConfig.seed;
+      let nextVariant = currentConfig.variant;
+      const nextControls = Object.assign({}, currentConfig.controls);
+
+      if (p.reverseControl) {
+        const curMode = resolveTransferMode(nextVariant);
+        if (nextVariant === "take_alpha") nextVariant = "take_beta";
+        else if (nextVariant === "take_beta") nextVariant = "take_alpha";
+        else nextVariant = curMode === "engaged" ? "control" : "variant";
+        delete nextControls.transferMode;
+      }
+      if (typeof p.seedOffset === "number") {
+        nextSeed = ((nextSeed + Math.trunc(p.seedOffset)) >>> 0) || 1;
+      }
+      if (p.overrideControls && typeof p.overrideControls === "object") {
+        Object.assign(nextControls, p.overrideControls);
+      }
+      this.reset({
+        seed: nextSeed,
+        variant: nextVariant,
+        controls: nextControls
+      });
+    },
+
+    injectInput: function (event) {
+      if (!event || typeof event !== "object") return false;
+      const normalized = {
+        tick: event.tick != null ? Math.max(sim.tick, Math.floor(event.tick)) : sim.tick,
+        source: event.source || "rig_control",
+        action: event.action,
+        targetId: event.targetId,
+        value: event.value
+      };
+      if (event.tick == null || normalized.tick === sim.tick) {
+        traceState.inputTicks.push(normalized);
+        return applyInputEventNow(normalized);
+      }
+      if (!pendingInputsByTick.has(normalized.tick)) {
+        pendingInputsByTick.set(normalized.tick, []);
+      }
+      pendingInputsByTick.get(normalized.tick).push(normalized);
+      return true;
+    },
+
+    getManifest: function () {
+      return buildManifest();
+    },
+
+    getLegosGraph: function () {
+      return buildLegosGraph();
+    },
+
+    verifyConservation: function () {
+      const manifest = buildManifest();
+      let currentMass = 0;
+      const seenIds = new Set();
+      const duplicateOwners = [];
+
+      for (let i = 0; i < manifest.length; i++) {
+        const item = manifest[i];
+        currentMass += item.mass_kg;
+        if (seenIds.has(item.entityId) || !VALID_OWNER_RE.test(item.owner)) {
+          duplicateOwners.push(item.entityId);
+        }
+        seenIds.add(item.entityId);
+      }
+
+      const massError = Math.abs(currentMass - sim.initialTotalMass_kg);
+      const valid =
+        massError < 1e-6 &&
+        duplicateOwners.length === 0 &&
+        sim.maxIntrusion_m <= 0.005;
+
+      return {
+        valid: valid,
+        initialMass: Number(sim.initialTotalMass_kg.toFixed(4)),
+        currentMass: Number(currentMass.toFixed(4)),
+        massError: Number(massError.toFixed(9)),
+        duplicateOwners: duplicateOwners,
+        maxIntrusion_m: Number(sim.maxIntrusion_m.toFixed(5))
+      };
+    },
+
+    cerebro: {
+      getTrace: function () {
+        return JSON.parse(JSON.stringify(traceState));
+      },
+
+      loadReplay: function (trace, options) {
+        if (!trace || typeof trace !== "object") return;
+        const opts = options || {};
+        const renderHz = opts.renderHz != null ? Number(opts.renderHz) : 0;
+        const snapControls = (trace.initialSnapshot && trace.initialSnapshot.controls) || {};
+
+        leonidasAdapter.reset({
+          seed: trace.seed != null ? trace.seed : 2026065,
+          variant: trace.variant || "control",
+          controls: snapControls
+        });
+
+        const inputList = Array.isArray(trace.inputTicks) ? trace.inputTicks : [];
+        for (let i = 0; i < inputList.length; i++) {
+          const ev = inputList[i];
+          if (!pendingInputsByTick.has(ev.tick)) pendingInputsByTick.set(ev.tick, []);
+          pendingInputsByTick.get(ev.tick).push(Object.assign({}, ev));
+        }
+
+        // Determine target replay tick from final tickSample
+        let targetTick = 0;
+        if (Array.isArray(trace.tickSamples) && trace.tickSamples.length > 0) {
+          targetTick = trace.tickSamples[trace.tickSamples.length - 1].tick || 0;
+        }
+        if (opts.targetTick != null) {
+          targetTick = Math.max(0, Math.floor(opts.targetTick));
+        }
+
+        if (targetTick > 0) {
+          const renderInterval = renderHz > 0 ? FIXED_STEP_HZ / renderHz : 0;
+          let nextRenderAt = renderInterval;
+          for (let t = 1; t <= targetTick; t++) {
+            stepOneRecordedTick();
+            if (renderInterval > 0 && t + 1e-6 >= nextRenderAt) {
+              leonidasAdapter.draw(1 / renderHz);
+              nextRenderAt += renderInterval;
+            }
+          }
+          updateStatusPill();
+        }
+      },
+
+      getQuantizedState: function () {
+        return computeQuantizedState();
+      }
+    },
+
+    getPerfReport: function () {
+      const sorted = frameTimesMs.length > 0 ? frameTimesMs.slice().sort(function (a, b) { return a - b; }) : [1.0];
+      const p50 = sorted[Math.floor(sorted.length * 0.50)];
+      const p95 = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))];
+      const worst = sorted[sorted.length - 1];
+      const mem =
+        performance && performance.memory && performance.memory.usedJSHeapSize
+          ? performance.memory.usedJSHeapSize
+          : null;
+
+      return {
+        environment: {
+          userAgent: navigator.userAgent,
+          renderer: "Canvas2D-3DFrustumProjector (Software/GPU Composited)",
+          viewport: [window.innerWidth, window.innerHeight],
+          isPhysicalPhone: false
+        },
+        coldStart_ms: Number(coldStartMs.toFixed(2)),
+        p50Frame_ms: Number(p50.toFixed(2)),
+        p95Frame_ms: Number(p95.toFixed(2)),
+        worstStall_ms: Number(worst.toFixed(2)),
+        peakMemory_bytes: mem,
+        activeContacts: sim.panNormalForce_N > 0 ? 4 : 3,
+        drawCalls: lastDrawCalls,
+        triangles: lastTriangles
+      };
+    }
+  };
+
+  window.leonidasAdapter = leonidasAdapter;
+
+  // Baseline window.yard compatibility shim per ADAPTER_CONTRACT.md §3.2.3
+  window.yard = window.yard || {
+    advance: function (dt) { return window.leonidasAdapter.advance(dt); },
+    draw: function (dt) { return window.leonidasAdapter.draw(dt); },
+    reset: function () { return window.leonidasAdapter.reset(); },
+    scene: { id: "spur_065", children: partsLedger },
+    camera: cameraState,
+    renderer: { domElement: canvas, type: "Canvas2D-3DFrustum" },
+    api: {
+      adapter: window.leonidasAdapter,
+      federal: federalShim,
+      fingers: fingersShim,
+      cerebro: window.leonidasAdapter.cerebro
+    }
+  };
+
+  // ============================================================================
+  // 6. UNIFIED POINTER / TOUCH INPUT & TOPBAR CONTROLS
+  // ============================================================================
+  const btnPlay = document.getElementById("btnPlay");
+  const btnReset = document.getElementById("btnReset");
+  const selVariant = document.getElementById("selVariant");
+  const selLens = document.getElementById("selLens");
+  const btnAudio = document.getElementById("btnAudio");
+  const btnCurtain = document.getElementById("btnCurtain");
+  const btnButter = document.getElementById("btnButter");
+  const btnReverse = document.getElementById("btnReverse");
+  const btnSeedPlus = document.getElementById("btnSeedPlus");
+  const topStatus = document.getElementById("topStatus");
+
+  // In blind critic mode (?blind=1 or ?take=...), hide named mode labels in dropdown
+  if (isBlindMode) {
+    Array.from(selVariant.options).forEach(function (opt) {
+      if (opt.value !== "take_alpha" && opt.value !== "take_beta") {
+        opt.hidden = true;
+      }
+    });
+  }
+
+  let isPlaying = urlParams.get("headless") !== "1";
+  const MAX_AUTO_TICKS = 660;
+
+  function syncTopbarControls() {
+    if (Array.from(selVariant.options).some(function (o) { return o.value === currentConfig.variant; })) {
+      selVariant.value = currentConfig.variant;
+    }
+    selLens.value = cameraState.lens;
+    btnButter.textContent = fingersShim.active ? "Butter: On" : "Butter: Off";
+    btnButter.classList.toggle("active", fingersShim.active);
+    updateStatusPill();
+  }
+
+  function updateStatusPill() {
+    const label = isBlindMode
+      ? ("Seed " + sim.seed + " · t=" + sim.time_s.toFixed(1) + "s")
+      : ("Seed " + sim.seed + " · t=" + sim.time_s.toFixed(1) + "s · " + (sim.stalled ? "Stalled" : "Pulling"));
+    topStatus.textContent = label;
+  }
+
+  btnPlay.addEventListener("click", function () {
+    isPlaying = !isPlaying;
+    btnPlay.textContent = isPlaying ? "Pause" : "Play";
+    btnPlay.classList.toggle("active", isPlaying);
+  });
+
+  btnReset.addEventListener("click", function () {
+    leonidasAdapter.reset();
+    leonidasAdapter.draw(0);
+  });
+
+  selVariant.addEventListener("change", function () {
+    leonidasAdapter.reset({ variant: selVariant.value });
+    leonidasAdapter.draw(0);
+  });
+
+  selLens.addEventListener("change", function () {
+    cameraState.lens = selLens.value;
+    cameraState.orbitYawOffset_rad = 0;
+    cameraState.orbitPitchOffset_rad = 0;
+    leonidasAdapter.draw(0);
+  });
+
+  btnAudio.addEventListener("click", function () {
+    audioEngine.setEnabled(!audioEngine.enabled);
+    btnAudio.textContent = audioEngine.enabled ? "Sound: On" : "Sound: Off";
+    btnAudio.classList.toggle("active", audioEngine.enabled);
+  });
+
+  btnCurtain.addEventListener("click", function () {
+    pictureHidden = !pictureHidden;
+    btnCurtain.textContent = pictureHidden ? "Picture: Hidden" : "Picture: On";
+    btnCurtain.classList.toggle("active", pictureHidden);
+    leonidasAdapter.draw(0);
+  });
+
+  btnButter.addEventListener("click", function () {
+    // Toggle local simulated Hand/Head Butter hook without unsolicited webcam prompt
+    fingersShim.active = !fingersShim.active;
+    fingersShim.mode = fingersShim.active ? "both" : "off";
+    btnButter.textContent = fingersShim.active ? "Butter: On" : "Butter: Off";
+    btnButter.classList.toggle("active", fingersShim.active);
+  });
+
+  btnReverse.addEventListener("click", function () {
+    leonidasAdapter.applyPerturbation({ reverseControl: true });
+    leonidasAdapter.draw(0);
+  });
+
+  btnSeedPlus.addEventListener("click", function () {
+    leonidasAdapter.applyPerturbation({ seedOffset: 1 });
+    leonidasAdapter.draw(0);
+  });
+
+  // Unified PointerEvent pipeline (1-finger orbit / tap select, 2-finger pinch zoom)
+  const activePointers = new Map();
+  let lastPinchDist = null;
+  let downTimeMs = 0;
+  let downPos = { x: 0, y: 0 };
+
+  canvas.addEventListener("pointerdown", function (e) {
+    canvas.setPointerCapture(e.pointerId);
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activePointers.size === 1) {
+      downTimeMs = performance.now();
+      downPos = { x: e.clientX, y: e.clientY };
+    } else if (activePointers.size === 2) {
+      const pts = Array.from(activePointers.values());
+      lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    }
+  });
+
+  canvas.addEventListener("pointermove", function (e) {
+    if (!activePointers.has(e.pointerId)) return;
+    const prev = activePointers.get(e.pointerId);
+    const dx = e.clientX - prev.x;
+    const dy = e.clientY - prev.y;
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (activePointers.size === 1) {
+      if (fingersShim.active) {
+        // Head Butter off-axis sightline shear preview via pointer/touch
+        leonidasAdapter.injectInput({
+          source: "head_butter",
+          action: "sight_line",
+          value: {
+            x: Math.max(-1.8, Math.min(1.8, cameraState.headOffset[0] + dx * 0.012)),
+            y: Math.max(-1.2, Math.min(1.2, cameraState.headOffset[1] - dy * 0.012)),
+            z: 0
+          }
+        });
+      } else {
+        cameraState.orbitYawOffset_rad = Math.max(-0.95, Math.min(0.95, cameraState.orbitYawOffset_rad - dx * 0.0045));
+        cameraState.orbitPitchOffset_rad = Math.max(-0.35, Math.min(0.65, cameraState.orbitPitchOffset_rad + dy * 0.0035));
+      }
+      if (!isPlaying) leonidasAdapter.draw(0);
+    } else if (activePointers.size === 2) {
+      const pts = Array.from(activePointers.values());
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      if (lastPinchDist && lastPinchDist > 8) {
+        const ratio = dist / lastPinchDist;
+        cameraState.zoom = Math.max(0.45, Math.min(2.4, cameraState.zoom * ratio));
+        if (!isPlaying) leonidasAdapter.draw(0);
+      }
+      lastPinchDist = dist;
+    }
+  });
+
+  function onPointerUp(e) {
+    if (!activePointers.has(e.pointerId)) return;
+    const elapsed = performance.now() - downTimeMs;
+    const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+    activePointers.delete(e.pointerId);
+    if (activePointers.size < 2) lastPinchDist = null;
+
+    if (elapsed < 280 && moved < 12) {
+      leonidasAdapter.injectInput({
+        source: e.pointerType === "touch" ? "touch" : "pointer",
+        action: "select",
+        targetId: "axle",
+        value: { x: e.clientX, y: e.clientY }
+      });
+    }
+  }
+  canvas.addEventListener("pointerup", onPointerUp);
+  canvas.addEventListener("pointercancel", onPointerUp);
+  canvas.addEventListener("wheel", function (e) {
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.08 : 0.925;
+    cameraState.zoom = Math.max(0.45, Math.min(2.4, cameraState.zoom * factor));
+    if (!isPlaying) leonidasAdapter.draw(0);
+  }, { passive: false });
+
+  window.addEventListener("resize", function () {
+    resizeCanvas();
+    leonidasAdapter.draw(0);
+  });
+
+  // Boot & initial cold-start render
+  resetTraceLedger();
+  syncTopbarControls();
+  btnPlay.textContent = isPlaying ? "Pause" : "Play";
+  btnPlay.classList.toggle("active", isPlaying);
+  leonidasAdapter.draw(0);
+  coldStartMs = performance.now() - perfColdStartT0;
+
+  let lastRafMs = performance.now();
+  function loop(nowMs) {
+    const dtS = Math.min(0.05, Math.max(0, (nowMs - lastRafMs) / 1000));
+    lastRafMs = nowMs;
+    if (isPlaying && sim.tick < MAX_AUTO_TICKS) {
+      leonidasAdapter.advance(dtS);
+    }
+    leonidasAdapter.draw(dtS);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

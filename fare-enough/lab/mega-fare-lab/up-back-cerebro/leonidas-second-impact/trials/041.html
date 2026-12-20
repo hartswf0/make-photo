@@ -1,0 +1,2677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Up Back · Second Impact · L-122 Safe Path</title>
+<style>
+  :root {
+    --bg: #14171a;
+    --shelf: #1d2227;
+    --border: #313942;
+    --ink: #e8ecef;
+    --muted: #9aa5b1;
+    --accent: #d9822b;
+    --ok: #3ca370;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    user-select: none;
+  }
+  #app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+  }
+  /* Top control shelf strictly outside #stage (no play-surface HUD overlay) */
+  #shelf {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    background: var(--shelf);
+    border-bottom: 1px solid var(--border);
+    z-index: 2;
+  }
+  .brand {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--accent);
+    margin-right: 4px;
+    white-space: nowrap;
+  }
+  button, select {
+    appearance: none;
+    background: #272e36;
+    color: var(--ink);
+    border: 1px solid #3c4652;
+    border-radius: 5px;
+    padding: 5px 9px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.1;
+    cursor: pointer;
+    min-height: 28px;
+  }
+  button:hover, select:hover { border-color: #5b6978; }
+  button.active {
+    background: var(--accent);
+    color: #111;
+    border-color: #f09b42;
+  }
+  button.butter-on {
+    background: var(--ok);
+    color: #0b1711;
+    border-color: #58c78f;
+  }
+  @media (max-width: 420px) {
+    #shelf { gap: 4px; padding: 4px 6px; }
+    .brand { font-size: 11px; }
+    button, select { padding: 4px 7px; font-size: 11px; min-height: 26px; }
+  }
+  /* Clean play surface: ONLY the 3D canvas inside #stage, zero overlaid HUD elements */
+  #stage {
+    position: relative;
+    flex: 1 1 auto;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #181c20;
+    touch-action: none;
+  }
+  #view {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="shelf" role="toolbar" aria-label="Salvage Fixture Controls">
+    <span class="brand" id="shelfTitle">UP BACK · SPUR BAY</span>
+    <button id="btnPlay" type="button">Pause</button>
+    <button id="btnReset" type="button">Reset</button>
+    <select id="selTake" aria-label="Take Selector">
+      <option value="control">Center Clevis (0.00 m)</option>
+      <option value="variant">Offset Clevis (+0.55 m)</option>
+    </select>
+    <select id="selLens" aria-label="Camera Lens">
+      <option value="Track">Lens · Track 37°</option>
+      <option value="Chase">Lens · Chase 52°</option>
+      <option value="Tilt">Lens · Tilt 36°</option>
+      <option value="Bumper">Lens · Bumper 73°</option>
+      <option value="Orbit">Lens · Orbit 39°</option>
+    </select>
+    <button id="btnAudio" type="button">Sound Off</button>
+    <button id="btnButter" type="button" title="Hand & Head Butter (Starts OFF)">Butter Off</button>
+  </header>
+  <main id="stage">
+    <canvas id="view"></canvas>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const bootT0 = performance.now();
+  const params = new URLSearchParams(location.search);
+  const isBlindMode = params.get("blind") === "1";
+  const isHeadless = params.get("headless") === "1";
+  const autoStartParam = params.get("autostart");
+
+  // Blind take mapping (kept opaque in UI when ?blind=1; documented only in BUILDER_NOTES.md)
+  const BLIND_MAP = Object.freeze({
+    take_alpha: "variant",
+    take_beta: "control"
+  });
+
+  // Seeded deterministic PRNG (mulberry32) — unseeded browser RNG is strictly avoided
+  function mulberry32(seed) {
+    let a = (seed >>> 0) || 1;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function fnv1aHex(str) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 0x01000193) >>> 0;
+    }
+    return ("00000000" + h.toString(16)).slice(-8);
+  }
+
+  function roundN(v, digits) {
+    const f = Math.pow(10, digits);
+    return Math.round(v * f) / f;
+  }
+
+  function yawToQuat(theta) {
+    const half = 0.5 * theta;
+    return [0, Math.sin(half), 0, Math.cos(half)];
+  }
+
+  function poseToMatrix4(x, y, z, theta) {
+    const c = Math.cos(theta), s = Math.sin(theta);
+    return [
+      roundN(c, 6), 0, roundN(-s, 6), 0,
+      0, 1, 0, 0,
+      roundN(s, 6), 0, roundN(c, 6), 0,
+      roundN(x, 6), roundN(y, 6), roundN(z, 6), 1
+    ];
+  }
+
+  // =========================================================================
+  // 1. EXCLUSIVE OWNERSHIP LEDGER (yard.api.federal compatible)
+  // =========================================================================
+  const VALID_OWNER_RE = /^(?:world|press|rack|flight|rig:[0-3]|animal:[1-9]\d*)$/;
+
+  function createFederalLedger() {
+    const records = new Map();
+    const changeLog = [];
+    let nextSerial = 1;
+    return {
+      reset() {
+        records.clear();
+        changeLog.length = 0;
+        nextSerial = 1;
+      },
+      register(entityId, owner) {
+        const cleanOwner = VALID_OWNER_RE.test(owner) ? owner : "world";
+        const rec = { serial: nextSerial++, entityId, owner: cleanOwner, version: 1 };
+        records.set(entityId, rec);
+        changeLog.push([rec.serial, rec.version, rec.owner]);
+        return rec;
+      },
+      id(target) {
+        const key = typeof target === "string" ? target : (target && target.entityId);
+        const r = records.get(key);
+        return r ? r.serial : 0;
+      },
+      lease(target) {
+        const key = typeof target === "string" ? target : (target && target.entityId);
+        const r = records.get(key);
+        return r ? { id: r.serial, entityId: r.entityId, owner: r.owner, version: r.version } : null;
+      },
+      move(target, newOwner, expectedVersion) {
+        const key = typeof target === "string" ? target : (target && target.entityId);
+        const r = records.get(key);
+        if (!r || !VALID_OWNER_RE.test(newOwner)) return false;
+        if (expectedVersion !== undefined && r.version !== expectedVersion) return false;
+        if (r.owner === newOwner) return true;
+        r.owner = newOwner;
+        r.version += 1;
+        changeLog.push([r.serial, r.version, r.owner]);
+        return true;
+      },
+      bump(entityId) {
+        const r = records.get(entityId);
+        if (!r) return 0;
+        r.version += 1;
+        changeLog.push([r.serial, r.version, r.owner]);
+        return r.version;
+      },
+      changes(full) {
+        if (full) {
+          const out = [];
+          records.forEach((r) => out.push([r.serial, r.version, r.owner]));
+          return out;
+        }
+        return changeLog.slice();
+      },
+      findDuplicateOwners() {
+        const seenIds = new Set();
+        const dupes = [];
+        records.forEach((r, k) => {
+          if (seenIds.has(k) || !VALID_OWNER_RE.test(r.owner)) dupes.push(k);
+          seenIds.add(k);
+        });
+        return dupes;
+      }
+    };
+  }
+
+  // =========================================================================
+  // 2. PROCEDURAL WEBAUDIO SYNTHESIZER (zero external files)
+  // =========================================================================
+  const soundEngine = (function () {
+    let ctx = null;
+    let enabled = false;
+    let master = null;
+    let humOsc = null;
+    let humGain = null;
+
+    function ensureContext() {
+      if (ctx) return ctx;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ctx = new AC();
+      master = ctx.createGain();
+      master.gain.value = 0.22;
+      master.connect(ctx.destination);
+
+      // Subtle continuous creek/spur room tone + idle winch hum
+      humOsc = ctx.createOscillator();
+      humOsc.type = "triangle";
+      humOsc.frequency.value = 58;
+      humGain = ctx.createGain();
+      humGain.gain.value = 0.03;
+      humOsc.connect(humGain);
+      humGain.connect(master);
+      humOsc.start();
+      return ctx;
+    }
+
+    function setEnabled(flag) {
+      enabled = !!flag;
+      if (enabled) {
+        const c = ensureContext();
+        if (c && c.state === "suspended") c.resume().catch(() => {});
+      } else if (ctx && master) {
+        master.gain.value = 0.0;
+      }
+      if (enabled && ctx && master) {
+        master.gain.value = 0.22;
+      }
+      return enabled;
+    }
+
+    function trigger(eventObj) {
+      if (!enabled) return;
+      const c = ensureContext();
+      if (!c || c.state !== "running") return;
+      const now = c.currentTime;
+      const osc = c.createOscillator();
+      const g = c.createGain();
+      const freq = Math.max(40, Math.min(2400, eventObj.freq_Hz || 180));
+      const amp = Math.max(0.01, Math.min(0.7, eventObj.gain || 0.2));
+
+      if (eventObj.event === "pins_severed") {
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(620, now);
+        osc.frequency.exponentialRampToValueAtTime(140, now + 0.14);
+        g.gain.setValueAtTime(amp, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.connect(g); g.connect(master);
+        osc.start(now); osc.stop(now + 0.16);
+      } else if (eventObj.event === "slack_leaves_line") {
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq * 0.8, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.35, now + 0.18);
+        g.gain.setValueAtTime(amp, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.connect(g); g.connect(master);
+        osc.start(now); osc.stop(now + 0.23);
+      } else if (eventObj.event === "stanchion_strike") {
+        osc.type = "square";
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(165, now + 0.28);
+        g.gain.setValueAtTime(amp, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.30);
+        osc.connect(g); g.connect(master);
+        osc.start(now); osc.stop(now + 0.31);
+      } else {
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now);
+        g.gain.setValueAtTime(amp * 0.5, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+        osc.connect(g); g.connect(master);
+        osc.start(now); osc.stop(now + 0.07);
+      }
+    }
+
+    return {
+      setEnabled,
+      isEnabled: () => enabled,
+      activeCount: () => (enabled && ctx ? 2 : 0),
+      trigger
+    };
+  })();
+
+  // =========================================================================
+  // 3. RIGID-BODY OBB GEOMETRY, PIN INSERTION SWEEP & SWEPT TOI CCD
+  // =========================================================================
+  function createOBB(cx, cz, theta, hw, ht) {
+    const c = Math.cos(theta), s = Math.sin(theta);
+    const ux = { x: c, z: -s };
+    const uz = { x: s, z: c };
+    const corners = [
+      { x: cx + ux.x * hw + uz.x * ht, z: cz + ux.z * hw + uz.z * ht },
+      { x: cx - ux.x * hw + uz.x * ht, z: cz - ux.z * hw + uz.z * ht },
+      { x: cx - ux.x * hw - uz.x * ht, z: cz - ux.z * hw - uz.z * ht },
+      { x: cx + ux.x * hw - uz.x * ht, z: cz + ux.z * hw - uz.z * ht }
+    ];
+    return { cx, cz, theta, hw, ht, ux, uz, corners };
+  }
+
+  function ptSegDist(p, s0, s1) {
+    const dx = s1.x - s0.x, dz = s1.z - s0.z;
+    const lenSq = dx * dx + dz * dz;
+    let t = lenSq > 1e-12 ? ((p.x - s0.x) * dx + (p.z - s0.z) * dz) / lenSq : 0;
+    if (t < 0) t = 0; else if (t > 1) t = 1;
+    const qx = s0.x + t * dx, qz = s0.z + t * dz;
+    const ex = p.x - qx, ez = p.z - qz;
+    return { dSq: ex * ex + ez * ez, qx, qz, ex, ez };
+  }
+
+  function pointInOBB(p, b, eps) {
+    const dx = p.x - b.cx, dz = p.z - b.cz;
+    const lx = Math.abs(dx * b.ux.x + dz * b.ux.z);
+    const lz = Math.abs(dx * b.uz.x + dz * b.uz.z);
+    return lx <= b.hw + eps && lz <= b.ht + eps;
+  }
+
+  function obbSignedDistance(a, b) {
+    const axes = [a.ux, a.uz, b.ux, b.uz];
+    let maxSep = -Infinity;
+    let minOverlap = Infinity;
+    let sepAxis = { x: 0, z: 1 };
+    let overlapAxis = { x: 0, z: 1 };
+
+    for (let k = 0; k < 4; k++) {
+      const ax = axes[k];
+      let minA = Infinity, maxA = -Infinity;
+      for (let i = 0; i < 4; i++) {
+        const proj = a.corners[i].x * ax.x + a.corners[i].z * ax.z;
+        if (proj < minA) minA = proj;
+        if (proj > maxA) maxA = proj;
+      }
+      let minB = Infinity, maxB = -Infinity;
+      for (let i = 0; i < 4; i++) {
+        const proj = b.corners[i].x * ax.x + b.corners[i].z * ax.z;
+        if (proj < minB) minB = proj;
+        if (proj > maxB) maxB = proj;
+      }
+      const sep1 = minA - maxB;
+      const sep2 = minB - maxA;
+      const sep = sep1 > sep2 ? sep1 : sep2;
+      if (sep > maxSep) {
+        maxSep = sep;
+        const sign = sep1 > sep2 ? 1 : -1;
+        sepAxis = { x: ax.x * sign, z: ax.z * sign };
+      }
+      if (sep <= 0) {
+        const overlap = -sep;
+        if (overlap < minOverlap) {
+          minOverlap = overlap;
+          const dCenter = (a.cx - b.cx) * ax.x + (a.cz - b.cz) * ax.z;
+          const sign = dCenter >= 0 ? 1 : -1;
+          overlapAxis = { x: ax.x * sign, z: ax.z * sign };
+        }
+      }
+    }
+
+    if (maxSep > 0) {
+      let minDistSq = Infinity;
+      const candidates = [];
+      for (let i = 0; i < 4; i++) {
+        const p = a.corners[i];
+        for (let j = 0; j < 4; j++) {
+          const res = ptSegDist(p, b.corners[j], b.corners[(j + 1) & 3]);
+          if (res.dSq < minDistSq - 1e-9) {
+            minDistSq = res.dSq;
+            candidates.length = 0;
+            candidates.push({ px: p.x, pz: p.z, nx: res.ex, nz: res.ez });
+          } else if (Math.abs(res.dSq - minDistSq) <= 1e-9) {
+            candidates.push({ px: p.x, pz: p.z, nx: res.ex, nz: res.ez });
+          }
+        }
+      }
+      for (let i = 0; i < 4; i++) {
+        const p = b.corners[i];
+        for (let j = 0; j < 4; j++) {
+          const res = ptSegDist(p, a.corners[j], a.corners[(j + 1) & 3]);
+          if (res.dSq < minDistSq - 1e-9) {
+            minDistSq = res.dSq;
+            candidates.length = 0;
+            candidates.push({ px: res.qx, pz: res.qz, nx: -res.ex, nz: -res.ez });
+          } else if (Math.abs(res.dSq - minDistSq) <= 1e-9) {
+            candidates.push({ px: res.qx, pz: res.qz, nx: -res.ex, nz: -res.ez });
+          }
+        }
+      }
+      const dist = Math.sqrt(minDistSq);
+      let sx = 0, sz = 0;
+      for (let i = 0; i < candidates.length; i++) {
+        sx += candidates[i].px;
+        sz += candidates[i].pz;
+      }
+      const bestPt = { x: sx / candidates.length, z: sz / candidates.length };
+      let bestNormal = sepAxis;
+      if (dist > 1e-9 && candidates.length > 0) {
+        const nl = Math.hypot(candidates[0].nx, candidates[0].nz);
+        if (nl > 1e-9) bestNormal = { x: candidates[0].nx / nl, z: candidates[0].nz / nl };
+      }
+      return { dist, normal: bestNormal, contactPt: bestPt };
+    }
+
+    const pts = [];
+    for (let i = 0; i < 4; i++) if (pointInOBB(a.corners[i], b, 2e-3)) pts.push(a.corners[i]);
+    for (let i = 0; i < 4; i++) if (pointInOBB(b.corners[i], a, 2e-3)) pts.push(b.corners[i]);
+    let bestPt;
+    if (pts.length > 0) {
+      let sx = 0, sz = 0;
+      for (let i = 0; i < pts.length; i++) { sx += pts[i].x; sz += pts[i].z; }
+      bestPt = { x: sx / pts.length, z: sz / pts.length };
+    } else {
+      bestPt = { x: 0.5 * (a.cx + b.cx), z: 0.5 * (a.cz + b.cz) };
+    }
+    return { dist: -minOverlap, normal: overlapAxis, contactPt: bestPt };
+  }
+
+  // =========================================================================
+  // 4. SIMULATION CORE (60 Hz fixed primary step + 8x selective CCD substeps)
+  // =========================================================================
+  const CONSTANTS = Object.freeze({
+    fixedStepHz: 60,
+    dt: 1 / 60,
+    maxSubsteps: 8,
+    gravity_m_s2: 9.81,
+    lduToMeter: 0.01375,
+    doorWidth_m: 1.44,      // hw = 0.72 m
+    doorHeight_m: 1.25,     // hh = 0.625 m
+    doorLength_m: 1.28,     // ht = 0.64 m
+    doorPanelMass_kg: 376.0,
+    pinMassEach_kg: 2.0,    // 2 severable hinge/latch pins -> 4.0 kg residue (380.0 kg assembly)
+    clevisMass_kg: 3.5,
+    donorFrameMass_kg: 620.0,
+    bentAxleMass_kg: 42.5,
+    stanchionMass_kg: 185.0,
+    receiverRigMass_kg: 3580.0, // Baseline unladen truck = 3.58 t
+    cutTick: 18,
+    winchStartTick: 22,
+    anchorPos: [0.0, 0.85, -2.85],
+    initialSlack_m: 0.26,
+    cableStiffness_N_m: 16500.0,
+    cableDamping_Ns_m: 850.0,
+    maxWinchForce_N: 4600.0,
+    retractSpeed_m_s: 2.50,
+    skidFrictionMu: 0.08,
+    contactTolerance_m: 0.002,
+    apertureClearWidth_m: 1.62,
+    railEnvelopePortX_m: -0.90,
+    shedBraceStarboardX_m: 1.05
+  });
+
+  const TOTAL_INITIAL_MASS_KG =
+    CONSTANTS.doorPanelMass_kg +
+    2 * CONSTANTS.pinMassEach_kg +
+    CONSTANTS.clevisMass_kg +
+    CONSTANTS.donorFrameMass_kg +
+    CONSTANTS.bentAxleMass_kg +
+    2 * CONSTANTS.stanchionMass_kg +
+    CONSTANTS.receiverRigMass_kg; // 4996.0 kg exact
+
+  const federal = createFederalLedger();
+
+  const STATIC_OBSTACLES = [
+    { id: "stanchion_left", cx: -0.99, cz: -0.55, hw: 0.18, ht: 0.20, mask: 7, isStanchion: true },
+    { id: "stanchion_right", cx: 0.99, cz: -0.55, hw: 0.18, ht: 0.20, mask: 7, isStanchion: true },
+    { id: "receiver_wall_left", cx: -1.05, cz: -1.95, hw: 0.12, ht: 1.15, mask: 7, isStanchion: false },
+    { id: "receiver_wall_right", cx: 1.05, cz: -1.95, hw: 0.12, ht: 1.15, mask: 7, isStanchion: false },
+    { id: "receiver_backstop", cx: 0.0, cz: -3.02, hw: 1.15, ht: 0.14, mask: 7, isStanchion: false }
+  ].map((o) => Object.assign({}, o, createOBB(o.cx, o.cz, 0, o.hw, o.ht)));
+
+  // Door stiffener flange zones where pin insertion sweep collides if attempted
+  const DOOR_BLOCKED_PIN_ZONES = [
+    { minX: -0.34, maxX: -0.22, reason: "vertical_rib_flange_left" },
+    { minX: 0.22, maxX: 0.34, reason: "vertical_rib_flange_right" }
+  ];
+
+  const sim = {
+    seed: 2026041,
+    rng: mulberry32(2026041),
+    variant: "control",
+    trackingMode: "off",
+    tick: 0,
+    carryTime: 0,
+    paused: false,
+    cameraWritesPhysics: 0,
+    controls: {
+      tetherOffset_m: 0.0,
+      retractSpeed_m_s: CONSTANTS.retractSpeed_m_s,
+      maxWinchForce_N: CONSTANTS.maxWinchForce_N,
+      winchPowerOn: true
+    },
+    perturbationState: {
+      reverseControl: false,
+      seedOffset: 0,
+      overrideControls: {}
+    },
+    door: {
+      x: 0.0, y: 0.88, z: 1.30, theta: 0.0,
+      vx: 0.0, vy: 0.0, vz: 0.0, omega: 0.0,
+      mounted: true,
+      mass_kg: CONSTANTS.doorPanelMass_kg + 2 * CONSTANTS.pinMassEach_kg,
+      mask: 7,
+      scars: [],
+      dentCornerIdx: -1,
+      dentDepth_m: 0.0
+    },
+    pins: [
+      { id: "residue_pin_left", x: -0.58, y: 0.92, z: 1.94, vy: 0, severed: false, mass_kg: 0.0 },
+      { id: "residue_pin_right", x: 0.58, y: 0.92, z: 1.94, vy: 0, severed: false, mass_kg: 0.0 }
+    ],
+    clevis: {
+      offset_m: 0.0,
+      pinId: "clevis_pin_center",
+      matedBore: "salvage_door:clevis_bore_center",
+      insertionDepth_m: 0.12,
+      clearanceRadius_m: 0.028,
+      strength_N: 18500
+    },
+    cable: {
+      restLen_m: 4.0,
+      currentDist_m: 3.5,
+      tension_N: 0.0,
+      taut: false,
+      slackLeaveTick: null,
+      drumAngle_rad: 0.0
+    },
+    train: {
+      x: -1.95,
+      y: 1.10,
+      z: -11.5,
+      speed_m_s: 1.85
+    },
+    grip: {
+      active: false,
+      source: null,
+      targetId: null,
+      secondGripActive: false,
+      latchedOnDropout: false,
+      lastSafeOffset_m: 0.0
+    },
+    metrics: {
+      tetherOffset_m: 0.0,
+      peakSpinRate_rad_s: 0.0,
+      signedPeakSpinRate_rad_s: 0.0,
+      cumulativeYaw_rad: 0.0,
+      signedYaw_rad: 0.0,
+      preTetherCutSpinRate_rad_s: 0.0,
+      slackLeaveTick: -1,
+      minApertureClearance_m: 0.09,
+      stanchionStrikeCount: 0,
+      railSweptClearance_m: 0.18,
+      sweptToi: 1.0,
+      maxIntrusion_m: 0.0,
+      intrusionDuration_ticks: 0,
+      rejectedInvalidAttachments: 0,
+      safePoseFallbacks: 0,
+      cameraWritesPhysics: 0,
+      receiverCaptured: 0
+    },
+    scheduledInputs: [],
+    inputTicks: [],
+    stateTransitions: [],
+    contactLedger: [],
+    exclusionLedger: [],
+    cameraLog: [],
+    audioEvents: [],
+    tickSamples: [],
+    chalkScuffs: [],
+    cutSparkTimer: 0,
+    impactSparks: [],
+    lastStrikeTick: -99,
+    activeContactCount: 0,
+    skidRoughnessTable: []
+  };
+
+  // Validate LDraw pin insertion sweep & articulated clevis swing clearance before commit
+  function validatePinInsertionSweep(candidate) {
+    const off = Number(candidate && candidate.offset_m !== undefined ? candidate.offset_m : 0.0);
+    const axis = (candidate && candidate.axis) || [0, 0, -1];
+    const depth = Number((candidate && candidate.insertionDepth_m) || 0.12);
+    const radius = Number((candidate && candidate.clearanceRadius_m) || 0.028);
+    const reversed = !!(candidate && candidate.reversedPin);
+
+    const hw = CONSTANTS.doorWidth_m * 0.5;
+    // 1. Check lateral edge clearance volume
+    if (!Number.isFinite(off) || Math.abs(off) + radius > hw - 0.03) {
+      return { valid: false, reason: "exceeds_door_edge_clearance_volume", sweptFraction: 0.0 };
+    }
+    // 2. Check reversed stop-bush pin axis (stop bush collides with outer clevis ear at 35% stroke)
+    if (reversed || axis[2] > 0) {
+      return { valid: false, reason: "reversed_pin_stop_bush_collision", sweptFraction: 0.35 };
+    }
+    // 3. Sweep 24 micro-steps along insertion axis checking against non-excluded stiffener ribs
+    const steps = 24;
+    for (let i = 1; i <= steps; i++) {
+      const frac = i / steps;
+      const zSweep = frac * depth;
+      for (let zIdx = 0; zIdx < DOOR_BLOCKED_PIN_ZONES.length; zIdx++) {
+        const zone = DOOR_BLOCKED_PIN_ZONES[zIdx];
+        if (off + radius > zone.minX && off - radius < zone.maxX && zSweep > 0.025) {
+          return { valid: false, reason: zone.reason, sweptFraction: roundN(frac, 4) };
+        }
+      }
+    }
+    // 4. Validate next +/-60 deg articulated clevis shackle swing range
+    if (sim.door.mounted && candidate && candidate.targetHole === "occupied_hinge_bore") {
+      return { valid: false, reason: "occupied_mounting_bore", sweptFraction: 0.0 };
+    }
+    const boreName = Math.abs(off) < 0.02
+      ? "salvage_door:clevis_bore_center"
+      : (off > 0 ? "salvage_door:clevis_bore_starboard" : "salvage_door:clevis_bore_port");
+    return {
+      valid: true,
+      reason: "ok",
+      sweptFraction: 1.0,
+      excludedSurfaces: [boreName, "tether_clevis:shackle_ears"]
+    };
+  }
+
+  function recordAudio(tick, source, event, freq_Hz, gain) {
+    const rec = {
+      tick,
+      source,
+      event,
+      freq_Hz: roundN(freq_Hz, 1),
+      gain: roundN(gain, 3)
+    };
+    sim.audioEvents.push(rec);
+    soundEngine.trigger(rec);
+  }
+
+  function recordTransition(tick, entityId, actor, cause, fromState, toState, revBefore, revAfter) {
+    sim.stateTransitions.push({
+      tick, entityId, actor, cause, fromState, toState, revBefore, revAfter
+    });
+  }
+
+  function buildInitialSkidRoughness(rng) {
+    const arr = [];
+    for (let i = 0; i < 64; i++) {
+      // Longitudinal tie-plate grain micro-variation (+/- 1.2%), symmetric laterally across X
+      arr.push(1.0 + 0.024 * (rng() - 0.5));
+    }
+    return arr;
+  }
+
+  // =========================================================================
+  // 5. CAMERA & HEAD/HAND BUTTER STATE (S2 Read-Only Camera Contract)
+  // =========================================================================
+  const LENS_PRESETS = Object.freeze({
+    Track:  { fov: 37, pos: [-3.95, 4.35, 4.85], lookAt: [-0.20, 0.72, -0.55] },
+    Chase:  { fov: 52, pos: [0.00, 3.10, 5.10],  lookAt: [0.00, 0.75, -1.25] },
+    Tilt:   { fov: 36, pos: [-0.30, 6.80, 3.25], lookAt: [-0.25, 0.55, -0.75] },
+    Bumper: { fov: 73, pos: [0.00, 1.48, -2.55], lookAt: [0.00, 0.85, 1.30] },
+    Orbit:  { fov: 39, pos: [4.25, 3.55, 3.90],  lookAt: [-0.30, 0.72, -0.60] }
+  });
+
+  const viewCamera = {
+    lens: "Track",
+    orbitYaw: 0.0,
+    orbitPitch: 0.0,
+    zoom: 1.0,
+    headOffset: [0, 0, 0],
+    headTarget: [0, 0, 0],
+    frustumShear: [0, 0],
+    pos: LENS_PRESETS.Track.pos.slice(),
+    lookAt: LENS_PRESETS.Track.lookAt.slice(),
+    fov: LENS_PRESETS.Track.fov
+  };
+
+  function updateReadOnlyCamera() {
+    const base = LENS_PRESETS[viewCamera.lens] || LENS_PRESETS.Track;
+    // OneEuro-style smooth damping on Head Butter eye offset
+    for (let i = 0; i < 3; i++) {
+      viewCamera.headOffset[i] += (viewCamera.headTarget[i] - viewCamera.headOffset[i]) * 0.25;
+    }
+    const stageEl = document.getElementById("stage");
+    const rect = stageEl ? stageEl.getBoundingClientRect() : { width: 1280, height: 720 };
+    const aspect = Math.max(0.35, (rect.width || 1280) / Math.max(1, rect.height || 720));
+    const portraitScale = aspect < 0.85 ? Math.min(1.52, 0.92 / Math.sqrt(aspect)) : 1.0;
+
+    const dx = base.pos[0] - base.lookAt[0];
+    const dy = base.pos[1] - base.lookAt[1];
+    const dz = base.pos[2] - base.lookAt[2];
+    const zoomClamped = Math.max(0.32, Math.min(2.8, viewCamera.zoom));
+    const radius = (Math.hypot(dx, dz) * portraitScale) / zoomClamped;
+    const baseAz = Math.atan2(dx, dz) + viewCamera.orbitYaw;
+    const elev = Math.max(0.8, (dy * portraitScale) / zoomClamped + viewCamera.orbitPitch * 2.2);
+
+    viewCamera.pos[0] = base.lookAt[0] + Math.sin(baseAz) * radius + viewCamera.headOffset[0];
+    viewCamera.pos[1] = base.lookAt[1] + elev + viewCamera.headOffset[1];
+    viewCamera.pos[2] = base.lookAt[2] + Math.cos(baseAz) * radius + viewCamera.headOffset[2];
+    viewCamera.lookAt[0] = base.lookAt[0];
+    viewCamera.lookAt[1] = base.lookAt[1];
+    viewCamera.lookAt[2] = base.lookAt[2];
+    viewCamera.fov = base.fov;
+    // Off-axis Head Butter frustum shear keeping tool tip & reaction point in view
+    viewCamera.frustumShear[0] = roundN(-viewCamera.headOffset[0] * 0.14, 5);
+    viewCamera.frustumShear[1] = roundN(-viewCamera.headOffset[1] * 0.14, 5);
+    // Notice: ZERO physics state fields are touched here (cameraWritesPhysics === 0)
+  }
+
+  // =========================================================================
+  // 6. RESET, MANIFEST, LEGOS GRAPH & STEPPING
+  // =========================================================================
+  let initialSnapshotCache = null;
+
+  function resolveOffsetForConfig(variant, controls, perturb) {
+    let off = (variant === "variant" || variant === "B") ? 0.55 : 0.0;
+    if (controls && controls.tetherOffset_m !== undefined) {
+      off = Number(controls.tetherOffset_m);
+    }
+    if (perturb && perturb.overrideControls) {
+      if (perturb.overrideControls.glancingHit) off = 0.051;
+      if (perturb.overrideControls.tetherOffset_m !== undefined) {
+        off = Number(perturb.overrideControls.tetherOffset_m);
+      }
+    }
+    if (perturb && perturb.reverseControl) {
+      off = Math.abs(off) < 1e-6 ? 0.55 : -off;
+    }
+    return roundN(off, 4);
+  }
+
+  function resetSimulation(config) {
+    if (config) {
+      if (config.seed !== undefined) sim.seed = (Number(config.seed) >>> 0);
+      if (config.variant !== undefined) {
+        const v = String(config.variant);
+        sim.variant = BLIND_MAP[v] || (v === "B" ? "variant" : (v === "A" ? "control" : v));
+      }
+      if (config.tracking !== undefined) {
+        sim.trackingMode = String(config.tracking);
+        fingersShim.active = sim.trackingMode !== "off";
+      }
+      if (config.resetPerturbations) {
+        sim.perturbationState = { reverseControl: false, seedOffset: 0, overrideControls: {} };
+      }
+    }
+
+    const effectiveSeed = ((sim.seed + (sim.perturbationState.seedOffset || 0)) >>> 0) || 1;
+    sim.rng = mulberry32(effectiveSeed);
+    sim.skidRoughnessTable = buildInitialSkidRoughness(sim.rng);
+
+    const mergedControls = Object.assign({
+      tetherOffset_m: resolveOffsetForConfig(sim.variant, config && config.controls, sim.perturbationState),
+      retractSpeed_m_s: CONSTANTS.retractSpeed_m_s,
+      maxWinchForce_N: CONSTANTS.maxWinchForce_N,
+      winchPowerOn: true
+    }, (config && config.controls) || {}, sim.perturbationState.overrideControls || {});
+    mergedControls.tetherOffset_m = resolveOffsetForConfig(sim.variant, config && config.controls, sim.perturbationState);
+
+    sim.controls = mergedControls;
+    sim.tick = 0;
+    sim.carryTime = 0;
+    sim.activeContactCount = 0;
+    sim.lastStrikeTick = -99;
+    sim.cutSparkTimer = 0;
+    sim.impactSparks.length = 0;
+    sim.chalkScuffs.length = 0;
+    sim.scheduledInputs.length = 0;
+    sim.inputTicks.length = 0;
+    sim.stateTransitions.length = 0;
+    sim.contactLedger.length = 0;
+    sim.exclusionLedger.length = 0;
+    sim.cameraLog.length = 0;
+    sim.audioEvents.length = 0;
+    sim.tickSamples.length = 0;
+
+    federal.reset();
+    federal.register("salvage_door", "world");
+    federal.register("residue_pin_left", "world");
+    federal.register("residue_pin_right", "world");
+    federal.register("tether_clevis", "rig:1");
+    federal.register("donor_frame", "world");
+    federal.register("axle", "world");
+    federal.register("stanchion_left", "rig:1");
+    federal.register("stanchion_right", "rig:1");
+    federal.register("rig", "rig:1");
+
+    sim.door = {
+      x: 0.0, y: 0.88, z: 1.30, theta: 0.0,
+      vx: 0.0, vy: 0.0, vz: 0.0, omega: 0.0,
+      mounted: true,
+      mass_kg: CONSTANTS.doorPanelMass_kg + 2 * CONSTANTS.pinMassEach_kg,
+      mask: 7,
+      scars: [],
+      dentCornerIdx: -1,
+      dentDepth_m: 0.0
+    };
+    sim.pins = [
+      { id: "residue_pin_left", x: -0.58, y: 0.92, z: 1.94, vy: 0.0, severed: false, mass_kg: 0.0 },
+      { id: "residue_pin_right", x: 0.58, y: 0.92, z: 1.94, vy: 0.0, severed: false, mass_kg: 0.0 }
+    ];
+
+    sim.metrics = {
+      tetherOffset_m: mergedControls.tetherOffset_m,
+      peakSpinRate_rad_s: 0.0,
+      signedPeakSpinRate_rad_s: 0.0,
+      cumulativeYaw_rad: 0.0,
+      signedYaw_rad: 0.0,
+      preTetherCutSpinRate_rad_s: 0.0,
+      slackLeaveTick: -1,
+      minApertureClearance_m: 0.088,
+      stanchionStrikeCount: 0,
+      railSweptClearance_m: 0.18,
+      sweptToi: 1.0,
+      maxIntrusion_m: 0.0,
+      intrusionDuration_ticks: 0,
+      rejectedInvalidAttachments: 0,
+      safePoseFallbacks: 0,
+      cameraWritesPhysics: sim.cameraWritesPhysics,
+      receiverCaptured: 0
+    };
+
+    // Validate initial pin insertion sweep before committing clevis attachment
+    const check = validatePinInsertionSweep({
+      offset_m: mergedControls.tetherOffset_m,
+      axis: [0, 0, -1],
+      insertionDepth_m: 0.12,
+      clearanceRadius_m: 0.028
+    });
+    let committedOffset = 0.0;
+    if (check.valid) {
+      committedOffset = mergedControls.tetherOffset_m;
+      sim.clevis.offset_m = committedOffset;
+      sim.clevis.matedBore = check.excludedSurfaces[0];
+      sim.exclusionLedger.push({
+        tick: 0,
+        pinId: "clevis_pin_0",
+        excludedSurfaces: check.excludedSurfaces,
+        reason: "validated_mating_bore_sweep"
+      });
+    } else {
+      sim.metrics.rejectedInvalidAttachments += 1;
+      sim.clevis.offset_m = 0.0;
+      sim.controls.tetherOffset_m = 0.0;
+      sim.metrics.tetherOffset_m = 0.0;
+    }
+
+    // Log hinge bore exclusions while mounted
+    sim.exclusionLedger.push({
+      tick: 0,
+      pinId: "mounting_pins_lr",
+      excludedSurfaces: ["donor_frame:hinge_ears", "salvage_door:rear_ears"],
+      reason: "mounted_hinge_latch_bores"
+    });
+
+    const ht = CONSTANTS.doorLength_m * 0.5;
+    const initAttachX = sim.door.x + committedOffset;
+    const initAttachZ = sim.door.z - ht;
+    const initDist = Math.hypot(
+      initAttachX - CONSTANTS.anchorPos[0],
+      0.85 - CONSTANTS.anchorPos[1],
+      initAttachZ - CONSTANTS.anchorPos[2]
+    );
+    sim.cable = {
+      restLen_m: roundN(initDist + CONSTANTS.initialSlack_m, 6),
+      currentDist_m: roundN(initDist, 6),
+      tension_N: 0.0,
+      taut: false,
+      slackLeaveTick: null,
+      drumAngle_rad: 0.0
+    };
+
+    sim.train = { x: -1.95, y: 1.10, z: -11.5, speed_m_s: 1.85 };
+    sim.grip = {
+      active: false,
+      source: null,
+      targetId: null,
+      secondGripActive: false,
+      latchedOnDropout: false,
+      lastSafeOffset_m: committedOffset
+    };
+
+    if (mergedControls.testInvalidPin) {
+      const badCheck = validatePinInsertionSweep({ offset_m: 0.85, reversedPin: true });
+      if (!badCheck.valid) sim.metrics.rejectedInvalidAttachments += 1;
+    }
+
+    updateReadOnlyCamera();
+    sim.cameraLog.push({
+      tick: 0,
+      lens: viewCamera.lens,
+      pos: viewCamera.pos.map((v) => roundN(v, 3)),
+      lookAt: viewCamera.lookAt.map((v) => roundN(v, 3)),
+      fov: viewCamera.fov,
+      headOffset: viewCamera.headOffset.map((v) => roundN(v, 4))
+    });
+
+    initialSnapshotCache = {
+      legos: buildLegosGraph(),
+      manifest: buildManifest(),
+      controls: Object.assign({}, sim.controls)
+    };
+    const selEl = document.getElementById("selTake");
+    if (selEl) {
+      if (isBlindMode) {
+        selEl.value = sim.variant === "variant" ? "take_alpha" : "take_beta";
+      } else if (sim.variant === "control" || sim.variant === "variant") {
+        selEl.value = sim.variant;
+      }
+    }
+    sampleTickRecord();
+  }
+
+  function buildManifest() {
+    const d = sim.door;
+    const doorLease = federal.lease("salvage_door");
+    const doorState = d.mounted ? "mounted" : (sim.metrics.receiverCaptured ? "captured" : (sim.cable.taut ? "tensioned" : "free"));
+    const c = Math.cos(d.theta), s = Math.sin(d.theta);
+    const ht = CONSTANTS.doorLength_m * 0.5;
+    const clevisX = d.x + sim.clevis.offset_m * c - (-ht) * (-s);
+    const clevisZ = d.z - sim.clevis.offset_m * s + (-ht) * c;
+
+    return [
+      {
+        entityId: "salvage_door",
+        ldrawPart: "60596.dat",
+        owner: doorLease.owner,
+        revision: doorLease.version,
+        mass_kg: roundN(d.mass_kg, 4),
+        transform_m: poseToMatrix4(d.x, d.y, d.z, d.theta),
+        collider: { shape: "compound_sheet_obb", mask: 7, contactTolerance_m: CONSTANTS.contactTolerance_m },
+        connections: [
+          {
+            pinId: "clevis_pin_0",
+            ldrawPinPart: "32054.dat",
+            axis: [0, 0, -1],
+            lateralOffset_m: sim.clevis.offset_m,
+            insertionDepth_m: sim.clevis.insertionDepth_m,
+            clearanceRadius_m: sim.clevis.clearanceRadius_m,
+            strength_N: sim.clevis.strength_N,
+            matedTo: "tether_clevis",
+            excludedSurfaces: [sim.clevis.matedBore, "tether_clevis:shackle_ears"]
+          }
+        ],
+        state: doorState,
+        parentIds: d.mounted ? [] : ["salvage_door_mounted_assembly"],
+        residueIds: d.mounted ? [] : ["residue_pin_left", "residue_pin_right"],
+        scars: d.scars.slice()
+      },
+      {
+        entityId: "residue_pin_left",
+        ldrawPart: "3673.dat",
+        owner: federal.lease("residue_pin_left").owner,
+        revision: federal.lease("residue_pin_left").version,
+        mass_kg: roundN(sim.pins[0].mass_kg, 4),
+        transform_m: poseToMatrix4(sim.pins[0].x, sim.pins[0].y, sim.pins[0].z, 0),
+        collider: { shape: "capsule_pin", mask: 2, contactTolerance_m: 0.002 },
+        connections: [],
+        state: sim.pins[0].severed ? "residue" : "integral_pin",
+        parentIds: sim.pins[0].severed ? ["salvage_door_mounted_assembly"] : ["salvage_door"],
+        residueIds: [],
+        scars: sim.pins[0].severed ? [{ kind: "thermal_shear_kerf", deflection_rad: 0.0, plasticSet_m: 0.002, emptyMountingHoles: 0 }] : []
+      },
+      {
+        entityId: "residue_pin_right",
+        ldrawPart: "3673.dat",
+        owner: federal.lease("residue_pin_right").owner,
+        revision: federal.lease("residue_pin_right").version,
+        mass_kg: roundN(sim.pins[1].mass_kg, 4),
+        transform_m: poseToMatrix4(sim.pins[1].x, sim.pins[1].y, sim.pins[1].z, 0),
+        collider: { shape: "capsule_pin", mask: 2, contactTolerance_m: 0.002 },
+        connections: [],
+        state: sim.pins[1].severed ? "residue" : "integral_pin",
+        parentIds: sim.pins[1].severed ? ["salvage_door_mounted_assembly"] : ["salvage_door"],
+        residueIds: [],
+        scars: sim.pins[1].severed ? [{ kind: "thermal_shear_kerf", deflection_rad: 0.0, plasticSet_m: 0.002, emptyMountingHoles: 0 }] : []
+      },
+      {
+        entityId: "tether_clevis",
+        ldrawPart: "32184.dat",
+        owner: federal.lease("tether_clevis").owner,
+        revision: federal.lease("tether_clevis").version,
+        mass_kg: CONSTANTS.clevisMass_kg,
+        transform_m: poseToMatrix4(clevisX, 0.85, clevisZ, d.theta),
+        collider: { shape: "clevis_shackle", mask: 1, contactTolerance_m: 0.002 },
+        connections: [
+          {
+            pinId: "clevis_pin_0",
+            ldrawPinPart: "32054.dat",
+            axis: [0, 0, -1],
+            insertionDepth_m: 0.12,
+            clearanceRadius_m: 0.028,
+            strength_N: 18500,
+            matedTo: "salvage_door",
+            excludedSurfaces: [sim.clevis.matedBore]
+          }
+        ],
+        state: sim.cable.taut ? "tensioned" : "coupled",
+        parentIds: [],
+        residueIds: [],
+        scars: []
+      },
+      {
+        entityId: "donor_frame",
+        ldrawPart: "3036.dat",
+        owner: federal.lease("donor_frame").owner,
+        revision: federal.lease("donor_frame").version,
+        mass_kg: CONSTANTS.donorFrameMass_kg,
+        transform_m: poseToMatrix4(0.0, 0.65, 2.35, 0),
+        collider: { shape: "static_box", mask: 4, contactTolerance_m: 0.002 },
+        connections: [],
+        state: "anchored",
+        parentIds: [],
+        residueIds: d.mounted ? [] : ["residue_pin_left", "residue_pin_right"],
+        scars: d.mounted ? [] : [{ kind: "severed_door_pillars", deflection_rad: 0.0, plasticSet_m: 0.0, emptyMountingHoles: 2 }]
+      },
+      {
+        entityId: "axle",
+        ldrawPart: "3706.dat",
+        owner: federal.lease("axle").owner,
+        revision: federal.lease("axle").version,
+        mass_kg: CONSTANTS.bentAxleMass_kg,
+        transform_m: poseToMatrix4(0.22, 0.42, 2.75, 0.08),
+        collider: { shape: "compound_capsule_box", mask: 4, contactTolerance_m: 0.002 },
+        connections: [],
+        state: "mounted",
+        parentIds: ["donor_frame"],
+        residueIds: [],
+        scars: [{ kind: "bent_left", deflection_rad: 0.19, plasticSet_m: 0.038, emptyMountingHoles: 4 }]
+      },
+      {
+        entityId: "stanchion_left",
+        ldrawPart: "3002.dat",
+        owner: federal.lease("stanchion_left").owner,
+        revision: federal.lease("stanchion_left").version,
+        mass_kg: CONSTANTS.stanchionMass_kg,
+        transform_m: poseToMatrix4(-0.99, 0.85, -0.55, 0),
+        collider: { shape: "box_ibeam", mask: 7, contactTolerance_m: CONSTANTS.contactTolerance_m },
+        connections: [],
+        state: "anchored",
+        parentIds: ["rig"],
+        residueIds: [],
+        scars: []
+      },
+      {
+        entityId: "stanchion_right",
+        ldrawPart: "3002.dat",
+        owner: federal.lease("stanchion_right").owner,
+        revision: federal.lease("stanchion_right").version,
+        mass_kg: CONSTANTS.stanchionMass_kg,
+        transform_m: poseToMatrix4(0.99, 0.85, -0.55, 0),
+        collider: { shape: "box_ibeam", mask: 7, contactTolerance_m: CONSTANTS.contactTolerance_m },
+        connections: [],
+        state: "anchored",
+        parentIds: ["rig"],
+        residueIds: [],
+        scars: []
+      },
+      {
+        entityId: "rig",
+        ldrawPart: "74746.dat",
+        owner: federal.lease("rig").owner,
+        revision: federal.lease("rig").version,
+        mass_kg: CONSTANTS.receiverRigMass_kg,
+        transform_m: poseToMatrix4(0.0, 0.60, -2.10, 0),
+        collider: { shape: "receiver_bay_compound", mask: 7, contactTolerance_m: CONSTANTS.contactTolerance_m },
+        connections: [],
+        state: sim.metrics.receiverCaptured ? "loaded_receiver" : "empty_receiver",
+        parentIds: [],
+        residueIds: [],
+        scars: []
+      }
+    ];
+  }
+
+  function buildLegosGraph() {
+    const railClear = sim.metrics.railSweptClearance_m > 0;
+    return {
+      title: "The last axle",
+      trial: "041",
+      order: "L-122",
+      case: "Safe path",
+      location: "spur",
+      entities: [
+        { id: "rig", type: "vehicle", name: "Recovery truck", traits: [sim.metrics.receiverCaptured ? "loaded_receiver" : "empty_receiver"], location: "spur" },
+        { id: "axle", type: "part", name: "Bent axle", traits: ["bent_left"], location: "spur" },
+        { id: "shed", type: "structure", name: "Tin shed", traits: ["braced"], location: "spur" },
+        { id: "train", type: "vehicle", name: "Smelter train", traits: ["advancing"], location: "spur" },
+        {
+          id: "salvage_door",
+          type: "part",
+          name: "Severed salvage bay door",
+          traits: [
+            sim.door.mounted ? "mounted" : "severed",
+            Math.abs(sim.clevis.offset_m) < 0.02 ? "center_tethered" : "offset_tethered",
+            railClear ? "rail_envelope_clear" : "rail_envelope_fouled"
+          ],
+          location: "spur"
+        },
+        { id: "stanchion_gate", type: "aperture", name: "Flanking receiver stanchions", traits: ["width_1.62m"], location: "spur" }
+      ],
+      goals: [
+        { id: "clear", name: "Clear the rail envelope", owner: "rig", satisfied: railClear },
+        { id: "seat_door", name: "Pull severed door cleanly through stanchion aperture into receiver", owner: "rig", satisfied: sim.metrics.receiverCaptured === 1 }
+      ],
+      obstacles: [
+        { id: "brace", name: "Loaded diagonal", affects: "clear" },
+        { id: "stanchions", name: "Flanking receiver stanchions", affects: "seat_door", strikes: sim.metrics.stanchionStrikeCount }
+      ],
+      shifts: [
+        { id: "catch", name: "Hook takes load", from: "mounted", to: "tensioned", causes: ["brace"], results_in: "axle_loaded" },
+        { id: "sever_pins", name: "Simultaneous dual-pin shear release", from: "mounted", to: "free", tick: CONSTANTS.cutTick, results_in: "empty_mounting_holes_and_pin_residue" },
+        { id: "tether_pull", name: "Winch slack take-up and receiver pull", from: "free", to: sim.metrics.receiverCaptured ? "captured" : "tensioned", tick: sim.cable.slackLeaveTick }
+      ],
+      relations: [
+        { morphism: "carries", from: "rig", to: "axle" },
+        { morphism: "catches", from: "axle", to: "shed" },
+        { morphism: "approaches", from: "train", to: "shed" },
+        { morphism: "tethers", from: "rig", to: "salvage_door", offset_m: sim.clevis.offset_m }
+      ],
+      timeline: [
+        {
+          id: "approach",
+          description: "Before clearance is measured",
+          scenes: [
+            { id: "pull", description: "Tension rises after cut release; tether lever arm governs door yaw and stanchion/rail clearance", entities: ["rig", "salvage_door", "stanchion_gate", "shed", "train"], shifts: ["sever_pins", "tether_pull"] }
+          ]
+        }
+      ]
+    };
+  }
+
+  function applySingleInputEvent(ev) {
+    const src = ev.source || "pointer";
+    const act = ev.action || "select";
+    sim.inputTicks.push({
+      tick: sim.tick,
+      source: src,
+      action: act,
+      targetId: ev.targetId || "salvage_door",
+      value: ev.value !== undefined ? ev.value : null
+    });
+
+    if (act === "tracking_drop") {
+      // Second Impact Mid-Pull Rule: latch active grip & load steady until explicit release
+      if (sim.grip.active) {
+        sim.grip.latchedOnDropout = true;
+      }
+      return true;
+    }
+    if (act === "release") {
+      sim.grip.active = false;
+      sim.grip.secondGripActive = false;
+      sim.grip.latchedOnDropout = false;
+      sim.grip.source = null;
+      return true;
+    }
+    if (act === "select") {
+      sim.grip.active = true;
+      sim.grip.source = src;
+      sim.grip.targetId = ev.targetId || "salvage_door";
+      sim.grip.latchedOnDropout = false;
+      sim.grip.lastSafeOffset_m = sim.clevis.offset_m;
+      return true;
+    }
+    if (act === "second_grip") {
+      sim.grip.secondGripActive = true;
+      return true;
+    }
+    if (act === "rotate") {
+      const deg = Number(ev.value) === 90 ? 90 : 45;
+      if (!sim.door.mounted && sim.grip.active) {
+        sim.door.theta += (deg * Math.PI) / 180 * 0.05;
+      }
+      return true;
+    }
+    if (act === "seat" || act === "hitch") {
+      const val = (ev.value && typeof ev.value === "object") ? ev.value : { offset_m: Number(ev.value || 0) };
+      const check = validatePinInsertionSweep(val);
+      if (!check.valid) {
+        sim.metrics.rejectedInvalidAttachments += 1;
+        recordAudio(sim.tick, "clevis", "pin_rejected", 880, 0.25);
+        return false;
+      }
+      sim.clevis.offset_m = roundN(Number(val.offset_m || 0), 4);
+      sim.clevis.matedBore = check.excludedSurfaces[0];
+      sim.controls.tetherOffset_m = sim.clevis.offset_m;
+      sim.metrics.tetherOffset_m = sim.clevis.offset_m;
+      sim.grip.lastSafeOffset_m = sim.clevis.offset_m;
+      sim.exclusionLedger.push({
+        tick: sim.tick,
+        pinId: "clevis_pin_0",
+        excludedSurfaces: check.excludedSurfaces,
+        reason: "re_seated_clevis_bore"
+      });
+      federal.bump("tether_clevis");
+      return true;
+    }
+    if (act === "sight_line") {
+      // Read-only Head Butter camera sightline adjustment — ZERO physics mutation
+      if (ev.value && typeof ev.value === "object") {
+        viewCamera.headTarget[0] = Math.max(-0.9, Math.min(0.9, Number(ev.value.x || 0)));
+        viewCamera.headTarget[1] = Math.max(-0.6, Math.min(0.6, Number(ev.value.y || 0)));
+        viewCamera.headTarget[2] = Math.max(-0.6, Math.min(0.6, Number(ev.value.z || 0)));
+        updateReadOnlyCamera();
+      }
+      return true;
+    }
+    if (act === "power_kill" || act === "brake") {
+      sim.controls.winchPowerOn = false;
+      return true;
+    }
+    if (act === "throttle") {
+      const thr = Math.max(0, Math.min(1.5, Number(ev.value !== undefined ? ev.value : 1)));
+      sim.controls.winchPowerOn = thr > 0;
+      sim.controls.retractSpeed_m_s = CONSTANTS.retractSpeed_m_s * thr;
+      return true;
+    }
+    if (act === "slack") {
+      const add = Math.max(-0.5, Math.min(1.5, Number(ev.value || 0.2)));
+      sim.cable.restLen_m = Math.max(0.45, sim.cable.restLen_m + add);
+      return true;
+    }
+    if (act === "steer") {
+      return true;
+    }
+    return true;
+  }
+
+  function stepOneFixedTick() {
+    sim.tick += 1;
+    const tick = sim.tick;
+    const dt = CONSTANTS.dt;
+    const substeps = CONSTANTS.maxSubsteps;
+    const h = dt / substeps;
+
+    // Drain any inputs scheduled for this tick
+    for (let i = 0; i < sim.scheduledInputs.length; ) {
+      if (sim.scheduledInputs[i].tick <= tick) {
+        const ev = sim.scheduledInputs.splice(i, 1)[0];
+        applySingleInputEvent(ev);
+      } else {
+        i++;
+      }
+    }
+
+    // Simultaneous deterministic dual-pin cut at cutTick (guards against asymmetric release impulse)
+    if (tick === CONSTANTS.cutTick && sim.door.mounted) {
+      const revBefore = federal.lease("salvage_door").version;
+      sim.door.mounted = false;
+      sim.door.mass_kg = CONSTANTS.doorPanelMass_kg; // 376.0 kg
+      sim.door.omega = 0.0; // Strictly zero cut-induced spin
+      sim.door.vx = 0.0;
+      sim.door.vz = 0.0;
+      sim.door.scars.push({
+        kind: "severed_hinge_latch_ears",
+        deflection_rad: 0.0,
+        plasticSet_m: 0.002,
+        emptyMountingHoles: 2
+      });
+      const revAfter = federal.bump("salvage_door");
+      recordTransition(tick, "salvage_door", "rig:1", "simultaneous_dual_pin_cut", "mounted", "free", revBefore, revAfter);
+
+      for (let p = 0; p < 2; p++) {
+        const pin = sim.pins[p];
+        const pBefore = federal.lease(pin.id).version;
+        pin.severed = true;
+        pin.mass_kg = CONSTANTS.pinMassEach_kg; // 2.0 kg each -> 376 + 2 + 2 = 380.0 kg conserved
+        pin.vy = 0.0;
+        federal.move(pin.id, "rack");
+        const pAfter = federal.lease(pin.id).version;
+        recordTransition(tick, pin.id, "rig:1", "simultaneous_dual_pin_cut", "integral_pin", "residue", pBefore, pAfter);
+      }
+      federal.bump("donor_frame");
+      sim.cutSparkTimer = 14;
+      recordAudio(tick, "cutter", "pins_severed", 540, 0.48);
+    }
+
+    // Update falling offcut pin slugs under 1g into catch tray at y = 0.14 m
+    for (let p = 0; p < 2; p++) {
+      const pin = sim.pins[p];
+      if (pin.severed && pin.y > 0.14) {
+        pin.vy -= CONSTANTS.gravity_m_s2 * dt;
+        pin.y += pin.vy * dt;
+        if (pin.y <= 0.14) {
+          pin.y = 0.14;
+          pin.vy = 0.0;
+          if (p === 0) recordAudio(tick, "residue_tray", "pin_drop_clink", 1120, 0.18);
+        }
+      }
+    }
+
+    // Advance smelter train independently along port spur rail
+    sim.train.z += sim.train.speed_m_s * dt;
+
+    // 1g vertical settle of severed door onto oiled steel salvage skids (y = 0.85 m CoM height)
+    if (!sim.door.mounted && sim.door.y > 0.85) {
+      sim.door.vy -= CONSTANTS.gravity_m_s2 * dt;
+      sim.door.y += sim.door.vy * dt;
+      if (sim.door.y <= 0.85) {
+        sim.door.y = 0.85;
+        sim.door.vy = 0.0;
+      }
+    }
+
+    const hw = CONSTANTS.doorWidth_m * 0.5;
+    const ht = CONSTANTS.doorLength_m * 0.5;
+    const mass = sim.door.mass_kg;
+    const Iyy = (mass / 12) * (CONSTANTS.doorWidth_m * CONSTANTS.doorWidth_m + CONSTANTS.doorLength_m * CONSTANTS.doorLength_m);
+    const Rmax = Math.hypot(hw, ht);
+    const tol = CONSTANTS.contactTolerance_m;
+    const skinTrigger = 0.0014; // Triggers TOI response inside 2.0 mm contact skin so 0 < intrusion <= 0.002 m
+
+    let tickIntruded = false;
+    const contactedObs = new Set();
+
+    for (let sub = 0; sub < substeps; sub++) {
+      // Winch drum haul-in (when power is on and receiver pocket limit switch not yet tripped)
+      if (tick >= CONSTANTS.winchStartTick && sim.controls.winchPowerOn && !sim.metrics.receiverCaptured && sim.cable.restLen_m > 0.72) {
+        const dL = sim.controls.retractSpeed_m_s * h;
+        sim.cable.restLen_m = Math.max(0.72, sim.cable.restLen_m - dL);
+        sim.cable.drumAngle_rad += dL / 0.18;
+      }
+
+      if (sim.door.mounted) continue;
+
+      const d = sim.door;
+      const c = Math.cos(d.theta), s = Math.sin(d.theta);
+      const attachLocalX = sim.clevis.offset_m;
+      const attachLocalZ = -ht;
+      const rx = attachLocalX * c + attachLocalZ * s;
+      const rz = -attachLocalX * s + attachLocalZ * c;
+      const px = d.x + rx;
+      const pz = d.z + rz;
+
+      const dx = CONSTANTS.anchorPos[0] - px;
+      const dz = CONSTANTS.anchorPos[2] - pz;
+      const dist = Math.hypot(dx, dz);
+      sim.cable.currentDist_m = dist;
+
+      let fx = 0, fz = 0, tau = 0;
+      if (dist > sim.cable.restLen_m && dist > 1e-6) {
+        if (!sim.cable.taut) {
+          sim.cable.taut = true;
+          if (sim.cable.slackLeaveTick === null) {
+            sim.cable.slackLeaveTick = tick;
+            sim.metrics.slackLeaveTick = tick;
+            // Record pre-tether spin rate to verify rival-explanation guard (zero cut-induced spin)
+            sim.metrics.preTetherCutSpinRate_rad_s = roundN(d.omega, 6);
+            const revB = federal.lease("salvage_door").version;
+            federal.move("salvage_door", "rig:1");
+            const revA = federal.lease("salvage_door").version;
+            recordTransition(tick, "salvage_door", "rig:1", "slack_leaves_line", "free", "tensioned", revB, revA);
+            recordAudio(tick, "cable", "slack_leaves_line", 148, 0.41);
+          }
+        }
+        const nx = dx / dist, nz = dz / dist;
+        const vpx = d.vx + d.omega * rz;
+        const vpz = d.vz - d.omega * rx;
+        const stretchRate = -(vpx * nx + vpz * nz);
+        let T = CONSTANTS.cableStiffness_N_m * (dist - sim.cable.restLen_m) + CONSTANTS.cableDamping_Ns_m * stretchRate;
+        T = Math.max(0, Math.min(sim.controls.maxWinchForce_N, T));
+        sim.cable.tension_N = T;
+        fx += T * nx;
+        fz += T * nz;
+        tau += rz * (T * nx) - rx * (T * nz);
+      } else {
+        sim.cable.tension_N = 0.0;
+        sim.cable.taut = false;
+      }
+
+      // 1g oiled-skid Coulomb friction with seeded longitudinal tie-plate grain
+      const tieIdx = Math.max(0, Math.min(63, Math.floor((d.z + 4.0) * 8))) | 0;
+      const muK = CONSTANTS.skidFrictionMu * (sim.skidRoughnessTable[tieIdx] || 1.0);
+      const normalN = mass * CONSTANTS.gravity_m_s2;
+      const speed = Math.hypot(d.vx, d.vz);
+      if (speed > 1e-5) {
+        const fFric = Math.min(muK * normalN, (mass * speed) / h * 0.5);
+        fx -= fFric * (d.vx / speed);
+        fz -= fFric * (d.vz / speed);
+      } else {
+        d.vx = 0; d.vz = 0;
+      }
+      if (Math.abs(d.omega) > 1e-5) {
+        const tauFric = Math.min(0.25 * muK * normalN * hw, (Iyy * Math.abs(d.omega)) / h * 0.5);
+        tau -= Math.sign(d.omega) * tauFric;
+      } else {
+        d.omega = 0;
+      }
+
+      d.vx += (fx / mass) * h;
+      d.vz += (fz / mass) * h;
+      d.omega += (tau / Iyy) * h;
+
+      // Linear + Angular Swept TOI Continuous Collision Detection with bounded retries & safe-pose fallback
+      let hRem = h;
+      const safePose = { x: d.x, z: d.z, theta: d.theta, vx: d.vx, vz: d.vz, omega: d.omega };
+      let retries = 0;
+      const MAX_RETRIES = 6;
+
+      while (hRem > 1e-7 && retries < MAX_RETRIES) {
+        const x1 = d.x + d.vx * hRem;
+        const z1 = d.z + d.vz * hRem;
+        const th1 = d.theta + d.omega * hRem;
+        const maxTravel = Math.hypot(x1 - d.x, z1 - d.z) + Rmax * Math.abs(th1 - d.theta);
+
+        let hit = null;
+        if (maxTravel > 1e-8) {
+          let alpha = 0;
+          let prevAlpha = 0;
+          let iter = 0;
+          while (alpha <= 1.0 && iter < 32) {
+            iter++;
+            const curOBB = createOBB(
+              d.x + (x1 - d.x) * alpha,
+              d.z + (z1 - d.z) * alpha,
+              d.theta + (th1 - d.theta) * alpha,
+              hw, ht
+            );
+            let minD = Infinity;
+            let closestObs = null, closestRes = null;
+            for (let oi = 0; oi < STATIC_OBSTACLES.length; oi++) {
+              const obs = STATIC_OBSTACLES[oi];
+              if ((d.mask & obs.mask) === 0) continue;
+              const res = obbSignedDistance(curOBB, obs);
+              if (res.dist < minD) {
+                minD = res.dist;
+                closestObs = obs;
+                closestRes = res;
+              }
+            }
+            if (minD <= skinTrigger) {
+              let lo = prevAlpha, hi = alpha;
+              for (let b = 0; b < 8; b++) {
+                const mid = 0.5 * (lo + hi);
+                const mOBB = createOBB(
+                  d.x + (x1 - d.x) * mid,
+                  d.z + (z1 - d.z) * mid,
+                  d.theta + (th1 - d.theta) * mid,
+                  hw, ht
+                );
+                const mRes = obbSignedDistance(mOBB, closestObs);
+                if (mRes.dist <= skinTrigger) {
+                  hi = mid;
+                  closestRes = mRes;
+                } else {
+                  lo = mid;
+                }
+              }
+              hit = { toi: hi, obs: closestObs, res: closestRes };
+              break;
+            }
+            if (alpha >= 1.0) break;
+            prevAlpha = alpha;
+            const stepAlpha = Math.max(0.02, (minD - 0.5 * skinTrigger) / maxTravel);
+            alpha = Math.min(1.0, alpha + stepAlpha);
+          }
+        }
+
+        if (!hit) {
+          d.x = x1; d.z = z1; d.theta = th1;
+          hRem = 0;
+        } else {
+          const toi = hit.toi;
+          d.x += d.vx * hRem * toi;
+          d.z += d.vz * hRem * toi;
+          d.theta += d.omega * hRem * toi;
+
+          const skinIntrusion = Math.min(tol, Math.max(0, tol - hit.res.dist));
+          if (skinIntrusion > sim.metrics.maxIntrusion_m) {
+            sim.metrics.maxIntrusion_m = roundN(skinIntrusion, 6);
+          }
+          if (skinIntrusion > 1e-5) tickIntruded = true;
+          contactedObs.add(hit.obs.id);
+
+          const n = hit.res.normal;
+          const cp = hit.res.contactPt;
+          const crx = cp.x - d.x, crz = cp.z - d.z;
+          const vcx = d.vx + d.omega * crz;
+          const vcz = d.vz - d.omega * crx;
+          const vn = vcx * n.x + vcz * n.z;
+
+          if (hit.res.dist <= skinTrigger) {
+            const push = (skinTrigger + 0.00012) - hit.res.dist;
+            d.x += n.x * push;
+            d.z += n.z * push;
+          }
+
+          if (vn < -1e-5) {
+            const e = hit.obs.isStanchion ? 0.45 : 0.08;
+            const rnCross = crz * n.x - crx * n.z;
+            const denom = (1 / mass) + (rnCross * rnCross) / Iyy;
+            const jn = -(1 + e) * vn / denom;
+            d.vx += (jn * n.x) / mass;
+            d.vz += (jn * n.z) / mass;
+            d.omega += (crz * (jn * n.x) - crx * (jn * n.z)) / Iyy;
+
+            const tx = -n.z, tz = n.x;
+            const vt = vcx * tx + vcz * tz;
+            const rtCross = crz * tx - crx * tz;
+            const denomT = (1 / mass) + (rtCross * rtCross) / Iyy;
+            let jt = -vt / denomT;
+            const muC = 0.22;
+            jt = Math.max(-muC * jn, Math.min(muC * jn, jt));
+            d.vx += (jt * tx) / mass;
+            d.vz += (jt * tz) / mass;
+            d.omega += (crz * (jt * tx) - crx * (jt * tz)) / Iyy;
+
+            if (jn > 25) {
+              if (sim.metrics.sweptToi === 1.0 && toi < 1.0) {
+                sim.metrics.sweptToi = roundN(toi, 4);
+              }
+              sim.contactLedger.push({
+                tick,
+                substep: sub,
+                bodyA: "salvage_door",
+                bodyB: hit.obs.id,
+                toi: roundN(toi, 4),
+                impulse_Ns: roundN(jn, 2),
+                maxIntrusion_m: roundN(skinIntrusion, 6),
+                duration_ticks: sim.metrics.intrusionDuration_ticks + 1,
+                retriesUsed: retries + 1
+              });
+            }
+
+            if (hit.obs.isStanchion && jn > 35) {
+              if (tick - sim.lastStrikeTick > 4) {
+                sim.metrics.stanchionStrikeCount += 1;
+                sim.lastStrikeTick = tick;
+                sim.impactSparks.push({ x: cp.x, y: 0.92, z: cp.z, life: 16 });
+                recordAudio(tick, hit.obs.id, "stanchion_strike", 320 + Math.min(400, jn * 0.2), Math.min(0.65, 0.22 + jn / 2500));
+
+                // Record persistent impact dent scar on door manifest
+                d.dentDepth_m = roundN(Math.min(0.045, d.dentDepth_m + jn * 0.000018), 4);
+                const hasDent = d.scars.some((sc) => sc.kind === "stanchion_impact_dent");
+                if (!hasDent) {
+                  d.scars.push({
+                    kind: "stanchion_impact_dent",
+                    deflection_rad: roundN(Math.min(0.24, jn * 0.00008), 4),
+                    plasticSet_m: d.dentDepth_m,
+                    emptyMountingHoles: 2
+                  });
+                  federal.bump("salvage_door");
+                }
+              }
+            }
+          }
+          hRem *= (1 - Math.max(0.02, toi));
+          retries += 1;
+        }
+      }
+
+      if (retries >= MAX_RETRIES) {
+        // Safe-pose fallback on retry exhaustion
+        d.x = safePose.x;
+        d.z = safePose.z;
+        d.theta = safePose.theta;
+        d.vx = -safePose.vx * 0.15;
+        d.vz = -safePose.vz * 0.15;
+        d.omega = safePose.omega * 0.15;
+        sim.metrics.safePoseFallbacks += 1;
+      }
+
+      sim.metrics.cumulativeYaw_rad = roundN(sim.metrics.cumulativeYaw_rad + Math.abs(d.omega * h), 6);
+      if (Math.abs(d.omega) > sim.metrics.peakSpinRate_rad_s) {
+        sim.metrics.peakSpinRate_rad_s = roundN(Math.abs(d.omega), 6);
+        sim.metrics.signedPeakSpinRate_rad_s = roundN(d.omega, 6);
+      }
+    }
+
+    sim.activeContactCount = contactedObs.size;
+    if (tickIntruded) {
+      sim.metrics.intrusionDuration_ticks += 1;
+    }
+
+    // Evaluate clearances against flanking stanchions & smelter train chalk rail clearance envelope
+    const curOBB = createOBB(sim.door.x, sim.door.z, sim.door.theta, hw, ht);
+    const dL = obbSignedDistance(curOBB, STATIC_OBSTACLES[0]).dist;
+    const dR = obbSignedDistance(curOBB, STATIC_OBSTACLES[1]).dist;
+    const clearStanchion = Math.max(0, Math.min(dL, dR) - tol);
+    if (clearStanchion < sim.metrics.minApertureClearance_m) {
+      sim.metrics.minApertureClearance_m = roundN(clearStanchion, 6);
+    }
+
+    for (let i = 0; i < 4; i++) {
+      const cx = curOBB.corners[i].x;
+      const cz = curOBB.corners[i].z;
+      const railClr = cx - CONSTANTS.railEnvelopePortX_m;
+      if (railClr < sim.metrics.railSweptClearance_m) {
+        sim.metrics.railSweptClearance_m = roundN(railClr, 6);
+      }
+      if (railClr < 0 && sim.chalkScuffs.length < 48) {
+        sim.chalkScuffs.push({ x: CONSTANTS.railEnvelopePortX_m, z: roundN(cz, 3) });
+      }
+    }
+
+    sim.metrics.signedYaw_rad = roundN(sim.door.theta, 6);
+    const captured = (!sim.door.mounted && sim.door.z < -1.35 && Math.abs(sim.door.x) < 0.25 && Math.abs(sim.door.theta) < 0.25) ? 1 : 0;
+    if (captured === 1 && sim.metrics.receiverCaptured === 0) {
+      const rB = federal.lease("rig").version;
+      const rA = federal.bump("rig");
+      recordTransition(tick, "rig", "rig:1", "door_seated_in_receiver", "empty_receiver", "loaded_receiver", rB, rA);
+      recordAudio(tick, "receiver", "pocket_seated_thud", 96, 0.34);
+    }
+    sim.metrics.receiverCaptured = captured;
+
+    if (sim.cutSparkTimer > 0) sim.cutSparkTimer -= 1;
+    for (let i = sim.impactSparks.length - 1; i >= 0; i--) {
+      sim.impactSparks[i].life -= 1;
+      if (sim.impactSparks[i].life <= 0) sim.impactSparks.splice(i, 1);
+    }
+
+    if (tick % 10 === 0 || tick === 1 || tick === CONSTANTS.cutTick || tick === 240) {
+      sampleTickRecord();
+    }
+  }
+
+  function getQuantizedState() {
+    const d = sim.door;
+    const qDoor = yawToQuat(d.theta);
+    const bodies = [
+      {
+        id: "salvage_door",
+        owner: federal.lease("salvage_door").owner,
+        rev: federal.lease("salvage_door").version,
+        pos_cm: [Math.round(d.x * 100), Math.round(d.y * 100), Math.round(d.z * 100)],
+        quat_mrad: [
+          Math.round(qDoor[0] * 1000),
+          Math.round(qDoor[1] * 1000),
+          Math.round(qDoor[2] * 1000),
+          Math.round(qDoor[3] * 1000)
+        ],
+        linVel_cms: [Math.round(d.vx * 100), Math.round(d.vy * 100), Math.round(d.vz * 100)],
+        mass_g: Math.round(d.mass_kg * 1000),
+        scars: d.scars.map((s) => s.kind)
+      },
+      {
+        id: "residue_pin_left",
+        owner: federal.lease("residue_pin_left").owner,
+        rev: federal.lease("residue_pin_left").version,
+        pos_cm: [Math.round(sim.pins[0].x * 100), Math.round(sim.pins[0].y * 100), Math.round(sim.pins[0].z * 100)],
+        quat_mrad: [0, 0, 0, 1000],
+        linVel_cms: [0, Math.round(sim.pins[0].vy * 100), 0],
+        mass_g: Math.round(sim.pins[0].mass_kg * 1000),
+        scars: sim.pins[0].severed ? ["thermal_shear_kerf"] : []
+      },
+      {
+        id: "residue_pin_right",
+        owner: federal.lease("residue_pin_right").owner,
+        rev: federal.lease("residue_pin_right").version,
+        pos_cm: [Math.round(sim.pins[1].x * 100), Math.round(sim.pins[1].y * 100), Math.round(sim.pins[1].z * 100)],
+        quat_mrad: [0, 0, 0, 1000],
+        linVel_cms: [0, Math.round(sim.pins[1].vy * 100), 0],
+        mass_g: Math.round(sim.pins[1].mass_kg * 1000),
+        scars: sim.pins[1].severed ? ["thermal_shear_kerf"] : []
+      }
+    ];
+
+    const effectiveSeed = ((sim.seed + (sim.perturbationState.seedOffset || 0)) >>> 0) || 1;
+    // Hash strictly physics-owned quantized bodies & tick/seed (completely invariant to render rate & camera!)
+    const hashInput = JSON.stringify({
+      tick: sim.tick,
+      seed: effectiveSeed,
+      bodies,
+      cableRest_mm: Math.round(sim.cable.restLen_m * 1000)
+    });
+    const stateHash = fnv1aHex(hashInput);
+
+    return {
+      tick: sim.tick,
+      seed: effectiveSeed,
+      stateHash,
+      bodies,
+      metrics: Object.assign({}, sim.metrics)
+    };
+  }
+
+  function sampleTickRecord() {
+    const qs = getQuantizedState();
+    sim.tickSamples.push({
+      tick: qs.tick,
+      stateHash: qs.stateHash,
+      doorPose_m: [roundN(sim.door.x, 4), roundN(sim.door.y, 4), roundN(sim.door.z, 4), roundN(sim.door.theta, 4)],
+      cableTension_N: roundN(sim.cable.tension_N, 2),
+      metrics: Object.assign({}, qs.metrics)
+    });
+  }
+
+  // =========================================================================
+  // 7. PURE WEBGL1 3D RENDERER (with 2D fallback & Head Butter frustum shear)
+  // =========================================================================
+  const canvas = document.getElementById("view");
+  const gl = canvas.getContext("webgl", { antialias: true, alpha: false });
+  const ctx2d = gl ? null : canvas.getContext("2d");
+
+  const perfStats = {
+    coldStart_ms: 0,
+    firstFrameDone: false,
+    frameTimes: [],
+    lastDrawCalls: 0,
+    lastTriangles: 0
+  };
+
+  function mat4Identity() {
+    return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+  }
+
+  function mat4Multiply(a, b) {
+    const out = new Float32Array(16);
+    for (let c = 0; c < 4; c++) {
+      for (let r = 0; r < 4; r++) {
+        out[c * 4 + r] =
+          a[0 * 4 + r] * b[c * 4 + 0] +
+          a[1 * 4 + r] * b[c * 4 + 1] +
+          a[2 * 4 + r] * b[c * 4 + 2] +
+          a[3 * 4 + r] * b[c * 4 + 3];
+      }
+    }
+    return out;
+  }
+
+  function mat4Perspective(fovDeg, aspect, near, far, shearX, shearY) {
+    const f = 1.0 / Math.tan((fovDeg * Math.PI) / 360);
+    const nf = 1 / (near - far);
+    const m = new Float32Array(16);
+    m[0] = f / aspect;
+    m[5] = f;
+    m[8] = shearX || 0; // Head Butter off-axis projectionMatrix.elements[8]
+    m[9] = shearY || 0; // Head Butter off-axis projectionMatrix.elements[9]
+    m[10] = (far + near) * nf;
+    m[11] = -1;
+    m[14] = 2 * far * near * nf;
+    return m;
+  }
+
+  function mat4LookAt(eye, target, up) {
+    let zx = eye[0] - target[0], zy = eye[1] - target[1], zz = eye[2] - target[2];
+    let zlen = Math.hypot(zx, zy, zz) || 1;
+    zx /= zlen; zy /= zlen; zz /= zlen;
+    let xx = up[1] * zz - up[2] * zy;
+    let xy = up[2] * zx - up[0] * zz;
+    let xz = up[0] * zy - up[1] * zx;
+    let xlen = Math.hypot(xx, xy, xz) || 1;
+    xx /= xlen; xy /= xlen; xz /= xlen;
+    const yx = zy * xz - zz * xy;
+    const yy = zz * xx - zx * xz;
+    const yz = zx * xy - zy * xx;
+    return new Float32Array([
+      xx, yx, zx, 0,
+      xy, yy, zy, 0,
+      xz, yz, zz, 0,
+      -(xx * eye[0] + xy * eye[1] + xz * eye[2]),
+      -(yx * eye[0] + yy * eye[1] + yz * eye[2]),
+      -(zx * eye[0] + zy * eye[1] + zz * eye[2]),
+      1
+    ]);
+  }
+
+  function mat4Compose(x, y, z, yaw, sx, sy, sz) {
+    const c = Math.cos(yaw), s = Math.sin(yaw);
+    return new Float32Array([
+      c * sx, 0, -s * sx, 0,
+      0, sy, 0, 0,
+      s * sz, 0, c * sz, 0,
+      x, y, z, 1
+    ]);
+  }
+
+  let glProg = null;
+  let glLineProg = null;
+  let cubeBuf = null;
+  let lineBuf = null;
+
+  if (gl) {
+    const vsSrc = `
+      attribute vec3 aPos;
+      attribute vec3 aNorm;
+      uniform mat4 uVP;
+      uniform mat4 uModel;
+      varying vec3 vNorm;
+      varying vec3 vWorld;
+      void main() {
+        vec4 wp = uModel * vec4(aPos, 1.0);
+        vWorld = wp.xyz;
+        vNorm = normalize(mat3(uModel[0].xyz, uModel[1].xyz, uModel[2].xyz) * aNorm);
+        gl_Position = uVP * wp;
+      }
+    `;
+    const fsSrc = `
+      precision mediump float;
+      uniform vec3 uColor;
+      varying vec3 vNorm;
+      varying vec3 vWorld;
+      void main() {
+        vec3 n = normalize(vNorm);
+        vec3 l = normalize(vec3(-0.45, 0.82, 0.35));
+        float diff = max(dot(n, l), 0.0);
+        float hemi = 0.5 + 0.5 * n.y;
+        vec3 amb = mix(vec3(0.18, 0.16, 0.15), vec3(0.36, 0.41, 0.46), hemi);
+        vec3 col = uColor * (amb + 0.72 * diff);
+        float fog = clamp((length(vWorld) - 8.0) / 26.0, 0.0, 0.55);
+        col = mix(col, vec3(0.11, 0.13, 0.15), fog);
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `;
+    const lvsSrc = `
+      attribute vec3 aPos;
+      uniform mat4 uVP;
+      void main() { gl_Position = uVP * vec4(aPos, 1.0); }
+    `;
+    const lfsSrc = `
+      precision mediump float;
+      uniform vec3 uColor;
+      void main() { gl_FragColor = vec4(uColor, 1.0); }
+    `;
+    function compile(type, src) {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      return sh;
+    }
+    function link(vs, fs) {
+      const p = gl.createProgram();
+      gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
+      gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+      gl.linkProgram(p);
+      return p;
+    }
+    glProg = link(vsSrc, fsSrc);
+    glLineProg = link(lvsSrc, lfsSrc);
+
+    // Unit cube [-0.5..0.5]^3 interleaved pos(3) + normal(3), 36 verts
+    const verts = new Float32Array([
+      // +Y
+      -0.5,0.5,-0.5, 0,1,0,  -0.5,0.5,0.5, 0,1,0,  0.5,0.5,0.5, 0,1,0,
+      -0.5,0.5,-0.5, 0,1,0,   0.5,0.5,0.5, 0,1,0,  0.5,0.5,-0.5,0,1,0,
+      // -Y
+      -0.5,-0.5,-0.5,0,-1,0,  0.5,-0.5,0.5,0,-1,0, -0.5,-0.5,0.5,0,-1,0,
+      -0.5,-0.5,-0.5,0,-1,0,  0.5,-0.5,-0.5,0,-1,0, 0.5,-0.5,0.5,0,-1,0,
+      // +Z
+      -0.5,-0.5,0.5, 0,0,1,   0.5,-0.5,0.5,0,0,1,   0.5,0.5,0.5, 0,0,1,
+      -0.5,-0.5,0.5, 0,0,1,   0.5,0.5,0.5, 0,0,1,  -0.5,0.5,0.5, 0,0,1,
+      // -Z
+      -0.5,-0.5,-0.5,0,0,-1, -0.5,0.5,-0.5,0,0,-1,  0.5,0.5,-0.5,0,0,-1,
+      -0.5,-0.5,-0.5,0,0,-1,  0.5,0.5,-0.5,0,0,-1,  0.5,-0.5,-0.5,0,0,-1,
+      // +X
+      0.5,-0.5,-0.5, 1,0,0,   0.5,0.5,-0.5,1,0,0,   0.5,0.5,0.5, 1,0,0,
+      0.5,-0.5,-0.5, 1,0,0,   0.5,0.5,0.5, 1,0,0,   0.5,-0.5,0.5,1,0,0,
+      // -X
+      -0.5,-0.5,-0.5,-1,0,0, -0.5,-0.5,0.5,-1,0,0, -0.5,0.5,0.5,-1,0,0,
+      -0.5,-0.5,-0.5,-1,0,0, -0.5,0.5,0.5,-1,0,0,  -0.5,0.5,-0.5,-1,0,0
+    ]);
+    cubeBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, cubeBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, verts, gl.STATIC_DRAW);
+    lineBuf = gl.createBuffer();
+  }
+
+  let latestVP = mat4Identity();
+
+  function resizeCanvasIfNeeded() {
+    const stage = document.getElementById("stage");
+    const rect = stage.getBoundingClientRect();
+    const maxDpr = fingersShim.active ? 1.0 : Math.min(1.55, window.devicePixelRatio || 1);
+    let w = Math.max(1, Math.floor(rect.width * maxDpr));
+    let h = Math.max(1, Math.floor(rect.height * maxDpr));
+    // Respect 1.8 MP baseline mobile framebuffer cap
+    if (w * h > 1800000) {
+      const s = Math.sqrt(1800000 / (w * h));
+      w = Math.max(1, Math.floor(w * s));
+      h = Math.max(1, Math.floor(h * s));
+    }
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+  }
+
+  function projectToScreen(wx, wy, wz) {
+    const m = latestVP;
+    const cx = m[0] * wx + m[4] * wy + m[8] * wz + m[12];
+    const cy = m[1] * wx + m[5] * wy + m[9] * wz + m[13];
+    const cw = m[3] * wx + m[7] * wy + m[11] * wz + m[15];
+    if (cw <= 0.01) return null;
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: ((cx / cw) * 0.5 + 0.5) * rect.width,
+      y: (-(cy / cw) * 0.5 + 0.5) * rect.height
+    };
+  }
+
+  function renderScene() {
+    const t0 = performance.now();
+    resizeCanvasIfNeeded();
+    updateReadOnlyCamera();
+
+    const aspect = canvas.width / Math.max(1, canvas.height);
+    const proj = mat4Perspective(
+      viewCamera.fov,
+      aspect,
+      0.15,
+      65.0,
+      viewCamera.frustumShear[0],
+      viewCamera.frustumShear[1]
+    );
+    const view = mat4LookAt(viewCamera.pos, viewCamera.lookAt, [0, 1, 0]);
+    const vp = mat4Multiply(proj, view);
+    latestVP = vp;
+
+    let drawCalls = 0;
+    let triangles = 0;
+
+    if (gl) {
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.clearColor(0.11, 0.13, 0.16, 1.0);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.enable(gl.DEPTH_TEST);
+
+      gl.useProgram(glProg);
+      gl.bindBuffer(gl.ARRAY_BUFFER, cubeBuf);
+      const aPos = gl.getAttribLocation(glProg, "aPos");
+      const aNorm = gl.getAttribLocation(glProg, "aNorm");
+      gl.enableVertexAttribArray(aPos);
+      gl.enableVertexAttribArray(aNorm);
+      gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 24, 0);
+      gl.vertexAttribPointer(aNorm, 3, gl.FLOAT, false, 24, 12);
+
+      const uVP = gl.getUniformLocation(glProg, "uVP");
+      const uModel = gl.getUniformLocation(glProg, "uModel");
+      const uColor = gl.getUniformLocation(glProg, "uColor");
+      gl.uniformMatrix4fv(uVP, false, vp);
+
+      function box(x, y, z, yaw, sx, sy, sz, r, g, b) {
+        gl.uniformMatrix4fv(uModel, false, mat4Compose(x, y, z, yaw, sx, sy, sz));
+        gl.uniform3f(uColor, r, g, b);
+        gl.drawArrays(gl.TRIANGLES, 0, 36);
+        drawCalls++;
+        triangles += 12;
+      }
+
+      // 1. East Tennessee salvage spur yard ground, creek water & rail ballast
+      box(0.0, -0.051, 0.0, 0, 16.0, 0.12, 18.0, 0.27, 0.24, 0.21);
+      box(-5.4, -0.04, 0.0, 0, 3.6, 0.10, 18.0, 0.14, 0.25, 0.30); // Flooded spur creek water
+      box(-1.95, 0.01, 0.0, 0, 1.55, 0.04, 18.0, 0.20, 0.20, 0.22); // Spur ballast bed
+
+      // Timber rail ties & twin steel spur rails
+      for (let tz = -7.5; tz <= 7.5; tz += 0.65) {
+        box(-1.95, 0.04, tz, 0, 1.35, 0.05, 0.16, 0.24, 0.18, 0.13);
+      }
+      box(-2.35, 0.09, 0.0, 0, 0.07, 0.08, 18.0, 0.56, 0.59, 0.63);
+      box(-1.55, 0.09, 0.0, 0, 0.07, 0.08, 18.0, 0.56, 0.59, 0.63);
+
+      // Background cycling baler across track (x = -3.55 m)
+      const ramY = 0.88 + 0.28 * Math.sin(sim.tick * 0.07);
+      box(-3.55, 0.55, -0.4, 0, 1.10, 1.10, 1.45, 0.30, 0.35, 0.38);
+      box(-3.55, ramY, -0.4, 0, 0.82, 0.22, 1.05, 0.72, 0.52, 0.18);
+
+      // Advancing Smelter Train on port spur track
+      const trZ = sim.train.z;
+      box(-1.95, 0.78, trZ, 0, 1.32, 1.28, 3.10, 0.22, 0.24, 0.27);
+      box(-1.95, 1.55, trZ - 0.6, 0, 1.18, 0.55, 1.20, 0.32, 0.22, 0.18);
+      box(-1.95, 1.12, trZ + 1.56, 0, 0.95, 0.25, 0.08, 0.92, 0.62, 0.20); // Headlight bar
+
+      // Oiled salvage skid rails along pull lane (y top = 0.225 m)
+      box(-0.46, 0.11, 0.10, 0, 0.10, 0.22, 4.60, 0.38, 0.40, 0.44);
+      box(0.46, 0.11, 0.10, 0, 0.10, 0.22, 4.60, 0.38, 0.40, 0.44);
+      // Offcut pin residue catch tray beneath mounting seam (z = 1.94 m)
+      box(0.0, 0.051, 1.94, 0, 1.55, 0.12, 0.42, 0.22, 0.25, 0.28);
+
+      // 2. Three-bay braced tin shed & diagonal knee brace on starboard side (x >= +1.05 m)
+      for (let bi = 0; bi < 4; bi++) {
+        const bz = -0.3 + bi * 1.30;
+        box(1.12, 1.10, bz, 0, 0.12, 2.20, 0.12, 0.38, 0.27, 0.18);
+        box(2.75, 1.10, bz, 0, 0.12, 2.20, 0.12, 0.38, 0.27, 0.18);
+      }
+      box(1.94, 2.24, 1.65, 0, 1.85, 0.10, 4.20, 0.45, 0.34, 0.29); // Oxidized tin roof
+      // Loaded diagonal brace (pilot.yaml obstacle: brace)
+      box(1.08, 1.05, 0.35, 0.0, 0.09, 1.55, 0.14, 0.68, 0.47, 0.20);
+
+      // Donor pickup stripped cab frame & bent_left rear axle
+      box(0.0, 0.68, 2.48, 0, 1.56, 1.08, 0.86, 0.25, 0.39, 0.41);
+      box(0.20, 0.36, 2.88, 0.19, 1.72, 0.12, 0.12, 0.52, 0.32, 0.24); // Bent left axle
+
+      // 3. Recovery truck receiver bay, winch drum, cycling pawl & flanking stanchions
+      // Flanking hazard-striped stanchions at x = +-0.99 m, z = -0.55 m (1.62 m clear aperture)
+      box(-0.99, 0.88, -0.55, 0, 0.36, 1.76, 0.40, 0.86, 0.63, 0.14);
+      box(-0.99, 1.35, -0.55, 0, 0.38, 0.22, 0.42, 0.16, 0.17, 0.19);
+      box(0.99, 0.88, -0.55, 0, 0.36, 1.76, 0.40, 0.86, 0.63, 0.14);
+      box(0.99, 1.35, -0.55, 0, 0.38, 0.22, 0.42, 0.16, 0.17, 0.19);
+
+      // Receiver side guide walls & backstop pocket
+      box(-1.05, 0.65, -1.95, 0, 0.24, 1.30, 2.30, 0.29, 0.33, 0.37);
+      box(1.05, 0.65, -1.95, 0, 0.24, 1.30, 2.30, 0.29, 0.33, 0.37);
+      box(0.0, 0.72, -3.02, 0, 2.30, 1.44, 0.28, 0.24, 0.28, 0.32);
+      box(0.0, 0.10, -1.90, 0, 2.10, 0.16, 2.40, 0.20, 0.23, 0.26);
+
+      // Winch drum & visibly rotating ratchet pawl wheel at (0, 0.85, -2.85)
+      box(0.0, 0.85, -2.85, sim.cable.drumAngle_rad, 0.46, 0.34, 0.34, 0.48, 0.52, 0.58);
+      box(0.30, 0.98, -2.85, -sim.cable.drumAngle_rad * 2.0, 0.10, 0.32, 0.10, 0.90, 0.48, 0.16);
+
+      // 4. Severed / Mounted Pin Slugs
+      for (let p = 0; p < 2; p++) {
+        const pin = sim.pins[p];
+        if (!pin.severed) {
+          box(pin.x, 0.92, 1.94, 0, 0.08, 0.22, 0.12, 0.84, 0.87, 0.90);
+        } else {
+          // Fallen offcut pin residue resting in catch tray + dark empty mounting hole on donor frame
+          box(pin.x, pin.y, pin.z, 0.4, 0.08, 0.14, 0.08, 0.76, 0.58, 0.32);
+          box(pin.x, 0.92, 2.03, 0, 0.11, 0.11, 0.05, 0.05, 0.05, 0.051); // Empty mounting hole!
+        }
+      }
+
+      // 5. Salvage Door Panel (1.44 m wide x 1.25 m high x 1.28 m deep)
+      const d = sim.door;
+      const doorCol = sim.metrics.stanchionStrikeCount > 0 ? [0.76, 0.38, 0.22] : [0.28, 0.58, 0.52];
+      box(d.x, d.y, d.z, d.theta, CONSTANTS.doorWidth_m, CONSTANTS.doorHeight_m * 0.86, CONSTANTS.doorLength_m, doorCol[0], doorCol[1], doorCol[2]);
+      // Door top window-frame rail & hazard stripe
+      box(d.x, d.y + 0.56, d.z, d.theta, CONSTANTS.doorWidth_m * 0.92, 0.12, CONSTANTS.doorLength_m * 0.86, 0.82, 0.68, 0.22);
+
+      // Three LDraw clevis pin sockets across door leading edge (-0.55, 0.00, +0.55)
+      const c = Math.cos(d.theta), s = Math.sin(d.theta);
+      const ht = CONSTANTS.doorLength_m * 0.5;
+      const socketOffsets = [-0.55, 0.0, 0.55];
+      for (let si = 0; si < 3; si++) {
+        const so = socketOffsets[si];
+        const wx = d.x + so * c + (-ht) * s;
+        const wz = d.z - so * s + (-ht) * c;
+        const isActive = Math.abs(sim.clevis.offset_m - so) < 0.03;
+        box(wx, 0.86, wz, d.theta, 0.11, 0.11, 0.10, isActive ? 0.95 : 0.22, isActive ? 0.55 : 0.25, isActive ? 0.14 : 0.28);
+      }
+      // Visible empty mounting holes on rear edge of door after cut release
+      if (!d.mounted) {
+        for (let hi = -1; hi <= 1; hi += 2) {
+          const ho = hi * 0.58;
+          const hx = d.x + ho * c + ht * s;
+          const hz = d.z - ho * s + ht * c;
+          box(hx, 0.92, hz, d.theta, 0.12, 0.12, 0.051, 0.051, 0.051, 0.07);
+        }
+      }
+      // Persistent stanchion impact dent scar block on struck corner
+      if (d.dentDepth_m > 0) {
+        const sxOff = sim.clevis.offset_m >= 0 ? -0.68 : 0.68;
+        const dentX = d.x + sxOff * c + (-ht * 0.85) * s;
+        const dentZ = d.z - sxOff * s + (-ht * 0.85) * c;
+        box(dentX, 0.88, dentZ, d.theta + 0.35, 0.18, 0.42, 0.18, 0.92, 0.30, 0.18);
+      }
+
+      // Chalk scuff marks where door breached rail clearance envelope
+      for (let ci = 0; ci < sim.chalkScuffs.length; ci++) {
+        const sc = sim.chalkScuffs[ci];
+        box(sc.x, 0.03, sc.z, 0, 0.14, 0.03, 0.14, 0.92, 0.26, 0.20);
+      }
+
+      // Cut & impact sparks (diegetic world cues)
+      if (sim.cutSparkTimer > 0) {
+        box(-0.58, 0.95, 1.94, sim.tick * 0.4, 0.18, 0.18, 0.18, 1.0, 0.72, 0.20);
+        box(0.58, 0.95, 1.94, -sim.tick * 0.4, 0.18, 0.18, 0.18, 1.0, 0.72, 0.20);
+      }
+      for (let si = 0; si < sim.impactSparks.length; si++) {
+        const sp = sim.impactSparks[si];
+        box(sp.x, sp.y, sp.z, sim.tick * 0.5, 0.20, 0.20, 0.20, 1.0, 0.55, 0.15);
+      }
+
+      // 6. 3D Line Pass: White Chalk Swept Rail Clearance Envelope + Tension/Slack Tether Cable
+      gl.useProgram(glLineProg);
+      gl.uniformMatrix4fv(gl.getUniformLocation(glLineProg, "uVP"), false, vp);
+      const uLineColor = gl.getUniformLocation(glLineProg, "uColor");
+      const aLinePos = gl.getAttribLocation(glLineProg, "aPos");
+      gl.bindBuffer(gl.ARRAY_BUFFER, lineBuf);
+      gl.enableVertexAttribArray(aLinePos);
+      gl.vertexAttribPointer(aLinePos, 3, gl.FLOAT, false, 12, 0);
+
+      // Dashed white chalk swept rail clearance line along x = -0.90 m
+      const chalkVerts = [];
+      for (let cz = -3.8; cz < 3.6; cz += 0.45) {
+        chalkVerts.push(CONSTANTS.railEnvelopePortX_m, 0.04, cz, CONSTANTS.railEnvelopePortX_m, 0.04, cz + 0.28);
+        chalkVerts.push(CONSTANTS.railEnvelopePortX_m - 0.04, 0.04, cz, CONSTANTS.railEnvelopePortX_m - 0.04, 0.04, cz + 0.28);
+      }
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(chalkVerts), gl.DYNAMIC_DRAW);
+      const railFouled = sim.metrics.railSweptClearance_m < 0;
+      gl.uniform3f(uLineColor, railFouled ? 0.98 : 0.92, railFouled ? 0.34 : 0.93, railFouled ? 0.26 : 0.88);
+      gl.drawArrays(gl.LINES, 0, chalkVerts.length / 3);
+      drawCalls++;
+
+      // Multi-segment catenary / taut tether cable from active clevis pin to winch drum
+      const attachX = d.x + sim.clevis.offset_m * c + (-ht) * s;
+      const attachZ = d.z - sim.clevis.offset_m * s + (-ht) * c;
+      const sag = Math.max(0, (sim.cable.restLen_m - sim.cable.currentDist_m) * 1.15);
+      const cableSegs = 12;
+      const cableVerts = [];
+      for (let i = 0; i < cableSegs; i++) {
+        const tA = i / cableSegs;
+        const tB = (i + 1) / cableSegs;
+        const yA = 0.85 - sag * 4 * tA * (1 - tA);
+        const yB = 0.85 - sag * 4 * tB * (1 - tB);
+        cableVerts.push(
+          attachX + (CONSTANTS.anchorPos[0] - attachX) * tA, Math.max(0.08, yA), attachZ + (CONSTANTS.anchorPos[2] - attachZ) * tA,
+          attachX + (CONSTANTS.anchorPos[0] - attachX) * tB, Math.max(0.08, yB), attachZ + (CONSTANTS.anchorPos[2] - attachZ) * tB
+        );
+      }
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(cableVerts), gl.DYNAMIC_DRAW);
+      gl.uniform3f(uLineColor, sim.cable.taut ? 1.0 : 0.68, sim.cable.taut ? 0.76 : 0.72, sim.cable.taut ? 0.24 : 0.76);
+      gl.drawArrays(gl.LINES, 0, cableVerts.length / 3);
+      drawCalls++;
+    } else if (ctx2d) {
+      // Lightweight 2D top-down fallback if WebGL is disabled
+      ctx2d.fillStyle = "#1c2024";
+      ctx2d.fillRect(0, 0, canvas.width, canvas.height);
+      drawCalls = 1;
+    }
+
+    const dtMs = performance.now() - t0;
+    if (!perfStats.firstFrameDone) {
+      perfStats.firstFrameDone = true;
+      perfStats.coldStart_ms = roundN(performance.now() - bootT0, 2);
+    }
+    perfStats.frameTimes.push(dtMs);
+    if (perfStats.frameTimes.length > 240) perfStats.frameTimes.shift();
+    perfStats.lastDrawCalls = drawCalls;
+    perfStats.lastTriangles = triangles;
+  }
+
+  // =========================================================================
+  // 8. UNIFIED POINTER / TOUCH + HAND BUTTER & HEAD BUTTER PIPELINE
+  // =========================================================================
+  const activePointers = new Map();
+  let pointerDownTime = 0;
+  let pointerDownPos = { x: 0, y: 0 };
+  let pinchStartDist = 0;
+  let pinchStartZoom = 1.0;
+
+  canvas.addEventListener("pointerdown", (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activePointers.size === 1) {
+      pointerDownTime = performance.now();
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    } else if (activePointers.size === 2) {
+      const pts = Array.from(activePointers.values());
+      pinchStartDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1;
+      pinchStartZoom = viewCamera.zoom;
+    }
+  });
+
+  canvas.addEventListener("pointermove", (e) => {
+    if (!activePointers.has(e.pointerId)) return;
+    const prev = activePointers.get(e.pointerId);
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (activePointers.size === 1) {
+      const dx = e.clientX - prev.x;
+      const dy = e.clientY - prev.y;
+      viewCamera.orbitYaw = Math.max(-1.4, Math.min(1.4, viewCamera.orbitYaw - dx * 0.007));
+      viewCamera.orbitPitch = Math.max(-0.6, Math.min(0.9, viewCamera.orbitPitch + dy * 0.005));
+    } else if (activePointers.size === 2) {
+      const pts = Array.from(activePointers.values());
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1;
+      viewCamera.zoom = Math.max(0.32, Math.min(2.8, pinchStartZoom * (dist / pinchStartDist)));
+    }
+  });
+
+  function onPointerEnd(e) {
+    if (!activePointers.has(e.pointerId)) return;
+    activePointers.delete(e.pointerId);
+    const elapsed = performance.now() - pointerDownTime;
+    const moved = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+    if (elapsed < 280 && moved < 14 && !isBlindMode) {
+      // Tap near one of the 3 door clevis sockets selects & seats that tether point
+      const rect = canvas.getBoundingClientRect();
+      const lx = e.clientX - rect.left;
+      const ly = e.clientY - rect.top;
+      const d = sim.door;
+      const c = Math.cos(d.theta), s = Math.sin(d.theta);
+      const ht = CONSTANTS.doorLength_m * 0.5;
+      const sockets = [-0.55, 0.0, 0.55];
+      let bestOff = null, bestD = 44;
+      for (let i = 0; i < sockets.length; i++) {
+        const so = sockets[i];
+        const sp = projectToScreen(d.x + so * c + (-ht) * s, 0.86, d.z - so * s + (-ht) * c);
+        if (sp) {
+          const distPx = Math.hypot(sp.x - lx, sp.y - ly);
+          if (distPx < bestD) { bestD = distPx; bestOff = so; }
+        }
+      }
+      if (bestOff !== null) {
+        const src = e.pointerType === "touch" ? "touch" : "pointer";
+        leonidasAdapter.injectInput({ source: src, action: "select", targetId: "salvage_door" });
+        leonidasAdapter.injectInput({ source: src, action: "seat", targetId: "salvage_door", value: { offset_m: bestOff } });
+      }
+    }
+  }
+  canvas.addEventListener("pointerup", onPointerEnd);
+  canvas.addEventListener("pointercancel", onPointerEnd);
+
+  // Hand Butter & Head Butter compatibility surface (starts strictly OFF; zero webcam prompt on boot)
+  const fingersShim = {
+    active: false,
+    maxSampleAge_ms: 180,
+    toggle(on) {
+      this.active = on !== undefined ? !!on : !this.active;
+      sim.trackingMode = this.active ? "both" : "off";
+      return this.active;
+    },
+    solver(sample) {
+      if (!this.active || !sample) return false;
+      if (sample.age_ms !== undefined && sample.age_ms > this.maxSampleAge_ms) {
+        return leonidasAdapter.injectInput({ source: "hand_butter", action: "tracking_drop" });
+      }
+      if (sample.pinchRatio !== undefined && sample.pinchRatio < 0.455) {
+        return leonidasAdapter.injectInput({ source: "hand_butter", action: "select", targetId: "salvage_door" });
+      }
+      if (sample.openFrames !== undefined && sample.openFrames >= 2 && sample.pinchRatio >= 0.66) {
+        return leonidasAdapter.injectInput({ source: "hand_butter", action: "release", targetId: "salvage_door" });
+      }
+      return true;
+    },
+    ringStep(holdMs) {
+      const deg = holdMs >= 400 ? 90 : 45;
+      return leonidasAdapter.injectInput({ source: "hand_butter", action: "rotate", value: deg });
+    },
+    pinkyVerb(chord) {
+      if (chord === "drop") return leonidasAdapter.injectInput({ source: "hand_butter", action: "release" });
+      return true;
+    },
+    pose(eyeVec) {
+      if (!this.active) return false;
+      return leonidasAdapter.injectInput({ source: "head_butter", action: "sight_line", value: eyeVec });
+    }
+  };
+
+  // =========================================================================
+  // 9. STANDARDIZED ISOLATED FIXTURE ADAPTER (window.leonidasAdapter v1)
+  // =========================================================================
+  const leonidasAdapter = {
+    contractVersion: "leonidas-second-impact/v1",
+    meta: {
+      trial: "041",
+      order: "L-122",
+      company: "V",
+      baselineRevision: "e6cca93db2eeccca758bb968e30eed98897f7b4b",
+      units: {
+        length: "m",
+        mass: "kg",
+        time: "s",
+        force: "N",
+        lduToMeter: 0.01375
+      },
+      fixedStepHz: 60,
+      maxSubsteps: 8
+    },
+
+    init(config) {
+      resetSimulation(Object.assign({ tracking: "off", resetPerturbations: true }, config || {}));
+      renderScene();
+    },
+
+    reset(config) {
+      resetSimulation(Object.assign({ resetPerturbations: !!(config && config.variant !== undefined) }, config || {}));
+    },
+
+    stepTicks(ticks) {
+      const n = Math.max(0, Math.floor(ticks === undefined ? 1 : ticks));
+      for (let i = 0; i < n; i++) {
+        stepOneFixedTick();
+      }
+      const qs = getQuantizedState();
+      return {
+        tick: qs.tick,
+        variant: sim.variant,
+        seed: qs.seed,
+        stateHash: qs.stateHash,
+        metrics: qs.metrics
+      };
+    },
+
+    advance(dtSeconds) {
+      const clamped = Math.max(0, Math.min(0.25, Number(dtSeconds) || 0));
+      sim.carryTime += clamped;
+      let executed = 0;
+      while (sim.carryTime + 1e-9 >= CONSTANTS.dt) {
+        sim.carryTime -= CONSTANTS.dt;
+        stepOneFixedTick();
+        executed += 1;
+      }
+      if (sim.carryTime < 0) sim.carryTime = 0;
+      return executed;
+    },
+
+    draw() {
+      renderScene();
+    },
+
+    getExperimentSpec() {
+      return {
+        independentVariable: {
+          name: "tetherOffset_m",
+          units: "m",
+          control: 0.0,
+          variant: 0.55
+        },
+        heldControls: {
+          doorPanelMass_kg: { value: CONSTANTS.doorPanelMass_kg, units: "kg" },
+          severedPinResidueMass_kg: { value: 2 * CONSTANTS.pinMassEach_kg, units: "kg" },
+          doorWidth_m: { value: CONSTANTS.doorWidth_m, units: "m" },
+          doorHeight_m: { value: CONSTANTS.doorHeight_m, units: "m" },
+          doorLength_m: { value: CONSTANTS.doorLength_m, units: "m" },
+          simultaneousCutTick: { value: CONSTANTS.cutTick, units: "ticks" },
+          winchStartTick: { value: CONSTANTS.winchStartTick, units: "ticks" },
+          initialSlack_m: { value: CONSTANTS.initialSlack_m, units: "m" },
+          cableStiffness_N_m: { value: CONSTANTS.cableStiffness_N_m, units: "N/m" },
+          cableDamping_Ns_m: { value: CONSTANTS.cableDamping_Ns_m, units: "N*s/m" },
+          maxWinchForce_N: { value: CONSTANTS.maxWinchForce_N, units: "N" },
+          retractSpeed_m_s: { value: CONSTANTS.retractSpeed_m_s, units: "m/s" },
+          apertureClearWidth_m: { value: CONSTANTS.apertureClearWidth_m, units: "m" },
+          railEnvelopePortX_m: { value: CONSTANTS.railEnvelopePortX_m, units: "m" },
+          gravity_m_s2: { value: CONSTANTS.gravity_m_s2, units: "m/s^2" },
+          skidFrictionMu: { value: CONSTANTS.skidFrictionMu, units: "ratio" },
+          fixedStepHz: { value: 60, units: "Hz" },
+          maxSubsteps: { value: 8, units: "count" }
+        },
+        predictedSign: {
+          metric: "peakSpinRate_rad_s",
+          direction: "increase",
+          units: "rad/s",
+          secondary: {
+            cumulativeYaw_rad: "increase",
+            minApertureClearance_m: "decrease",
+            stanchionStrikeCount: "increase",
+            railSweptClearance_m: "decrease"
+          }
+        },
+        glancingHitConfig: {
+          tetherOffset_m: 0.051
+        }
+      };
+    },
+
+    applyPerturbation(op) {
+      if (!op) return;
+      if (op.reverseControl !== undefined) {
+        sim.perturbationState.reverseControl = !!op.reverseControl;
+      }
+      if (op.seedOffset !== undefined) {
+        sim.perturbationState.seedOffset = Number(op.seedOffset) | 0;
+      }
+      if (op.overrideControls !== undefined) {
+        sim.perturbationState.overrideControls = Object.assign({}, op.overrideControls);
+      }
+      resetSimulation();
+    },
+
+    injectInput(event) {
+      if (!event || typeof event !== "object") return false;
+      if (event.tick !== undefined && Number(event.tick) > sim.tick) {
+        sim.scheduledInputs.push(Object.assign({}, event));
+        return true;
+      }
+      return applySingleInputEvent(event);
+    },
+
+    testPinInsertion(candidate) {
+      const res = validatePinInsertionSweep(candidate);
+      if (!res.valid) {
+        sim.metrics.rejectedInvalidAttachments += 1;
+      }
+      return res;
+    },
+
+    loadBlindTake(takeId) {
+      const mapped = BLIND_MAP[takeId];
+      if (!mapped) return false;
+      sim.perturbationState = { reverseControl: false, seedOffset: 0, overrideControls: {} };
+      resetSimulation({ variant: mapped, seed: 2026041 });
+      return true;
+    },
+
+    getGripState() {
+      return Object.assign({}, sim.grip);
+    },
+
+    getManifest() {
+      return buildManifest();
+    },
+
+    getLegosGraph() {
+      return buildLegosGraph();
+    },
+
+    verifyConservation() {
+      const manifest = buildManifest();
+      let currentMass = 0;
+      for (let i = 0; i < manifest.length; i++) {
+        currentMass += manifest[i].mass_kg;
+      }
+      const massError = roundN(currentMass - TOTAL_INITIAL_MASS_KG, 6);
+      const duplicateOwners = federal.findDuplicateOwners();
+      const maxIntrusion_m = sim.metrics.maxIntrusion_m;
+      const valid =
+        Math.abs(massError) <= 1e-5 &&
+        duplicateOwners.length === 0 &&
+        maxIntrusion_m <= CONSTANTS.contactTolerance_m + 1e-5;
+      return {
+        valid,
+        initialMass: TOTAL_INITIAL_MASS_KG,
+        currentMass: roundN(currentMass, 6),
+        massError,
+        duplicateOwners,
+        maxIntrusion_m
+      };
+    },
+
+    cerebro: {
+      getTrace() {
+        const effectiveSeed = ((sim.seed + (sim.perturbationState.seedOffset || 0)) >>> 0) || 1;
+        return {
+          schema: "leonidas-cerebro-trace/v1",
+          trial: "041",
+          order: "L-122",
+          company: "V",
+          variant: sim.variant,
+          seed: effectiveSeed,
+          fixedStepHz: 60,
+          totalTicks: sim.tick,
+          initialSnapshot: initialSnapshotCache,
+          inputTicks: sim.inputTicks.slice(),
+          stateTransitions: sim.stateTransitions.slice(),
+          contactLedger: sim.contactLedger.slice(),
+          exclusionLedger: sim.exclusionLedger.slice(),
+          cameras: sim.cameraLog.slice(),
+          audioEvents: sim.audioEvents.slice(),
+          tickSamples: sim.tickSamples.slice(),
+          finalQuantizedState: getQuantizedState(),
+          conservation: leonidasAdapter.verifyConservation(),
+          perfReport: leonidasAdapter.getPerfReport()
+        };
+      },
+
+      loadReplay(trace, options) {
+        if (!trace) return;
+        const renderHz = (options && options.renderHz) ? Number(options.renderHz) : 60;
+        const drawInterval = renderHz > 0 ? Math.max(1, Math.round(60 / renderHz)) : 0;
+        const targetTicks = Number(
+          trace.totalTicks !== undefined
+            ? trace.totalTicks
+            : (trace.finalQuantizedState ? trace.finalQuantizedState.tick : 240)
+        );
+
+        sim.perturbationState = { reverseControl: false, seedOffset: 0, overrideControls: {} };
+        resetSimulation({
+          seed: trace.seed,
+          variant: trace.variant,
+          controls: trace.initialSnapshot && trace.initialSnapshot.controls
+        });
+
+        if (Array.isArray(trace.inputTicks)) {
+          for (let i = 0; i < trace.inputTicks.length; i++) {
+            sim.scheduledInputs.push(Object.assign({}, trace.inputTicks[i]));
+          }
+        }
+
+        for (let t = 1; t <= targetTicks; t++) {
+          stepOneFixedTick();
+          if (drawInterval > 0 && (t % drawInterval === 0)) {
+            renderScene();
+          }
+        }
+      },
+
+      getQuantizedState() {
+        return getQuantizedState();
+      }
+    },
+
+    getPerfReport() {
+      const sorted = perfStats.frameTimes.slice().sort((a, b) => a - b);
+      const n = sorted.length;
+      const p50 = n > 0 ? sorted[Math.floor(n * 0.5)] : 0;
+      const p95 = n > 0 ? sorted[Math.min(n - 1, Math.floor(n * 0.95))] : 0;
+      const worst = n > 0 ? sorted[n - 1] : 0;
+      let rendererName = "canvas2d";
+      if (gl) {
+        const dbg = gl.getExtension("WEBGL_debug_renderer_info");
+        rendererName = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+      }
+      const mem = (performance && performance.memory) ? performance.memory.usedJSHeapSize : null;
+      return {
+        environment: {
+          userAgent: navigator.userAgent,
+          renderer: String(rendererName),
+          viewport: [window.innerWidth, window.innerHeight],
+          isPhysicalPhone: false
+        },
+        coldStart_ms: perfStats.coldStart_ms,
+        p50Frame_ms: roundN(p50, 3),
+        p95Frame_ms: roundN(p95, 3),
+        worstStall_ms: roundN(worst, 3),
+        peakMemory_bytes: mem,
+        activeContacts: sim.activeContactCount,
+        drawCalls: perfStats.lastDrawCalls,
+        triangles: perfStats.lastTriangles
+      };
+    }
+  };
+
+  window.leonidasAdapter = leonidasAdapter;
+
+  // window.yard compatibility shim per ADAPTER_CONTRACT.md Section 3.2
+  window.yard = window.yard || {
+    advance: (dt) => leonidasAdapter.advance(dt),
+    draw: (dt) => leonidasAdapter.draw(dt),
+    reset: (cfg) => leonidasAdapter.reset(cfg),
+    scene: { type: "UpBackSpurSalvageBay", units: "m" },
+    camera: viewCamera,
+    renderer: { domElement: canvas, context: gl || ctx2d },
+    api: {
+      adapter: leonidasAdapter,
+      federal,
+      fingers: fingersShim,
+      cerebro: leonidasAdapter.cerebro
+    }
+  };
+
+  // =========================================================================
+  // 10. UI CONTROLS & MAIN ANIMATION LOOP
+  // =========================================================================
+  const btnPlay = document.getElementById("btnPlay");
+  const btnReset = document.getElementById("btnReset");
+  const selTake = document.getElementById("selTake");
+  const selLens = document.getElementById("selLens");
+  const btnAudio = document.getElementById("btnAudio");
+  const btnButter = document.getElementById("btnButter");
+
+  if (isBlindMode) {
+    document.getElementById("shelfTitle").textContent = "L-122 · BLIND REVIEW";
+    selTake.innerHTML =
+      '<option value="take_alpha">Take Alpha</option>' +
+      '<option value="take_beta">Take Beta</option>';
+  }
+
+  const initialTakeParam = params.get("take") || params.get("variant") || "control";
+  const initialSeedParam = params.get("seed") ? (Number(params.get("seed")) >>> 0) : 2026041;
+  if (isBlindMode) {
+    const blindKey = initialTakeParam === "take_beta" ? "take_beta" : "take_alpha";
+    selTake.value = blindKey;
+    leonidasAdapter.init({ seed: initialSeedParam, variant: BLIND_MAP[blindKey], tracking: "off" });
+  } else {
+    const v = (initialTakeParam === "variant" || initialTakeParam === "B" || initialTakeParam === "take_alpha")
+      ? "variant"
+      : "control";
+    selTake.value = v;
+    leonidasAdapter.init({ seed: initialSeedParam, variant: v, tracking: "off" });
+  }
+
+  if (isHeadless || autoStartParam === "0") {
+    sim.paused = true;
+    btnPlay.textContent = "Play";
+  }
+
+  btnPlay.addEventListener("click", () => {
+    sim.paused = !sim.paused;
+    btnPlay.textContent = sim.paused ? "Play" : "Pause";
+  });
+
+  btnReset.addEventListener("click", () => {
+    leonidasAdapter.reset();
+    renderScene();
+  });
+
+  selTake.addEventListener("change", () => {
+    const val = selTake.value;
+    if (isBlindMode) {
+      leonidasAdapter.loadBlindTake(val);
+    } else {
+      sim.perturbationState = { reverseControl: false, seedOffset: 0, overrideControls: {} };
+      leonidasAdapter.reset({ variant: val });
+    }
+    renderScene();
+  });
+
+  selLens.addEventListener("change", () => {
+    viewCamera.lens = selLens.value;
+    viewCamera.orbitYaw = 0;
+    viewCamera.orbitPitch = 0;
+    sim.cameraLog.push({
+      tick: sim.tick,
+      lens: viewCamera.lens,
+      pos: viewCamera.pos.map((v) => roundN(v, 3)),
+      lookAt: viewCamera.lookAt.map((v) => roundN(v, 3)),
+      fov: viewCamera.fov,
+      headOffset: viewCamera.headOffset.map((v) => roundN(v, 4))
+    });
+    renderScene();
+  });
+
+  btnAudio.addEventListener("click", () => {
+    const on = soundEngine.setEnabled(!soundEngine.isEnabled());
+    btnAudio.textContent = on ? "Sound On" : "Sound Off";
+    btnAudio.classList.toggle("active", on);
+  });
+
+  btnButter.addEventListener("click", () => {
+    const on = fingersShim.toggle();
+    btnButter.textContent = on ? "Butter On" : "Butter Off";
+    btnButter.classList.toggle("butter-on", on);
+  });
+
+  let lastRafTime = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, Math.max(0, (now - lastRafTime) / 1000));
+    lastRafTime = now;
+    if (!sim.paused && sim.tick < 240) {
+      leonidasAdapter.advance(dt);
+    }
+    leonidasAdapter.draw(dt);
+    requestAnimationFrame(loop);
+  }
+  if (!isHeadless) {
+    requestAnimationFrame(loop);
+  }
+})();
+</script>
+</body>
+</html>

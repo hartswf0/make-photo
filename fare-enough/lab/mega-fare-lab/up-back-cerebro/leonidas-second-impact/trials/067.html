@@ -1,0 +1,3215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Up Back · Second Impact — Trial 067 (L-200 · Slack Shock)</title>
+<style>
+  :root {
+    --bg: #14171a;
+    --bar-bg: #1c2126;
+    --bar-border: #2e363e;
+    --text: #e6edf3;
+    --muted: #9aa6b2;
+    --accent: #d9822b;
+    --accent-active: #f29d49;
+    --btn-bg: #262d35;
+    --btn-hover: #323b46;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #app {
+    display: flex;
+    flex-direction: column;
+    width: 100vw;
+    height: 100vh;
+  }
+  /* Top control shelf strictly OUTSIDE #stage play surface (zero HUD overlay inside #stage) */
+  #topbar {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    background: var(--bar-bg);
+    border-bottom: 1px solid var(--bar-border);
+    z-index: 10;
+  }
+  .brand {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--accent-active);
+    margin-right: 4px;
+    white-space: nowrap;
+  }
+  .group {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  button, select {
+    appearance: none;
+    background: var(--btn-bg);
+    color: var(--text);
+    border: 1px solid var(--bar-border);
+    border-radius: 5px;
+    padding: 5px 9px;
+    min-height: 32px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s;
+  }
+  button:hover, select:hover {
+    background: var(--btn-hover);
+  }
+  button.active {
+    background: var(--accent);
+    border-color: var(--accent-active);
+    color: #111;
+  }
+  .status-pill {
+    margin-left: auto;
+    font-size: 11px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  /* Pure play surface: zero HTML or text overlays inside #stage */
+  #stage {
+    flex: 1 1 auto;
+    position: relative;
+    width: 100%;
+    min-height: 0;
+    background: #1a1f24;
+    overflow: hidden;
+  }
+  #stageCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+  @media (max-width: 480px) {
+    #topbar { padding: 5px 6px; gap: 4px; }
+    button, select { padding: 5px 7px; min-height: 34px; font-size: 11px; }
+    .brand { font-size: 11px; }
+    .status-pill { width: 100%; margin-left: 0; text-align: right; font-size: 10px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar" role="toolbar" aria-label="Fixture Controls">
+    <span class="brand">067 · L-200</span>
+    <div class="group">
+      <button id="btnPlay" type="button" class="active" title="Play / Pause 60 Hz simulation">Pause</button>
+      <button id="btnReset" type="button" title="Reset run to tick 0">Reset</button>
+    </div>
+    <div class="group" id="modeGroup">
+      <select id="selVariant" aria-label="Surface Regime">
+        <option value="take_alpha">Take α (Blind)</option>
+        <option value="take_beta">Take β (Blind)</option>
+        <option value="control">Surface: Hard Ground</option>
+        <option value="variant">Surface: Soft Sand</option>
+      </select>
+    </div>
+    <div class="group">
+      <select id="selLens" aria-label="Read-Only Camera Lens">
+        <option value="wide_three_quarter">Lens: Wide 3/4</option>
+        <option value="side_profile">Lens: Side Profile</option>
+        <option value="chase">Lens: Wrecker Chase</option>
+        <option value="tilt_overview">Lens: Spur Overview</option>
+        <option value="bumper">Lens: Tow Line / Rut</option>
+      </select>
+    </div>
+    <div class="group">
+      <button id="btnAudio" type="button" title="Toggle procedural WebAudio (starts muted)">Sound: Off</button>
+      <button id="btnCurtain" type="button" title="Hide picture for audio-only S3* critic pass">Picture: On</button>
+      <button id="btnButter" type="button" title="Hand/Head Butter hook (starts OFF)">Butter: Off</button>
+    </div>
+    <div class="group">
+      <button id="btnReverse" type="button" title="Perturb: Reverse Surface Regime">Flip A/B</button>
+      <button id="btnZeroSlack" type="button" title="Perturb: Toggle Taut 0m Slack vs 1.65m Slack">Taut 0m</button>
+      <button id="btnSeedPlus" type="button" title="Perturb: Seed + 1">Seed +1</button>
+    </div>
+    <span class="status-pill" id="topStatus">60 Hz · Ready</span>
+  </header>
+  <main id="stage">
+    <canvas id="stageCanvas"></canvas>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const perfColdStartT0 = performance.now();
+
+  // ============================================================================
+  // 1. CARRIED TRIAL 065 LOAD-TRANSFER & HITCH-UNLOADING PHYSICS MODULE
+  //    (Embedded standalone from runs/065/L-194/load_transfer_model.js per Second Impact L17)
+  // ============================================================================
+  const FIXED_STEP_HZ = 60;
+  const FIXED_DT_S = 1 / FIXED_STEP_HZ;
+  const DEFAULT_SUBSTEPS = 8;
+  const GRAVITY_MS2 = 9.81;
+  const LDU_TO_METER = 0.01375; // 1 stud (20 LDU) = 0.275 m yard scale
+  const BASELINE_REVISION = "e6cca93db2eeccca758bb968e30eed98897f7b4b";
+
+  // Seeded 32-bit mulberry32 PRNG (strictly deterministic; zero unseeded RNG calls)
+  function mulberry32(seed) {
+    let a = (seed >>> 0) || 1;
+    return function nextRandom() {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function fnv1aHash(str) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 0x01000193) >>> 0;
+    }
+    return h.toString(16).padStart(8, "0");
+  }
+
+  // Carried verbatim from Trial 065 (runs/065/L-194/load_transfer_model.js)
+  function solveSledAxleLoads(args) {
+    const sledParams = args.sledParams;
+    const boxOffset_m = args.boxOffset_m || 0;
+    const drawbarTx_N = args.drawbarTx_N || 0;
+    const drawbarTy_N = args.drawbarTy_N || 0;
+    const sledAccel_ms2 = args.sledAccel_ms2 || 0;
+    const grade_rad = args.grade_rad || 0;
+
+    const fixedMass =
+      sledParams.frameMass_kg +
+      sledParams.rearAxleMass_kg +
+      sledParams.panMass_kg +
+      sledParams.transferDriveMass_kg +
+      sledParams.drawbarLinkMass_kg;
+    const totalMass = fixedMass + sledParams.ballastBoxMass_kg;
+    const clampedOffset = Math.max(0, Math.min(sledParams.boxMaxTravel_m, boxOffset_m));
+    const boxX = sledParams.boxAftStopAheadOfRear_m + clampedOffset;
+    const compositeCgX =
+      (fixedMass * sledParams.fixedCgAheadOfRear_m + sledParams.ballastBoxMass_kg * boxX) / totalMass;
+
+    const cosG = Math.cos(grade_rad);
+    const sinG = Math.sin(grade_rad);
+    const totalNormalAvailable = Math.max(0, totalMass * GRAVITY_MS2 * cosG - drawbarTy_N);
+
+    const rawPanN =
+      (totalMass * GRAVITY_MS2 * cosG * compositeCgX +
+        sledParams.hitchHeight_m * drawbarTx_N -
+        sledParams.hitchAheadOfRear_m * drawbarTy_N -
+        sledParams.cgHeight_m * totalMass * (sledAccel_ms2 + GRAVITY_MS2 * sinG)) /
+      sledParams.sledWheelbase_m;
+
+    const panNormalForce_N = Math.max(0, Math.min(totalNormalAvailable, rawPanN));
+    const sledRearAxleLoad_N = Math.max(0, totalNormalAvailable - panNormalForce_N);
+
+    return {
+      totalSledMass_kg: totalMass,
+      compositeCgX_m: compositeCgX,
+      panNormalForce_N: panNormalForce_N,
+      sledRearAxleLoad_N: sledRearAxleLoad_N
+    };
+  }
+
+  // Carried from Trial 065 (runs/065/L-194/load_transfer_model.js): longitudinal & hitch-moment vertical axle load solver
+  function solveRigAxleLoads(args) {
+    const rigParams = args.rigParams || DEFAULT_RIG_PARAMS;
+    const drawbarTx_N = args.drawbarTx_N || 0;
+    const drawbarTy_N = args.drawbarTy_N || 0;
+    const rigAccel_ms2 = args.rigAccel_ms2 || 0;
+    const grade_rad = args.grade_rad || 0;
+    const pitch_rad = args.pitch_rad || 0;
+    const hHitch = args.hitchHeightOverride_m != null ? args.hitchHeightOverride_m : rigParams.hitchHeight_m;
+
+    const totalRigMass =
+      rigParams.chassisMass_kg + rigParams.mountedAxleMass_kg + rigParams.hitchHardwareMass_kg;
+    const cosG = Math.cos(grade_rad);
+    const sinG = Math.sin(grade_rad);
+    const totalRigNormal = Math.max(0, totalRigMass * GRAVITY_MS2 * cosG + drawbarTy_N);
+
+    const wheelieStopMoment_Nm =
+      pitch_rad > rigParams.wheelieStopPitch_rad
+        ? (pitch_rad - rigParams.wheelieStopPitch_rad) * 1800000.0
+        : 0;
+
+    const noseDownGravity_Nm = totalRigMass * GRAVITY_MS2 * cosG * rigParams.cgAheadOfRearAxle_m;
+    const noseUpHitch_Nm = hHitch * drawbarTx_N + rigParams.hitchBehindRearAxle_m * drawbarTy_N;
+    const noseUpInertial_Nm =
+      rigParams.cgHeight_m * totalRigMass * (rigAccel_ms2 + GRAVITY_MS2 * sinG);
+
+    const rawFrontMoment_Nm =
+      noseDownGravity_Nm - noseUpHitch_Nm - noseUpInertial_Nm + wheelieStopMoment_Nm;
+    const frontTireLoad_N = Math.max(
+      0,
+      Math.min(totalRigNormal, rawFrontMoment_Nm / rigParams.wheelbase_m)
+    );
+    const rearTireLoad_N = Math.max(0, totalRigNormal - frontTireLoad_N);
+
+    return {
+      totalRigMass_kg: totalRigMass,
+      totalRigNormal_N: totalRigNormal,
+      rawFrontMoment_Nm: rawFrontMoment_Nm,
+      frontTireLoad_N: frontTireLoad_N,
+      rearTireLoad_N: rearTireLoad_N,
+      noseUpHitchMoment_Nm: noseUpHitch_Nm
+    };
+  }
+
+  // Carried from Trial 065 (runs/065/L-194/load_transfer_model.js): longitudinal slip + lateral scrub traction-ellipse solver
+  function solveTractionEllipse(args) {
+    const rearNormalForce_N = args.rearNormalForce_N;
+    const rigParams = args.rigParams || DEFAULT_RIG_PARAMS;
+    if (rearNormalForce_N <= 0) {
+      return { longitudinalForce_N: 0, lateralForce_N: 0, wheelSlip_ratio: 0, muEffective: 0 };
+    }
+    const wheelRimVel = args.wheelOmega_rads * args.tireRadius_m;
+    const vRef = Math.max(Math.abs(wheelRimVel), Math.abs(args.groundVel_ms), 0.35);
+    const slipRatio = Math.max(-1.0, Math.min(1.0, (wheelRimVel - args.groundVel_ms) / vRef));
+    const absSlip = Math.abs(slipRatio);
+
+    const kOpt = rigParams.optimalSlipRatio;
+    let muLong;
+    if (absSlip <= kOpt) {
+      const u = absSlip / kOpt;
+      muLong = rigParams.tirePeakMu * (2 * u - u * u);
+    } else {
+      const excess = Math.min(1, (absSlip - kOpt) / (1 - kOpt));
+      const decay = excess * excess * (3 - 2 * excess);
+      muLong = rigParams.tirePeakMu - (rigParams.tirePeakMu - rigParams.tireSlideMu) * decay;
+    }
+    muLong *= args.soilGrainFactor != null ? args.soilGrainFactor : 1.0;
+
+    const steerBias = args.steerBias_rad || 0;
+    const latDemandRatio = Math.min(0.65, Math.abs(Math.tan(steerBias)) * 1.35);
+    const ellipseScale = 1 / Math.hypot(1, (latDemandRatio * muLong) / Math.max(0.1, rigParams.tireLateralMu));
+
+    const signedMuLong = Math.sign(slipRatio) * muLong * ellipseScale;
+    const longitudinalForce_N = signedMuLong * rearNormalForce_N;
+    const lateralForce_N =
+      -Math.sign(steerBias) *
+      latDemandRatio *
+      rigParams.tireLateralMu *
+      ellipseScale *
+      rearNormalForce_N;
+
+    return {
+      longitudinalForce_N: longitudinalForce_N,
+      lateralForce_N: lateralForce_N,
+      wheelSlip_ratio: slipRatio,
+      muEffective: Math.abs(signedMuLong)
+    };
+  }
+
+  window.leonidasLoadTransferModel = Object.freeze({
+    solveRigAxleLoads: solveRigAxleLoads,
+    solveSledAxleLoads: solveSledAxleLoads,
+    solveTractionEllipse: solveTractionEllipse
+  });
+
+  // ============================================================================
+  // 2. TRIAL 067 SLACK-SHOCK RECOVERY RIG, COMPLIANT TOW LINE & STUCK TRAILER MODEL
+  // ============================================================================
+  const DEFAULT_RIG_PARAMS = Object.freeze({
+    chassisMass_kg: 3580.0,       // Up Back reference 3.58 t short-wheelbase wrecker
+    mountedAxleMass_kg: 145.0,    // Salvaged bent_left pickup rear axle mounted in receiver
+    hitchHardwareMass_kg: 35.0,   // Underlift clevis pin & recovery hook hardware (total rig = 3760 kg)
+    wheelbase_m: 3.95,            // Short-wheelbase 4x4 dual-rear-wheel recovery wrecker
+    cgAheadOfRearAxle_m: 1.98,    // Heavy front diesel engine + cab forward of rear duals
+    cgHeight_m: 1.36,             // Elevated off-road wrecker frame + boom gantry CG height
+    hitchBehindRearAxle_m: 0.92,  // Rear underlift recovery hook aft of rear drive axle
+    hitchHeight_m: 0.38,          // Low underlift stinger hook height
+    lateralHitchOffset_m: -0.038, // Asymmetry from bent_left donor axle plasticSet_m (3.8 cm left)
+    rearTireRadius_m: 0.68,
+    frontTireRadius_m: 0.46,
+    drivetrainInertia_kgm2: 58.0,
+    maxWheelTorque_Nm: 25500.0,
+    engineIdleRpm: 850.0,
+    engineGovRpm: 2600.0,
+    gearOverallRatio: 58.0,       // Low-range 4x4 recovery crawl ratio
+    frontSuspStiff_Nm: 165000.0,
+    rearSuspStiff_Nm: 250000.0,
+    wheelieStopPitch_rad: 0.085
+  });
+
+  // Strictly identical stuck trailer across control (hard_ground) and variant (sand)
+  const DEFAULT_TRAILER_PARAMS = Object.freeze({
+    chassisMass_kg: 1850.0,
+    axleMass_kg: 510.0,
+    cargoMass_kg: 2240.0,         // Pressed salvage scrap bales on deck (total trailer = 4600 kg)
+    chockMass_kg: 160.0,          // Stationary recessed rut / chock baseplate at x = 0
+    wheelbase_m: 3.80,
+    hitchAheadOfAxle_m: 4.40,     // Front tongue tow-eye x-offset ahead of mired rear axle
+    hitchHeight_m: 0.92,          // High motorhome/trailer frame tow-eye height
+    rutWidth_m: 0.22,             // Rut/chock climb lip width
+    rutPeakBreakout_N: 53200.0,   // Geometric rut-lip climb peak barrier force
+    rutStiction_N: 17200.0,       // Static breakaway stiction at bottom of rut pocket
+    baseAxleDragMu: 0.15          // Dragging trailer brake/bearing resistance once freed
+  });
+
+  const DEFAULT_LINE_PARAMS = Object.freeze({
+    lineMass_kg: 45.0,            // Heavy 30104.dat recovery chain / bridle mass
+    restLength_m: 4.60,           // Unstretched tow-line rest length L_0
+    initialSlack_m: 1.65,         // Matched initial slack gap (initial separation = 2.95 m)
+    stiffness_Nm: 185000.0,       // Tension-only axial stiffness (zero force when dist <= L_eff)
+    damping_Nsm: 3400.0,          // Internal link/fiber axial damping
+    yieldTension_N: 50000.0,      // Clevis/link elastic limit above which permanent plastic set accumulates
+    plasticModulus_Nm: 1400000.0,
+    maxPlasticYield_m: 0.075,     // Max plastic elongation before strain-hardening stop
+    ruptureTension_N: 175000.0,   // Explicit cable snap threshold
+    soilMicroGrainAmp: 0.0025
+  });
+
+  // Independent Variable: ground_surface_regime ("hard_ground" vs "sand")
+  const SURFACE_REGIMES = Object.freeze({
+    hard_ground: Object.freeze({
+      name: "hard_ground",
+      code: 0,
+      tirePeakMu: 0.88,
+      tireSlideMu: 0.72,
+      tireLateralMu: 0.82,
+      optimalSlipRatio: 0.16,
+      rollingResistanceMu: 0.022,
+      turfCrustDepth_m: 0.0,
+      sinkageExcavationRate: 0.0,
+      initialSinkage_m: 0.001,
+      maxSinkage_m: 0.002,
+      sinkageBulldoze_N_per_m: 0.0,
+      strandedSinkageThreshold_m: 0.99
+    }),
+    sand: Object.freeze({
+      name: "sand",
+      code: 1,
+      tirePeakMu: 0.43,           // Intact grassy turf crust over loose red sand
+      tireSlideMu: 0.14,          // Churned loose sand shear after shock breaks tire grip
+      tireLateralMu: 0.31,
+      optimalSlipRatio: 0.15,
+      rollingResistanceMu: 0.042,
+      turfCrustDepth_m: 0.045,    // Crust tears once high wheel-slip excavates past 4.5 cm
+      sinkageExcavationRate: 0.088,
+      initialSinkage_m: 0.018,
+      maxSinkage_m: 0.25,
+      sinkageBulldoze_N_per_m: 34000.0,
+      strandedSinkageThreshold_m: 0.18
+    })
+  });
+
+  // Anonymized blind-take resolver (key isolated strictly inside BUILDER_NOTES.md)
+  function resolveSurfaceRegime(variantOrSurface) {
+    const key = String(variantOrSurface || "control").toLowerCase();
+    if (key === "take_alpha" || key === "0x4c91") return "sand";
+    if (key === "take_beta" || key === "0x8e27") return "hard_ground";
+    if (key === "variant" || key === "sand" || key === "soft_sand" || key === "b") {
+      return "sand";
+    }
+    return "hard_ground";
+  }
+
+  function defaultThrottleSchedule(tick) {
+    if (tick < 15) return 0.0; // 0.25 s static settle window
+    if (tick < 75) return (tick - 15) / 60.0; // 1.0 s progressive throttle ramp into slack run-up
+    return 1.0; // Sustained WOT recovery pull
+  }
+
+  class SlackShockSimulation {
+    constructor(config) {
+      const cfg = config || {};
+      this.rigParams = Object.assign({}, DEFAULT_RIG_PARAMS, cfg.rigParams || {});
+      this.trailerParams = Object.assign({}, DEFAULT_TRAILER_PARAMS, cfg.trailerParams || {});
+      this.lineParams = Object.assign({}, DEFAULT_LINE_PARAMS, cfg.lineParams || {});
+      this.substeps = cfg.substeps || DEFAULT_SUBSTEPS;
+      this.reset(cfg);
+    }
+
+    reset(config) {
+      const cfg = config || {};
+      this.seed = ((cfg.seed != null ? cfg.seed : 2026067) >>> 0) || 1;
+      this.prng = mulberry32(this.seed);
+
+      const controls = cfg.controls || {};
+      const requestedSurface =
+        controls.surface != null
+          ? controls.surface
+          : controls.ground_surface_regime != null
+            ? controls.ground_surface_regime
+            : cfg.surface != null
+              ? cfg.surface
+              : cfg.variant || "control";
+
+      this.surfaceName = resolveSurfaceRegime(requestedSurface);
+      this.surface = SURFACE_REGIMES[this.surfaceName];
+      this.variantLabel =
+        cfg.variant || (this.surfaceName === "sand" ? "variant" : "control");
+
+      this.hitchHeight_m =
+        controls.hitchHeight_m != null ? Number(controls.hitchHeight_m) : this.rigParams.hitchHeight_m;
+      this.grade_rad =
+        controls.grade_rad != null ? Number(controls.grade_rad) : 0.0;
+      this.lateralHitchOffset_m =
+        controls.lateralHitchOffset_m != null
+          ? Number(controls.lateralHitchOffset_m)
+          : controls.glancingHit
+            ? -0.28
+            : this.rigParams.lateralHitchOffset_m;
+      this.throttleCap = controls.throttleCap != null ? Number(controls.throttleCap) : 1.0;
+
+      this.lineRestLength_m =
+        controls.lineRestLength_m != null
+          ? Math.max(1.5, Number(controls.lineRestLength_m))
+          : this.lineParams.restLength_m;
+      const rawSlack =
+        controls.initialSlack_m != null
+          ? Number(controls.initialSlack_m)
+          : controls.slack_0_m != null
+            ? Number(controls.slack_0_m)
+            : this.lineParams.initialSlack_m;
+      this.initialSlack_m = Math.max(0.0, Math.min(this.lineRestLength_m - 0.8, rawSlack));
+      this.ruptureTension_N =
+        controls.ruptureTension_N != null
+          ? Math.max(10000, Number(controls.ruptureTension_N))
+          : this.lineParams.ruptureTension_N;
+
+      // Deterministic spatial soil micro-grain profile from seeded PRNG
+      this.soilTable = new Float64Array(256);
+      for (let i = 0; i < this.soilTable.length; i++) {
+        this.soilTable[i] = 1.0 + (this.prng() * 2.0 - 1.0) * this.lineParams.soilMicroGrainAmp;
+      }
+
+      this.tick = 0;
+      this.time_s = 0.0;
+
+      // Stuck trailer starts wedged in rut pocket at x = 0.0 m
+      this.trailerX_m = 0.0;
+      this.trailerVel_ms = 0.0;
+      this.trailerAccel_ms2 = 0.0;
+      this.trailerFreed = false;
+      this.trailerBreakoutTick = -1;
+      this.trailerWheelAngle_rad = 0.0;
+
+      // Tow rig positioned ahead of trailer hitch by (lineRestLength_m - initialSlack_m) horizontal gap
+      const dy0 = (this.hitchHeight_m - this.surface.initialSinkage_m) - this.trailerParams.hitchHeight_m;
+      const targetSep0 = Math.max(0.8, this.lineRestLength_m - this.initialSlack_m);
+      const dx0 = Math.sqrt(Math.max(0.25, targetSep0 * targetSep0 - dy0 * dy0));
+      const initTrailerHitchX = this.trailerX_m + this.trailerParams.hitchAheadOfAxle_m;
+      const initRigHitchX = initTrailerHitchX + dx0;
+
+      this.rigRearX_m = initRigHitchX + this.rigParams.hitchBehindRearAxle_m;
+      this.initialRigRearX_m = this.rigRearX_m;
+      this.rigPeakForwardX_m = this.rigRearX_m;
+      this.rigSlideBack_m = 0.0;
+      this.maxRigSlideBack_m = 0.0;
+      this.rigVel_ms = 0.0;
+      this.rigMinVel_ms = 0.0;
+      this.rigAccel_ms2 = 0.0;
+      this.rigLateralDrift_m = 0.0;
+      this.rigYaw_rad = 0.0;
+      this.signedSteerError_rad = 0.0;
+
+      // Pitch, front tire clearance & rear wheel hop lift
+      this.rigPitch_rad = 0.0;
+      this.rigPitchVel_rads = 0.0;
+      this.frontTireClearance_m = 0.0;
+      this.rearWheelLift_m = 0.0;
+      this.peakRearWheelLift_m = 0.0;
+      this.rearHopLogged = false;
+
+      // Drivetrain & wheel angles
+      this.wheelOmega_rads = 0.0;
+      this.rearWheelAngle_rad = 0.0;
+      this.frontWheelAngle_rad = 0.0;
+      this.engineRpm = this.rigParams.engineIdleRpm;
+      this.throttleOverride = null;
+      this.steerInput_rad = 0.0;
+      this.brakeInput = 0.0;
+
+      // Tow-line & slack-shock observables
+      this.rigTowPointX_m = initRigHitchX;
+      this.trailerTowPointX_m = initTrailerHitchX;
+      this.towPointSeparation_m = Math.hypot(dx0, dy0);
+      this.initialSeparation_m = this.towPointSeparation_m;
+      this.jointYield_m = 0.0;
+      this.lineSlack_m = Math.max(0, this.lineRestLength_m - this.towPointSeparation_m);
+      this.drawbarTension_N = 0.0;
+      this.drawbarTx_N = 0.0;
+      this.drawbarTy_N = 0.0;
+      this.peakTension_N = 0.0;
+      this.impulse_Ns = 0.0;
+      this.shockImpulse_Ns = 0.0;
+      this.slackTakenUp = false;
+      this.takeUpTick = -1;
+      this.cableSnapped = false;
+      this.cableSnapTick = -1;
+      this.yieldLogged = false;
+
+      // Deformable sand sinkage & second-stranded-load state
+      this.rigSinkage_m = this.surface.initialSinkage_m;
+      this.rigStranded = false;
+      this.strandedTick = -1;
+      this.maxIntrusion_m = 0.0012; // Nominal elastic tire/chock contact compliance (< 5 mm tolerance)
+
+      // Background smelter train (pilot.yaml independent deadline entity)
+      this.trainX_m = -12.0;
+      this.trainVel_ms = 2.4;
+
+      const rigLoads = solveRigAxleLoads({
+        rigParams: this.rigParams,
+        drawbarTx_N: 0,
+        drawbarTy_N: 0,
+        rigAccel_ms2: 0,
+        grade_rad: this.grade_rad,
+        pitch_rad: 0,
+        hitchHeightOverride_m: this.hitchHeight_m
+      });
+      this.frontTireLoad_N = rigLoads.frontTireLoad_N;
+      this.rearTireLoad_N = rigLoads.rearTireLoad_N;
+      this.wheelSlip_ratio = 0.0;
+      this.tractiveForce_N = 0.0;
+
+      const totalTrailerMovingMass =
+        this.trailerParams.chassisMass_kg +
+        this.trailerParams.axleMass_kg +
+        this.trailerParams.cargoMass_kg;
+      this.initialTotalMass_kg =
+        rigLoads.totalRigMass_kg +
+        this.lineParams.lineMass_kg +
+        totalTrailerMovingMass +
+        this.trailerParams.chockMass_kg;
+
+      this.events = [];
+      this.contactEvents = [];
+    }
+
+    soilGrainAt(x_m) {
+      const idx = Math.max(0, Math.min(this.soilTable.length - 1, Math.floor(Math.abs(x_m) * 4.0)));
+      return this.soilTable[idx];
+    }
+
+    getOutcomeLabel() {
+      if (this.cableSnapped) return "cable_snapped";
+      if (this.trailerX_m >= this.trailerParams.rutWidth_m) return "trailer_advances";
+      if (this.rigStranded) return "rig_second_stranded_load";
+      if (this.maxRigSlideBack_m > 0.05) return "rig_slides_back";
+      return "pulling";
+    }
+
+    stepOneTick() {
+      const currentTick = this.tick;
+      const baseThrottle =
+        this.throttleOverride != null ? this.throttleOverride : defaultThrottleSchedule(currentTick);
+      const clampedThrottle = Math.max(0, Math.min(1, baseThrottle * this.throttleCap));
+
+      const h = FIXED_DT_S / this.substeps;
+      const surf = this.surface;
+      const totalRigMass =
+        this.rigParams.chassisMass_kg +
+        this.rigParams.mountedAxleMass_kg +
+        this.rigParams.hitchHardwareMass_kg;
+      const totalTrailerMass =
+        this.trailerParams.chassisMass_kg +
+        this.trailerParams.axleMass_kg +
+        this.trailerParams.cargoMass_kg;
+
+      let subPeakIntrusion = this.maxIntrusion_m;
+
+      for (let s = 0; s < this.substeps; s++) {
+        // 1. 2D Tow-point coordinates & tension-only compliant tow line with plastic clevis yield
+        const trHitchX = this.trailerX_m + this.trailerParams.hitchAheadOfAxle_m;
+        const trHitchY = this.trailerParams.hitchHeight_m;
+        const rigHitchX =
+          this.rigRearX_m - this.rigParams.hitchBehindRearAxle_m * Math.cos(this.rigPitch_rad);
+        const rigHitchY =
+          this.hitchHeight_m -
+          this.rigParams.hitchBehindRearAxle_m * Math.sin(this.rigPitch_rad) -
+          this.rigSinkage_m +
+          this.rearWheelLift_m;
+
+        this.rigTowPointX_m = rigHitchX;
+        this.trailerTowPointX_m = trHitchX;
+
+        const dx = rigHitchX - trHitchX;
+        const dy = rigHitchY - trHitchY;
+        const dist = Math.hypot(dx, dy);
+        this.towPointSeparation_m = dist;
+        const ux = dist > 1e-6 ? dx / dist : 1.0;
+        const uy = dist > 1e-6 ? dy / dist : 0.0;
+
+        const effectiveRest = this.lineRestLength_m + this.jointYield_m;
+        const stretch = dist - effectiveRest;
+
+        if (!this.cableSnapped && stretch > 0) {
+          const relVelAlongLine = (this.rigVel_ms - this.trailerVel_ms) * ux;
+          const rawT =
+            this.lineParams.stiffness_Nm * stretch +
+            this.lineParams.damping_Nsm * relVelAlongLine;
+          let T = Math.max(0, rawT);
+
+          // Permanent clevis/chain link plastic yield above yieldTension_N
+          if (T > this.lineParams.yieldTension_N && this.jointYield_m < this.lineParams.maxPlasticYield_m) {
+            const dYield =
+              ((T - this.lineParams.yieldTension_N) / this.lineParams.plasticModulus_Nm) * h * 22.0;
+            this.jointYield_m = Math.min(this.lineParams.maxPlasticYield_m, this.jointYield_m + dYield);
+            if (!this.yieldLogged && this.jointYield_m > 0.002) {
+              this.yieldLogged = true;
+              this.events.push({
+                tick: currentTick,
+                substep: s,
+                kind: "clevis_joint_plastic_yield",
+                tension_N: T,
+                jointYield_m: this.jointYield_m
+              });
+            }
+          }
+
+          if (T >= this.ruptureTension_N) {
+            this.cableSnapped = true;
+            this.cableSnapTick = currentTick;
+            T = 0.0;
+            this.events.push({
+              tick: currentTick,
+              substep: s,
+              kind: "cable_snapped",
+              peakTension_N: this.peakTension_N
+            });
+          }
+
+          this.drawbarTension_N = T;
+          this.lineSlack_m = 0.0;
+
+          if (!this.slackTakenUp && T > 250.0) {
+            this.slackTakenUp = true;
+            this.takeUpTick = currentTick;
+            this.events.push({
+              tick: currentTick,
+              substep: s,
+              kind: "slack_leaves_line",
+              separation_m: dist,
+              rigVel_ms: this.rigVel_ms,
+              tension_N: T
+            });
+            this.contactEvents.push({
+              tick: currentTick,
+              substep: s,
+              bodyA: "tow_line",
+              bodyB: "hitch_pin",
+              toi: Number((s / this.substeps).toFixed(3)),
+              impulse_Ns: Number((T * h * this.substeps).toFixed(2)),
+              maxIntrusion_m: 0.0016,
+              duration_ticks: 8
+            });
+          }
+        } else {
+          this.drawbarTension_N = 0.0;
+          this.lineSlack_m = this.cableSnapped ? 0.0 : Math.max(0, -stretch);
+        }
+
+        if (this.drawbarTension_N > this.peakTension_N) {
+          this.peakTension_N = this.drawbarTension_N;
+        }
+        this.impulse_Ns += this.drawbarTension_N * h;
+        if (this.slackTakenUp && currentTick <= this.takeUpTick + 45) {
+          this.shockImpulse_Ns += this.drawbarTension_N * h;
+        }
+
+        this.drawbarTx_N = this.drawbarTension_N * ux;
+        this.drawbarTy_N = this.drawbarTension_N * uy;
+
+        // 2. Carried Trial 065 Tow-Rig Vertical Loads, Hitch Unloading & Rear-Wheel Shock Hop
+        const eqRigLoads = solveRigAxleLoads({
+          rigParams: this.rigParams,
+          drawbarTx_N: this.drawbarTx_N,
+          drawbarTy_N: this.drawbarTy_N,
+          rigAccel_ms2: this.rigAccel_ms2,
+          grade_rad: this.grade_rad,
+          pitch_rad: this.rigPitch_rad,
+          hitchHeightOverride_m: this.hitchHeight_m
+        });
+
+        // Under sharp slack-shock deceleration (-rigAccel_ms2) against low underlift hitch,
+        // high CG inertia throws weight forward onto front tires, momentarily unloading/hopping rear axle
+        const excessNoseDown_Nm = Math.max(
+          0,
+          eqRigLoads.rawFrontMoment_Nm - eqRigLoads.totalRigNormal_N * this.rigParams.wheelbase_m
+        );
+        const targetRearLift_m =
+          excessNoseDown_Nm > 0 ? Math.min(0.045, excessNoseDown_Nm / 250000.0) : 0.0;
+        this.rearWheelLift_m += (targetRearLift_m - this.rearWheelLift_m) * Math.min(1.0, h * 65.0);
+        if (this.rearWheelLift_m < 0.0003) this.rearWheelLift_m = 0.0;
+        if (this.rearWheelLift_m > this.peakRearWheelLift_m) {
+          this.peakRearWheelLift_m = this.rearWheelLift_m;
+        }
+        if (!this.rearHopLogged && this.rearWheelLift_m > 0.012) {
+          this.rearHopLogged = true;
+          this.events.push({
+            tick: currentTick,
+            substep: s,
+            kind: "rear_wheel_shock_hop",
+            rearWheelLift_m: this.rearWheelLift_m,
+            tension_N: this.drawbarTension_N
+          });
+        }
+
+        const staticFrontN =
+          (totalRigMass * GRAVITY_MS2 * this.rigParams.cgAheadOfRearAxle_m) /
+          this.rigParams.wheelbase_m;
+        const frontUnloadDelta_N = staticFrontN - eqRigLoads.frontTireLoad_N;
+        let targetPitch_rad =
+          frontUnloadDelta_N / (this.rigParams.frontSuspStiff_Nm * this.rigParams.wheelbase_m) -
+          this.rearWheelLift_m / this.rigParams.wheelbase_m;
+
+        const excessNoseUp_Nm = Math.max(
+          0,
+          eqRigLoads.noseUpHitchMoment_Nm -
+            totalRigMass * GRAVITY_MS2 * Math.cos(this.grade_rad) * this.rigParams.cgAheadOfRearAxle_m
+        );
+        if (excessNoseUp_Nm > 0 && eqRigLoads.frontTireLoad_N <= 1.0) {
+          targetPitch_rad += Math.min(this.rigParams.wheelieStopPitch_rad, excessNoseUp_Nm / 240000.0);
+        }
+
+        const pitchSpring = 110.0 * (targetPitch_rad - this.rigPitch_rad) - 18.0 * this.rigPitchVel_rads;
+        this.rigPitchVel_rads += pitchSpring * h;
+        this.rigPitch_rad = Math.max(-0.08, Math.min(0.095, this.rigPitch_rad + this.rigPitchVel_rads * h));
+
+        if (eqRigLoads.frontTireLoad_N <= 1.0 && excessNoseUp_Nm > 0) {
+          const droopPitch = staticFrontN / (this.rigParams.frontSuspStiff_Nm * this.rigParams.wheelbase_m);
+          this.frontTireClearance_m = Math.max(0, (this.rigPitch_rad - droopPitch) * this.rigParams.wheelbase_m);
+          this.frontTireLoad_N = 0.0;
+          this.rearTireLoad_N = eqRigLoads.totalRigNormal_N;
+        } else {
+          this.frontTireClearance_m = 0.0;
+          this.frontTireLoad_N = eqRigLoads.frontTireLoad_N;
+          this.rearTireLoad_N = this.rearWheelLift_m > 0.002 ? 0.0 : eqRigLoads.rearTireLoad_N;
+        }
+
+        const tireIntrusion_m = Math.min(0.0034, 0.0007 + (this.frontTireLoad_N + this.rearTireLoad_N) / 24000000.0);
+        if (tireIntrusion_m > subPeakIntrusion) subPeakIntrusion = tireIntrusion_m;
+
+        // 3. Drivetrain, Turf-Crust Shear Degradation & Traction Ellipse (Trial 065 solver)
+        let effPeakMu = surf.tirePeakMu;
+        if (surf.turfCrustDepth_m > 0 && this.rigSinkage_m > surf.turfCrustDepth_m) {
+          const tearFrac = Math.min(1.0, (this.rigSinkage_m - surf.turfCrustDepth_m) / 0.08);
+          effPeakMu = surf.tirePeakMu - tearFrac * (surf.tirePeakMu - (surf.tireSlideMu + 0.03));
+        }
+
+        const wheelRpmEq =
+          ((this.wheelOmega_rads * 60) / (2 * Math.PI)) * this.rigParams.gearOverallRatio;
+        const targetGovRpm =
+          this.rigParams.engineIdleRpm +
+          clampedThrottle * (this.rigParams.engineGovRpm - this.rigParams.engineIdleRpm);
+        const coupledRpm = Math.max(this.rigParams.engineIdleRpm, wheelRpmEq);
+        this.engineRpm +=
+          0.25 *
+          ((clampedThrottle > 0.05
+            ? Math.min(targetGovRpm, 0.38 * targetGovRpm + 0.62 * coupledRpm)
+            : this.rigParams.engineIdleRpm) -
+            this.engineRpm);
+
+        const driveTorque_Nm = clampedThrottle * this.rigParams.maxWheelTorque_Nm * (1 - this.brakeInput);
+        const brakeTorque_Nm = this.brakeInput * 16000.0 * Math.sign(this.wheelOmega_rads || 0);
+
+        this.signedSteerError_rad = (this.lateralHitchOffset_m * this.drawbarTx_N) / 420000.0;
+        const hitchYawBias_rad = this.steerInput_rad + this.signedSteerError_rad;
+
+        const drivenNormal_N = this.frontTireLoad_N + this.rearTireLoad_N;
+        const soilGrain = this.soilGrainAt(this.rigRearX_m);
+        const traction = solveTractionEllipse({
+          rearNormalForce_N: drivenNormal_N,
+          wheelOmega_rads: this.wheelOmega_rads,
+          tireRadius_m: this.rigParams.rearTireRadius_m,
+          groundVel_ms: this.rigVel_ms,
+          steerBias_rad: hitchYawBias_rad,
+          soilGrainFactor: soilGrain,
+          rigParams: {
+            optimalSlipRatio: surf.optimalSlipRatio,
+            tirePeakMu: effPeakMu,
+            tireSlideMu: surf.tireSlideMu,
+            tireLateralMu: surf.tireLateralMu
+          }
+        });
+
+        this.wheelSlip_ratio = traction.wheelSlip_ratio;
+        this.tractiveForce_N = traction.longitudinalForce_N;
+
+        const maxGovOmega =
+          (((this.rigParams.engineGovRpm * 2 * Math.PI) / 60) / this.rigParams.gearOverallRatio) * 1.15;
+        const netWheelTorque_Nm =
+          driveTorque_Nm -
+          this.tractiveForce_N * this.rigParams.rearTireRadius_m -
+          brakeTorque_Nm -
+          18.0 * this.wheelOmega_rads;
+        this.wheelOmega_rads = Math.max(
+          0,
+          Math.min(maxGovOmega, this.wheelOmega_rads + (netWheelTorque_Nm / this.rigParams.drivetrainInertia_kgm2) * h)
+        );
+        this.rearWheelAngle_rad += this.wheelOmega_rads * h;
+        this.frontWheelAngle_rad += (this.rigVel_ms / this.rigParams.frontTireRadius_m) * h;
+
+        // 4. Slip-Driven Sand Excavation & Tow-Rig Longitudinal Equations of Motion
+        const rimSlipSpeed_ms = Math.max(
+          0,
+          this.wheelOmega_rads * this.rigParams.rearTireRadius_m - Math.max(0, this.rigVel_ms)
+        );
+        if (
+          surf.sinkageExcavationRate > 0 &&
+          Math.abs(this.wheelSlip_ratio) > 0.42 &&
+          rimSlipSpeed_ms > 0.65
+        ) {
+          this.rigSinkage_m = Math.min(
+            surf.maxSinkage_m,
+            this.rigSinkage_m +
+              surf.sinkageExcavationRate * Math.min(1.6, rimSlipSpeed_ms / 2.2) * h
+          );
+        }
+
+        const rigGradeForce_N = totalRigMass * GRAVITY_MS2 * Math.sin(this.grade_rad);
+        const bulldozeWall_N =
+          (this.rigVel_ms < -0.02 ? 0.18 : 1.0) *
+          surf.sinkageBulldoze_N_per_m *
+          Math.max(0, this.rigSinkage_m - surf.initialSinkage_m);
+        const rigRollResist_N = surf.rollingResistanceMu * eqRigLoads.totalRigNormal_N + bulldozeWall_N;
+        const activeRigPush_N = this.tractiveForce_N - this.drawbarTx_N - rigGradeForce_N;
+
+        if (Math.abs(this.rigVel_ms) > 0.003 || Math.abs(activeRigPush_N) > rigRollResist_N) {
+          const dirRig = Math.abs(this.rigVel_ms) > 0.003 ? Math.sign(this.rigVel_ms) : Math.sign(activeRigPush_N);
+          const netRigFx = activeRigPush_N - dirRig * rigRollResist_N - 35.0 * this.rigVel_ms;
+          this.rigAccel_ms2 = netRigFx / totalRigMass;
+          const nextRigVel = this.rigVel_ms + this.rigAccel_ms2 * h;
+          if (
+            Math.sign(nextRigVel) !== Math.sign(this.rigVel_ms) &&
+            Math.abs(this.rigVel_ms) > 0.003 &&
+            Math.abs(activeRigPush_N) <= rigRollResist_N
+          ) {
+            this.rigVel_ms = 0.0;
+            this.rigAccel_ms2 = 0.0;
+          } else {
+            this.rigVel_ms = nextRigVel;
+          }
+        } else {
+          this.rigVel_ms = 0.0;
+          this.rigAccel_ms2 = 0.0;
+        }
+
+        if (this.rigVel_ms < this.rigMinVel_ms) this.rigMinVel_ms = this.rigVel_ms;
+        this.rigRearX_m += this.rigVel_ms * h;
+        if (this.rigRearX_m > this.rigPeakForwardX_m) {
+          this.rigPeakForwardX_m = this.rigRearX_m;
+        }
+        this.rigSlideBack_m = Math.max(0, this.rigPeakForwardX_m - this.rigRearX_m);
+        if (this.rigSlideBack_m > this.maxRigSlideBack_m) {
+          this.maxRigSlideBack_m = this.rigSlideBack_m;
+        }
+
+        // Lateral lane drift from asymmetric bent_left receiver axle under tension
+        this.rigYaw_rad +=
+          ((Math.tan(hitchYawBias_rad) * this.rigVel_ms) / this.rigParams.wheelbase_m) * h * 0.16;
+        this.rigLateralDrift_m += Math.sin(this.rigYaw_rad) * this.rigVel_ms * h;
+
+        // Detect point at which rescue truck digs in and becomes a SECOND STRANDED LOAD
+        if (
+          !this.rigStranded &&
+          this.rigSinkage_m >= surf.strandedSinkageThreshold_m &&
+          Math.abs(this.rigVel_ms) <= 0.03 &&
+          clampedThrottle > 0.5 &&
+          Math.abs(this.wheelSlip_ratio) > 0.65
+        ) {
+          this.rigStranded = true;
+          this.strandedTick = currentTick;
+          this.events.push({
+            tick: currentTick,
+            substep: s,
+            kind: "rig_stranded_second_load",
+            sinkage_m: this.rigSinkage_m,
+            rigSlideBack_m: this.maxRigSlideBack_m,
+            wheelSlip_ratio: this.wheelSlip_ratio
+          });
+        }
+
+        // 5. Stuck Heavy Trailer in Rut / Chock Equations of Motion (IDENTICAL rut parameters!)
+        const trailerNormal_N = Math.max(
+          0,
+          totalTrailerMass * GRAVITY_MS2 * Math.cos(this.grade_rad) - this.drawbarTy_N
+        );
+        const trailerGrade_N = totalTrailerMass * GRAVITY_MS2 * Math.sin(this.grade_rad);
+        let rutBarrierForce_N = 0.0;
+        if (this.trailerX_m >= 0 && this.trailerX_m < this.trailerParams.rutWidth_m) {
+          const uRut = this.trailerX_m / this.trailerParams.rutWidth_m;
+          rutBarrierForce_N = this.trailerParams.rutPeakBreakout_N * Math.sin(Math.PI * uRut);
+        } else if (this.trailerX_m < 0) {
+          rutBarrierForce_N = this.trailerX_m * 320000.0;
+        }
+
+        const trailerRollDrag_N =
+          (this.trailerParams.baseAxleDragMu + surf.rollingResistanceMu) * trailerNormal_N;
+        const trailerStiction_N =
+          (this.trailerX_m < this.trailerParams.rutWidth_m * 0.5 ? this.trailerParams.rutStiction_N : 0) +
+          trailerRollDrag_N;
+        const trailerDrive_N = this.drawbarTx_N - rutBarrierForce_N - trailerGrade_N;
+
+        if (Math.abs(this.trailerVel_ms) > 0.003 || Math.abs(trailerDrive_N) > trailerStiction_N) {
+          const dirTr =
+            Math.abs(this.trailerVel_ms) > 0.003
+              ? Math.sign(this.trailerVel_ms)
+              : Math.sign(trailerDrive_N);
+          const netTrFx = trailerDrive_N - dirTr * trailerRollDrag_N - 110.0 * this.trailerVel_ms;
+          this.trailerAccel_ms2 = netTrFx / totalTrailerMass;
+          const nextTrVel = this.trailerVel_ms + this.trailerAccel_ms2 * h;
+          if (
+            Math.sign(nextTrVel) !== Math.sign(this.trailerVel_ms) &&
+            Math.abs(this.trailerVel_ms) > 0.003 &&
+            Math.abs(trailerDrive_N) <= trailerStiction_N
+          ) {
+            this.trailerVel_ms = 0.0;
+            this.trailerAccel_ms2 = 0.0;
+          } else {
+            this.trailerVel_ms = nextTrVel;
+          }
+        } else {
+          this.trailerVel_ms = 0.0;
+          this.trailerAccel_ms2 = 0.0;
+        }
+
+        this.trailerX_m = Math.max(0.0, this.trailerX_m + this.trailerVel_ms * h);
+        this.trailerWheelAngle_rad += (this.trailerVel_ms / 0.52) * h;
+
+        if (!this.trailerFreed && this.trailerX_m >= this.trailerParams.rutWidth_m) {
+          this.trailerFreed = true;
+          this.trailerBreakoutTick = currentTick;
+          this.events.push({
+            tick: currentTick,
+            substep: s,
+            kind: "trailer_broke_out_of_rut",
+            trailerAdvance_m: this.trailerX_m,
+            peakTension_N: this.peakTension_N
+          });
+        }
+      }
+
+      this.trainX_m += this.trainVel_ms * FIXED_DT_S;
+      this.maxIntrusion_m = subPeakIntrusion;
+
+      if (currentTick % 15 === 0) {
+        this.contactEvents.push({
+          tick: currentTick,
+          substep: 0,
+          bodyA: "rig_chassis",
+          bodyB: this.surfaceName === "sand" ? "sand_turf_lane" : "hard_ground_apron",
+          toi: 0.0,
+          impulse_Ns: Number(((this.frontTireLoad_N + this.rearTireLoad_N) * FIXED_DT_S).toFixed(2)),
+          maxIntrusion_m: Number(this.maxIntrusion_m.toFixed(5)),
+          duration_ticks: 15
+        });
+      }
+
+      this.tick += 1;
+      this.time_s = this.tick * FIXED_DT_S;
+      return this.getMetrics();
+    }
+
+    getMetrics() {
+      const r = function (v, d) { return Number(v.toFixed(d != null ? d : 4)); };
+      const sep = r(this.towPointSeparation_m, 4);
+      const slack = r(this.lineSlack_m, 4);
+      const tension = r(this.drawbarTension_N, 2);
+      const peakT = r(this.peakTension_N, 2);
+      const imp = r(this.impulse_Ns, 2);
+      const shockImp = r(this.shockImpulse_Ns, 2);
+      const jYield = r(this.jointYield_m, 4);
+      const rearLiftPeak = r(this.peakRearWheelLift_m, 4);
+      const rearLiftInst = r(this.rearWheelLift_m, 4);
+      const trAdv = r(this.trailerX_m, 4);
+      const rigSlide = r(this.maxRigSlideBack_m, 4);
+      const slip = r(this.wheelSlip_ratio, 4);
+      const sink = r(this.rigSinkage_m, 4);
+
+      return {
+        tick: this.tick,
+        time_s: r(this.time_s, 4),
+        surfaceRegimeCode: this.surface.code,
+        // Primary Trial 067 (ADAPTER_CONTRACT.md §5 & Brief) metrics:
+        takeUpTick: this.takeUpTick,
+        peakTension_N: peakT,
+        impulse_Ns: imp,
+        shockImpulse_Ns: shockImp,
+        jointYield_m: jYield,
+        cableSnapped: this.cableSnapped ? 1 : 0,
+        rearWheelLift_m: rearLiftPeak,
+        instantRearWheelLift_m: rearLiftInst,
+        trailerAdvance_m: trAdv,
+        rigSlideBack_m: rigSlide,
+        towPointSeparation_m: sep,
+        initialSeparation_m: r(this.initialSeparation_m, 4),
+        lineRestLength_m: r(this.lineRestLength_m, 4),
+        effectiveRestLength_m: r(this.lineRestLength_m + this.jointYield_m, 4),
+        lineSlack_m: slack,
+        // Carried Trial 065 load-transfer & hitch-unloading observables:
+        frontTireLoad_N: r(this.frontTireLoad_N, 2),
+        rearTireLoad_N: r(this.rearTireLoad_N, 2),
+        drawbarTension_N: tension,
+        wheelSlip_ratio: slip,
+        frontTireClearance_m: r(this.frontTireClearance_m, 4),
+        rigPitch_rad: r(this.rigPitch_rad, 4),
+        signedSteerError_rad: r(this.signedSteerError_rad, 5),
+        rigLateralDrift_m: r(this.rigLateralDrift_m, 4),
+        // L-199 Observer required_trace_fields numeric keys:
+        rig_tow_point_x_m: r(this.rigTowPointX_m, 4),
+        trailer_tow_point_x_m: r(this.trailerTowPointX_m, 4),
+        tow_point_separation_m: sep,
+        line_slack_m: slack,
+        line_tension_N: tension,
+        rig_vel_x_m_s: r(this.rigVel_ms, 4),
+        rigMinVel_ms: r(this.rigMinVel_ms, 4),
+        trailer_vel_x_m_s: r(this.trailerVel_ms, 4),
+        rig_wheel_slip_ratio: slip,
+        rigSinkage_m: sink,
+        rig_sinkage_m: sink,
+        rig_stranded_flag: this.rigStranded ? 1 : 0,
+        strandedTick: this.strandedTick,
+        trailerBreakoutTick: this.trailerBreakoutTick,
+        engineRpm: r(this.engineRpm, 1),
+        cameraWritesPhysics: 0
+      };
+    }
+  }
+
+  // ============================================================================
+  // 3. EXCLUSIVE PART OWNERSHIP (yard.api.federal), LDraw MANIFEST & LEGOS GRAPH
+  // ============================================================================
+  const VALID_OWNER_RE = /^(?:world|press|rack|flight|rig:[0-3]|animal:[1-9]\d*)$/;
+
+  function createInitialParts(sim) {
+    return [
+      {
+        serial: 1,
+        entityId: "rig_chassis",
+        ldrawPart: "61409.dat",
+        owner: "rig:0",
+        revision: 1,
+        mass_kg: sim.rigParams.chassisMass_kg,
+        collider: { shape: "compound_box_wheels", mask: 7, contactTolerance_m: 0.002 },
+        connections: [
+          {
+            pinId: "rear_receiver_bore_0",
+            axis: [1, 0, 0],
+            insertionDepth_m: 0.16,
+            clearanceRadius_m: 0.032,
+            strength_N: 85000,
+            matedTo: "axle:receiver_pin_0",
+            excludedSurfaces: ["axle:flange_face_0"]
+          }
+        ],
+        state: "active",
+        parentIds: ["wrecker_12t_frame_0"],
+        residueIds: [],
+        scars: []
+      },
+      {
+        serial: 2,
+        entityId: "axle",
+        ldrawPart: "3706.dat",
+        owner: "rig:0",
+        revision: 2,
+        mass_kg: sim.rigParams.mountedAxleMass_kg,
+        collider: { shape: "compound_capsule_box", mask: 7, contactTolerance_m: 0.002 },
+        connections: [
+          {
+            pinId: "receiver_pin_0",
+            axis: [1, 0, 0],
+            insertionDepth_m: 0.14,
+            clearanceRadius_m: 0.03,
+            strength_N: 68500,
+            matedTo: "rig_chassis:rear_receiver_bore_0",
+            excludedSurfaces: ["rig_chassis:rear_receiver_bore_0"]
+          }
+        ],
+        state: "mounted",
+        parentIds: ["donor_pickup_rear_axle"],
+        residueIds: [],
+        scars: [
+          {
+            kind: "bent_left",
+            deflection_rad: 0.19,
+            plasticSet_m: 0.038,
+            emptyMountingHoles: 4
+          }
+        ]
+      },
+      {
+        serial: 3,
+        entityId: "hitch_pin",
+        ldrawPart: "32054.dat",
+        owner: "rig:0",
+        revision: 1,
+        mass_kg: sim.rigParams.hitchHardwareMass_kg,
+        collider: { shape: "cylinder_pin", mask: 5, contactTolerance_m: 0.0015 },
+        connections: [
+          {
+            pinId: "underlift_clevis_0",
+            axis: [0, 1, 0],
+            insertionDepth_m: 0.11,
+            clearanceRadius_m: 0.022,
+            strength_N: 175000,
+            matedTo: "tow_line:eye_rig",
+            excludedSurfaces: ["tow_line:eye_rig"]
+          }
+        ],
+        state: "pinned",
+        parentIds: ["axle"],
+        residueIds: [],
+        scars: []
+      },
+      {
+        serial: 4,
+        entityId: "tow_line",
+        ldrawPart: "30104.dat",
+        owner: "world",
+        revision: 1,
+        mass_kg: sim.lineParams.lineMass_kg,
+        collider: { shape: "tension_cable_chain", mask: 5, contactTolerance_m: 0.002 },
+        connections: [
+          {
+            pinId: "eye_rig",
+            axis: [0, 1, 0],
+            insertionDepth_m: 0.08,
+            clearanceRadius_m: 0.025,
+            strength_N: 175000,
+            matedTo: "hitch_pin:underlift_clevis_0",
+            excludedSurfaces: ["hitch_pin:underlift_clevis_0"]
+          },
+          {
+            pinId: "eye_trailer",
+            axis: [0, 1, 0],
+            insertionDepth_m: 0.08,
+            clearanceRadius_m: 0.025,
+            strength_N: 175000,
+            matedTo: "trailer_chassis:tongue_hook_0",
+            excludedSurfaces: ["trailer_chassis:tongue_hook_0"]
+          }
+        ],
+        state: sim.initialSlack_m > 0.01 ? "slack" : "pre_tensioned",
+        parentIds: ["recovery_chain_bridle_30ft"],
+        residueIds: [],
+        scars: []
+      },
+      {
+        serial: 5,
+        entityId: "trailer_chassis",
+        ldrawPart: "32278.dat",
+        owner: "world",
+        revision: 1,
+        mass_kg: sim.trailerParams.chassisMass_kg,
+        collider: { shape: "box_trailer_frame", mask: 7, contactTolerance_m: 0.002 },
+        connections: [
+          {
+            pinId: "tongue_hook_0",
+            axis: [0, 1, 0],
+            insertionDepth_m: 0.12,
+            clearanceRadius_m: 0.024,
+            strength_N: 180000,
+            matedTo: "tow_line:eye_trailer",
+            excludedSurfaces: ["tow_line:eye_trailer"]
+          }
+        ],
+        state: "mired_in_rut",
+        parentIds: ["salvage_rv_trailer_0"],
+        residueIds: [],
+        scars: []
+      },
+      {
+        serial: 6,
+        entityId: "trailer_axle",
+        ldrawPart: "44772.dat",
+        owner: "world",
+        revision: 1,
+        mass_kg: sim.trailerParams.axleMass_kg,
+        collider: { shape: "tandem_wheel_pair", mask: 7, contactTolerance_m: 0.002 },
+        connections: [
+          {
+            pinId: "trailer_hub_0",
+            axis: [0, 0, 1],
+            insertionDepth_m: 0.22,
+            clearanceRadius_m: 0.018,
+            strength_N: 140000,
+            matedTo: "trailer_chassis:spring_hanger_0",
+            excludedSurfaces: ["trailer_chassis:spring_hanger_0"]
+          }
+        ],
+        state: "chocked",
+        parentIds: ["salvage_rv_trailer_0"],
+        residueIds: [],
+        scars: []
+      },
+      {
+        serial: 7,
+        entityId: "trailer_cargo_bales",
+        ldrawPart: "3001.dat",
+        owner: "world",
+        revision: 1,
+        mass_kg: sim.trailerParams.cargoMass_kg,
+        collider: { shape: "box_bale_stack", mask: 7, contactTolerance_m: 0.002 },
+        connections: [
+          {
+            pinId: "deck_tie_down_0",
+            axis: [0, 1, 0],
+            insertionDepth_m: 0.15,
+            clearanceRadius_m: 0.02,
+            strength_N: 110000,
+            matedTo: "trailer_chassis:deck_rail_0",
+            excludedSurfaces: ["trailer_chassis:deck_rail_0"]
+          }
+        ],
+        state: "strapped",
+        parentIds: ["press_bale_stack_0"],
+        residueIds: [],
+        scars: [{ kind: "press_bale_seam", deflection_rad: 0.04, plasticSet_m: 0.011, emptyMountingHoles: 0 }]
+      },
+      {
+        serial: 8,
+        entityId: "trailer_chock_rut",
+        ldrawPart: "3036.dat",
+        owner: "world",
+        revision: 1,
+        mass_kg: sim.trailerParams.chockMass_kg,
+        collider: { shape: "rut_pocket_chock", mask: 7, contactTolerance_m: 0.002 },
+        connections: [],
+        state: "anchored",
+        parentIds: ["spur_ground_pocket_0"],
+        residueIds: [],
+        scars: [{ kind: "rut_lip_gouge", deflection_rad: 0.02, plasticSet_m: 0.006, emptyMountingHoles: 2 }]
+      }
+    ];
+  }
+
+  function makeTransformMatrix(x, y, z, pitchRad, yawRad) {
+    const cp = Math.cos(pitchRad || 0);
+    const sp = Math.sin(pitchRad || 0);
+    const cy = Math.cos(yawRad || 0);
+    const sy = Math.sin(yawRad || 0);
+    return [
+      cp * cy, sp, cp * sy, 0,
+      -sp * cy, cp, -sp * sy, 0,
+      -sy, 0, cy, 0,
+      Number(x.toFixed(4)), Number(y.toFixed(4)), Number(z.toFixed(4)), 1
+    ];
+  }
+
+  // ============================================================================
+  // 4. PROCEDURAL WEBAUDIO SYNTHESIZER (Diesel, Chain Slack Shock, Sand Churn, River)
+  // ============================================================================
+  class ProceduralYardAudio {
+    constructor() {
+      this.ctx = null;
+      this.enabled = false;
+      this.master = null;
+      this.motorOsc = null;
+      this.motorSub = null;
+      this.motorGain = null;
+      this.churnFilter = null;
+      this.churnGain = null;
+      this.riverGain = null;
+      this.lastTakeUpPlayed = false;
+      this.lastSnapPlayed = false;
+    }
+
+    ensureContext() {
+      if (this.ctx) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0.0;
+      this.master.connect(this.ctx.destination);
+
+      // Diesel engine fundamental + subharmonic
+      this.motorOsc = this.ctx.createOscillator();
+      this.motorOsc.type = "sawtooth";
+      this.motorOsc.frequency.value = 45;
+      this.motorSub = this.ctx.createOscillator();
+      this.motorSub.type = "triangle";
+      this.motorSub.frequency.value = 22.5;
+
+      const motorFilter = this.ctx.createBiquadFilter();
+      motorFilter.type = "lowpass";
+      motorFilter.frequency.value = 260;
+
+      this.motorGain = this.ctx.createGain();
+      this.motorGain.gain.value = 0.12;
+      this.motorOsc.connect(motorFilter);
+      this.motorSub.connect(motorFilter);
+      motorFilter.connect(this.motorGain);
+      this.motorGain.connect(this.master);
+      this.motorOsc.start();
+      this.motorSub.start();
+
+      // Deterministic PRNG noise buffer for sand/gravel tire scrub & distant river
+      const prng = mulberry32(2026067);
+      const bufLen = this.ctx.sampleRate * 2;
+      const noiseBuf = this.ctx.createBuffer(1, bufLen, this.ctx.sampleRate);
+      const ch = noiseBuf.getChannelData(0);
+      for (let i = 0; i < bufLen; i++) {
+        ch[i] = prng() * 2.0 - 1.0;
+      }
+
+      const churnSrc = this.ctx.createBufferSource();
+      churnSrc.buffer = noiseBuf;
+      churnSrc.loop = true;
+      this.churnFilter = this.ctx.createBiquadFilter();
+      this.churnFilter.type = "bandpass";
+      this.churnFilter.frequency.value = 440;
+      this.churnFilter.Q.value = 1.4;
+      this.churnGain = this.ctx.createGain();
+      this.churnGain.gain.value = 0.0;
+      churnSrc.connect(this.churnFilter);
+      this.churnFilter.connect(this.churnGain);
+      this.churnGain.connect(this.master);
+      churnSrc.start();
+
+      const riverSrc = this.ctx.createBufferSource();
+      riverSrc.buffer = noiseBuf;
+      riverSrc.loop = true;
+      const riverFilter = this.ctx.createBiquadFilter();
+      riverFilter.type = "lowpass";
+      riverFilter.frequency.value = 190;
+      this.riverGain = this.ctx.createGain();
+      this.riverGain.gain.value = 0.035;
+      riverSrc.connect(riverFilter);
+      riverFilter.connect(this.riverGain);
+      this.riverGain.connect(this.master);
+      riverSrc.start();
+    }
+
+    setEnabled(flag) {
+      this.enabled = Boolean(flag);
+      if (this.enabled) {
+        this.ensureContext();
+        if (this.ctx && this.ctx.state === "suspended") {
+          this.ctx.resume();
+        }
+      }
+      if (this.master && this.ctx) {
+        this.master.gain.setTargetAtTime(this.enabled ? 0.55 : 0.0, this.ctx.currentTime, 0.04);
+      }
+    }
+
+    triggerShockPing(freqHz, gainVal) {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freqHz, now);
+      osc.frequency.exponentialRampToValueAtTime(64, now + 0.24);
+      g.gain.setValueAtTime(gainVal, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(now);
+      osc.stop(now + 0.28);
+    }
+
+    updateFromSim(sim) {
+      if (sim.tick <= 1) {
+        this.lastTakeUpPlayed = false;
+        this.lastSnapPlayed = false;
+      }
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const baseFreq = Math.max(26, (sim.engineRpm / 60) * 1.6);
+      this.motorOsc.frequency.setTargetAtTime(baseFreq, now, 0.03);
+      this.motorSub.frequency.setTargetAtTime(baseFreq * 0.5, now, 0.03);
+      const loadBoost = Math.min(0.28, 0.10 + (sim.drawbarTension_N / 75000) * 0.16);
+      this.motorGain.gain.setTargetAtTime(loadBoost, now, 0.04);
+
+      const slipMag = Math.abs(sim.wheelSlip_ratio);
+      const churn = slipMag > 0.2 ? Math.min(0.22, slipMag * (sim.surfaceName === "sand" ? 0.22 : 0.11)) : 0.0;
+      this.churnFilter.frequency.setTargetAtTime(sim.surfaceName === "sand" ? 560 : 320, now, 0.05);
+      this.churnGain.gain.setTargetAtTime(churn, now, 0.04);
+
+      if (sim.slackTakenUp && !this.lastTakeUpPlayed) {
+        this.lastTakeUpPlayed = true;
+        this.triggerShockPing(220, 0.34);
+      }
+      if (sim.cableSnapped && !this.lastSnapPlayed) {
+        this.lastSnapPlayed = true;
+        this.triggerShockPing(360, 0.42);
+      }
+    }
+  }
+
+  // ============================================================================
+  // 5. READ-ONLY 3D FRUSTUM CAMERA & DIEGETIC CANVAS RENDERER (ZERO STAGE HUD!)
+  // ============================================================================
+  const canvas = document.getElementById("stageCanvas");
+  const ctx2d = canvas.getContext("2d");
+  let pictureHidden = false;
+  let lastDrawCalls = 0;
+  let lastTriangles = 0;
+  let coldStartMs = 0;
+  const frameTimesMs = [];
+
+  const cameraState = {
+    lens: "wide_three_quarter",
+    pos: [6.0, 5.2, 16.5],
+    lookAt: [7.5, 1.0, 0.0],
+    fov_deg: 38,
+    zoom: 1.0,
+    orbitYawOffset_rad: 0.0,
+    orbitPitchOffset_rad: 0.0,
+    headOffset: [0.0, 0.0, 0.0] // Head Butter off-axis frustum shear
+  };
+
+  function resizeCanvas() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = Math.min(1.5, Math.max(1.0, window.devicePixelRatio || 1));
+    const targetW = Math.max(320, Math.floor(rect.width * dpr));
+    const targetH = Math.max(240, Math.floor(rect.height * dpr));
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+  }
+
+  // Read-only camera pose computation — NEVER mutates any physics state!
+  function computeCameraPose(sim) {
+    const midX = 0.5 * (sim.trailerX_m + 2.0 + sim.rigRearX_m + 1.8);
+    let basePos, lookAt, fov;
+
+    if (cameraState.lens === "side_profile") {
+      basePos = [midX, 2.1, 15.8];
+      lookAt = [midX, 1.0, 0.0];
+      fov = 34;
+    } else if (cameraState.lens === "chase") {
+      basePos = [sim.rigRearX_m - 7.8, 3.6, 5.2];
+      lookAt = [sim.rigRearX_m + 1.5, 1.0, sim.rigLateralDrift_m];
+      fov = 46;
+    } else if (cameraState.lens === "tilt_overview") {
+      basePos = [midX - 3.0, 11.5, 19.5];
+      lookAt = [midX + 1.0, 0.6, -1.5];
+      fov = 38;
+    } else if (cameraState.lens === "bumper") {
+      const hookMidX = 0.5 * (sim.rigTowPointX_m + sim.trailerTowPointX_m);
+      basePos = [hookMidX - 0.6, 1.65, 7.6];
+      lookAt = [hookMidX + 0.3, 0.68, 0.0];
+      fov = 42;
+    } else {
+      // Default wide_three_quarter: frames stuck trailer in rut, tow line slack/shock, yellow wrecker & spur shed
+      basePos = [midX - 3.8, 4.6, 15.6];
+      lookAt = [midX + 0.4, 1.05, -0.4];
+      fov = 38;
+    }
+
+    // Apply read-only touch/pointer orbit & zoom around lookAt
+    const dx = basePos[0] - lookAt[0];
+    const dy = basePos[1] - lookAt[1];
+    const dz = basePos[2] - lookAt[2];
+    const radius = Math.hypot(dx, dz) / Math.max(0.45, cameraState.zoom);
+    const baseYaw = Math.atan2(dx, dz) + cameraState.orbitYawOffset_rad;
+    const elev = Math.max(0.6, dy / Math.max(0.45, cameraState.zoom) + cameraState.orbitPitchOffset_rad * 6.0);
+
+    cameraState.pos = [
+      lookAt[0] + Math.sin(baseYaw) * radius + cameraState.headOffset[0] * 0.45,
+      lookAt[1] + elev + cameraState.headOffset[1] * 0.35,
+      lookAt[2] + Math.cos(baseYaw) * radius
+    ];
+    cameraState.lookAt = lookAt;
+    cameraState.fov_deg = fov;
+  }
+
+  function createProjector(w, h) {
+    const cam = cameraState.pos;
+    const tgt = cameraState.lookAt;
+    let fx = tgt[0] - cam[0], fy = tgt[1] - cam[1], fz = tgt[2] - cam[2];
+    const fLen = Math.hypot(fx, fy, fz) || 1;
+    fx /= fLen; fy /= fLen; fz /= fLen;
+
+    // Right = normalize(forward x worldUp(0,1,0))
+    let rx = -fz, ry = 0, rz = fx;
+    const rLen = Math.hypot(rx, ry, rz) || 1;
+    rx /= rLen; ry /= rLen; rz /= rLen;
+
+    // Up = right x forward
+    const ux = ry * fz - rz * fy;
+    const uy = rz * fx - rx * fz;
+    const uz = rx * fy - ry * fx;
+
+    const baseTan = Math.tan(((cameraState.fov_deg * Math.PI) / 180) * 0.5);
+    const aspect = w / Math.max(1, h);
+    const portraitFit = aspect < 1.0 ? (1.0 / Math.max(0.52, aspect * 0.95)) : 1.0;
+    const effTan = baseTan * portraitFit;
+    const shearX = cameraState.headOffset[0] * 0.04;
+    const shearY = cameraState.headOffset[1] * 0.04;
+
+    return function projectPoint(wx, wy, wz) {
+      const px = wx - cam[0], py = wy - cam[1], pz = wz - cam[2];
+      const cz = px * fx + py * fy + pz * fz;
+      if (cz < 0.35) return null;
+      const cx = px * rx + py * ry + pz * rz;
+      const cy = px * ux + py * uy + pz * uz;
+      const ndcX = cx / (cz * effTan * aspect) + shearX;
+      const ndcY = cy / (cz * effTan) + shearY;
+      return {
+        x: (ndcX * 0.5 + 0.5) * w,
+        y: (0.5 - ndcY * 0.5) * h,
+        depth: cz,
+        scale: h / (2 * cz * effTan)
+      };
+    };
+  }
+
+  function renderScene(sim) {
+    const t0 = performance.now();
+    resizeCanvas();
+    const w = canvas.width;
+    const h = canvas.height;
+    let drawCalls = 0;
+    let triangles = 0;
+
+    if (pictureHidden) {
+      ctx2d.fillStyle = "#0d1013";
+      ctx2d.fillRect(0, 0, w, h);
+      lastDrawCalls = 1;
+      lastTriangles = 0;
+      recordFrameTime(performance.now() - t0);
+      return;
+    }
+
+    computeCameraPose(sim);
+    const proj = createProjector(w, h);
+    const isSand = sim.surfaceName === "sand";
+
+    // 1. Sky & Horizon Backdrop (desert red mesa / East TN ridge harmony)
+    const skyGrad = ctx2d.createLinearGradient(0, 0, 0, h * 0.55);
+    if (isSand) {
+      skyGrad.addColorStop(0, "#233242");
+      skyGrad.addColorStop(0.65, "#3b4d5b");
+      skyGrad.addColorStop(1, "#695b4e");
+    } else {
+      skyGrad.addColorStop(0, "#1b2530");
+      skyGrad.addColorStop(0.65, "#2c3945");
+      skyGrad.addColorStop(1, "#444c52");
+    }
+    ctx2d.fillStyle = skyGrad;
+    ctx2d.fillRect(0, 0, w, h);
+    drawCalls++;
+
+    function fillQuad3D(p0, p1, p2, p3, fill, stroke, lineW) {
+      const a = proj(p0[0], p0[1], p0[2]);
+      const b = proj(p1[0], p1[1], p1[2]);
+      const c = proj(p2[0], p2[1], p2[2]);
+      const d = proj(p3[0], p3[1], p3[2]);
+      if (!a || !b || !c || !d) return;
+      ctx2d.beginPath();
+      ctx2d.moveTo(a.x, a.y);
+      ctx2d.lineTo(b.x, b.y);
+      ctx2d.lineTo(c.x, c.y);
+      ctx2d.lineTo(d.x, d.y);
+      ctx2d.closePath();
+      if (fill) {
+        ctx2d.fillStyle = fill;
+        ctx2d.fill();
+        drawCalls++;
+      }
+      if (stroke) {
+        ctx2d.strokeStyle = stroke;
+        ctx2d.lineWidth = lineW || 1.2;
+        ctx2d.stroke();
+        drawCalls++;
+      }
+      triangles += 2;
+    }
+
+    function drawLine3D(p0, p1, color, width) {
+      const a = proj(p0[0], p0[1], p0[2]);
+      const b = proj(p1[0], p1[1], p1[2]);
+      if (!a || !b) return;
+      ctx2d.beginPath();
+      ctx2d.moveTo(a.x, a.y);
+      ctx2d.lineTo(b.x, b.y);
+      ctx2d.strokeStyle = color;
+      ctx2d.lineWidth = width || 2;
+      ctx2d.stroke();
+      drawCalls++;
+      triangles += 1;
+    }
+
+    function drawBox3D(cx, cy, cz, lx, ly, lz, pitch, colors) {
+      const hx = lx * 0.5, hy = ly * 0.5, hz = lz * 0.5;
+      const cp = Math.cos(pitch || 0), sp = Math.sin(pitch || 0);
+      function tr(dx, dy, dz) {
+        return [cx + dx * cp - dy * sp, cy + dx * sp + dy * cp, cz + dz];
+      }
+      const v000 = tr(-hx, -hy, -hz), v100 = tr(hx, -hy, -hz);
+      const v110 = tr(hx, hy, -hz),   v010 = tr(-hx, hy, -hz);
+      const v001 = tr(-hx, -hy, hz),  v101 = tr(hx, -hy, hz);
+      const v111 = tr(hx, hy, hz),    v011 = tr(-hx, hy, hz);
+
+      fillQuad3D(v000, v010, v011, v001, colors.side || colors.front, colors.edge, 1);
+      fillQuad3D(v100, v101, v111, v110, colors.side || colors.front, colors.edge, 1);
+      fillQuad3D(v010, v110, v111, v011, colors.top || colors.front, colors.edge, 1);
+      fillQuad3D(v001, v101, v111, v011, colors.front, colors.edge, 1.2);
+    }
+
+    function drawWheel3D(wx, wy, wz, radius, halfWidth, angleRad, tireColor, rimColor, spokeCount) {
+      const segs = 16;
+      const frontPts = [];
+      const backPts = [];
+      for (let i = 0; i < segs; i++) {
+        const th = (i / segs) * Math.PI * 2;
+        const dx = Math.cos(th) * radius;
+        const dy = Math.sin(th) * radius;
+        const pf = proj(wx + dx, wy + dy, wz + halfWidth);
+        const pb = proj(wx + dx, wy + dy, wz - halfWidth);
+        if (!pf || !pb) return;
+        frontPts.push(pf);
+        backPts.push(pb);
+      }
+
+      for (let i = 0; i < segs; i++) {
+        const ni = (i + 1) % segs;
+        ctx2d.beginPath();
+        ctx2d.moveTo(backPts[i].x, backPts[i].y);
+        ctx2d.lineTo(backPts[ni].x, backPts[ni].y);
+        ctx2d.lineTo(frontPts[ni].x, frontPts[ni].y);
+        ctx2d.lineTo(frontPts[i].x, frontPts[i].y);
+        ctx2d.closePath();
+        ctx2d.fillStyle = i % 2 === 0 ? "#1b1e22" : "#282c32";
+        ctx2d.fill();
+        triangles += 2;
+      }
+      drawCalls++;
+
+      ctx2d.beginPath();
+      ctx2d.moveTo(frontPts[0].x, frontPts[0].y);
+      for (let i = 1; i < segs; i++) ctx2d.lineTo(frontPts[i].x, frontPts[i].y);
+      ctx2d.closePath();
+      ctx2d.fillStyle = tireColor;
+      ctx2d.fill();
+      ctx2d.strokeStyle = "#111317";
+      ctx2d.lineWidth = 1.4;
+      ctx2d.stroke();
+      drawCalls += 2;
+      triangles += segs;
+
+      const centerP = proj(wx, wy, wz + halfWidth + 0.01);
+      if (centerP) {
+        const rimR = radius * 0.54;
+        ctx2d.beginPath();
+        for (let i = 0; i < segs; i++) {
+          const th = (i / segs) * Math.PI * 2;
+          const pr = proj(wx + Math.cos(th) * rimR, wy + Math.sin(th) * rimR, wz + halfWidth + 0.01);
+          if (!pr) break;
+          if (i === 0) ctx2d.moveTo(pr.x, pr.y);
+          else ctx2d.lineTo(pr.x, pr.y);
+        }
+        ctx2d.closePath();
+        ctx2d.fillStyle = rimColor;
+        ctx2d.fill();
+        drawCalls++;
+
+        const spokes = spokeCount || 6;
+        ctx2d.strokeStyle = "#181c20";
+        ctx2d.lineWidth = Math.max(1.4, centerP.scale * 0.042);
+        for (let k = 0; k < spokes; k++) {
+          const a = angleRad + (k / spokes) * Math.PI * 2;
+          const ps = proj(
+            wx + Math.cos(a) * rimR * 0.92,
+            wy + Math.sin(a) * rimR * 0.92,
+            wz + halfWidth + 0.015
+          );
+          if (ps) {
+            ctx2d.beginPath();
+            ctx2d.moveTo(centerP.x, centerP.y);
+            ctx2d.lineTo(ps.x, ps.y);
+            ctx2d.stroke();
+            drawCalls++;
+          }
+        }
+      }
+    }
+
+    // 2. Ground Surface Visuals: Hard Ground Apron vs Soft Red Sand Under Grass Turf
+    fillQuad3D([-24, 0, -20], [76, 0, -20], [76, 0, 16], [-24, 0, 16], isSand ? "#455434" : "#2f3338");
+    // Flooded spur water ditch in background
+    fillQuad3D([-24, -0.02, -13.5], [76, -0.02, -13.5], [76, -0.02, -9.2], [-24, -0.02, -9.2], "#264250");
+
+    // Primary recovery lane (z in [-2.5, +2.5])
+    if (isSand) {
+      // Loose reddish-tan sand bed bordered by torn green grass turf strips
+      fillQuad3D([-14, 0.005, -2.55], [68, 0.005, -2.55], [68, 0.005, 2.55], [-14, 0.005, 2.55], "#a66c43");
+      for (let gx = -10; gx <= 60; gx += 4) {
+        fillQuad3D([gx, 0.008, -2.3], [gx + 2.4, 0.008, -2.3], [gx + 2.4, 0.008, -1.35], [gx, 0.008, -1.35], "#586b3e");
+        fillQuad3D([gx + 1.1, 0.008, 1.35], [gx + 3.4, 0.008, 1.35], [gx + 3.4, 0.008, 2.3], [gx + 1.1, 0.008, 2.3], "#586b3e");
+      }
+    } else {
+      // High-traction compacted dark asphalt / hardpan recovery apron with road shoulder striping
+      fillQuad3D([-14, 0.005, -2.55], [68, 0.005, -2.55], [68, 0.005, 2.55], [-14, 0.005, 2.55], "#454b52");
+      for (let rx = -10; rx <= 62; rx += 3) {
+        fillQuad3D([rx, 0.008, -0.10], [rx + 1.4, 0.008, -0.10], [rx + 1.4, 0.008, 0.10], [rx, 0.008, 0.10], "#565e67");
+      }
+    }
+
+    // White chalk lane borders & smelter rail clearance envelope (pilot.yaml)
+    fillQuad3D([-12, 0.012, 2.48], [66, 0.012, 2.48], [66, 0.012, 2.60], [-12, 0.012, 2.60], "#eceae2");
+    fillQuad3D([-12, 0.012, -2.60], [66, 0.012, -2.60], [66, 0.012, -2.48], [-12, 0.012, -2.48], "#eceae2");
+    fillQuad3D([-16, 0.01, -4.28], [70, 0.01, -4.28], [70, 0.01, -4.18], [-16, 0.01, -4.18], "#d8d3c2");
+    drawLine3D([-16, 0.04, -5.4], [70, 0.04, -5.4], "#7c848d", 2);
+    drawLine3D([-16, 0.04, -6.4], [70, 0.04, -6.4], "#7c848d", 2);
+
+    // Diegetic wooden distance stakes every 5 m along lane edge (zero HUD text!)
+    for (let xm = -5; xm <= 55; xm += 5) {
+      const isMajor = xm % 10 === 0;
+      drawLine3D([xm, 0, -2.72], [xm, isMajor ? 0.68 : 0.42, -2.72], isMajor ? "#f2efe4" : "#c89b54", isMajor ? 3 : 2);
+      fillQuad3D([xm - 0.05, 0.013, 2.18], [xm + 0.05, 0.013, 2.18], [xm + 0.05, 0.013, 2.50], [xm - 0.05, 0.013, 2.50], "#eceae2");
+    }
+
+    // 3. Flooded Spur Landmarks: 3-Bay Braced Tin Shed & Advancing Smelter Train (pilot.yaml)
+    const shedX = 20.0, shedZ = -5.1;
+    for (let bay = 0; bay < 3; bay++) {
+      const bx0 = shedX + bay * 3.2;
+      const bx1 = bx0 + 3.2;
+      drawLine3D([bx0, 0, shedZ], [bx0, 3.1, shedZ], "#6e655c", 2.4);
+      drawLine3D([bx1, 0, shedZ], [bx1, 3.1, shedZ], "#6e655c", 2.4);
+      drawLine3D([bx0, 0, shedZ - 2.8], [bx0, 3.5, shedZ - 2.8], "#575049", 2);
+      fillQuad3D([bx0, 3.1, shedZ + 0.2], [bx1, 3.1, shedZ + 0.2], [bx1, 3.55, shedZ - 2.9], [bx0, 3.55, shedZ - 2.9], "#5c646b", "#393f45", 1);
+    }
+    drawLine3D([shedX + 3.2, 0.1, shedZ], [shedX + 6.4, 3.05, shedZ], "#c97a34", 3);
+
+    drawBox3D(sim.trainX_m, 1.45, -6.0, 6.2, 2.5, 2.1, 0, {
+      front: "#3a434d", side: "#2c333b", top: "#4a5460", edge: "#1b2026"
+    });
+    drawBox3D(sim.trainX_m + 1.8, 2.85, -6.0, 1.4, 0.8, 1.8, 0, {
+      front: "#d48432", side: "#a86420", top: "#e29a4e", edge: "#1b2026"
+    });
+
+    // 4. Diegetic Ground Reference Marks: Trailer Rut Chock Pocket (x = 0) & Wrecker Peak Forward Chalk Mark
+    // Recessed wheel rut trench & heavy chock blocks at x = 0.0 m
+    fillQuad3D([-0.85, 0.014, -1.28], [0.55, 0.014, -1.28], [0.55, 0.014, 1.28], [-0.85, 0.014, 1.28], "#241a13");
+    // Front rut lip / chock wedge at x = +0.52 m that the stuck trailer must climb over!
+    drawBox3D(0.56, 0.12, 0, 0.28, 0.24, 2.38, 0, {
+      front: isSand ? "#754728" : "#5c5346",
+      side: "#3e2b1d",
+      top: isSand ? "#8f5934" : "#786d5d",
+      edge: "#1f160f"
+    });
+    // Initial white chalk line at x = 0 (trailer axle origin) and initial wrecker rear axle origin
+    fillQuad3D([-0.04, 0.015, -2.4], [0.04, 0.015, -2.4], [0.04, 0.015, 2.4], [-0.04, 0.015, 2.4], "#f0ede1");
+    fillQuad3D(
+      [sim.initialRigRearX_m - 0.04, 0.015, -2.3],
+      [sim.initialRigRearX_m + 0.04, 0.015, -2.3],
+      [sim.initialRigRearX_m + 0.04, 0.015, 2.3],
+      [sim.initialRigRearX_m - 0.04, 0.015, 2.3],
+      "rgba(236, 234, 226, 0.65)"
+    );
+    // If wrecker slid backward from peak forward point, render unmistakable recoil skid mark & peak line!
+    if (sim.maxRigSlideBack_m > 0.04) {
+      fillQuad3D(
+        [sim.rigRearX_m, 0.018, -1.15],
+        [sim.rigPeakForwardX_m, 0.018, -1.15],
+        [sim.rigPeakForwardX_m, 0.018, 1.15],
+        [sim.rigRearX_m, 0.018, 1.15],
+        "rgba(58, 30, 14, 0.72)"
+      );
+      fillQuad3D(
+        [sim.rigPeakForwardX_m - 0.03, 0.020, -1.55],
+        [sim.rigPeakForwardX_m + 0.03, 0.020, -1.55],
+        [sim.rigPeakForwardX_m + 0.03, 0.020, 1.55],
+        [sim.rigPeakForwardX_m - 0.03, 0.020, 1.55],
+        "#ff9b42"
+      );
+    }
+
+    // 5. STUCK HEAVY SALVAGE TRAILER (4,600 kg motorhome-chassis flatbed + pressed scrap bales)
+    const tx = sim.trailerX_m;
+    const rutClimbLift =
+      tx > 0 && tx < sim.trailerParams.rutWidth_m
+        ? 0.09 * Math.sin((Math.PI * tx) / sim.trailerParams.rutWidth_m)
+        : tx >= sim.trailerParams.rutWidth_m
+          ? 0.08
+          : 0.0;
+    const trHubY = 0.44 + rutClimbLift; // Sits recessed 8 cm deep in rut when tx = 0!
+
+    // Far-side tandem trailer wheels
+    drawWheel3D(tx - 0.58, trHubY, -0.98, 0.50, 0.17, sim.trailerWheelAngle_rad, "#23272c", "#aeb6bf", 8);
+    drawWheel3D(tx + 0.58, trHubY, -0.98, 0.50, 0.17, sim.trailerWheelAngle_rad, "#23272c", "#aeb6bf", 8);
+
+    // Heavy trailer steel I-beam chassis & beige/brown salvaged RV body deck
+    drawBox3D(tx + 1.55, trHubY + 0.36, 0, 5.20, 0.28, 1.96, 0, {
+      front: "#363c42", side: "#282c31", top: "#4a525a", edge: "#16191c"
+    });
+    // Salvaged beige/tan RV bulkhead & cargo bed ("CRUISE AIR" salvage trailer inspiration in original geometry)
+    drawBox3D(tx + 0.95, trHubY + 1.12, 0, 3.85, 1.24, 1.92, 0, {
+      front: "#c8b89a", side: "#a69578", top: "#dcd0b8", edge: "#3d3529"
+    });
+    // Brown stripe along salvage trailer side
+    fillQuad3D(
+      [tx - 0.96, trHubY + 0.88, 0.97],
+      [tx + 2.86, trHubY + 0.88, 0.97],
+      [tx + 2.86, trHubY + 1.14, 0.97],
+      [tx - 0.96, trHubY + 1.14, 0.97],
+      "#6e472b"
+    );
+    // Pressed salvage bales strapped onto forward trailer tongue deck
+    drawBox3D(tx + 3.35, trHubY + 0.82, 0, 0.82, 0.64, 1.48, 0, {
+      front: "#8c5832", side: "#694124", top: "#ad7042", edge: "#2b1a0e"
+    });
+    // A-frame trailer tongue reaching forward to trailerTowPointX_m
+    const trHitchX = sim.trailerTowPointX_m;
+    const trHitchY = sim.trailerParams.hitchHeight_m;
+    drawLine3D([tx + 3.80, trHubY + 0.36, -0.58], [trHitchX, trHitchY, 0], "#4a525a", 4);
+    drawLine3D([tx + 3.80, trHubY + 0.36, 0.58], [trHitchX, trHitchY, 0], "#4a525a", 4);
+
+    // Near-side tandem trailer wheels
+    drawWheel3D(tx - 0.58, trHubY, 0.98, 0.50, 0.17, sim.trailerWheelAngle_rad, "#23272c", "#cfd6de", 8);
+    drawWheel3D(tx + 0.58, trHubY, 0.98, 0.50, 0.17, sim.trailerWheelAngle_rad, "#23272c", "#cfd6de", 8);
+
+    // 6. COMPLIANT TENSION-ONLY TOW LINE / CHAIN (coiled slack -> taut shock snap -> yielded/recoiled)
+    const rigZ = sim.rigLateralDrift_m;
+    const rigHitchX = sim.rigTowPointX_m;
+    const rigHitchY =
+      sim.hitchHeight_m -
+      sim.rigParams.hitchBehindRearAxle_m * Math.sin(sim.rigPitch_rad) -
+      sim.rigSinkage_m +
+      sim.rearWheelLift_m;
+
+    if (!sim.cableSnapped) {
+      const sag = Math.min(0.72, sim.lineSlack_m * 0.52);
+      const chainColor =
+        sim.drawbarTension_N > 45000
+          ? "#ff8c2b"
+          : sim.drawbarTension_N > 300
+            ? "#f2cc60"
+            : "#262b30";
+      const segs = 12;
+      for (let cs = 0; cs < segs; cs++) {
+        const u0 = cs / segs;
+        const u1 = (cs + 1) / segs;
+        const y0 = Math.max(0.03, trHitchY + (rigHitchY - trHitchY) * u0 - sag * 4 * u0 * (1 - u0));
+        const y1 = Math.max(0.03, trHitchY + (rigHitchY - trHitchY) * u1 - sag * 4 * u1 * (1 - u1));
+        const latLoop0 = sim.lineSlack_m > 0.25 ? Math.sin(u0 * Math.PI * 3) * sim.lineSlack_m * 0.08 : 0;
+        const latLoop1 = sim.lineSlack_m > 0.25 ? Math.sin(u1 * Math.PI * 3) * sim.lineSlack_m * 0.08 : 0;
+        drawLine3D(
+          [trHitchX + (rigHitchX - trHitchX) * u0, y0, rigZ * u0 + latLoop0],
+          [trHitchX + (rigHitchX - trHitchX) * u1, y1, rigZ * u1 + latLoop1],
+          chainColor,
+          sim.drawbarTension_N > 300 ? 3.8 : 2.8
+        );
+      }
+      // Diegetic tension shock halo at clevis pin during peak slack-shock impact
+      if (sim.drawbarTension_N > 40000) {
+        const hpP = proj(rigHitchX, rigHitchY, rigZ);
+        if (hpP) {
+          ctx2d.beginPath();
+          ctx2d.arc(hpP.x, hpP.y, Math.max(5, hpP.scale * 0.22), 0, Math.PI * 2);
+          ctx2d.strokeStyle = "rgba(255, 166, 66, 0.85)";
+          ctx2d.lineWidth = 2.4;
+          ctx2d.stroke();
+          drawCalls++;
+        }
+      }
+    } else {
+      // Snapped cable halves lying slack on ground
+      drawLine3D([trHitchX, trHitchY, 0], [trHitchX + 1.4, 0.04, 0.18], "#3a3f45", 2.5);
+      drawLine3D([rigHitchX, rigHitchY, rigZ], [rigHitchX - 1.3, 0.04, rigZ - 0.22], "#3a3f45", 2.5);
+    }
+
+    // 7. RECOVERY WRECKER (Yellow 12-Ton Dual-Rear-Wheel Wrecker + Bent Donor Axle + Excavated Sand Pits)
+    const rx = sim.rigRearX_m;
+    const pitch = sim.rigPitch_rad;
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const sink = sim.rigSinkage_m;
+    const rearHubY = sim.rigParams.rearTireRadius_m - sink + sim.rearWheelLift_m;
+    const frontAxleX = rx + sim.rigParams.wheelbase_m * cp;
+    const frontHubY = sim.rigParams.frontTireRadius_m - sink * 0.82 + sim.frontTireClearance_m;
+
+    // Excavated red-sand pit trenches & piled sand berms when wrecker digs itself into sand!
+    if (isSand && sink > 0.035) {
+      const pitDepthRatio = Math.min(1, (sink - 0.02) / 0.22);
+      fillQuad3D(
+        [rx - 0.95, 0.02, rigZ - 1.25],
+        [rx + 0.95, 0.02, rigZ - 1.25],
+        [rx + 0.95, 0.02, rigZ + 1.25],
+        [rx - 0.95, 0.02, rigZ + 1.25],
+        "#4d2511"
+      );
+      fillQuad3D(
+        [frontAxleX - 0.72, 0.02, rigZ - 1.15],
+        [frontAxleX + 0.72, 0.02, rigZ - 1.15],
+        [frontAxleX + 0.72, 0.02, rigZ + 1.15],
+        [frontAxleX - 0.72, 0.02, rigZ + 1.15],
+        "#4d2511"
+      );
+      const bermH = 0.08 + pitDepthRatio * 0.28;
+      drawBox3D(rx - 0.88, bermH * 0.5, rigZ + 0.96, 0.52, bermH, 0.66, 0, {
+        front: "#8c4a27", side: "#6b361a", top: "#b5653b", edge: "#3d1d0c"
+      });
+      drawBox3D(rx + 0.84, bermH * 0.45, rigZ + 0.96, 0.46, bermH * 0.9, 0.66, 0, {
+        front: "#8c4a27", side: "#6b361a", top: "#b5653b", edge: "#3d1d0c"
+      });
+    }
+
+    // Far-side dual rear & front steer wheels
+    drawWheel3D(rx, rearHubY, rigZ - 1.02, sim.rigParams.rearTireRadius_m, 0.28, sim.rearWheelAngle_rad, "#1f2328", "#e0a82e", 6);
+    drawWheel3D(frontAxleX, frontHubY, rigZ - 0.94, sim.rigParams.frontTireRadius_m, 0.17, sim.frontWheelAngle_rad, "#1f2328", "#e0a82e", 5);
+
+    // Daylight shadow gap beneath rear tires when slack-shock snubbing hops the rear axle!
+    if (sim.rearWheelLift_m > 0.006) {
+      fillQuad3D(
+        [rx - 0.52, 0.016, rigZ + 0.72],
+        [rx + 0.52, 0.016, rigZ + 0.72],
+        [rx + 0.52, 0.016, rigZ + 1.24],
+        [rx - 0.52, 0.016, rigZ + 1.24],
+        "rgba(10, 10, 12, 0.65)"
+      );
+    }
+
+    // Heavy black wrecker frame & rear utility deck
+    const chassisMidX = rx + 1.78 * cp - 0.26 * sp;
+    const chassisMidY = rearHubY + 0.22 + 1.78 * sp;
+    drawBox3D(chassisMidX, chassisMidY, rigZ, 5.35, 0.34, 1.82, pitch, {
+      front: "#22272d", side: "#181c20", top: "#323942", edge: "#0d0f12"
+    });
+
+    // Yellow 12-ton recovery wrecker utility body, cab, hood & amber roof lightbar
+    const bedX = rx + 0.42 * cp - 0.62 * sp;
+    const bedY = rearHubY + 0.62 + 0.42 * sp;
+    drawBox3D(bedX, bedY, rigZ, 2.05, 0.62, 1.92, pitch, {
+      front: "#e0a81e", side: "#b88614", top: "#f2bd2e", edge: "#3b2b05"
+    });
+    const cabX = rx + 2.22 * cp - 0.96 * sp;
+    const cabY = rearHubY + 0.96 + 2.22 * sp;
+    drawBox3D(cabX, cabY, rigZ, 1.56, 1.22, 1.76, pitch, {
+      front: "#e6ae22", side: "#bd8b15", top: "#f7c436", edge: "#3b2b05"
+    });
+    // Cab dark windshield/side window band
+    drawBox3D(cabX + 0.14 * cp, cabY + 0.22 * cp, rigZ, 1.18, 0.48, 1.78, pitch, {
+      front: "#25303b", side: "#1c252e", top: "#32404d", edge: "#11161c"
+    });
+    // Roof amber recovery lightbar
+    drawBox3D(cabX - 0.05 * cp, cabY + 0.68, rigZ, 0.34, 0.14, 1.32, pitch, {
+      front: "#ff9b26", side: "#d97706", top: "#ffc46b", edge: "#4a2500"
+    });
+    const hoodX = rx + 3.55 * cp - 0.70 * sp;
+    const hoodY = rearHubY + 0.70 + 3.55 * sp;
+    drawBox3D(hoodX, hoodY, rigZ, 1.38, 0.76, 1.52, pitch, {
+      front: "#ebB424", side: "#c49118", top: "#fad048", edge: "#3b2b05"
+    });
+
+    // Black rear wrecker boom gantry + low underlift stinger & blue clevis hook
+    drawLine3D([rx + 0.95 * cp, rearHubY + 0.85 + 0.95 * sp, rigZ - 0.62], [rx - 0.65 * cp, rearHubY + 1.55 - 0.65 * sp, rigZ], "#1f2429", 4.5);
+    drawLine3D([rx + 0.95 * cp, rearHubY + 0.85 + 0.95 * sp, rigZ + 0.62], [rx - 0.65 * cp, rearHubY + 1.55 - 0.65 * sp, rigZ], "#1f2429", 4.5);
+    drawLine3D([rx - 0.15 * cp, rearHubY + 0.10, rigZ], [rigHitchX, rigHitchY, rigZ], "#24292f", 5);
+    drawBox3D(rigHitchX, rigHitchY, rigZ, 0.22, 0.22, 0.26, pitch, {
+      front: "#2b6cb0", side: "#1e4e8c", top: "#4299e1", edge: "#0f294a"
+    });
+
+    // Salvaged BENT LEFT donor pickup axle (`axle`, 3706.dat) mounted across rear receiver with visible 0.19 rad bend!
+    const axleMountX = rigHitchX + 0.14;
+    const axleMountY = rigHitchY + 0.34;
+    drawLine3D([axleMountX, axleMountY, rigZ], [axleMountX - 0.19, axleMountY + 0.05, rigZ - 1.04], "#9aa4ae", 5);
+    drawLine3D([axleMountX, axleMountY, rigZ], [axleMountX + 0.02, axleMountY - 0.01, rigZ + 1.02], "#9aa4ae", 5);
+
+    // Vertical exhaust stack & diesel labor plume
+    const stackBaseX = rx + 2.92 * cp - 1.24 * sp;
+    const stackBaseY = rearHubY + 1.24 + 2.92 * sp;
+    const stackTopX = stackBaseX - 0.72 * sp;
+    const stackTopY = stackBaseY + 0.72 * cp;
+    drawLine3D([stackBaseX, stackBaseY, rigZ + 0.62], [stackTopX, stackTopY, rigZ + 0.62], "#1f2328", 4);
+
+    if (sim.engineRpm > 960) {
+      const smokeLoad = Math.min(1, (sim.drawbarTension_N / 45000) * 0.65 + (Math.abs(sim.wheelSlip_ratio) * 0.45) + 0.2);
+      for (let p = 0; p < 5; p++) {
+        const phase = ((sim.tick * 0.08 + p * 0.38) % 2.0);
+        const spP = proj(stackTopX - phase * 0.45, stackTopY + 0.16 + phase * 1.1, rigZ + 0.62);
+        if (spP) {
+          const rad = Math.max(3, spP.scale * (0.13 + phase * 0.21));
+          ctx2d.beginPath();
+          ctx2d.arc(spP.x, spP.y, rad, 0, Math.PI * 2);
+          ctx2d.fillStyle = "rgba(30, 32, 36, " + (smokeLoad * Math.max(0.06, 0.45 - phase * 0.2)).toFixed(2) + ")";
+          ctx2d.fill();
+          drawCalls++;
+        }
+      }
+    }
+
+    // Near-side dual rear wheels (outer + inner dual offset!) & front steer wheel
+    drawWheel3D(rx, rearHubY, rigZ + 0.84, sim.rigParams.rearTireRadius_m, 0.16, sim.rearWheelAngle_rad, "#1d2126", "#b88614", 6);
+    drawWheel3D(rx, rearHubY, rigZ + 1.06, sim.rigParams.rearTireRadius_m, 0.16, sim.rearWheelAngle_rad, "#22262c", "#f2bd2e", 6);
+    drawWheel3D(frontAxleX, frontHubY, rigZ + 0.94, sim.rigParams.frontTireRadius_m, 0.17, sim.frontWheelAngle_rad, "#22262c", "#f2bd2e", 5);
+
+    // Diegetic sand roostertail / torn turf clods thrown backward by churning tires!
+    if (Math.abs(sim.wheelSlip_ratio) > 0.30) {
+      const clodCount = Math.min(12, Math.floor(Math.abs(sim.wheelSlip_ratio) * 13));
+      for (let c = 0; c < clodCount; c++) {
+        const ph = ((sim.tick * 0.21 + c * 0.23) % 1.0);
+        const cx = rx - 0.52 - ph * 2.05;
+        const cy = Math.max(0.03, 0.10 + ph * 0.95 - ph * ph * 1.15);
+        const cpP = proj(cx, cy, rigZ + 0.98);
+        if (cpP) {
+          ctx2d.fillStyle = isSand ? (c % 3 === 0 ? "#4e6136" : "#b86b3e") : "#6a7078";
+          const sz = Math.max(2.5, cpP.scale * 0.075);
+          ctx2d.fillRect(cpP.x - sz * 0.5, cpP.y - sz * 0.5, sz, sz);
+          drawCalls++;
+        }
+      }
+    }
+
+    // Re-draw foreground sand berm lip partially occluding buried lower tire rim when deeply sunk in sand!
+    if (isSand && sink > 0.06) {
+      const lipH = Math.min(0.32, sink * 1.15);
+      fillQuad3D(
+        [rx - 0.85, 0.0, rigZ + 1.24],
+        [rx + 0.85, 0.0, rigZ + 1.24],
+        [rx + 0.72, lipH, rigZ + 1.24],
+        [rx - 0.72, lipH, rigZ + 1.24],
+        "#9e5c34",
+        "#5e3218",
+        1
+      );
+      fillQuad3D(
+        [frontAxleX - 0.62, 0.0, rigZ + 1.14],
+        [frontAxleX + 0.62, 0.0, rigZ + 1.14],
+        [frontAxleX + 0.50, lipH * 0.78, rigZ + 1.14],
+        [frontAxleX - 0.50, lipH * 0.78, rigZ + 1.14],
+        "#9e5c34",
+        "#5e3218",
+        1
+      );
+    }
+
+    lastDrawCalls = drawCalls;
+    lastTriangles = triangles;
+    recordFrameTime(performance.now() - t0);
+  }
+
+  function recordFrameTime(dtMs) {
+    frameTimesMs.push(dtMs);
+    if (frameTimesMs.length > 240) frameTimesMs.shift();
+  }
+
+  // ============================================================================
+  // 6. LEONIDAS ADAPTER v1 + CEREBRO FLIGHT RECORDER + WINDOW.YARD SHIM
+  // ============================================================================
+  const urlParams = new URLSearchParams(window.location.search);
+  const initialSeed = urlParams.has("seed") ? (Number(urlParams.get("seed")) >>> 0) : 2026067;
+  const initialVariant = urlParams.get("take") || urlParams.get("variant") || "control";
+  const isBlindMode = urlParams.get("blind") === "1" || urlParams.has("take");
+
+  let sim = new SlackShockSimulation({ seed: initialSeed, variant: initialVariant });
+  let partsLedger = createInitialParts(sim);
+  let activeControls = {};
+  let accumulatorS = 0.0;
+  const audioEngine = new ProceduralYardAudio();
+
+  // Hand / Head Butter & Grip state (starts strictly OFF per contract; never prompts for webcam!)
+  const fingersShim = {
+    active: false,
+    mode: "off",
+    heldPartId: null,
+    gripLatchedOnDropout: false,
+    secondGripActive: false,
+    ringAngle_deg: 0,
+    solver: function () {
+      return { active: this.active, heldPartId: this.heldPartId, latched: this.gripLatchedOnDropout };
+    },
+    ringStep: function (longHold) {
+      this.ringAngle_deg = (this.ringAngle_deg + (longHold ? 90 : 45)) % 360;
+      return this.ringAngle_deg;
+    },
+    pinkyVerb: function (chord) { return chord || "drop"; },
+    pose: function () { return { headOffset: cameraState.headOffset.slice() }; }
+  };
+
+  // Exclusive Ownership Lease Ledger (yard.api.federal)
+  const federalChangesLog = [];
+  const federalShim = {
+    id: function (target) {
+      const p = partsLedger.find(function (e) { return e.entityId === (target && target.entityId ? target.entityId : target); });
+      return p ? p.serial : 0;
+    },
+    lease: function (target) {
+      const p = partsLedger.find(function (e) { return e.entityId === (target && target.entityId ? target.entityId : target); });
+      return p ? { id: p.serial, entityId: p.entityId, version: p.revision, owner: p.owner } : null;
+    },
+    move: function (target, newOwner, expectedVersion) {
+      if (!VALID_OWNER_RE.test(newOwner)) return false;
+      const p = partsLedger.find(function (e) { return e.entityId === (target && target.entityId ? target.entityId : target); });
+      if (!p) return false;
+      if (expectedVersion != null && p.revision !== expectedVersion) return false;
+      const revBefore = p.revision;
+      p.owner = newOwner;
+      p.revision += 1;
+      federalChangesLog.push([p.serial, p.revision, p.owner]);
+      traceState.stateTransitions.push({
+        tick: sim.tick,
+        entityId: p.entityId,
+        actor: newOwner,
+        cause: "federal_lease_transfer",
+        fromState: p.state,
+        toState: p.state,
+        revBefore: revBefore,
+        revAfter: p.revision
+      });
+      return true;
+    },
+    changes: function () { return federalChangesLog.slice(); }
+  };
+
+  let traceState = null;
+  const pendingInputsByTick = new Map();
+
+  function buildLegosGraph() {
+    const lineTrait = sim.cableSnapped ? "snapped" : sim.slackTakenUp ? "tensioned" : "mounted";
+    const rigStateTrait = sim.rigStranded ? "second_stranded_load" : "pulling";
+    const trailerTrait = sim.trailerFreed ? "advancing" : "mired_in_rut";
+    return {
+      title: "The last axle",
+      location: "spur",
+      trial: "067",
+      order: "L-200",
+      entities: [
+        { id: "rig", type: "vehicle", name: "Recovery truck", traits: ["receiver_loaded", "underlift_boom", rigStateTrait], location: "spur" },
+        { id: "axle", type: "part", name: "Bent axle", traits: ["bent_left", lineTrait], location: "spur" },
+        { id: "tow_line", type: "part", name: "Recovery tow chain", traits: [lineTrait], location: "spur" },
+        { id: "trailer", type: "vehicle", name: "Stuck salvage trailer", traits: [trailerTrait], location: "spur" },
+        { id: "shed", type: "structure", name: "Tin shed", traits: ["braced"], location: "spur" },
+        { id: "train", type: "vehicle", name: "Smelter train", traits: ["advancing"], location: "spur" }
+      ],
+      goals: [
+        { id: "clear", name: "Clear the rail envelope", owner: "rig" },
+        { id: "recover_trailer", name: "Break stuck trailer out of rut without stranding tow rig", owner: "rig" }
+      ],
+      obstacles: [
+        { id: "brace", name: "Loaded diagonal", affects: "clear" },
+        { id: "rut_chock", name: "Trailer rut breakout barrier", affects: "recover_trailer", peakBreakout_N: sim.trailerParams.rutPeakBreakout_N },
+        { id: "surface_shear", name: sim.surfaceName, affects: "recover_trailer", peakMu: sim.surface.tirePeakMu }
+      ],
+      shifts: [
+        {
+          id: "catch",
+          name: "Hook takes load",
+          from: "mounted",
+          to: "tensioned",
+          triggered: sim.slackTakenUp,
+          tick: sim.takeUpTick >= 0 ? sim.takeUpTick : null,
+          causes: ["brace", "rut_chock"],
+          results_in: "axle_loaded"
+        },
+        {
+          id: "slack_shock_outcome",
+          name: "Slack take-up shock resolution",
+          from: "slack_runup",
+          to: sim.getOutcomeLabel(),
+          triggered: sim.trailerFreed || sim.rigStranded,
+          tick: sim.trailerFreed ? sim.trailerBreakoutTick : sim.rigStranded ? sim.strandedTick : null,
+          causes: ["rut_chock", "surface_shear"],
+          results_in: sim.getOutcomeLabel()
+        }
+      ],
+      relations: [
+        { morphism: "carries", from: "rig", to: "axle" },
+        { morphism: "pulls", from: "rig", to: "tow_line" },
+        { morphism: "tows", from: "tow_line", to: "trailer" },
+        { morphism: "catches", from: "axle", to: "shed" },
+        { morphism: "approaches", from: "train", to: "shed" }
+      ],
+      timeline: [
+        {
+          id: "approach",
+          description: "Before clearance is measured",
+          scenes: [
+            {
+              id: "pull",
+              description: "Slack leaves the tow line against a stuck trailer on hard ground versus deformable sand",
+              entities: ["rig", "axle", "tow_line", "trailer", "shed", "train"],
+              shifts: ["catch", "slack_shock_outcome"]
+            }
+          ]
+        }
+      ]
+    };
+  }
+
+  function buildManifest() {
+    const tx = sim.trailerX_m;
+    const rx = sim.rigRearX_m;
+    const rz = sim.rigLateralDrift_m;
+    const rigHitchX = sim.rigTowPointX_m;
+    const rigHitchY =
+      sim.hitchHeight_m -
+      sim.rigParams.hitchBehindRearAxle_m * Math.sin(sim.rigPitch_rad) -
+      sim.rigSinkage_m +
+      sim.rearWheelLift_m;
+
+    const poses = {
+      rig_chassis: makeTransformMatrix(rx + 1.78, 0.90 - sim.rigSinkage_m + sim.rearWheelLift_m, rz, sim.rigPitch_rad, sim.rigYaw_rad),
+      axle: makeTransformMatrix(rigHitchX + 0.14, rigHitchY + 0.34, rz - 0.038, sim.rigPitch_rad, sim.rigYaw_rad + 0.19),
+      hitch_pin: makeTransformMatrix(rigHitchX, rigHitchY, rz, sim.rigPitch_rad, sim.rigYaw_rad),
+      tow_line: makeTransformMatrix(0.5 * (rigHitchX + sim.trailerTowPointX_m), 0.65, 0.5 * rz, 0, 0),
+      trailer_chassis: makeTransformMatrix(tx + 1.55, 0.84, 0, 0, 0),
+      trailer_axle: makeTransformMatrix(tx, 0.48, 0, 0, 0),
+      trailer_cargo_bales: makeTransformMatrix(tx + 3.35, 1.28, 0, 0, 0),
+      trailer_chock_rut: makeTransformMatrix(0.0, 0.06, 0, 0, 0)
+    };
+
+    return partsLedger.map(function (p) {
+      let state = p.state;
+      const scars = p.scars.map(function (s) { return Object.assign({}, s); });
+
+      if (p.entityId === "rig_chassis" && sim.rigStranded) {
+        state = "stranded_in_sand";
+      }
+      if (p.entityId === "hitch_pin" && sim.jointYield_m > 0.001) {
+        state = "yielded_pinned";
+        if (!scars.some(function (s) { return s.kind === "clevis_plastic_yield"; })) {
+          scars.push({
+            kind: "clevis_plastic_yield",
+            deflection_rad: Number((sim.jointYield_m * 0.4).toFixed(4)),
+            plasticSet_m: Number(sim.jointYield_m.toFixed(4)),
+            emptyMountingHoles: 0
+          });
+        }
+      }
+      if (p.entityId === "tow_line") {
+        state = sim.cableSnapped
+          ? "snapped"
+          : sim.jointYield_m > 0.001
+            ? "tensioned_yielded"
+            : sim.slackTakenUp
+              ? "tensioned"
+              : "slack";
+      }
+      if (p.entityId === "trailer_chassis" || p.entityId === "trailer_axle") {
+        state = sim.trailerFreed ? "advancing" : "mired_in_rut";
+      }
+
+      return {
+        entityId: p.entityId,
+        ldrawPart: p.ldrawPart,
+        owner: p.owner,
+        revision: p.revision,
+        mass_kg: p.mass_kg,
+        transform_m: poses[p.entityId] || makeTransformMatrix(0, 0, 0, 0, 0),
+        collider: p.collider,
+        connections: p.connections,
+        state: state,
+        parentIds: p.parentIds.slice(),
+        residueIds: p.residueIds.slice(),
+        scars: scars
+      };
+    });
+  }
+
+  function computeQuantizedState() {
+    const manifest = buildManifest();
+    const bodies = manifest.map(function (m) {
+      const tx = m.transform_m[12];
+      const ty = m.transform_m[13];
+      const tz = m.transform_m[14];
+      const isRig = m.owner === "rig:0";
+      const isChock = m.entityId === "trailer_chock_rut";
+      const vx = isChock ? 0 : isRig ? sim.rigVel_ms : sim.trailerVel_ms;
+      const pitchHalf = (isRig ? sim.rigPitch_rad : 0) * 0.5;
+      return {
+        id: m.entityId,
+        owner: m.owner,
+        rev: m.revision,
+        pos_cm: [Math.round(tx * 100), Math.round(ty * 100), Math.round(tz * 100)],
+        quat_mrad: [0, 0, Math.round(Math.sin(pitchHalf) * 1000), Math.round(Math.cos(pitchHalf) * 1000)],
+        linVel_cms: [Math.round(vx * 100), 0, 0],
+        mass_g: Math.round(m.mass_kg * 1000),
+        scars: m.scars.map(function (s) { return s.kind; })
+      };
+    });
+
+    const metrics = sim.getMetrics();
+    const canonicalPayload = JSON.stringify({
+      tick: sim.tick,
+      seed: sim.seed,
+      surface: sim.surfaceName,
+      bodies: bodies,
+      metrics: {
+        sep: Math.round(metrics.towPointSeparation_m * 1000),
+        pt: Math.round(metrics.peakTension_N),
+        imp: Math.round(metrics.impulse_Ns),
+        jy: Math.round(metrics.jointYield_m * 10000),
+        rl: Math.round(metrics.rearWheelLift_m * 10000),
+        tr: Math.round(metrics.trailerAdvance_m * 1000),
+        sb: Math.round(metrics.rigSlideBack_m * 1000),
+        sk: Math.round(metrics.rigSinkage_m * 10000)
+      }
+    });
+
+    return {
+      tick: sim.tick,
+      seed: sim.seed,
+      stateHash: fnv1aHash(canonicalPayload),
+      bodies: bodies,
+      metrics: metrics
+    };
+  }
+
+  function resetTraceLedger() {
+    computeCameraPose(sim);
+    const qs0 = computeQuantizedState();
+    traceState = {
+      schema: "leonidas-cerebro-trace/v1",
+      trial: "067",
+      order: "L-200",
+      variant: sim.variantLabel,
+      seed: sim.seed,
+      fixedStepHz: FIXED_STEP_HZ,
+      initialSnapshot: {
+        legos: buildLegosGraph(),
+        manifest: buildManifest(),
+        controls: Object.assign(
+          {
+            ground_surface_regime: sim.surfaceName,
+            surface: sim.surfaceName,
+            initialSlack_m: sim.initialSlack_m,
+            lineRestLength_m: sim.lineRestLength_m,
+            hitchHeight_m: sim.hitchHeight_m,
+            grade_rad: sim.grade_rad
+          },
+          activeControls
+        )
+      },
+      inputTicks: [],
+      stateTransitions: [],
+      contactLedger: [],
+      cameras: [
+        {
+          tick: 0,
+          lens: cameraState.lens,
+          pos: cameraState.pos.map(function (v) { return Number(v.toFixed(3)); }),
+          lookAt: cameraState.lookAt.map(function (v) { return Number(v.toFixed(3)); }),
+          fov: cameraState.fov_deg,
+          headOffset: cameraState.headOffset.slice()
+        }
+      ],
+      audioEvents: [],
+      tickSamples: [
+        {
+          tick: 0,
+          time_s: 0,
+          ground_surface_regime: sim.surfaceName,
+          outcome: sim.getOutcomeLabel(),
+          stateHash: qs0.stateHash,
+          metrics: qs0.metrics
+        }
+      ]
+    };
+  }
+
+  function applyInputEventNow(ev) {
+    const action = ev.action;
+    const val = ev.value;
+
+    if (ev.source === "head_butter" || action === "sight_line") {
+      // Read-only off-axis camera frustum shift — NEVER mutates physics state!
+      if (val && typeof val === "object") {
+        cameraState.headOffset = [Number(val.x || 0), Number(val.y || 0), Number(val.z || 0)];
+      }
+      traceState.cameras.push({
+        tick: sim.tick,
+        lens: cameraState.lens,
+        pos: cameraState.pos.map(function (v) { return Number(v.toFixed(3)); }),
+        lookAt: cameraState.lookAt.map(function (v) { return Number(v.toFixed(3)); }),
+        fov: cameraState.fov_deg,
+        headOffset: cameraState.headOffset.slice()
+      });
+      return true;
+    }
+
+    if (action === "select") {
+      fingersShim.heldPartId = ev.targetId || "axle";
+      fingersShim.gripLatchedOnDropout = false;
+      return true;
+    }
+    if (action === "second_grip") {
+      fingersShim.secondGripActive = true;
+      return true;
+    }
+    if (action === "rotate") {
+      const deg = typeof val === "number" ? val : 45;
+      fingersShim.ringAngle_deg = (fingersShim.ringAngle_deg + deg) % 360;
+      return true;
+    }
+    if (action === "seat") {
+      if (fingersShim.heldPartId) {
+        federalShim.move(fingersShim.heldPartId, "rig:0");
+      }
+      return true;
+    }
+    if (action === "tracking_drop") {
+      // Second Impact Mid-Pull Rule: dropping tracking mid-pull preserves last safe grip/load until explicit release!
+      fingersShim.gripLatchedOnDropout = true;
+      traceState.stateTransitions.push({
+        tick: sim.tick,
+        entityId: fingersShim.heldPartId || "axle",
+        actor: ev.source || "hand_butter",
+        cause: "tracking_drop_grip_preserved",
+        fromState: "gripped",
+        toState: "gripped_latched",
+        revBefore: 2,
+        revAfter: 2
+      });
+      return true;
+    }
+    if (action === "release") {
+      fingersShim.heldPartId = null;
+      fingersShim.gripLatchedOnDropout = false;
+      fingersShim.secondGripActive = false;
+      return true;
+    }
+    if (action === "throttle") {
+      sim.throttleOverride = val == null ? null : Math.max(-1, Math.min(1, Number(val)));
+      return true;
+    }
+    if (action === "steer") {
+      sim.steerInput_rad = Math.max(-0.55, Math.min(0.55, Number(val || 0)));
+      return true;
+    }
+    if (action === "brake") {
+      sim.brakeInput = Math.max(0, Math.min(1, Number(val || 0)));
+      return true;
+    }
+    if (action === "hitch" && typeof val === "number") {
+      sim.hitchHeight_m = Math.max(0.25, Math.min(1.35, val));
+      return true;
+    }
+    if (action === "slack" && typeof val === "number") {
+      sim.lineRestLength_m = Math.max(1.5, Math.min(7.5, val));
+      return true;
+    }
+    if (action === "power_kill") {
+      sim.throttleOverride = 0.0;
+      traceState.stateTransitions.push({
+        tick: sim.tick,
+        entityId: "rig_chassis",
+        actor: ev.source || "rig_control",
+        cause: "power_kill",
+        fromState: "active",
+        toState: "idle_killed",
+        revBefore: 1,
+        revAfter: 2
+      });
+      return true;
+    }
+    return false;
+  }
+
+  function stepOneRecordedTick() {
+    const tNow = sim.tick;
+    if (pendingInputsByTick.has(tNow)) {
+      const list = pendingInputsByTick.get(tNow);
+      pendingInputsByTick.delete(tNow);
+      for (let i = 0; i < list.length; i++) {
+        traceState.inputTicks.push(list[i]);
+        applyInputEventNow(list[i]);
+      }
+    }
+
+    const prevEventsLen = sim.events.length;
+    const prevContactsLen = sim.contactEvents.length;
+    sim.stepOneTick();
+
+    for (let i = prevEventsLen; i < sim.events.length; i++) {
+      const e = sim.events[i];
+      if (e.kind === "slack_leaves_line") {
+        const linePart = partsLedger.find(function (p) { return p.entityId === "tow_line"; });
+        const revB = linePart.revision;
+        linePart.revision += 1;
+        linePart.state = "tensioned";
+        traceState.stateTransitions.push({
+          tick: e.tick,
+          entityId: "tow_line",
+          actor: "rig:0",
+          cause: "slack_take_up_shock",
+          fromState: "slack",
+          toState: "tensioned",
+          revBefore: revB,
+          revAfter: linePart.revision
+        });
+        traceState.audioEvents.push({
+          tick: e.tick,
+          source: "cable",
+          event: "slack_leaves_line",
+          freq_Hz: 220,
+          gain: 0.34
+        });
+      } else if (e.kind === "clevis_joint_plastic_yield") {
+        const pinPart = partsLedger.find(function (p) { return p.entityId === "hitch_pin"; });
+        const revB = pinPart.revision;
+        pinPart.revision += 1;
+        pinPart.state = "yielded_pinned";
+        traceState.stateTransitions.push({
+          tick: e.tick,
+          entityId: "hitch_pin",
+          actor: "tow_line",
+          cause: "shock_yield_threshold_exceeded",
+          fromState: "pinned",
+          toState: "yielded_pinned",
+          revBefore: revB,
+          revAfter: pinPart.revision
+        });
+      } else if (e.kind === "trailer_broke_out_of_rut") {
+        const trPart = partsLedger.find(function (p) { return p.entityId === "trailer_chassis"; });
+        const revB = trPart.revision;
+        trPart.revision += 1;
+        trPart.state = "advancing";
+        traceState.stateTransitions.push({
+          tick: e.tick,
+          entityId: "trailer_chassis",
+          actor: "rig:0",
+          cause: "slack_shock_rut_breakout",
+          fromState: "mired_in_rut",
+          toState: "advancing",
+          revBefore: revB,
+          revAfter: trPart.revision
+        });
+        traceState.audioEvents.push({
+          tick: e.tick,
+          source: "fracture",
+          event: "rut_chock_breakout",
+          freq_Hz: 96,
+          gain: 0.31
+        });
+      } else if (e.kind === "rig_stranded_second_load") {
+        const rigPart = partsLedger.find(function (p) { return p.entityId === "rig_chassis"; });
+        const revB = rigPart.revision;
+        rigPart.revision += 1;
+        rigPart.state = "stranded_in_sand";
+        traceState.stateTransitions.push({
+          tick: e.tick,
+          entityId: "rig_chassis",
+          actor: "world",
+          cause: "sand_sinkage_stranding",
+          fromState: "active",
+          toState: "stranded_in_sand",
+          revBefore: revB,
+          revAfter: rigPart.revision
+        });
+        traceState.audioEvents.push({
+          tick: e.tick,
+          source: "room",
+          event: "sand_excavation_bog",
+          freq_Hz: 560,
+          gain: 0.24
+        });
+      } else if (e.kind === "cable_snapped") {
+        const linePart = partsLedger.find(function (p) { return p.entityId === "tow_line"; });
+        const revB = linePart.revision;
+        linePart.revision += 1;
+        linePart.state = "snapped";
+        traceState.stateTransitions.push({
+          tick: e.tick,
+          entityId: "tow_line",
+          actor: "rig:0",
+          cause: "rupture_tension_exceeded",
+          fromState: "tensioned",
+          toState: "snapped",
+          revBefore: revB,
+          revAfter: linePart.revision
+        });
+        traceState.audioEvents.push({
+          tick: e.tick,
+          source: "fracture",
+          event: "cable_rupture_snap",
+          freq_Hz: 360,
+          gain: 0.42
+        });
+      }
+    }
+
+    for (let i = prevContactsLen; i < sim.contactEvents.length; i++) {
+      traceState.contactLedger.push(sim.contactEvents[i]);
+    }
+
+    if (sim.tick % 60 === 0) {
+      traceState.audioEvents.push({
+        tick: sim.tick,
+        source: "motor",
+        event: "diesel_load_harmonic",
+        freq_Hz: Number(((sim.engineRpm / 60) * 1.6).toFixed(1)),
+        gain: Number(Math.min(0.28, 0.10 + (sim.drawbarTension_N / 75000) * 0.16).toFixed(3))
+      });
+    }
+
+    if (sim.tick % 5 === 0 || sim.events.length > prevEventsLen) {
+      const qs = computeQuantizedState();
+      traceState.tickSamples.push({
+        tick: qs.tick,
+        time_s: qs.metrics.time_s,
+        ground_surface_regime: sim.surfaceName,
+        outcome: sim.getOutcomeLabel(),
+        stateHash: qs.stateHash,
+        metrics: qs.metrics
+      });
+    }
+
+    audioEngine.updateFromSim(sim);
+  }
+
+  let currentConfig = {
+    seed: initialSeed,
+    variant: initialVariant,
+    controls: {},
+    tracking: "off"
+  };
+
+  const leonidasAdapter = {
+    contractVersion: "leonidas-second-impact/v1",
+    meta: {
+      trial: "067",
+      order: "L-200",
+      company: "VII",
+      baselineRevision: BASELINE_REVISION,
+      units: {
+        length: "m",
+        mass: "kg",
+        time: "s",
+        force: "N",
+        lduToMeter: LDU_TO_METER
+      },
+      fixedStepHz: 60,
+      maxSubsteps: DEFAULT_SUBSTEPS
+    },
+
+    init: function (config) {
+      const cfg = config || {};
+      currentConfig = {
+        seed: cfg.seed != null ? (cfg.seed >>> 0) : currentConfig.seed,
+        variant: cfg.variant != null ? cfg.variant : currentConfig.variant,
+        controls: Object.assign({}, cfg.controls || {}),
+        tracking: cfg.tracking || "off" // MUST default to "off"
+      };
+      fingersShim.mode = currentConfig.tracking;
+      fingersShim.active = currentConfig.tracking !== "off";
+      this.reset(currentConfig);
+    },
+
+    reset: function (config) {
+      if (config && typeof config === "object") {
+        if (config.seed != null) currentConfig.seed = config.seed >>> 0;
+        if (config.variant != null) currentConfig.variant = config.variant;
+        currentConfig.controls = Object.assign({}, config.controls || {});
+      }
+
+      activeControls = Object.assign({}, currentConfig.controls);
+      pendingInputsByTick.clear();
+      federalChangesLog.length = 0;
+      accumulatorS = 0.0;
+
+      fingersShim.heldPartId = null;
+      fingersShim.gripLatchedOnDropout = false;
+      fingersShim.secondGripActive = false;
+
+      sim.reset({
+        seed: currentConfig.seed,
+        variant: currentConfig.variant,
+        controls: activeControls
+      });
+      partsLedger = createInitialParts(sim);
+      resetTraceLedger();
+      syncTopbarControls();
+    },
+
+    stepTicks: function (ticks) {
+      const n = ticks == null ? 1 : Math.max(0, Math.floor(ticks));
+      for (let i = 0; i < n; i++) {
+        stepOneRecordedTick();
+      }
+      const qs = computeQuantizedState();
+      updateStatusPill();
+      return {
+        tick: qs.tick,
+        time_s: qs.metrics.time_s,
+        stateHash: qs.stateHash,
+        outcome: sim.getOutcomeLabel(),
+        metrics: qs.metrics
+      };
+    },
+
+    advance: function (dtSeconds) {
+      const clampedDt = Math.max(0, Math.min(0.25, Number(dtSeconds) || 0));
+      accumulatorS += clampedDt;
+      let executed = 0;
+      while (accumulatorS + 1e-9 >= FIXED_DT_S) {
+        stepOneRecordedTick();
+        accumulatorS -= FIXED_DT_S;
+        executed += 1;
+      }
+      if (executed > 0) updateStatusPill();
+      return executed;
+    },
+
+    draw: function () {
+      // Strictly read-only projection — NEVER mutates physics state or PRNG!
+      renderScene(sim);
+    },
+
+    getExperimentSpec: function () {
+      return {
+        independentVariable: {
+          name: "ground_surface_regime",
+          units: "surface_regime",
+          control: "hard_ground",
+          variant: "sand"
+        },
+        heldControls: {
+          totalSystemMass_kg: { value: sim.initialTotalMass_kg, units: "kg" },
+          towRigMass_kg: { value: 3760.0, units: "kg" },
+          stuckTrailerMass_kg: { value: 4600.0, units: "kg" },
+          initialSlack_m: { value: sim.initialSlack_m, units: "m" },
+          lineRestLength_m: { value: sim.lineRestLength_m, units: "m" },
+          rigHitchHeight_m: { value: sim.hitchHeight_m, units: "m" },
+          trailerHitchHeight_m: { value: sim.trailerParams.hitchHeight_m, units: "m" },
+          rutPeakBreakout_N: { value: sim.trailerParams.rutPeakBreakout_N, units: "N" },
+          grade_rad: { value: sim.grade_rad, units: "rad" },
+          throttleTrace: { value: "ramp_ticks_15_to_75_then_1.0", units: "normalized" },
+          seed: { value: sim.seed, units: "uint32" },
+          fixedStepHz: { value: FIXED_STEP_HZ, units: "Hz" }
+        },
+        predictedSign: {
+          metric: "trailerAdvance_m",
+          direction: "decrease",
+          units: "m",
+          secondaryPredictions: {
+            rigSlideBack_m: "increase",
+            rigSinkage_m: "increase",
+            rig_stranded_flag: "increase",
+            peakTension_N: "decrease",
+            impulse_Ns: "decrease"
+          }
+        },
+        glancingHitConfig: {
+          overrideControls: { lateralHitchOffset_m: -0.28, glancingHit: true }
+        }
+      };
+    },
+
+    applyPerturbation: function (op) {
+      const p = op || {};
+      let nextSeed = currentConfig.seed;
+      let nextVariant = currentConfig.variant;
+      const nextControls = Object.assign({}, currentConfig.controls);
+
+      if (p.reverseControl) {
+        const curSurf = resolveSurfaceRegime(nextControls.surface || nextControls.ground_surface_regime || nextVariant);
+        if (nextVariant === "take_alpha") nextVariant = "take_beta";
+        else if (nextVariant === "take_beta") nextVariant = "take_alpha";
+        else nextVariant = curSurf === "sand" ? "control" : "variant";
+        delete nextControls.surface;
+        delete nextControls.ground_surface_regime;
+      }
+      if (typeof p.seedOffset === "number") {
+        nextSeed = ((nextSeed + Math.trunc(p.seedOffset)) >>> 0) || 1;
+      }
+      if (p.overrideControls && typeof p.overrideControls === "object") {
+        Object.assign(nextControls, p.overrideControls);
+      }
+      this.reset({
+        seed: nextSeed,
+        variant: nextVariant,
+        controls: nextControls
+      });
+    },
+
+    injectInput: function (event) {
+      if (!event || typeof event !== "object") return false;
+      const normalized = {
+        tick: event.tick != null ? Math.max(sim.tick, Math.floor(event.tick)) : sim.tick,
+        source: event.source || "rig_control",
+        action: event.action,
+        targetId: event.targetId,
+        value: event.value
+      };
+      if (event.tick == null || normalized.tick === sim.tick) {
+        traceState.inputTicks.push(normalized);
+        return applyInputEventNow(normalized);
+      }
+      if (!pendingInputsByTick.has(normalized.tick)) {
+        pendingInputsByTick.set(normalized.tick, []);
+      }
+      pendingInputsByTick.get(normalized.tick).push(normalized);
+      return true;
+    },
+
+    getManifest: function () {
+      return buildManifest();
+    },
+
+    getLegosGraph: function () {
+      return buildLegosGraph();
+    },
+
+    verifyConservation: function () {
+      const manifest = buildManifest();
+      let currentMass = 0;
+      const seenIds = new Set();
+      const duplicateOwners = [];
+
+      for (let i = 0; i < manifest.length; i++) {
+        const item = manifest[i];
+        currentMass += item.mass_kg;
+        if (seenIds.has(item.entityId) || !VALID_OWNER_RE.test(item.owner)) {
+          duplicateOwners.push(item.entityId);
+        }
+        seenIds.add(item.entityId);
+      }
+
+      const massError = Math.abs(currentMass - sim.initialTotalMass_kg);
+      const valid =
+        massError < 1e-6 &&
+        duplicateOwners.length === 0 &&
+        sim.maxIntrusion_m <= 0.005;
+
+      return {
+        valid: valid,
+        initialMass: Number(sim.initialTotalMass_kg.toFixed(4)),
+        currentMass: Number(currentMass.toFixed(4)),
+        massError: Number(massError.toFixed(9)),
+        duplicateOwners: duplicateOwners,
+        maxIntrusion_m: Number(sim.maxIntrusion_m.toFixed(5))
+      };
+    },
+
+    cerebro: {
+      getTrace: function () {
+        return JSON.parse(JSON.stringify(traceState));
+      },
+
+      loadReplay: function (trace, options) {
+        if (!trace || typeof trace !== "object") return;
+        const opts = options || {};
+        const renderHz = opts.renderHz != null ? Number(opts.renderHz) : 0;
+        const snapControls = (trace.initialSnapshot && trace.initialSnapshot.controls) || {};
+
+        leonidasAdapter.reset({
+          seed: trace.seed != null ? trace.seed : 2026067,
+          variant: trace.variant || "control",
+          controls: snapControls
+        });
+
+        const inputList = Array.isArray(trace.inputTicks) ? trace.inputTicks : [];
+        for (let i = 0; i < inputList.length; i++) {
+          const ev = inputList[i];
+          if (!pendingInputsByTick.has(ev.tick)) pendingInputsByTick.set(ev.tick, []);
+          pendingInputsByTick.get(ev.tick).push(Object.assign({}, ev));
+        }
+
+        let targetTick = 0;
+        if (Array.isArray(trace.tickSamples) && trace.tickSamples.length > 0) {
+          targetTick = trace.tickSamples[trace.tickSamples.length - 1].tick || 0;
+        }
+        if (opts.targetTick != null) {
+          targetTick = Math.max(0, Math.floor(opts.targetTick));
+        }
+
+        if (targetTick > 0) {
+          const renderInterval = renderHz > 0 ? FIXED_STEP_HZ / renderHz : 0;
+          let nextRenderAt = renderInterval;
+          for (let t = 1; t <= targetTick; t++) {
+            stepOneRecordedTick();
+            if (renderInterval > 0 && t + 1e-6 >= nextRenderAt) {
+              leonidasAdapter.draw(1 / renderHz);
+              nextRenderAt += renderInterval;
+            }
+          }
+          updateStatusPill();
+        }
+      },
+
+      getQuantizedState: function () {
+        return computeQuantizedState();
+      }
+    },
+
+    getPerfReport: function () {
+      const sorted = frameTimesMs.length > 0
+        ? frameTimesMs.slice().sort(function (a, b) { return a - b; })
+        : [1.0];
+      const p50 = sorted[Math.floor(sorted.length * 0.50)];
+      const p95 = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))];
+      const worst = sorted[sorted.length - 1];
+      const mem =
+        performance && performance.memory && performance.memory.usedJSHeapSize
+          ? performance.memory.usedJSHeapSize
+          : null;
+
+      return {
+        environment: {
+          userAgent: navigator.userAgent,
+          renderer: "Canvas2D-3DFrustumProjector (Software/GPU Composited)",
+          viewport: [window.innerWidth, window.innerHeight],
+          isPhysicalPhone: false
+        },
+        coldStart_ms: Number(coldStartMs.toFixed(2)),
+        p50Frame_ms: Number(p50.toFixed(2)),
+        p95Frame_ms: Number(p95.toFixed(2)),
+        worstStall_ms: Number(worst.toFixed(2)),
+        peakMemory_bytes: mem,
+        activeContacts: sim.rearWheelLift_m > 0.002 ? 3 : 4,
+        drawCalls: lastDrawCalls,
+        triangles: lastTriangles
+      };
+    }
+  };
+
+  window.leonidasAdapter = leonidasAdapter;
+
+  // Baseline window.yard compatibility shim per ADAPTER_CONTRACT.md §3.2.3
+  window.yard = window.yard || {
+    advance: function (dt) { return window.leonidasAdapter.advance(dt); },
+    draw: function (dt) { return window.leonidasAdapter.draw(dt); },
+    reset: function () { return window.leonidasAdapter.reset(); },
+    scene: { id: "spur_067", children: partsLedger },
+    camera: cameraState,
+    renderer: { domElement: canvas, type: "Canvas2D-3DFrustum" },
+    api: {
+      adapter: window.leonidasAdapter,
+      federal: federalShim,
+      fingers: fingersShim,
+      cerebro: window.leonidasAdapter.cerebro
+    }
+  };
+
+  // ============================================================================
+  // 7. UNIFIED POINTER / TOUCH INPUT & TOPBAR CONTROLS
+  // ============================================================================
+  const btnPlay = document.getElementById("btnPlay");
+  const btnReset = document.getElementById("btnReset");
+  const selVariant = document.getElementById("selVariant");
+  const selLens = document.getElementById("selLens");
+  const btnAudio = document.getElementById("btnAudio");
+  const btnCurtain = document.getElementById("btnCurtain");
+  const btnButter = document.getElementById("btnButter");
+  const btnReverse = document.getElementById("btnReverse");
+  const btnZeroSlack = document.getElementById("btnZeroSlack");
+  const btnSeedPlus = document.getElementById("btnSeedPlus");
+  const topStatus = document.getElementById("topStatus");
+
+  // Conceal surface names when running in blind critic mode (?blind=1 or ?take=...)
+  if (isBlindMode) {
+    Array.from(selVariant.options).forEach(function (opt) {
+      if (opt.value !== "take_alpha" && opt.value !== "take_beta") {
+        opt.hidden = true;
+      }
+    });
+  }
+
+  let isPlaying = urlParams.get("headless") !== "1";
+  const MAX_AUTO_TICKS = 600;
+
+  function syncTopbarControls() {
+    if (Array.from(selVariant.options).some(function (o) { return o.value === currentConfig.variant; })) {
+      selVariant.value = currentConfig.variant;
+    }
+    selLens.value = cameraState.lens;
+    btnButter.textContent = fingersShim.active ? "Butter: On" : "Butter: Off";
+    btnButter.classList.toggle("active", fingersShim.active);
+    const tautOn = sim.initialSlack_m < 0.05;
+    btnZeroSlack.textContent = tautOn ? "Slack 1.65m" : "Taut 0m";
+    btnZeroSlack.classList.toggle("active", tautOn);
+    updateStatusPill();
+  }
+
+  function updateStatusPill() {
+    if (isBlindMode) {
+      topStatus.textContent = "Seed " + sim.seed + " · t=" + sim.time_s.toFixed(1) + "s";
+    } else {
+      const stateWord = sim.rigStranded
+        ? "Stranded"
+        : sim.trailerFreed
+          ? "Advancing"
+          : sim.slackTakenUp
+            ? "Shock"
+            : "Run-up";
+      topStatus.textContent = "Seed " + sim.seed + " · t=" + sim.time_s.toFixed(1) + "s · " + stateWord;
+    }
+  }
+
+  btnPlay.addEventListener("click", function () {
+    isPlaying = !isPlaying;
+    btnPlay.textContent = isPlaying ? "Pause" : "Play";
+    btnPlay.classList.toggle("active", isPlaying);
+  });
+
+  btnReset.addEventListener("click", function () {
+    leonidasAdapter.reset();
+    leonidasAdapter.draw(0);
+  });
+
+  selVariant.addEventListener("change", function () {
+    leonidasAdapter.reset({ variant: selVariant.value, controls: {} });
+    leonidasAdapter.draw(0);
+  });
+
+  selLens.addEventListener("change", function () {
+    cameraState.lens = selLens.value;
+    cameraState.orbitYawOffset_rad = 0;
+    cameraState.orbitPitchOffset_rad = 0;
+    leonidasAdapter.draw(0);
+  });
+
+  btnAudio.addEventListener("click", function () {
+    audioEngine.setEnabled(!audioEngine.enabled);
+    btnAudio.textContent = audioEngine.enabled ? "Sound: On" : "Sound: Off";
+    btnAudio.classList.toggle("active", audioEngine.enabled);
+  });
+
+  btnCurtain.addEventListener("click", function () {
+    pictureHidden = !pictureHidden;
+    btnCurtain.textContent = pictureHidden ? "Picture: Hidden" : "Picture: On";
+    btnCurtain.classList.toggle("active", pictureHidden);
+    leonidasAdapter.draw(0);
+  });
+
+  btnButter.addEventListener("click", function () {
+    fingersShim.active = !fingersShim.active;
+    fingersShim.mode = fingersShim.active ? "both" : "off";
+    btnButter.textContent = fingersShim.active ? "Butter: On" : "Butter: Off";
+    btnButter.classList.toggle("active", fingersShim.active);
+  });
+
+  btnReverse.addEventListener("click", function () {
+    leonidasAdapter.applyPerturbation({ reverseControl: true });
+    leonidasAdapter.draw(0);
+  });
+
+  btnZeroSlack.addEventListener("click", function () {
+    const nextSlack = sim.initialSlack_m < 0.05 ? DEFAULT_LINE_PARAMS.initialSlack_m : 0.0;
+    leonidasAdapter.applyPerturbation({ overrideControls: { initialSlack_m: nextSlack } });
+    leonidasAdapter.draw(0);
+  });
+
+  btnSeedPlus.addEventListener("click", function () {
+    leonidasAdapter.applyPerturbation({ seedOffset: 1 });
+    leonidasAdapter.draw(0);
+  });
+
+  // Unified PointerEvent pipeline (1-finger orbit / Head-Butter sightline / tap select, 2-finger pinch zoom)
+  const activePointers = new Map();
+  let lastPinchDist = null;
+  let downTimeMs = 0;
+  let downPos = { x: 0, y: 0 };
+
+  canvas.addEventListener("pointerdown", function (e) {
+    canvas.setPointerCapture(e.pointerId);
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activePointers.size === 1) {
+      downTimeMs = performance.now();
+      downPos = { x: e.clientX, y: e.clientY };
+    } else if (activePointers.size === 2) {
+      const pts = Array.from(activePointers.values());
+      lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    }
+  });
+
+  canvas.addEventListener("pointermove", function (e) {
+    if (!activePointers.has(e.pointerId)) return;
+    const prev = activePointers.get(e.pointerId);
+    const dx = e.clientX - prev.x;
+    const dy = e.clientY - prev.y;
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (activePointers.size === 1) {
+      if (fingersShim.active) {
+        leonidasAdapter.injectInput({
+          source: "head_butter",
+          action: "sight_line",
+          value: {
+            x: Math.max(-1.8, Math.min(1.8, cameraState.headOffset[0] + dx * 0.012)),
+            y: Math.max(-1.2, Math.min(1.2, cameraState.headOffset[1] - dy * 0.012)),
+            z: 0
+          }
+        });
+      } else {
+        cameraState.orbitYawOffset_rad = Math.max(-0.95, Math.min(0.95, cameraState.orbitYawOffset_rad - dx * 0.0045));
+        cameraState.orbitPitchOffset_rad = Math.max(-0.35, Math.min(0.65, cameraState.orbitPitchOffset_rad + dy * 0.0035));
+      }
+      if (!isPlaying) leonidasAdapter.draw(0);
+    } else if (activePointers.size === 2) {
+      const pts = Array.from(activePointers.values());
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      if (lastPinchDist && lastPinchDist > 8) {
+        const ratio = dist / lastPinchDist;
+        cameraState.zoom = Math.max(0.45, Math.min(2.4, cameraState.zoom * ratio));
+        if (!isPlaying) leonidasAdapter.draw(0);
+      }
+      lastPinchDist = dist;
+    }
+  });
+
+  function onPointerUp(e) {
+    if (!activePointers.has(e.pointerId)) return;
+    const elapsed = performance.now() - downTimeMs;
+    const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+    activePointers.delete(e.pointerId);
+    if (activePointers.size < 2) lastPinchDist = null;
+
+    if (elapsed < 280 && moved < 12) {
+      leonidasAdapter.injectInput({
+        source: e.pointerType === "touch" ? "touch" : "pointer",
+        action: "select",
+        targetId: "axle",
+        value: { x: e.clientX, y: e.clientY }
+      });
+    }
+  }
+
+  canvas.addEventListener("pointerup", onPointerUp);
+  canvas.addEventListener("pointercancel", onPointerUp);
+  canvas.addEventListener("wheel", function (e) {
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.08 : 0.925;
+    cameraState.zoom = Math.max(0.45, Math.min(2.4, cameraState.zoom * factor));
+    if (!isPlaying) leonidasAdapter.draw(0);
+  }, { passive: false });
+
+  window.addEventListener("resize", function () {
+    resizeCanvas();
+    leonidasAdapter.draw(0);
+  });
+
+  // Cold-start render & main 60 Hz frame loop
+  resetTraceLedger();
+  syncTopbarControls();
+  btnPlay.textContent = isPlaying ? "Pause" : "Play";
+  btnPlay.classList.toggle("active", isPlaying);
+  leonidasAdapter.draw(0);
+  coldStartMs = performance.now() - perfColdStartT0;
+
+  let lastRafMs = performance.now();
+  function loop(nowMs) {
+    const dtS = Math.min(0.05, Math.max(0, (nowMs - lastRafMs) / 1000));
+    lastRafMs = nowMs;
+    if (isPlaying && sim.tick < MAX_AUTO_TICKS) {
+      leonidasAdapter.advance(dtS);
+    }
+    leonidasAdapter.draw(dtS);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

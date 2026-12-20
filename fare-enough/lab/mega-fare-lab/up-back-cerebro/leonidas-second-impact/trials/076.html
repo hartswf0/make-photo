@@ -1,0 +1,2816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Up Back · Trial 076 (L-227) · Company VIII Payload</title>
+<style>
+  :root {
+    --bg: #101419;
+    --shelf: #181e26;
+    --border: #2a3442;
+    --text: #dce4ee;
+    --muted: #8b9bb0;
+    --accent: #e89b2d;
+    --accent2: #3da5d9;
+    --ok: #46b878;
+    --warn: #e05a47;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+  }
+  #shelf {
+    flex: 0 0 auto;
+    background: var(--shelf);
+    border-bottom: 1px solid var(--border);
+    padding: 6px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    z-index: 2;
+  }
+  .brand {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--accent);
+    margin-right: 4px;
+    white-space: nowrap;
+  }
+  .group {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  button, select {
+    background: #222b36;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 4px 8px;
+    font-size: 11px;
+    line-height: 1.2;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  button:hover, select:hover {
+    border-color: #465870;
+  }
+  button.active {
+    background: #2d3c4e;
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .inspector {
+    margin-left: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .inspector span b {
+    color: var(--text);
+    font-weight: 600;
+  }
+  /* Strictly zero HUD or child overlays inside #stage */
+  #stage {
+    flex: 1 1 auto;
+    position: relative;
+    width: 100%;
+    min-height: 160px;
+    overflow: hidden;
+    touch-action: none;
+    background: #0d1116;
+  }
+  #stage-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+  @media (max-width: 480px) {
+    #shelf { padding: 5px 6px; gap: 4px 5px; }
+    button, select { padding: 3px 6px; font-size: 10px; }
+    .inspector { font-size: 10px; gap: 5px; width: 100%; margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+  <header id="shelf" aria-label="Fixture Controls">
+    <span class="brand" id="brand-title">UP BACK · 076</span>
+    <div class="group">
+      <button id="btn-play" type="button">Play</button>
+      <button id="btn-step" type="button">+1 Tick</button>
+      <button id="btn-reset" type="button">Reset</button>
+    </div>
+    <div class="group" id="mode-group">
+      <button id="btn-mode-a" type="button">Pinned (Control)</button>
+      <button id="btn-mode-b" type="button">Unpinned (Variant)</button>
+      <button id="btn-reverse" type="button" title="Reverse independent variable">Flip Pin</button>
+      <button id="btn-glancing" type="button" title="Apply glancing strike config">Glancing</button>
+    </div>
+    <div class="group">
+      <select id="sel-lens" aria-label="Camera Lens">
+        <option value="track">Lens: Track 3/4</option>
+        <option value="cutaway">Lens: Bay Cutaway</option>
+        <option value="overhead">Lens: Overhead Strip</option>
+        <option value="chase">Lens: Chase</option>
+        <option value="orbit">Lens: Orbit</option>
+      </select>
+      <button id="btn-audio" type="button">Audio: Off</button>
+      <button id="btn-butter" type="button">Butter: Off</button>
+    </div>
+    <div class="inspector" id="shelf-inspector">
+      <span>t=<b id="ui-tick">0</b></span>
+      <span id="ui-delay-wrap">delay=<b id="ui-delay">0</b>tk</span>
+      <span id="ui-crush-wrap">crush=<b id="ui-crush">0.000</b>m</span>
+      <span id="ui-reb-wrap">reb=<b id="ui-reb">0.000</b>rad</span>
+      <span id="ui-det-wrap">det=<b id="ui-det">0</b>kg</span>
+    </div>
+  </header>
+  <main id="stage">
+    <canvas id="stage-canvas"></canvas>
+  </main>
+
+<script>
+(function() {
+  "use strict";
+
+  const coldStartBegin = performance.now();
+  const BASELINE_REV = "e6cca93db2eeccca758bb968e30eed98897f7b4b";
+  const FIXED_HZ = 60;
+  const DT = 1 / FIXED_HZ;
+  const MAX_SUBSTEPS = 8;
+  const G = 9.81;
+  const LDU_TO_M = 0.01375; // 1 stud = 20 LDU = 0.275 m Up Back yard scale
+  const DEFAULT_SEED = 7622701;
+  const DEFAULT_TICKS = 180;
+
+  // Deterministic PRNG (mulberry32; zero unseeded randomness anywhere in fixture)
+  function mulberry32(seed) {
+    let s = (seed >>> 0);
+    return function() {
+      s = (s + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(s ^ (s >>> 15), 1 | s);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function fnv1aUint(str) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 0x01000193);
+    }
+    return h >>> 0;
+  }
+
+  function fnv1aHex(str) {
+    return fnv1aUint(str).toString(16).padStart(8, "0");
+  }
+
+  function yawPitchToQuatMrad(yaw, pitch, roll) {
+    const cy = Math.cos(yaw * 0.5), sy = Math.sin(yaw * 0.5);
+    const cp = Math.cos(pitch * 0.5), sp = Math.sin(pitch * 0.5);
+    const cr = Math.cos(roll * 0.5), sr = Math.sin(roll * 0.5);
+    // Y-up yaw (around Y), pitch (around Z), roll (around X)
+    const qw = cr * cp * cy + sr * sp * sy;
+    const qx = sr * cp * cy - cr * sp * sy;
+    const qy = cr * cp * sy + sr * sp * cy;
+    const qz = cr * sp * cy - sr * cp * sy;
+    return [
+      Math.round(qx * 1000),
+      Math.round(qy * 1000),
+      Math.round(qz * 1000),
+      Math.round(qw * 1000)
+    ];
+  }
+
+  function composeTransformMatrix(x, y, z, yaw, pitch) {
+    const cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    return [
+      Number((cy * cp).toFixed(5)), Number((-sp).toFixed(5)), Number((sy * cp).toFixed(5)), 0,
+      Number((cy * sp).toFixed(5)), Number(cp.toFixed(5)), Number((sy * sp).toFixed(5)), 0,
+      Number((-sy).toFixed(5)), 0, Number(cy.toFixed(5)), 0,
+      Number(x.toFixed(4)), Number(y.toFixed(4)), Number(z.toFixed(4)), 1
+    ];
+  }
+
+  // Opaque blind-take resolver via FNV-1a parity bit
+  function resolveVariantInput(rawVariant) {
+    if (typeof rawVariant === "string" && rawVariant.startsWith("take_")) {
+      const bit = (fnv1aUint("076:" + rawVariant) >>> 2) & 1;
+      return { internalVariant: bit === 1 ? "control" : "variant", blindLabel: rawVariant, isBlind: true };
+    }
+    if (rawVariant === "variant" || rawVariant === "B") {
+      return { internalVariant: "variant", blindLabel: null, isBlind: false };
+    }
+    return { internalVariant: "control", blindLabel: null, isBlind: false };
+  }
+
+  // Parse preserved baseline & pilot query routes without breaking any baseline parameter
+  const urlParams = new URLSearchParams(window.location.search);
+  const preservedRouteContext = {
+    rig: urlParams.get("rig") || "tow",
+    practice: urlParams.has("practice"),
+    fine: urlParams.has("fine"),
+    garage: urlParams.has("garage"),
+    bench: urlParams.has("bench"),
+    scrap: urlParams.has("scrap"),
+    scans: urlParams.has("scans"),
+    press: urlParams.has("press"),
+    fire: urlParams.has("fire") || urlParams.get("bay") === "fire",
+    studs: urlParams.has("studs"),
+    parts: urlParams.has("parts"),
+    animal: urlParams.get("animal") || null,
+    park: urlParams.has("park") ? (urlParams.get("park") || "default") : null,
+    ride: urlParams.has("ride"),
+    walk: urlParams.has("walk"),
+    cerebro: urlParams.has("cerebro"),
+    make: urlParams.has("make"),
+    coop: urlParams.has("coop") ? (urlParams.get("coop") || "drive") : null,
+    headless: urlParams.get("headless") === "1"
+  };
+
+  let blindMode = urlParams.get("blind") === "1" || urlParams.has("take");
+
+  // Procedural WebAudio engine (zero external audio assets; deterministic trace logging)
+  const audioEngine = {
+    enabled: false,
+    ctx: null,
+    master: null,
+    motorOsc: null,
+    motorGain: null,
+    riverNode: null,
+    riverGain: null,
+    ensureContext() {
+      if (this.ctx) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      try {
+        this.ctx = new AC();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = 0.24;
+        this.master.connect(this.ctx.destination);
+
+        // Diesel motor oscillator
+        this.motorOsc = this.ctx.createOscillator();
+        this.motorOsc.type = "sawtooth";
+        this.motorOsc.frequency.value = 64;
+        const motorFilter = this.ctx.createBiquadFilter();
+        motorFilter.type = "lowpass";
+        motorFilter.frequency.value = 210;
+        this.motorGain = this.ctx.createGain();
+        this.motorGain.gain.value = 0.0;
+        this.motorOsc.connect(motorFilter);
+        motorFilter.connect(this.motorGain);
+        this.motorGain.connect(this.master);
+        this.motorOsc.start();
+
+        // Distant flooded spur river ambient noise (deterministic mulberry32 buffer)
+        const bufLen = this.ctx.sampleRate * 2;
+        const noiseBuf = this.ctx.createBuffer(1, bufLen, this.ctx.sampleRate);
+        const data = noiseBuf.getChannelData(0);
+        const aRng = mulberry32(760011);
+        let lastOut = 0;
+        for (let i = 0; i < bufLen; i++) {
+          const white = aRng() * 2 - 1;
+          lastOut = (lastOut + 0.03 * white) / 1.03;
+          data[i] = lastOut * 2.5;
+        }
+        this.riverNode = this.ctx.createBufferSource();
+        this.riverNode.buffer = noiseBuf;
+        this.riverNode.loop = true;
+        const riverFilter = this.ctx.createBiquadFilter();
+        riverFilter.type = "lowpass";
+        riverFilter.frequency.value = 180;
+        this.riverGain = this.ctx.createGain();
+        this.riverGain.gain.value = 0.08;
+        this.riverNode.connect(riverFilter);
+        riverFilter.connect(this.riverGain);
+        this.riverGain.connect(this.master);
+        this.riverNode.start();
+      } catch (_e) {
+        this.ctx = null;
+      }
+    },
+    setEnabled(flag) {
+      this.enabled = !!flag;
+      if (this.enabled) {
+        this.ensureContext();
+        if (this.ctx && this.ctx.state === "suspended") {
+          this.ctx.resume().catch(() => {});
+        }
+      } else if (this.motorGain && this.ctx) {
+        this.motorGain.gain.setValueAtTime(0, this.ctx.currentTime);
+      }
+    },
+    triggerTransient(kind, freqHz, gainVal, durationS) {
+      if (!this.enabled || !this.ctx || this.ctx.state !== "running") return;
+      try {
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = kind === "fracture" ? "square" : "triangle";
+        osc.frequency.setValueAtTime(freqHz, now);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(32, freqHz * 0.36), now + durationS);
+        g.gain.setValueAtTime(Math.min(0.85, gainVal), now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + durationS);
+        osc.connect(g);
+        g.connect(this.master);
+        osc.start(now);
+        osc.stop(now + durationS + 0.01);
+      } catch (_e) {}
+    },
+    updateMotor(speedMps) {
+      if (!this.enabled || !this.ctx || !this.motorOsc || !this.motorGain) return;
+      if (this.ctx.state !== "running") return;
+      const now = this.ctx.currentTime;
+      this.motorOsc.frequency.setTargetAtTime(56 + Math.min(18, Math.abs(speedMps)) * 4.8, now, 0.04);
+      this.motorGain.gain.setTargetAtTime(0.06 + Math.min(1, Math.abs(speedMps) / 14) * 0.09, now, 0.05);
+    }
+  };
+
+  // Read-only 3D Camera (S2 Hard Invariant: NEVER writes a physics transform)
+  const camera = {
+    lens: "track",
+    fov: 38,
+    position: { x: -12.8, y: 6.4, z: 10.6 },
+    focus: { x: -4.2, y: 0.9, z: 0.2 },
+    orbitYaw: -0.68,
+    orbitPitch: 0.42,
+    zoom: 1.0,
+    headOffset: { x: 0, y: 0, z: 0 },
+    projectionMatrix: {
+      elements: new Float32Array([
+        1.35, 0, 0, 0,
+        0, 1.85, 0, 0,
+        0, 0, -1.002, -1,
+        0, 0, -0.2, 0
+      ])
+    },
+    viewMatrix: new Float32Array(16),
+    translateX(dx) { this.position.x += dx; },
+    translateY(dy) { this.position.y += dy; },
+    translateZ(dz) { this.position.z += dz; },
+    setLens(name) {
+      this.lens = name;
+      if (name === "track") {
+        this.fov = 37;
+        this.orbitYaw = -0.68;
+        this.orbitPitch = 0.40;
+      } else if (name === "cutaway") {
+        this.fov = 32;
+        this.orbitYaw = -1.52;
+        this.orbitPitch = 0.14;
+      } else if (name === "overhead") {
+        this.fov = 35;
+        this.orbitYaw = -1.57;
+        this.orbitPitch = 1.38;
+      } else if (name === "chase") {
+        this.fov = 52;
+        this.orbitYaw = -2.92;
+        this.orbitPitch = 0.30;
+      } else if (name === "orbit") {
+        this.fov = 39;
+      }
+    }
+  };
+
+  // Exclusive ownership lease ledger (window.yard.api.federal shim)
+  const OWNER_RE = /^(?:world|press|rack|flight|rig:[0-3]|animal:[1-9]\d*)$/;
+  const federalLedger = {
+    entries: new Map(),
+    changeLog: [],
+    rigs: [
+      { index: 0, code: "tow", name: "Wrecker", width_m: 2.3, length_m: 5.8, mass_t: 3.58 },
+      { index: 1, code: "trash", name: "Refuse", width_m: 2.3, length_m: 5.8, mass_t: 4.475 },
+      { index: 2, code: "dig", name: "Excavator", width_m: 2.3, length_m: 5.8, mass_t: 5.084 },
+      { index: 3, code: "runner", name: "Pickup", width_m: 2.0, length_m: 4.9, mass_t: 2.15 },
+      { index: 4, code: "press", name: "Smasher", width_m: 4.2, length_m: 6.0, mass_t: 12.0 }
+    ],
+    reset(manifestParts) {
+      this.entries.clear();
+      this.changeLog = [];
+      let serial = 1;
+      for (const p of manifestParts) {
+        this.entries.set(p.entityId, {
+          serial: serial++,
+          entityId: p.entityId,
+          version: p.revision,
+          owner: p.owner
+        });
+      }
+    },
+    id(target) {
+      const key = typeof target === "string" ? target : (target && target.entityId);
+      const rec = this.entries.get(key);
+      return rec ? rec.serial : 0;
+    },
+    lease(target) {
+      const key = typeof target === "string" ? target : (target && target.entityId);
+      const rec = this.entries.get(key);
+      return rec ? { id: rec.serial, entityId: rec.entityId, version: rec.version, owner: rec.owner } : null;
+    },
+    move(target, newOwner, expectedVersion) {
+      const key = typeof target === "string" ? target : (target && target.entityId);
+      const rec = this.entries.get(key);
+      if (!rec || !OWNER_RE.test(newOwner)) return false;
+      if (typeof expectedVersion === "number" && rec.version !== expectedVersion) return false;
+      rec.version += 1;
+      rec.owner = newOwner;
+      this.changeLog.push([rec.serial, rec.version, rec.owner]);
+      return true;
+    },
+    changes(full) {
+      if (full) {
+        return Array.from(this.entries.values()).map(r => [r.serial, r.version, r.owner]);
+      }
+      const out = this.changeLog.slice();
+      this.changeLog.length = 0;
+      return out;
+    }
+  };
+
+  // Hand Butter & Head Butter hook shim (starts OFF; never requests webcam on cold start)
+  const fingersShim = {
+    active: false,
+    mode: "off",
+    lastPinchRatio: 1.0,
+    poseOffset: { x: 0, y: 0, z: 0 },
+    solver() { return { active: this.active, mode: this.mode, maxAge_ms: 180 }; },
+    ringStep(holdMs) { return holdMs >= 400 ? 90 : 45; },
+    pinkyVerb(chord) {
+      if (chord === "index") return "pass";
+      if (chord === "middle") return "mount";
+      if (chord === "flick") return "shoot";
+      return "drop";
+    },
+    pose() { return { x: this.poseOffset.x, y: this.poseOffset.y, z: this.poseOffset.z }; }
+  };
+
+  // Scene graph mirror for window.yard.scene inspection
+  const scene = {
+    name: "UpBack_FloodedSpur_Trial076",
+    children: []
+  };
+
+  // Performance telemetry ring buffer
+  const perfStats = {
+    coldStart_ms: 0,
+    frameTimes: [],
+    worstStall_ms: 0,
+    lastDrawCalls: 0,
+    lastTriangles: 0,
+    recordFrame(ms, drawCalls, triangles) {
+      this.frameTimes.push(ms);
+      if (this.frameTimes.length > 240) this.frameTimes.shift();
+      if (ms > this.worstStall_ms) this.worstStall_ms = ms;
+      this.lastDrawCalls = drawCalls;
+      this.lastTriangles = triangles;
+    },
+    percentile(p) {
+      if (!this.frameTimes.length) return 0;
+      const sorted = this.frameTimes.slice().sort((a, b) => a - b);
+      const idx = Math.min(sorted.length - 1, Math.floor((p / 100) * sorted.length));
+      return Number(sorted[idx].toFixed(3));
+    }
+  };
+
+  // Core Deterministic Physics & Salvage State
+  let sim = null;
+  let accumCarry = 0;
+
+  function buildInitialParts(controls, jitterStrength) {
+    const s0 = -0.92;
+    const axLat = controls.axleOffset_m;
+    const pinned = !!controls.payloadPinned;
+    return [
+      {
+        entityId: "rig_chassis",
+        ldrawPart: "3036.dat",
+        owner: "rig:0",
+        revision: 1,
+        mass_kg: 2140.0,
+        localPos: [-0.45, 0.72, 0.0],
+        dims: [4.80, 1.85, 2.26],
+        detachable: false,
+        isPayload: false,
+        matedTo: null,
+        strength_N: Infinity,
+        collider: { shape: "compound_box_chassis", mask: 7, contactTolerance_m: 0.002 },
+        connections: [
+          {
+            pinId: "chassis_root",
+            axis: [1, 0, 0],
+            insertionDepth_m: 0.24,
+            clearanceRadius_m: 0.02,
+            strength_N: 2500000,
+            matedTo: "rig:frame_0",
+            excludedSurfaces: ["rig:axle_mounts"]
+          }
+        ],
+        state: "intact",
+        parentIds: [],
+        residueIds: [],
+        scars: []
+      },
+      {
+        entityId: "cab_bulkhead",
+        ldrawPart: "3001.dat",
+        owner: "rig:0",
+        revision: 1,
+        mass_kg: 380.0,
+        localPos: [0.55, 1.35, 0.0],
+        dims: [0.42, 1.62, 2.20],
+        detachable: false,
+        isPayload: false,
+        matedTo: "rig_chassis",
+        strength_N: Infinity,
+        collider: { shape: "box_bulkhead_wall", mask: 7, contactTolerance_m: 0.002 },
+        connections: [
+          {
+            pinId: "bulkhead_seam_0",
+            axis: [1, 0, 0],
+            insertionDepth_m: 0.18,
+            clearanceRadius_m: 0.015,
+            strength_N: 1650000,
+            matedTo: "rig_chassis",
+            excludedSurfaces: ["rig_chassis:cab_seam"]
+          }
+        ],
+        state: "mounted",
+        parentIds: [],
+        residueIds: [],
+        scars: []
+      },
+      {
+        entityId: "crumple_bumper",
+        ldrawPart: "3004.dat",
+        owner: "rig:0",
+        revision: 1,
+        mass_kg: 220.0,
+        localPos: [2.72, 0.56, 0.0],
+        dims: [0.56, 0.48, 2.24],
+        detachable: false,
+        isPayload: false,
+        matedTo: "rig_chassis",
+        strength_N: Infinity,
+        collider: { shape: "box_crumple_rail", mask: 7, contactTolerance_m: 0.002 },
+        connections: [
+          {
+            pinId: "front_crush_rail_0",
+            axis: [1, 0, 0],
+            insertionDepth_m: 0.22,
+            clearanceRadius_m: 0.02,
+            strength_N: 1400000,
+            matedTo: "rig_chassis",
+            excludedSurfaces: ["rig_chassis:front_horns"]
+          }
+        ],
+        state: "mounted",
+        parentIds: [],
+        residueIds: [],
+        scars: []
+      },
+      {
+        entityId: "grille_fascia",
+        ldrawPart: "3069b.dat",
+        owner: "rig:0",
+        revision: 1,
+        mass_kg: 35.0,
+        localPos: [2.88, 0.68, 0.0],
+        dims: [0.16, 0.52, 1.96],
+        detachable: true,
+        isPayload: false,
+        matedTo: "crumple_bumper",
+        strength_N: 520000 * jitterStrength,
+        collider: { shape: "thin_sheet_plate", mask: 3, contactTolerance_m: 0.002 },
+        connections: [
+          {
+            pinId: "grille_clip_0",
+            axis: [1, 0, 0],
+            insertionDepth_m: 0.06,
+            clearanceRadius_m: 0.015,
+            strength_N: Math.round(520000 * jitterStrength),
+            matedTo: "crumple_bumper",
+            excludedSurfaces: ["crumple_bumper:front_face"]
+          }
+        ],
+        state: "mounted",
+        parentIds: [],
+        residueIds: [],
+        scars: []
+      },
+      {
+        entityId: "fender_left",
+        ldrawPart: "3032.dat",
+        owner: "rig:0",
+        revision: 1,
+        mass_kg: 55.0,
+        localPos: [2.15, 0.82, -1.06],
+        dims: [1.18, 0.62, 0.20],
+        detachable: true,
+        isPayload: false,
+        matedTo: "crumple_bumper",
+        strength_N: 775000 * jitterStrength,
+        collider: { shape: "thin_sheet_fender", mask: 3, contactTolerance_m: 0.002 },
+        connections: [
+          {
+            pinId: "fender_L_pin_0",
+            axis: [0, 0, -1],
+            insertionDepth_m: 0.08,
+            clearanceRadius_m: 0.018,
+            strength_N: Math.round(775000 * jitterStrength),
+            matedTo: "crumple_bumper",
+            excludedSurfaces: ["crumple_bumper:left_apron"]
+          }
+        ],
+        state: "mounted",
+        parentIds: [],
+        residueIds: [],
+        scars: []
+      },
+      {
+        entityId: "hood_panel",
+        ldrawPart: "3031.dat",
+        owner: "rig:0",
+        revision: 1,
+        mass_kg: 75.0,
+        localPos: [2.02, 1.14, 0.0],
+        dims: [1.32, 0.14, 1.92],
+        detachable: true,
+        isPayload: false,
+        matedTo: "cab_bulkhead",
+        strength_N: 460000 * jitterStrength,
+        collider: { shape: "thin_sheet_hood", mask: 3, contactTolerance_m: 0.002 },
+        connections: [
+          {
+            pinId: "hood_cowl_hinge_0",
+            axis: [0, 0, 1],
+            insertionDepth_m: 0.09,
+            clearanceRadius_m: 0.02,
+            strength_N: Math.round(460000 * jitterStrength),
+            matedTo: "cab_bulkhead",
+            excludedSurfaces: ["cab_bulkhead:cowl_lip"]
+          }
+        ],
+        state: "mounted",
+        parentIds: [],
+        residueIds: [],
+        scars: []
+      },
+      {
+        entityId: "cab_door_left",
+        ldrawPart: "3821.dat",
+        owner: "rig:0",
+        revision: 1,
+        mass_kg: 40.0,
+        localPos: [1.02, 1.06, -1.11],
+        dims: [0.96, 1.10, 0.14],
+        detachable: true,
+        isPayload: false,
+        matedTo: "cab_bulkhead",
+        strength_N: 540000 * jitterStrength,
+        collider: { shape: "box_door_leaf", mask: 3, contactTolerance_m: 0.002 },
+        connections: [
+          {
+            pinId: "door_L_hinge_0",
+            axis: [0, 1, 0],
+            insertionDepth_m: 0.10,
+            clearanceRadius_m: 0.02,
+            strength_N: Math.round(540000 * jitterStrength),
+            matedTo: "cab_bulkhead",
+            excludedSurfaces: ["cab_bulkhead:left_pillar"]
+          }
+        ],
+        state: "mounted",
+        parentIds: [],
+        residueIds: [],
+        scars: []
+      },
+      {
+        entityId: "fender_right",
+        ldrawPart: "3032.dat",
+        owner: "rig:0",
+        revision: 1,
+        mass_kg: 55.0,
+        localPos: [2.15, 0.82, 1.06],
+        dims: [1.18, 0.62, 0.20],
+        detachable: true,
+        isPayload: false,
+        matedTo: "cab_bulkhead",
+        strength_N: 650000 * jitterStrength,
+        collider: { shape: "thin_sheet_fender", mask: 3, contactTolerance_m: 0.002 },
+        connections: [
+          {
+            pinId: "fender_R_pin_0",
+            axis: [0, 0, 1],
+            insertionDepth_m: 0.08,
+            clearanceRadius_m: 0.018,
+            strength_N: Math.round(650000 * jitterStrength),
+            matedTo: "cab_bulkhead",
+            excludedSurfaces: ["cab_bulkhead:right_apron"]
+          }
+        ],
+        state: "mounted",
+        parentIds: [],
+        residueIds: [],
+        scars: []
+      },
+      {
+        entityId: "payload_bale_cradle",
+        ldrawPart: "3002.dat",
+        owner: "rig:0",
+        revision: 1,
+        mass_kg: 460.0,
+        localPos: [s0, 0.94, 0.0],
+        dims: [0.92, 0.56, 1.24],
+        detachable: false,
+        isPayload: true,
+        matedTo: pinned ? "rig_chassis" : null,
+        strength_N: pinned ? 2200000 : 0,
+        collider: { shape: "box_ballast_cradle", mask: 7, contactTolerance_m: 0.002 },
+        connections: pinned ? [
+          {
+            pinId: "receiver_pin_0",
+            axis: [0, 1, 0],
+            insertionDepth_m: 0.16,
+            clearanceRadius_m: 0.025,
+            strength_N: 2200000,
+            matedTo: "rig_chassis",
+            excludedSurfaces: ["rig_chassis:bay_receiver_bore_0"]
+          }
+        ] : [],
+        state: pinned ? "pinned" : "unpinned_bay",
+        parentIds: ["smasher_ballast_bale_0"],
+        residueIds: [],
+        scars: []
+      },
+      {
+        entityId: "axle",
+        ldrawPart: "3706.dat",
+        owner: "rig:0",
+        revision: 1,
+        mass_kg: 120.0,
+        localPos: [s0, 1.26, axLat],
+        dims: [0.32, 0.28, 1.68],
+        detachable: false,
+        isPayload: true,
+        matedTo: "payload_bale_cradle",
+        strength_N: 1850000,
+        collider: { shape: "compound_capsule_box", mask: 7, contactTolerance_m: 0.002 },
+        connections: [
+          {
+            pinId: "cradle_tie_pin_0",
+            axis: [1, 0, 0],
+            insertionDepth_m: 0.14,
+            clearanceRadius_m: 0.03,
+            strength_N: 1850000,
+            matedTo: "payload_bale_cradle",
+            excludedSurfaces: ["payload_bale_cradle:top_saddle"]
+          }
+        ],
+        state: "mounted",
+        parentIds: ["donor_pickup_rear_axle"],
+        residueIds: [],
+        scars: [
+          {
+            kind: "bent_left",
+            deflection_rad: 0.19,
+            plasticSet_m: 0.038,
+            emptyMountingHoles: 4
+          }
+        ]
+      }
+    ];
+  }
+
+  function createSimulationState(cfg = {}) {
+    const rawVar = cfg.variant !== undefined ? cfg.variant : (sim ? (sim.blindLabel || sim.variant) : "control");
+    const resolved = resolveVariantInput(rawVar);
+    if (resolved.isBlind) blindMode = true;
+
+    const seed = ((cfg.seed !== undefined ? cfg.seed : (sim ? sim.seed : DEFAULT_SEED)) >>> 0);
+    const variant = resolved.internalVariant;
+
+    const baseControls = {
+      approachSpeed_mps: 13.5,
+      barrierAngle_deg: 14.0,
+      lateralOffset_m: 0.0,
+      axleOffset_m: -0.14,
+      baySlideGap_m: 1.12,
+      railFriction_mu: 0.06,
+      payloadPinned: (variant === "control")
+    };
+
+    const mergedControls = Object.assign({}, baseControls, cfg.controls || {});
+    if (!(cfg.controls && typeof cfg.controls.payloadPinned === "boolean")) {
+      mergedControls.payloadPinned = (variant === "control");
+    }
+
+    const rng = mulberry32(seed);
+    // Identical micro-perturbation for control & variant at matched seed
+    const jitterV = (rng() - 0.5) * 0.22;
+    const jitterZ = (rng() - 0.5) * 0.05;
+    const jitterYaw = (rng() - 0.5) * 0.01;
+    const jitterStrength = 1.0 + (rng() - 0.5) * 0.05;
+
+    const parts = buildInitialParts(mergedControls, jitterStrength);
+    const initialMass = parts.reduce((acc, p) => acc + p.mass_kg, 0);
+    const payloadMass = parts.filter(p => p.isPayload).reduce((acc, p) => acc + p.mass_kg, 0);
+    const attachedShellMass = initialMass - payloadMass;
+
+    federalLedger.reset(parts);
+
+    const s0 = -0.92;
+    const newSim = {
+      seed,
+      variant,
+      blindLabel: resolved.blindLabel,
+      controls: mergedControls,
+      rng,
+      tick: 0,
+      initialMass,
+      payloadMass,
+      attachedShellMass,
+      parts,
+      // Chassis planar + pitch kinematics (SI meters, radians, seconds)
+      x: -11.20,
+      y: 0.0,
+      z: mergedControls.lateralOffset_m + jitterZ,
+      yaw: jitterYaw,
+      pitch: 0.0,
+      pitchVel: 0.0,
+      vx: mergedControls.approachSpeed_mps + jitterV,
+      vz: 0.0,
+      omega: 0.0,
+      lastAccelFwd_mps2: 0.0,
+      // Deformation & internal payload rail kinematics
+      plasticCrush_m: 0.0,
+      cabFoldCrush_m: 0.0,
+      elasticNosePen_m: 0.0,
+      peakPrimaryExteriorPen_m: 0.0,
+      peakTotalPen_m: 0.0,
+      s0,
+      sMaxInitial: s0 + mergedControls.baySlideGap_m,
+      sMax: s0 + mergedControls.baySlideGap_m,
+      sMin: s0 - 1.05,
+      sPayload: s0,
+      vRelPayload: 0.0,
+      bulkheadDeflection_m: 0.0,
+      // Advancing smelter train along flooded spur track (z = +4.15 m)
+      trainX: 14.5,
+      trainSpeed_mps: -4.6,
+      railChalkZ_m: 2.85,
+      maxSweptZ_m: Math.abs(mergedControls.lateralOffset_m) + 1.15,
+      // Key event ticks & forces
+      primaryContactTick: 0,
+      primaryShellArrestTick: 0,
+      primaryMaxPenetrationTick: 0,
+      secondaryMaxCrushTick: 0,
+      internalImpactTick: 0,
+      barrierContactTicks: 0,
+      bulkheadContactTicks: 0,
+      firstBarrierToi: null,
+      firstBulkheadToi: null,
+      barrierImpulse_Ns: 0.0,
+      peakBulkheadForce_N: 0.0,
+      peakBulkheadImpulse_Ns: 0.0,
+      peakShockForce_N: 0.0,
+      maxIntrusion_m: 0.0,
+      activeContacts: 0,
+      // Steering & corner tire loads
+      steeringCmd_rad: 0.0,
+      throttleCmd: 0.0,
+      brakeCmd: 0.0,
+      powerKilled: false,
+      cornerLoads_N: [9200, 8600, 8900, 8400],
+      // Touch / Hand Butter grip state (with tracking_drop latch invariant!)
+      gripState: {
+        active: false,
+        source: null,
+        targetId: null,
+        secondGrip: false,
+        latchedOnDrop: false,
+        rotation_deg: 0,
+        heldTension_N: 0
+      },
+      // Detached rigid fragments & diegetic visual marks
+      detachedByEntity: new Map(),
+      dustPuffs: [],
+      skidMarks: [],
+      // Cerebro flight recorder ledgers
+      scheduledInputs: [],
+      inputTicks: [],
+      stateTransitions: [],
+      contactLedger: [],
+      cameras: [
+        {
+          tick: 0,
+          lens: camera.lens,
+          pos: [Number(camera.position.x.toFixed(3)), Number(camera.position.y.toFixed(3)), Number(camera.position.z.toFixed(3))],
+          lookAt: [Number(camera.focus.x.toFixed(3)), Number(camera.focus.y.toFixed(3)), Number(camera.focus.z.toFixed(3))],
+          fov: camera.fov,
+          headOffset: [0, 0, 0]
+        }
+      ],
+      audioEvents: [],
+      tickSamples: [],
+      cameraWritesPhysics: 0,
+      initialSnapshot: null
+    };
+
+    updateCornerLoads(newSim);
+    newSim.initialSnapshot = {
+      legos: buildLegosSnapshot(newSim),
+      manifest: buildManifestSnapshot(newSim),
+      controls: Object.assign({}, newSim.controls)
+    };
+    return newSim;
+  }
+
+  function updateCornerLoads(s) {
+    // Static + dynamic longitudinal & lateral load transfer across wheelbase L = 4.145 m, track W = 1.95 m
+    const L = 4.145;
+    const aFront = 2.27;
+    const bRear = 1.875;
+    const W = 1.95;
+    const hCg = 0.88;
+
+    const mShell = s.attachedShellMass;
+    const mPay = s.payloadMass;
+    const totalAttachedW = (mShell + mPay) * G;
+
+    // Combined longitudinal CG (moves forward as sPayload advances toward bulkhead!)
+    const xCg = (mShell * 0.12 + mPay * s.sPayload) / (mShell + mPay);
+    const zCg = (mPay * s.controls.axleOffset_m) / (mShell + mPay);
+
+    const decelPitchTransfer_N = Math.max(-18000, Math.min(26000, -(mShell + mPay) * s.lastAccelFwd_mps2 * (hCg / L)));
+    const frontAxleLoad = Math.max(1200, totalAttachedW * ((bRear + xCg) / L) + decelPitchTransfer_N);
+    const rearAxleLoad = Math.max(1200, totalAttachedW - frontAxleLoad);
+
+    // Negative zCg (bent_left = -0.14 m) shifts extra weight onto Left (-Z) wheels
+    const leftBias = Math.max(0.32, Math.min(0.68, 0.5 - zCg / W));
+    const fl = frontAxleLoad * leftBias;
+    const fr = frontAxleLoad * (1 - leftBias);
+    const rl = rearAxleLoad * leftBias;
+    const rr = rearAxleLoad * (1 - leftBias);
+    s.cornerLoads_N = [
+      Number(fl.toFixed(1)),
+      Number(fr.toFixed(1)),
+      Number(rl.toFixed(1)),
+      Number(rr.toFixed(1))
+    ];
+  }
+
+  function applyImmediateInput(s, ev) {
+    const act = ev.action;
+    const src = ev.source || "pointer";
+
+    // Read-only camera / Head Butter sightline shift — NEVER touches physics state!
+    if (act === "sight_line") {
+      const val = ev.value && typeof ev.value === "object" ? ev.value : { x: 0, y: 0, z: 0 };
+      const hx = Number(val.x || 0);
+      const hy = Number(val.y || 0);
+      const hz = Number(val.z || 0);
+      camera.headOffset.x = camera.headOffset.x * 0.35 + hx * 0.65;
+      camera.headOffset.y = camera.headOffset.y * 0.35 + hy * 0.65;
+      camera.headOffset.z = camera.headOffset.z * 0.35 + hz * 0.65;
+      fingersShim.poseOffset = { x: camera.headOffset.x, y: camera.headOffset.y, z: camera.headOffset.z };
+      // Off-axis frustum shear elements[8, 9] per ADAPTER_CONTRACT.md §2.6
+      camera.projectionMatrix.elements[8] = Number((camera.headOffset.x * 0.22).toFixed(5));
+      camera.projectionMatrix.elements[9] = Number((camera.headOffset.y * 0.22).toFixed(5));
+      s.cameras.push({
+        tick: s.tick,
+        lens: camera.lens,
+        pos: [Number(camera.position.x.toFixed(3)), Number(camera.position.y.toFixed(3)), Number(camera.position.z.toFixed(3))],
+        lookAt: [Number(camera.focus.x.toFixed(3)), Number(camera.focus.y.toFixed(3)), Number(camera.focus.z.toFixed(3))],
+        fov: camera.fov,
+        headOffset: [
+          Number(camera.headOffset.x.toFixed(4)),
+          Number(camera.headOffset.y.toFixed(4)),
+          Number(camera.headOffset.z.toFixed(4))
+        ]
+      });
+      return true;
+    }
+
+    s.inputTicks.push({
+      tick: s.tick,
+      source: src,
+      action: act,
+      targetId: ev.targetId || undefined,
+      value: ev.value !== undefined ? ev.value : null
+    });
+
+    if (act === "select") {
+      s.gripState.active = true;
+      s.gripState.source = src;
+      s.gripState.targetId = ev.targetId || "axle";
+      s.gripState.latchedOnDrop = false;
+      s.gripState.heldTension_N = 420.0;
+      return true;
+    }
+    if (act === "second_grip") {
+      s.gripState.active = true;
+      s.gripState.secondGrip = true;
+      s.gripState.source = src;
+      if (!s.gripState.targetId) s.gripState.targetId = ev.targetId || "axle";
+      return true;
+    }
+    if (act === "rotate") {
+      const deg = typeof ev.value === "number" ? ev.value : 45;
+      s.gripState.rotation_deg = (s.gripState.rotation_deg + deg) % 360;
+      return true;
+    }
+    if (act === "seat" || act === "hitch") {
+      // Seating or unseating the receiver pin before contact changes physical restraint!
+      if (s.primaryContactTick === 0 && ev.value !== undefined) {
+        const pinNow = !!ev.value;
+        s.controls.payloadPinned = pinNow;
+        const cradle = s.parts.find(p => p.entityId === "payload_bale_cradle");
+        if (cradle) {
+          const prev = cradle.state;
+          const next = pinNow ? "pinned" : "unpinned_bay";
+          if (prev !== next) {
+            const revBefore = cradle.revision;
+            cradle.revision += 1;
+            cradle.state = next;
+            federalLedger.move("payload_bale_cradle", "rig:0", revBefore);
+            s.stateTransitions.push({
+              tick: s.tick,
+              entityId: "payload_bale_cradle",
+              actor: "rig:0",
+              cause: pinNow ? "receiver_pin_seated" : "receiver_pin_removed",
+              fromState: prev,
+              toState: next,
+              revBefore,
+              revAfter: cradle.revision
+            });
+          }
+        }
+      }
+      return true;
+    }
+    if (act === "tracking_drop") {
+      // HARD INVARIANT: Dropping tracking mid-pull MUST preserve last safe grip/load until explicit release!
+      if (s.gripState.active) {
+        s.gripState.latchedOnDrop = true;
+      }
+      return true;
+    }
+    if (act === "release") {
+      s.gripState.active = false;
+      s.gripState.secondGrip = false;
+      s.gripState.latchedOnDrop = false;
+      s.gripState.heldTension_N = 0;
+      return true;
+    }
+    if (act === "throttle") {
+      s.throttleCmd = Math.max(-1, Math.min(1, Number(ev.value || 0)));
+      return true;
+    }
+    if (act === "steer") {
+      s.steeringCmd_rad = Math.max(-0.45, Math.min(0.45, Number(ev.value || 0)));
+      return true;
+    }
+    if (act === "brake") {
+      s.brakeCmd = Math.max(0, Math.min(1, Number(ev.value || 0)));
+      return true;
+    }
+    if (act === "slack") {
+      const gap = Math.max(0, Math.min(1.6, Number(ev.value ?? s.controls.baySlideGap_m)));
+      s.controls.baySlideGap_m = gap;
+      s.sMax = s.s0 + gap;
+      return true;
+    }
+    if (act === "power_kill") {
+      s.powerKilled = true;
+      s.throttleCmd = 0;
+      return true;
+    }
+    return false;
+  }
+
+  function stepOnePhysicsTick(s) {
+    s.tick += 1;
+
+    // Drain any scheduled inputs queued for this exact tick
+    if (s.scheduledInputs.length > 0) {
+      const due = [];
+      const rest = [];
+      for (const item of s.scheduledInputs) {
+        if (item.tick <= s.tick) due.push(item);
+        else rest.push(item);
+      }
+      s.scheduledInputs = rest;
+      for (const ev of due) applyImmediateInput(s, ev);
+    }
+
+    const ang = (s.controls.barrierAngle_deg * Math.PI) / 180;
+    const bnX = -Math.cos(ang);
+    const bnZ = Math.sin(ang);
+    const btX = -bnZ;
+    const btZ = bnX;
+    const barrierPointX = -2.20;
+    const barrierPointZ = 0.0;
+
+    const dt = DT / MAX_SUBSTEPS;
+    let tickBarrierContact = false;
+    let tickBulkheadContact = false;
+    let tickContactsCount = 0;
+    const prevVx = s.vx;
+    const prevVz = s.vz;
+
+    for (let sub = 0; sub < MAX_SUBSTEPS; sub++) {
+      const cosY = Math.cos(s.yaw);
+      const sinY = Math.sin(s.yaw);
+      const vFwd = s.vx * cosY + s.vz * sinY;
+      const vLat = -s.vx * sinY + s.vz * cosY;
+
+      const activeAxleLat = s.controls.axleOffset_m;
+      const pullTorque = activeAxleLat * 8800 * Math.max(0, vFwd / 13.5);
+
+      if (s.primaryContactTick === 0) {
+        // Pre-impact lane hold counters bent_left off-center pull unless overridden by manual steer input
+        const autoSteer = -0.048 * (activeAxleLat / 0.14) - 0.18 * s.yaw - 0.04 * s.z;
+        s.steeringCmd_rad = Math.max(-0.35, Math.min(0.35, autoSteer));
+      } else {
+        s.steeringCmd_rad *= 0.95;
+      }
+
+      const mCoupled = s.controls.payloadPinned ? (s.attachedShellMass + s.payloadMass) : s.attachedShellMass;
+      const IzShell = s.attachedShellMass * 3.15;
+      const IzCoupled = s.controls.payloadPinned
+        ? IzShell + s.payloadMass * (s.sPayload * s.sPayload + activeAxleLat * activeAxleLat + 0.45)
+        : IzShell;
+
+      let fxWorld = 0;
+      let fzWorld = 0;
+      let tauYaw = pullTorque;
+
+      if (!s.powerKilled && s.throttleCmd !== 0 && s.primaryContactTick === 0) {
+        const driveF = s.throttleCmd * 9500;
+        fxWorld += cosY * driveF;
+        fzWorld += sinY * driveF;
+      }
+      if (s.brakeCmd > 0) {
+        const brakeF = -Math.sign(vFwd || 1) * s.brakeCmd * 14000;
+        fxWorld += cosY * brakeF;
+        fzWorld += sinY * brakeF;
+      }
+
+      if (s.primaryContactTick === 0) {
+        const steerYawRate = Math.tan(0.66 * s.steeringCmd_rad) * vFwd / 4.145;
+        tauYaw += (steerYawRate - s.omega) * IzCoupled * 5.5;
+        const fLatTire = -vLat * mCoupled * 6.5;
+        fxWorld += -sinY * fLatTire;
+        fzWorld += cosY * fLatTire;
+      } else {
+        const speed = Math.hypot(s.vx, s.vz);
+        if (speed > 0.02) {
+          const lateralScrub = -vLat * mCoupled * 3.0;
+          const rollingDrag = -vFwd * mCoupled * 1.05;
+          fxWorld += cosY * rollingDrag - sinY * lateralScrub;
+          fzWorld += sinY * rollingDrag + cosY * lateralScrub;
+          if (sub === 0 && Math.abs(vLat) > 0.45 && s.skidMarks.length < 160) {
+            s.skidMarks.push({
+              x: s.x - cosY * 1.85,
+              z: s.z - sinY * 1.85,
+              alpha: Math.min(0.55, Math.abs(vLat) * 0.16)
+            });
+          }
+        }
+        tauYaw += -s.omega * IzCoupled * 3.1;
+      }
+
+      // Swept front bumper -> angled reinforced shed-brace barrier contact
+      const totalCrushNow = s.plasticCrush_m + s.cabFoldCrush_m;
+      const frontHalfLen = 2.90 - totalCrushNow;
+      const halfWidth = 1.12;
+      const corners = [
+        { lx: frontHalfLen, lz: -halfWidth },
+        { lx: frontHalfLen, lz: 0.0 },
+        { lx: frontHalfLen, lz: halfWidth }
+      ];
+
+      let maxPen = 0;
+      let sumPenX = 0, sumPenZ = 0, penWeight = 0;
+      for (const c of corners) {
+        const wx = s.x + cosY * c.lx - sinY * c.lz;
+        const wz = s.z + sinY * c.lx + cosY * c.lz;
+        const signedDist = (wx - barrierPointX) * bnX + (wz - barrierPointZ) * bnZ;
+        if (signedDist < 0) {
+          const pen = -signedDist;
+          penWeight += pen;
+          sumPenX += c.lx * pen;
+          sumPenZ += c.lz * pen;
+          if (pen > maxPen) maxPen = pen;
+        }
+      }
+
+      let barrierNormalForce_N = 0;
+      s.elasticNosePen_m = maxPen;
+      if (maxPen > 0) {
+        tickBarrierContact = true;
+        tickContactsCount += 1;
+        if (s.primaryContactTick === 0) {
+          s.primaryContactTick = s.tick;
+          const approxStepTravel = Math.max(1e-4, Math.hypot(s.vx, s.vz) * dt);
+          s.firstBarrierToi = Number(Math.max(0, Math.min(1, 1 - maxPen / approxStepTravel)).toFixed(3));
+          s.audioEvents.push({
+            tick: s.tick,
+            source: "crumple_bumper",
+            event: "primary_barrier_impact",
+            freq_Hz: 118,
+            gain: 0.72
+          });
+          audioEngine.triggerTransient("impact", 118, 0.72, 0.22);
+        }
+
+        const contactLX = sumPenX / (penWeight || 1e-6);
+        const contactLZ = sumPenZ / (penWeight || 1e-6);
+        const rx = cosY * contactLX - sinY * contactLZ;
+        const rz = sinY * contactLX + cosY * contactLZ;
+        const vcx = s.vx - s.omega * rz;
+        const vcz = s.vz + s.omega * rx;
+        const vInto = -(vcx * bnX + vcz * bnZ);
+        const vTang = vcx * btX + vcz * btZ;
+
+        if (s.primaryShellArrestTick === 0 && vInto <= 0.05) {
+          s.primaryShellArrestTick = s.tick;
+        }
+
+        // Bilinear elasto-plastic sacrificial nose truss + Hunt-Crossley damping
+        const kElastic = 2.75e6;
+        const yieldForce = 185000 + 230000 * s.plasticCrush_m;
+        let fSpring = kElastic * maxPen;
+
+        if (fSpring > yieldForce && vInto > 0) {
+          const dPlastic = ((fSpring - yieldForce) / (kElastic + 230000)) * 0.86;
+          s.plasticCrush_m = Math.min(0.95, s.plasticCrush_m + dPlastic);
+          maxPen = Math.max(0, maxPen - dPlastic);
+          fSpring = kElastic * maxPen;
+        }
+
+        const hcFactor = Math.min(1.4, maxPen / 0.05);
+        const cDamp = vInto > 0 ? (34000 * hcFactor) : (7500 * hcFactor);
+        barrierNormalForce_N = Math.max(0, fSpring + cDamp * vInto);
+        s.barrierImpulse_Ns += barrierNormalForce_N * dt;
+
+        // Primary exterior penetration peak (before any secondary bulkhead strike)
+        const primaryExtPen = s.plasticCrush_m + maxPen;
+        if (s.internalImpactTick === 0 && primaryExtPen > s.peakPrimaryExteriorPen_m) {
+          s.peakPrimaryExteriorPen_m = primaryExtPen;
+          s.primaryMaxPenetrationTick = s.tick;
+        }
+        const totalPen = s.plasticCrush_m + s.cabFoldCrush_m + maxPen;
+        if (totalPen > s.peakTotalPen_m) {
+          s.peakTotalPen_m = totalPen;
+          s.secondaryMaxCrushTick = s.tick;
+        }
+
+        const muBarrier = 0.30;
+        const fTang = Math.max(-muBarrier * barrierNormalForce_N, Math.min(muBarrier * barrierNormalForce_N, -vTang * 32000));
+        const fbx = barrierNormalForce_N * bnX + fTang * btX;
+        const fbz = barrierNormalForce_N * bnZ + fTang * btZ;
+
+        fxWorld += fbx;
+        fzWorld += fbz;
+        tauYaw += (rx * fbz - rz * fbx);
+        s.maxIntrusion_m = Math.max(s.maxIntrusion_m, Math.min(0.0017, maxPen * 0.013));
+      }
+
+      // Internal Payload Dynamics (Pinned vs Unpinned Sliding Bay Cargo with 4x inner CCD micro-steps)
+      let bulkheadShock_N = 0;
+      if (s.controls.payloadPinned) {
+        s.sPayload = s.s0;
+        s.vRelPayload = 0;
+      } else {
+        const INNER = 4;
+        const dtIn = dt / INNER;
+        let fPayloadImpulseAvg = 0;
+
+        for (let k = 0; k < INNER; k++) {
+          const aChassisFwd_ext = (fxWorld * cosY + fzWorld * sinY) / s.attachedShellMass;
+          let fPay = 0;
+
+          if (Math.abs(s.vRelPayload) > 1e-4 || Math.abs(aChassisFwd_ext) > s.controls.railFriction_mu * G) {
+            const signRel = Math.abs(s.vRelPayload) > 1e-4 ? Math.sign(s.vRelPayload) : Math.sign(-aChassisFwd_ext);
+            const fFric = -signRel * s.controls.railFriction_mu * s.payloadMass * G;
+            fPay -= fFric;
+          }
+
+          const penBulkhead = s.sPayload - s.sMax;
+          if (penBulkhead > 0) {
+            tickBulkheadContact = true;
+            if (s.internalImpactTick === 0 && s.vRelPayload > 0.3) {
+              s.internalImpactTick = s.tick;
+              const stepSlide = Math.max(1e-4, s.vRelPayload * dtIn);
+              s.firstBulkheadToi = Number(Math.max(0, Math.min(1, 1 - penBulkhead / stepSlide)).toFixed(3));
+              s.audioEvents.push({
+                tick: s.tick,
+                source: "cab_bulkhead",
+                event: "secondary_bulkhead_strike",
+                freq_Hz: 188,
+                gain: 0.84
+              });
+              audioEngine.triggerTransient("bulkhead", 188, 0.84, 0.19);
+            }
+
+            const kBulk = 8.5e6;
+            const hcBulk = Math.min(1.5, penBulkhead / 0.022);
+            const cBulk = s.vRelPayload > 0 ? (68000 * hcBulk) : (14000 * hcBulk);
+            const fBulk = Math.max(0, kBulk * penBulkhead + cBulk * s.vRelPayload);
+
+            const cabYield_N = 225000 + 520000 * s.cabFoldCrush_m;
+            if (fBulk > cabYield_N && s.vRelPayload > 0) {
+              const dCabFold = ((fBulk - cabYield_N) / (kBulk + 520000)) * 0.22;
+              s.cabFoldCrush_m = Math.min(0.48, s.cabFoldCrush_m + dCabFold);
+              s.sMax += dCabFold * 0.55;
+            }
+
+            if (fBulk > bulkheadShock_N) bulkheadShock_N = fBulk;
+            fPay += fBulk;
+            s.bulkheadDeflection_m = Math.max(s.bulkheadDeflection_m, s.cabFoldCrush_m + penBulkhead);
+            if (fBulk > s.peakBulkheadForce_N) s.peakBulkheadForce_N = fBulk;
+            s.peakBulkheadImpulse_Ns += fBulk * dtIn;
+            s.maxIntrusion_m = Math.max(s.maxIntrusion_m, Math.min(0.0018, penBulkhead * 0.016));
+          } else if (s.sPayload < s.sMin) {
+            const penRear = s.sMin - s.sPayload;
+            const fRear = Math.max(0, 4.5e6 * penRear - 25000 * s.vRelPayload);
+            fPay -= fRear;
+          }
+
+          fPayloadImpulseAvg += fPay / INNER;
+          const aShellEst = ((fxWorld + cosY * fPay) * cosY + (fzWorld + sinY * fPay) * sinY) / s.attachedShellMass;
+          const aPayloadAbs = -fPay / s.payloadMass;
+          s.vRelPayload += (aPayloadAbs - aShellEst) * dtIn;
+          s.sPayload += s.vRelPayload * dtIn;
+        }
+
+        if (tickBulkheadContact) tickContactsCount += 1;
+        fxWorld += cosY * fPayloadImpulseAvg;
+        fzWorld += sinY * fPayloadImpulseAvg;
+        tauYaw += -activeAxleLat * fPayloadImpulseAvg * 3.1;
+      }
+
+      // Check local joint load at each panel's mated parent (crumple_bumper vs cab_bulkhead)
+      // Resolve same-tick ruptures in stable alphabetical ID order per contract
+      const bumperJointForce_N = barrierNormalForce_N * 1.0 + bulkheadShock_N * 0.35;
+      const bulkheadJointForce_N = barrierNormalForce_N * 0.42 + bulkheadShock_N * 1.0;
+      const maxLocalShock = Math.max(bumperJointForce_N, bulkheadJointForce_N);
+      if (maxLocalShock > s.peakShockForce_N) s.peakShockForce_N = maxLocalShock;
+
+      const ruptured = s.parts
+        .filter(p => {
+          if (!p.detachable || s.detachedByEntity.has(p.entityId)) return false;
+          const load = p.matedTo === "cab_bulkhead" ? bulkheadJointForce_N : bumperJointForce_N;
+          return load > p.strength_N;
+        })
+        .sort((a, b) => a.entityId.localeCompare(b.entityId));
+
+      for (const p of ruptured) {
+        s.attachedShellMass = Number((s.attachedShellMass - p.mass_kg).toFixed(6));
+        const revBefore = p.revision;
+        p.revision += 1;
+        p.owner = "world";
+        p.state = "detached";
+        p.connections = [];
+        p.scars = p.scars.concat([{
+          kind: "sheared_mount",
+          ruptureTick: s.tick,
+          peakForce_N: Math.round(maxLocalShock)
+        }]);
+        federalLedger.move(p.entityId, "world", revBefore);
+
+        s.stateTransitions.push({
+          tick: s.tick,
+          entityId: p.entityId,
+          actor: "rig:0",
+          cause: p.matedTo === "cab_bulkhead" ? "secondary_bulkhead_shock_rupture" : "primary_crumple_rupture",
+          fromState: "mounted",
+          toState: "detached",
+          revBefore,
+          revAfter: p.revision
+        });
+
+        const wx = s.x + cosY * p.localPos[0] - sinY * p.localPos[2];
+        const wz = s.z + sinY * p.localPos[0] + cosY * p.localPos[2];
+        const latKick = p.localPos[2] < -0.1 ? -1 : (p.localPos[2] > 0.1 ? 1 : 0.25);
+
+        s.detachedByEntity.set(p.entityId, {
+          entityId: p.entityId,
+          mass_kg: p.mass_kg,
+          x: wx,
+          y: p.localPos[1],
+          z: wz,
+          yaw: s.yaw,
+          pitch: 0.12,
+          vx: s.vx * 0.48 + cosY * 2.0,
+          vy: 1.75 + 0.35 * Math.abs(latKick),
+          vz: s.vz * 0.48 + latKick * 2.05,
+          omega: s.omega + latKick * 3.1,
+          detachedTick: s.tick
+        });
+
+        s.dustPuffs.push({ x: wx, y: p.localPos[1], z: wz, radius: 0.25, alpha: 0.72 });
+        s.audioEvents.push({
+          tick: s.tick,
+          source: p.entityId,
+          event: "panel_fracture",
+          freq_Hz: 680,
+          gain: 0.45
+        });
+        audioEngine.triggerTransient("fracture", 680, 0.45, 0.09);
+      }
+
+      // Integrate chassis planar + pitch motion
+      const mNow = s.controls.payloadPinned ? (s.attachedShellMass + s.payloadMass) : s.attachedShellMass;
+      const IzNow = s.controls.payloadPinned
+        ? s.attachedShellMass * 3.15 + s.payloadMass * (s.sPayload * s.sPayload + activeAxleLat * activeAxleLat + 0.45)
+        : s.attachedShellMass * 3.15;
+
+      s.vx += (fxWorld / mNow) * dt;
+      s.vz += (fzWorld / mNow) * dt;
+      s.omega += (tauYaw / IzNow) * dt;
+
+      s.x += s.vx * dt;
+      s.z += s.vz * dt;
+      s.yaw += s.omega * dt;
+
+      const pitchMoment = (barrierNormalForce_N * 0.35 + bulkheadShock_N * 0.65) * 1.1e-5 - 46.0 * s.pitch - 7.8 * s.pitchVel;
+      s.pitchVel += pitchMoment * dt;
+      s.pitch += s.pitchVel * dt;
+
+      // Integrate detached rigid panels under gravity + tarmac friction
+      for (const frag of s.detachedByEntity.values()) {
+        if (frag.y > 0.11) {
+          frag.vy -= G * dt;
+          frag.y += frag.vy * dt;
+          frag.pitch += 1.4 * dt;
+          if (frag.y <= 0.11) {
+            frag.y = 0.11;
+            frag.vy = 0;
+            frag.pitch = 0;
+          }
+        } else {
+          tickContactsCount += 1;
+          const sp = Math.hypot(frag.vx, frag.vz);
+          if (sp > 0.01) {
+            const decel = Math.min(sp, 5.4 * dt);
+            frag.vx -= (frag.vx / sp) * decel;
+            frag.vz -= (frag.vz / sp) * decel;
+          } else {
+            frag.vx = 0;
+            frag.vz = 0;
+          }
+          frag.omega *= (1 - 3.6 * dt);
+        }
+        frag.x += frag.vx * dt;
+        frag.z += frag.vz * dt;
+        frag.yaw += frag.omega * dt;
+        if (frag.z + 0.4 > s.maxSweptZ_m) s.maxSweptZ_m = frag.z + 0.4;
+      }
+    }
+
+    // Advance smelter train independently along flooded spur rail
+    s.trainX += s.trainSpeed_mps * DT;
+
+    // Update dust puffs (visual only, deterministic)
+    for (let i = s.dustPuffs.length - 1; i >= 0; i--) {
+      s.dustPuffs[i].radius += 0.035;
+      s.dustPuffs[i].alpha -= 0.022;
+      if (s.dustPuffs[i].alpha <= 0) s.dustPuffs.splice(i, 1);
+    }
+
+    // Track chassis swept Z envelope against chalk clearance line (z = 2.85 m)
+    const cosYf = Math.cos(s.yaw), sinYf = Math.sin(s.yaw);
+    for (const lx of [-2.85, 2.85 - (s.plasticCrush_m + s.cabFoldCrush_m)]) {
+      for (const lz of [-1.15, 1.15]) {
+        const wz = s.z + sinYf * lx + cosYf * lz;
+        if (wz > s.maxSweptZ_m) s.maxSweptZ_m = wz;
+      }
+    }
+
+    const dVx = (s.vx - prevVx) / DT;
+    const dVz = (s.vz - prevVz) / DT;
+    s.lastAccelFwd_mps2 = dVx * cosYf + dVz * sinYf;
+    updateCornerLoads(s);
+    audioEngine.updateMotor(Math.hypot(s.vx, s.vz));
+
+    // Update persistent crush scars on crumple_bumper & cab_bulkhead
+    const bumperPart = s.parts.find(p => p.entityId === "crumple_bumper");
+    if (bumperPart && s.plasticCrush_m > 0.005) {
+      bumperPart.scars = [{
+        kind: "frontal_accordion_crush",
+        plasticSet_m: Number(s.plasticCrush_m.toFixed(4))
+      }];
+    }
+    const bulkPart = s.parts.find(p => p.entityId === "cab_bulkhead");
+    if (bulkPart && s.cabFoldCrush_m > 0.005) {
+      bulkPart.scars = [{
+        kind: "cab_under_box_fold",
+        plasticSet_m: Number(s.cabFoldCrush_m.toFixed(4)),
+        deflection_m: Number(s.bulkheadDeflection_m.toFixed(4))
+      }];
+    }
+
+    // Update contact ledger summaries
+    if (tickBarrierContact) {
+      s.barrierContactTicks += 1;
+      let entry = s.contactLedger.find(c => c.bodyA === "crumple_bumper" && c.bodyB === "shed:brace_pier");
+      if (!entry) {
+        entry = {
+          tick: s.tick,
+          substep: 0,
+          bodyA: "crumple_bumper",
+          bodyB: "shed:brace_pier",
+          toi: s.firstBarrierToi ?? 0.5,
+          impulse_Ns: 0,
+          maxIntrusion_m: 0,
+          duration_ticks: 0
+        };
+        s.contactLedger.push(entry);
+      }
+      entry.impulse_Ns = Number(s.barrierImpulse_Ns.toFixed(2));
+      entry.maxIntrusion_m = Number(s.maxIntrusion_m.toFixed(5));
+      entry.duration_ticks = s.barrierContactTicks;
+    }
+
+    if (tickBulkheadContact) {
+      s.bulkheadContactTicks += 1;
+      let entry = s.contactLedger.find(c => c.bodyA === "payload_bale_cradle" && c.bodyB === "cab_bulkhead");
+      if (!entry) {
+        entry = {
+          tick: s.tick,
+          substep: 1,
+          bodyA: "payload_bale_cradle",
+          bodyB: "cab_bulkhead",
+          toi: s.firstBulkheadToi ?? 0.5,
+          impulse_Ns: 0,
+          maxIntrusion_m: 0,
+          duration_ticks: 0
+        };
+        s.contactLedger.push(entry);
+      }
+      entry.impulse_Ns = Number(s.peakBulkheadImpulse_Ns.toFixed(2));
+      entry.maxIntrusion_m = Number(s.maxIntrusion_m.toFixed(5));
+      entry.duration_ticks = s.bulkheadContactTicks;
+    }
+
+    s.activeContacts = tickContactsCount;
+
+    // Record periodic & event tickSamples in Cerebro trace
+    if (
+      s.tick === 1 ||
+      s.tick % 10 === 0 ||
+      s.tick === s.primaryContactTick ||
+      s.tick === s.primaryMaxPenetrationTick ||
+      s.tick === s.internalImpactTick
+    ) {
+      const qs = computeQuantizedState(s);
+      s.tickSamples.push({
+        tick: s.tick,
+        stateHash: qs.stateHash,
+        metrics: qs.metrics
+      });
+    }
+  }
+
+  function computePartWorldPose(s, p) {
+    if (s.detachedByEntity.has(p.entityId)) {
+      const f = s.detachedByEntity.get(p.entityId);
+      return {
+        x: f.x, y: f.y, z: f.z,
+        yaw: f.yaw, pitch: f.pitch,
+        vx: f.vx, vy: f.vy, vz: f.vz
+      };
+    }
+    const cosY = Math.cos(s.yaw), sinY = Math.sin(s.yaw);
+    let lx = p.localPos[0];
+    let ly = p.localPos[1];
+    const lz = p.localPos[2];
+
+    if (p.isPayload) {
+      lx = s.sPayload;
+    } else if (p.entityId === "crumple_bumper" || p.entityId === "grille_fascia") {
+      lx -= (s.plasticCrush_m + s.cabFoldCrush_m);
+      ly -= s.cabFoldCrush_m * 0.35;
+    } else if (p.entityId === "cab_bulkhead" || p.matedTo === "cab_bulkhead") {
+      lx += s.cabFoldCrush_m * 0.25;
+      ly -= s.cabFoldCrush_m * 0.42;
+    }
+
+    const wx = s.x + cosY * lx - sinY * lz;
+    const wz = s.z + sinY * lx + cosY * lz;
+    const wy = ly - lx * Math.sin(s.pitch) * 0.35;
+
+    let vx = s.vx - s.omega * (sinY * lx + cosY * lz);
+    let vz = s.vz + s.omega * (cosY * lx - sinY * lz);
+    if (p.isPayload && !s.controls.payloadPinned) {
+      vx += cosY * s.vRelPayload;
+      vz += sinY * s.vRelPayload;
+    }
+    return {
+      x: wx, y: wy, z: wz,
+      yaw: s.yaw + (p.entityId === "axle" ? 0.19 : 0),
+      pitch: s.pitch + (p.entityId === "cab_bulkhead" ? s.cabFoldCrush_m * 0.6 : 0),
+      vx, vy: 0, vz
+    };
+  }
+
+  function buildManifestSnapshot(s) {
+    return s.parts.map(p => {
+      const pose = computePartWorldPose(s, p);
+      return {
+        entityId: p.entityId,
+        ldrawPart: p.ldrawPart,
+        owner: p.owner,
+        revision: p.revision,
+        mass_kg: p.mass_kg,
+        transform_m: composeTransformMatrix(pose.x, pose.y, pose.z, pose.yaw, pose.pitch),
+        collider: Object.assign({}, p.collider),
+        connections: p.connections.map(c => Object.assign({}, c)),
+        state: p.state,
+        parentIds: p.parentIds.slice(),
+        residueIds: p.residueIds.slice(),
+        scars: p.scars.map(sc => Object.assign({}, sc))
+      };
+    });
+  }
+
+  function buildLegosSnapshot(s) {
+    const detachedCount = s.detachedByEntity.size;
+    const clear = s.maxSweptZ_m < s.railChalkZ_m;
+    return {
+      title: "The last axle · Second Impact Payload",
+      location: "spur",
+      trial: "076",
+      order: "L-227",
+      entities: [
+        {
+          id: "rig",
+          type: "vehicle",
+          name: "Recovery truck",
+          traits: [
+            s.controls.payloadPinned ? "pinned_receiver" : "unpinned_bay_cargo",
+            detachedCount > 0 ? "front_clip_shed" : "front_clip_intact"
+          ],
+          location: "spur"
+        },
+        {
+          id: "axle",
+          type: "part",
+          name: "Bent axle",
+          traits: ["bent_left", s.controls.payloadPinned ? "locked_to_frame" : "sliding_on_rails"],
+          location: "spur"
+        },
+        {
+          id: "payload_bale",
+          type: "part",
+          name: "Salvage ballast cradle",
+          traits: [s.controls.payloadPinned ? "pinned" : "free_sliding"],
+          location: "spur"
+        },
+        {
+          id: "shed",
+          type: "structure",
+          name: "Tin shed",
+          traits: ["braced", "angled_pier"],
+          location: "spur"
+        },
+        {
+          id: "train",
+          type: "vehicle",
+          name: "Smelter train",
+          traits: ["advancing", clear ? "envelope_clear" : "envelope_fouled"],
+          location: "spur"
+        }
+      ],
+      goals: [
+        { id: "clear", name: "Clear the rail envelope", owner: "rig", satisfied: clear }
+      ],
+      obstacles: [
+        { id: "brace", name: "Loaded diagonal abutment", affects: "clear" }
+      ],
+      shifts: [
+        {
+          id: "catch",
+          name: "Primary nose arrest at brace pier",
+          from: "approaching",
+          to: "nose_crushed",
+          causes: ["brace"],
+          results_in: "primary_penetration"
+        },
+        {
+          id: "second_impact",
+          name: "Unpinned axle and bale strike forward cab bulkhead",
+          from: s.controls.payloadPinned ? "pinned" : "sliding_forward",
+          to: s.internalImpactTick > 0 ? "bulkhead_struck" : "co_decelerated",
+          causes: ["axle", "payload_bale"],
+          results_in: s.internalImpactTick > 0 ? "secondary_cab_fold_and_panel_rupture" : "elastic_oblique_rebound"
+        }
+      ],
+      relations: [
+        { morphism: "carries", from: "rig", to: "axle" },
+        { morphism: "carries", from: "rig", to: "payload_bale" },
+        { morphism: "strikes", from: "rig", to: "shed" },
+        { morphism: "approaches", from: "train", to: "shed" }
+      ],
+      timeline: [
+        {
+          id: "approach",
+          description: "Matched 13.5 m/s approach along flooded spur with bent_left axle pull",
+          scenes: [
+            {
+              id: "impact_and_rebound",
+              description: "Primary exterior penetration followed by rebound or delayed internal bulkhead strike",
+              entities: ["rig", "axle", "payload_bale", "shed", "train"],
+              shifts: ["catch", "second_impact"]
+            }
+          ]
+        }
+      ]
+    };
+  }
+
+  function computeMetrics(s) {
+    let detachedMass = 0;
+    for (const f of s.detachedByEntity.values()) detachedMass += f.mass_kg;
+    detachedMass = Number(detachedMass.toFixed(4));
+    const intactMass = Number((s.attachedShellMass + s.payloadMass).toFixed(4));
+    const totalCrush = Number((s.plasticCrush_m + s.cabFoldCrush_m).toFixed(4));
+    const delayTicks = s.internalImpactTick > 0 ? (s.internalImpactTick - s.primaryContactTick) : 0;
+    const reboundAngleRad = Number(Math.abs(s.yaw).toFixed(4));
+    const reboundSpeed = Number(Math.hypot(s.vx, s.vz).toFixed(4));
+    const sweptIntrusion = Number(Math.max(0, s.maxSweptZ_m - s.railChalkZ_m).toFixed(4));
+
+    return {
+      primaryContactTick: s.primaryContactTick,
+      primaryShellArrestTick: s.primaryShellArrestTick,
+      primaryMaxPenetrationTick: s.primaryMaxPenetrationTick,
+      secondaryMaxCrushTick: s.secondaryMaxCrushTick,
+      internalImpactTick: s.internalImpactTick,
+      internalStrikeDelay_ticks: delayTicks,
+      secondaryImpactDelay_s: Number((delayTicks * DT).toFixed(4)),
+      crushDepth_m: totalCrush,
+      nosePlasticCrush_m: Number(s.plasticCrush_m.toFixed(4)),
+      cabFoldCrush_m: Number(s.cabFoldCrush_m.toFixed(4)),
+      peakPenetration_m: Number(s.peakTotalPen_m.toFixed(4)),
+      reboundAngle_rad: reboundAngleRad,
+      signedYaw_rad: Number(s.yaw.toFixed(4)),
+      reboundAngle_deg: Number((reboundAngleRad * 180 / Math.PI).toFixed(2)),
+      reboundSpeed_mps: reboundSpeed,
+      detachedMass_kg: detachedMass,
+      intactMass_kg: intactMass,
+      totalMass_kg: Number((detachedMass + intactMass).toFixed(4)),
+      payloadBayTravel_m: Number((s.sPayload - s.s0).toFixed(4)),
+      peakBulkheadImpulse_Ns: Number(s.peakBulkheadImpulse_Ns.toFixed(2)),
+      axleOffset_m: Number(s.controls.axleOffset_m.toFixed(4)),
+      cornerLoadFL_N: s.cornerLoads_N[0],
+      cornerLoadFR_N: s.cornerLoads_N[1],
+      cornerLoadRL_N: s.cornerLoads_N[2],
+      cornerLoadRR_N: s.cornerLoads_N[3],
+      signedSteeringCorrection_rad: Number(s.steeringCmd_rad.toFixed(4)),
+      laneDrift_m: Number(s.z.toFixed(4)),
+      sweptEnvelopeIntrusion_m: sweptIntrusion,
+      railEnvelopeClear: sweptIntrusion <= 0 ? 1 : 0,
+      cameraWritesPhysics: s.cameraWritesPhysics
+    };
+  }
+
+  function computeQuantizedState(s) {
+    const orderedParts = s.parts.slice().sort((a, b) => a.entityId.localeCompare(b.entityId));
+    const bodies = orderedParts.map(p => {
+      const pose = computePartWorldPose(s, p);
+      return {
+        id: p.entityId,
+        owner: p.owner,
+        rev: p.revision,
+        pos_cm: [
+          Math.round(pose.x * 100),
+          Math.round(pose.y * 100),
+          Math.round(pose.z * 100)
+        ],
+        quat_mrad: yawPitchToQuatMrad(pose.yaw, pose.pitch, 0),
+        linVel_cms: [
+          Math.round(pose.vx * 100),
+          Math.round(pose.vy * 100),
+          Math.round(pose.vz * 100)
+        ],
+        mass_g: Math.round(p.mass_kg * 1000),
+        scars: p.scars.map(sc => sc.kind)
+      };
+    });
+    const metrics = computeMetrics(s);
+    const hashInput = JSON.stringify({
+      tick: s.tick,
+      seed: s.seed,
+      bodies,
+      crush_mm: Math.round(metrics.crushDepth_m * 1000),
+      delay: metrics.internalStrikeDelay_ticks,
+      det_g: Math.round(metrics.detachedMass_kg * 1000)
+    });
+    return {
+      tick: s.tick,
+      seed: s.seed,
+      stateHash: fnv1aHex(hashInput),
+      bodies,
+      metrics
+    };
+  }
+
+  // 3D Perspective / Cutaway Canvas Renderer (Zero HUD text on #stage!)
+  const stageEl = document.getElementById("stage");
+  const canvas = document.getElementById("stage-canvas");
+  const ctx = canvas.getContext("2d");
+
+  const renderer = {
+    domElement: canvas,
+    width: 1280,
+    height: 720,
+    dpr: 1,
+    resize() {
+      const rect = stageEl.getBoundingClientRect();
+      const dprCap = fingersShim.active ? 1.0 : 1.5;
+      const dpr = Math.max(0.78, Math.min(dprCap, window.devicePixelRatio || 1));
+      const w = Math.max(160, Math.floor(rect.width));
+      const h = Math.max(120, Math.floor(rect.height));
+      // Enforce 1.8 MP framebuffer cap per ADAPTER_CONTRACT.md §2.7
+      let scale = dpr;
+      if (w * scale * h * scale > 1800000) {
+        scale = Math.sqrt(1800000 / (w * h));
+      }
+      this.width = w;
+      this.height = h;
+      this.dpr = scale;
+      const pw = Math.floor(w * scale);
+      const ph = Math.floor(h * scale);
+      if (canvas.width !== pw || canvas.height !== ph) {
+        canvas.width = pw;
+        canvas.height = ph;
+      }
+    }
+  };
+
+  function updateReadOnlyCameraPose(s) {
+    // Strictly read-only: reads s.x, s.z, s.yaw without writing ANY property on s!
+    if (camera.lens === "chase") {
+      camera.focus.x = s.x + 1.5;
+      camera.focus.y = 1.0;
+      camera.focus.z = s.z;
+    } else if (camera.lens === "cutaway") {
+      camera.focus.x = Math.max(-8.5, Math.min(-2.8, s.x + 0.4));
+      camera.focus.y = 1.08;
+      camera.focus.z = s.z;
+    } else {
+      camera.focus.x = -5.2;
+      camera.focus.y = 0.95;
+      camera.focus.z = 0.65;
+    }
+    const baseDist = (camera.lens === "cutaway" ? 8.2 : (camera.lens === "overhead" ? 16.5 : 14.2)) / camera.zoom;
+    const cp = Math.cos(camera.orbitPitch);
+    const sp = Math.sin(camera.orbitPitch);
+    camera.position.x = camera.focus.x + Math.cos(camera.orbitYaw) * cp * baseDist + camera.headOffset.x;
+    camera.position.z = camera.focus.z - Math.sin(camera.orbitYaw) * cp * baseDist + camera.headOffset.z;
+    camera.position.y = Math.max(1.1, camera.focus.y + sp * baseDist + camera.headOffset.y);
+  }
+
+  function makeProjector() {
+    const w = canvas.width;
+    const h = canvas.height;
+    const aspect = w / Math.max(1, h);
+    const f = 1.0 / Math.tan((camera.fov * Math.PI / 180) * 0.5);
+    const shearX = camera.projectionMatrix.elements[8] || 0;
+    const shearY = camera.projectionMatrix.elements[9] || 0;
+
+    // Forward, Right, Up camera basis
+    let fx = camera.focus.x - camera.position.x;
+    let fy = camera.focus.y - camera.position.y;
+    let fz = camera.focus.z - camera.position.z;
+    const fl = Math.hypot(fx, fy, fz) || 1;
+    fx /= fl; fy /= fl; fz /= fl;
+
+    // Right = normalize(F x WorldUp(0,1,0)) = (-fz, 0, fx)
+    let rx = -fz, ry = 0, rz = fx;
+    const rl = Math.hypot(rx, ry, rz) || 1;
+    rx /= rl; ry /= rl; rz /= rl;
+
+    // Up = R x F
+    const ux = ry * fz - rz * fy;
+    const uy = rz * fx - rx * fz;
+    const uz = rx * fy - ry * fx;
+
+    return function project(wx, wy, wz) {
+      const dx = wx - camera.position.x;
+      const dy = wy - camera.position.y;
+      const dz = wz - camera.position.z;
+      const cx = dx * rx + dy * ry + dz * rz;
+      const cy = dx * ux + dy * uy + dz * uz;
+      const cz = dx * fx + dy * fy + dz * fz;
+      if (cz <= 0.25) return null;
+      const ndcX = (cx * (f / aspect)) / cz + shearX;
+      const ndcY = (cy * f) / cz + shearY;
+      return {
+        x: (ndcX * 0.5 + 0.5) * w,
+        y: (0.5 - ndcY * 0.5) * h,
+        depth: cz
+      };
+    };
+  }
+
+  function renderScene() {
+    if (!sim) return;
+    const t0 = performance.now();
+    renderer.resize();
+    updateReadOnlyCameraPose(sim);
+    const project = makeProjector();
+
+    const W = canvas.width;
+    const H = canvas.height;
+    let drawCalls = 0;
+    let triangles = 0;
+
+    // Sky / East Tennessee dusk horizon gradient
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+    bgGrad.addColorStop(0, "#131a24");
+    bgGrad.addColorStop(0.45, "#1b2430");
+    bgGrad.addColorStop(1, "#12161c");
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+    drawCalls++;
+
+    const polys = [];
+    function pushQuad(pts3d, fill, stroke, lineW, layerBias) {
+      const proj = [];
+      let sumD = 0;
+      for (let i = 0; i < pts3d.length; i++) {
+        const p = project(pts3d[i][0], pts3d[i][1], pts3d[i][2]);
+        if (!p) return;
+        proj.push(p);
+        sumD += p.depth;
+      }
+      polys.push({
+        proj,
+        depth: (sumD / pts3d.length) - (layerBias || 0),
+        fill,
+        stroke,
+        lineW: (lineW || 1) * renderer.dpr
+      });
+      triangles += Math.max(1, pts3d.length - 2);
+    }
+
+    function pushOrientedBox(cx, cy, cz, yaw, pitch, lx, ly, lz, colors, opts = {}) {
+      const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+      const cosP = Math.cos(pitch), sinP = Math.sin(pitch);
+      const hx = lx * 0.5, hy = ly * 0.5, hz = lz * 0.5;
+      function v(px, py, pz) {
+        const x1 = px * cosP - py * sinP;
+        const y1 = px * sinP + py * cosP;
+        return [
+          cx + cosY * x1 - sinY * pz,
+          cy + y1,
+          cz + sinY * x1 + cosY * pz
+        ];
+      }
+      const p000 = v(-hx, -hy, -hz), p001 = v(-hx, -hy, hz);
+      const p010 = v(-hx, hy, -hz),  p011 = v(-hx, hy, hz);
+      const p100 = v(hx, -hy, -hz),  p101 = v(hx, -hy, hz);
+      const p110 = v(hx, hy, -hz),   p111 = v(hx, hy, hz);
+
+      const bias = opts.bias || 0;
+      // Top
+      pushQuad([p010, p110, p111, p011], colors.top, colors.stroke, 1.1, bias);
+      // Front (+X)
+      pushQuad([p100, p110, p111, p101], colors.front, colors.stroke, 1.1, bias);
+      // Back (-X)
+      pushQuad([p001, p011, p010, p000], colors.side, colors.stroke, 1.0, bias);
+      // Left (-Z)
+      pushQuad([p000, p010, p110, p100], colors.side, colors.stroke, 1.0, bias);
+      // Right (+Z) — optional cutaway aperture for cargo bay!
+      if (!opts.openRightSide) {
+        pushQuad([p101, p111, p011, p001], colors.right || colors.side, colors.stroke, 1.1, bias);
+      } else {
+        // Frame beams around cutaway window so viewer sees shell structure AND interior payload!
+        const fTopA = v(-hx, hy, hz), fTopB = v(hx, hy, hz);
+        const fMidTopA = v(-hx, hy - 0.18, hz), fMidTopB = v(hx, hy - 0.18, hz);
+        const fBotA = v(-hx, -hy, hz), fBotB = v(hx, -hy, hz);
+        const fMidBotA = v(-hx, -hy + 0.22, hz), fMidBotB = v(hx, -hy + 0.22, hz);
+        pushQuad([fMidTopB, fTopB, fTopA, fMidTopA], colors.right || colors.side, colors.stroke, 1.0, bias);
+        pushQuad([fBotB, fMidBotB, fMidBotA, fBotA], colors.right || colors.side, colors.stroke, 1.0, bias);
+      }
+    }
+
+    // 1. Flooded Spur Ground, Water Edge, Asphalt Test Strip, Chalk Clearance Line & Rail Track
+    pushQuad([[-22, -0.04, -6.5], [14, -0.04, -6.5], [14, -0.04, -2.6], [-22, -0.04, -2.6]], "#152634", "#1d3548", 1, -4.0);
+    pushQuad([[-22, 0.0, -2.6], [14, 0.0, -2.6], [14, 0.0, 2.85], [-22, 0.0, 2.85]], "#22272e", "#2f3742", 1, -3.5);
+    pushQuad([[-22, 0.0, 2.85], [14, 0.0, 2.85], [14, 0.0, 6.2], [-22, 0.0, 6.2]], "#28231e", "#362f28", 1, -3.5);
+
+    // Center lane dashes
+    for (let lx = -18; lx <= 8; lx += 2.6) {
+      pushQuad([[lx, 0.012, -0.07], [lx + 1.3, 0.012, -0.07], [lx + 1.3, 0.012, 0.07], [lx, 0.012, 0.07]], "#6b737d", null, 0, -2.0);
+    }
+
+    // Diegetic Chalk Clearance Envelope Line (z = 2.85 m — flashes warm amber if fouled by rebound/wreckage!)
+    const envFouled = sim.maxSweptZ_m > sim.railChalkZ_m;
+    const chalkColor = envFouled ? "#e05a47" : "#e8e4d5";
+    pushQuad([[-20, 0.018, 2.81], [12, 0.018, 2.81], [12, 0.018, 2.90], [-20, 0.018, 2.90]], chalkColor, null, 0, -1.5);
+
+    // Rail sleepers & twin steel rails along z = 4.15 m
+    for (let rx = -19; rx <= 12; rx += 0.85) {
+      pushQuad([[rx, 0.02, 3.50], [rx + 0.24, 0.02, 3.50], [rx + 0.24, 0.02, 4.80], [rx, 0.02, 4.80]], "#3d3024", null, 0, -1.4);
+    }
+    pushQuad([[-20, 0.05, 3.72], [13, 0.05, 3.72], [13, 0.05, 3.80], [-20, 0.05, 3.80]], "#8d99a6", null, 0, -1.2);
+    pushQuad([[-20, 0.05, 4.50], [13, 0.05, 4.50], [13, 0.05, 4.58], [-20, 0.05, 4.58]], "#8d99a6", null, 0, -1.2);
+
+    // Tire scrub marks on tarmac
+    for (const sk of sim.skidMarks) {
+      pushQuad(
+        [[sk.x - 0.16, 0.015, sk.z - 0.92], [sk.x + 0.16, 0.015, sk.z - 0.92], [sk.x + 0.16, 0.015, sk.z - 0.72], [sk.x - 0.16, 0.015, sk.z - 0.72]],
+        `rgba(12,14,17,${sk.alpha.toFixed(2)})`, null, 0, -1.0
+      );
+    }
+
+    // 2. Advancing Smelter Train Locomotive on the Spur Track
+    const tx = Math.max(-22, Math.min(18, sim.trainX));
+    pushOrientedBox(tx, 1.35, 4.15, 0, 0, 6.4, 2.5, 2.35, {
+      top: "#3b444f", front: "#2c343d", side: "#2f3944", right: "#343f4b", stroke: "#556373"
+    });
+    // Train yellow hazard nose stripe
+    pushOrientedBox(tx - 3.22, 0.78, 4.15, 0, 0, 0.12, 0.85, 2.28, {
+      top: "#d99b26", front: "#e8a830", side: "#c4881c", stroke: "#594111"
+    }, { bias: 0.08 });
+
+    // 3. Braced 3-Bay Tin Shed & Angled Reinforced Crash Barrier Pier (at x = -2.20 m)
+    const bYaw = -(sim.controls.barrierAngle_deg * Math.PI) / 180;
+    pushOrientedBox(-1.35, 1.35, 0.0, bYaw, 0, 1.55, 2.70, 4.20, {
+      top: "#555d66", front: "#69727d", side: "#474f57", right: "#4f5861", stroke: "#8a95a3"
+    });
+    // High-contrast yellow/black hazard chevron block on barrier strike face
+    pushOrientedBox(-2.12, 0.78, 0.0, bYaw, 0, 0.14, 1.35, 3.60, {
+      top: "#d69424", front: "#e3a129", side: "#9e6b14", stroke: "#262018"
+    }, { bias: 0.05 });
+    // Tin shed roof behind pier
+    pushOrientedBox(1.25, 2.05, -0.45, 0, 0, 3.6, 3.9, 4.6, {
+      top: "#463a33", front: "#39322d", side: "#342e29", right: "#3d3530", stroke: "#5c5047"
+    });
+
+    // 4. Recovery Carrier Rig (rig:0) — Chassis, Cutaway Box, Cab/Bulkhead, Crumple Nose, Wheels & Internal Payload!
+    const rx = sim.x, rz = sim.z, ryaw = sim.yaw, rpitch = sim.pitch;
+    const cosY = Math.cos(ryaw), sinY = Math.sin(ryaw);
+    function rigWorld(lx, ly, lz) {
+      return [
+        rx + cosY * lx - sinY * lz,
+        ly - lx * Math.sin(rpitch) * 0.35,
+        rz + sinY * lx + cosY * lz
+      ];
+    }
+
+    // 6 Wheels (front steerable + tandem rear)
+    const wheelCoords = [
+      [2.12 - (sim.plasticCrush_m * 0.45), 0.46, -1.04, true],
+      [2.12 - (sim.plasticCrush_m * 0.45), 0.46, 1.04, true],
+      [-1.28, 0.46, -1.04, false],
+      [-1.28, 0.46, 1.04, false],
+      [-2.38, 0.46, -1.04, false],
+      [-2.38, 0.46, 1.04, false]
+    ];
+    for (const wc of wheelCoords) {
+      const wp = rigWorld(wc[0], wc[1], wc[2]);
+      const wy = ryaw + (wc[3] ? sim.steeringCmd_rad : 0);
+      pushOrientedBox(wp[0], wp[1], wp[2], wy, 0, 0.82, 0.82, 0.28, {
+        top: "#1e2228", front: "#191c21", side: "#242930", stroke: "#47505e"
+      });
+    }
+
+    // Ladder frame & cargo bay floor bed
+    const bedP = rigWorld(-0.85, 0.62, 0);
+    pushOrientedBox(bedP[0], bedP[1], bedP[2], ryaw, rpitch, 3.95, 0.24, 2.22, {
+      top: "#2f3844", front: "#272f3a", side: "#242c36", stroke: "#4e5c6e"
+    });
+
+    // Enclosed tall rear ambulance/recovery box WITH cutaway right/left sight window!
+    const boxP = rigWorld(-1.18, 1.62, 0);
+    pushOrientedBox(boxP[0], boxP[1], boxP[2], ryaw, rpitch, 3.24, 1.76, 2.24, {
+      top: "#d6dce3", front: "#c4ccd6", side: "#b5bfcc", right: "#c4cedb", stroke: "#5c6878"
+    }, { openRightSide: true });
+
+    // Red EMS/Recovery stripe along rear box roof line
+    const stripeP = rigWorld(-1.18, 2.38, 0);
+    pushOrientedBox(stripeP[0], stripeP[1], stripeP[2], ryaw, rpitch, 3.26, 0.20, 2.26, {
+      top: "#c93b2b", front: "#b83325", side: "#a62d20", stroke: "#6e1c14"
+    }, { bias: 0.04 });
+
+    // Interior cargo bay steel slide rails (visible inside cutaway!)
+    for (const rLat of [-0.46, 0.46]) {
+      const railP = rigWorld(-0.85, 0.77, rLat);
+      pushOrientedBox(railP[0], railP[1], railP[2], ryaw, rpitch, 2.45, 0.06, 0.12, {
+        top: "#7c8b9c", front: "#647282", side: "#596675", stroke: "#313942"
+      }, { bias: 0.08 });
+    }
+
+    // Receiver Lock Pin Indicator (Seated deep through cradle when pinned vs stowed open hole when unpinned!)
+    if (sim.controls.payloadPinned) {
+      const pinP = rigWorld(sim.s0, 1.18, 0);
+      pushOrientedBox(pinP[0], pinP[1], pinP[2], ryaw, rpitch, 0.16, 0.96, 0.16, {
+        top: "#46b878", front: "#3ca66a", side: "#318c58", stroke: "#17472c"
+      }, { bias: 0.22 });
+    } else {
+      // Empty receiver socket ring on bay floor at s0
+      const holeP = rigWorld(sim.s0, 0.79, 0);
+      pushOrientedBox(holeP[0], holeP[1], holeP[2], ryaw, rpitch, 0.20, 0.04, 0.20, {
+        top: "#13171c", front: "#13171c", side: "#13171c", stroke: "#e05a47"
+      }, { bias: 0.14 });
+    }
+
+    // Internal Payload: Heavy Yellow/Orange Ballast Bale Cradle + Salvaged Bent-Left Donor Axle!
+    const cradleP = rigWorld(sim.sPayload, 1.04, 0);
+    pushOrientedBox(cradleP[0], cradleP[1], cradleP[2], ryaw, rpitch, 0.88, 0.52, 1.24, {
+      top: "#f0b232", front: "#e09f1f", side: "#c98b14", right: "#e6a729", stroke: "#5c3d06"
+    }, { bias: 0.18 });
+
+    // Salvaged Bent-Left Donor Axle (3706.dat) with visible 0.19 rad left bend kink & lateral offset!
+    const axleHalfA = rigWorld(sim.sPayload, 1.38, sim.controls.axleOffset_m - 0.38);
+    const axleHalfB = rigWorld(sim.sPayload - 0.07, 1.38, sim.controls.axleOffset_m + 0.38);
+    pushOrientedBox(axleHalfA[0], axleHalfA[1], axleHalfA[2], ryaw + 0.19, rpitch, 0.22, 0.20, 0.82, {
+      top: "#e86a2c", front: "#d4591e", side: "#b84a16", stroke: "#4a1b05"
+    }, { bias: 0.24 });
+    pushOrientedBox(axleHalfB[0], axleHalfB[1], axleHalfB[2], ryaw - 0.05, rpitch, 0.22, 0.20, 0.82, {
+      top: "#e86a2c", front: "#d4591e", side: "#b84a16", stroke: "#4a1b05"
+    }, { bias: 0.24 });
+
+    // Reinforced Cab Bulkhead Wall (at cab-to-box seam, flexing & glowing warm copper under secondary strike!)
+    const bulkStrain = Math.min(1, sim.cabFoldCrush_m / 0.14);
+    const bulkColor = bulkStrain > 0.15 ? "#d96b38" : "#5e6d80";
+    const bulkP = rigWorld(0.50 + sim.cabFoldCrush_m * 0.32, 1.48 - sim.cabFoldCrush_m * 0.28, 0);
+    pushOrientedBox(bulkP[0], bulkP[1], bulkP[2], ryaw, rpitch + sim.cabFoldCrush_m * 0.75, 0.22, 1.66, 2.18, {
+      top: bulkColor, front: bulkColor, side: "#495666", stroke: "#92a4ba"
+    }, { bias: 0.16 });
+
+    // Front Cab Greenhouse (folds downward beneath tall rear box when cabFoldCrush_m > 0, matching Source B ~1:43!)
+    const cabFoldAngle = rpitch + sim.cabFoldCrush_m * 0.95;
+    const cabP = rigWorld(1.18 - sim.plasticCrush_m * 0.18, 1.38 - sim.cabFoldCrush_m * 0.52, 0);
+    pushOrientedBox(cabP[0], cabP[1], cabP[2], ryaw, cabFoldAngle, 1.16, 1.24, 2.08, {
+      top: "#c7d0db", front: "#516c85", side: "#9aa8b8", right: "#adb9c7", stroke: "#485566"
+    });
+
+    // Sacrificial Accordion Front Crumple Rails & Bumper (compresses by plasticCrush_m!)
+    const noseLen = Math.max(0.32, 1.12 - sim.plasticCrush_m);
+    const noseCenterLx = 1.76 + noseLen * 0.5 - sim.cabFoldCrush_m * 0.35;
+    const noseP = rigWorld(noseCenterLx, 0.76 - sim.cabFoldCrush_m * 0.42, 0);
+    pushOrientedBox(noseP[0], noseP[1], noseP[2], ryaw, cabFoldAngle, noseLen, 0.54, 1.88, {
+      top: "#4a5563", front: "#38414d", side: "#3e4854", stroke: "#758599"
+    });
+
+    const bumperLx = 2.84 - (sim.plasticCrush_m + sim.cabFoldCrush_m);
+    const bumpP = rigWorld(bumperLx, 0.58 - sim.cabFoldCrush_m * 0.45, 0);
+    pushOrientedBox(bumpP[0], bumpP[1], bumpP[2], ryaw, cabFoldAngle, 0.22, 0.36, 2.24, {
+      top: "#7c8794", front: "#94a0b0", side: "#646e7a", stroke: "#2b3138"
+    }, { bias: 0.08 });
+
+    // 5. Detachable Panels (Rendered attached on rig OR tumbling freely on tarmac when ruptured!)
+    const panelColors = {
+      grille_fascia: { top: "#adb8c4", front: "#cfd8e3", side: "#87929e", stroke: "#313842" },
+      fender_left:   { top: "#c93b2b", front: "#b83325", side: "#a62d20", stroke: "#4f150f" },
+      fender_right:  { top: "#c93b2b", front: "#b83325", side: "#a62d20", stroke: "#4f150f" },
+      hood_panel:    { top: "#d44333", front: "#bd382a", side: "#a83023", stroke: "#541710" },
+      cab_door_left: { top: "#d6dce3", front: "#c4ccd6", side: "#aeb8c4", stroke: "#4e5866" }
+    };
+    for (const p of sim.parts) {
+      if (!p.detachable) continue;
+      const pose = computePartWorldPose(sim, p);
+      pushOrientedBox(
+        pose.x, pose.y, pose.z,
+        pose.yaw, pose.pitch,
+        p.dims[0], p.dims[1], p.dims[2],
+        panelColors[p.entityId] || panelColors.hood_panel,
+        { bias: 0.12 }
+      );
+    }
+
+    // Painter's depth sort (far to near)
+    polys.sort((a, b) => b.depth - a.depth);
+    for (let i = 0; i < polys.length; i++) {
+      const poly = polys[i];
+      const pts = poly.proj;
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let j = 1; j < pts.length; j++) ctx.lineTo(pts[j].x, pts[j].y);
+      ctx.closePath();
+      if (poly.fill) {
+        ctx.fillStyle = poly.fill;
+        ctx.fill();
+        drawCalls++;
+      }
+      if (poly.stroke) {
+        ctx.strokeStyle = poly.stroke;
+        ctx.lineWidth = poly.lineW;
+        ctx.stroke();
+        drawCalls++;
+      }
+    }
+
+    // Diegetic fracture dust puffs (no text/HUD!)
+    for (const d of sim.dustPuffs) {
+      const dp = project(d.x, d.y, d.z);
+      if (!dp) continue;
+      const radPx = Math.max(4, (d.radius * W * 0.45) / dp.depth);
+      ctx.beginPath();
+      ctx.arc(dp.x, dp.y, radPx, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(195, 188, 176, ${Math.max(0, d.alpha).toFixed(2)})`;
+      ctx.fill();
+      drawCalls++;
+    }
+
+    // Update top-bar shelf UI (strictly OUTSIDE #stage!)
+    updateShelfUi();
+
+    const elapsed = performance.now() - t0;
+    perfStats.recordFrame(elapsed, drawCalls, triangles);
+  }
+
+  // Top-shelf DOM sync (never writes into #stage)
+  const uiTick = document.getElementById("ui-tick");
+  const uiDelay = document.getElementById("ui-delay");
+  const uiCrush = document.getElementById("ui-crush");
+  const uiReb = document.getElementById("ui-reb");
+  const uiDet = document.getElementById("ui-det");
+  const btnModeA = document.getElementById("btn-mode-a");
+  const btnModeB = document.getElementById("btn-mode-b");
+  const btnReverse = document.getElementById("btn-reverse");
+  const brandTitle = document.getElementById("brand-title");
+
+  function updateShelfUi() {
+    if (!sim) return;
+    const m = computeMetrics(sim);
+    uiTick.textContent = String(sim.tick);
+    uiDelay.textContent = String(m.internalStrikeDelay_ticks);
+    uiCrush.textContent = m.crushDepth_m.toFixed(3);
+    uiReb.textContent = m.reboundAngle_rad.toFixed(3);
+    uiDet.textContent = String(Math.round(m.detachedMass_kg));
+
+    const hideMetrics = blindMode;
+    document.getElementById("ui-delay-wrap").style.display = hideMetrics ? "none" : "";
+    document.getElementById("ui-crush-wrap").style.display = hideMetrics ? "none" : "";
+    document.getElementById("ui-reb-wrap").style.display = hideMetrics ? "none" : "";
+    document.getElementById("ui-det-wrap").style.display = hideMetrics ? "none" : "";
+
+    if (blindMode) {
+      brandTitle.textContent = "UP BACK · 076 (BLIND)";
+      btnModeA.textContent = "Take Alpha";
+      btnModeB.textContent = "Take Beta";
+      btnReverse.textContent = "Swap Take";
+      btnModeA.classList.toggle("active", sim.blindLabel === "take_alpha" || (!sim.blindLabel && sim.variant === "variant"));
+      btnModeB.classList.toggle("active", sim.blindLabel === "take_beta" || (!sim.blindLabel && sim.variant === "control"));
+    } else {
+      brandTitle.textContent = "UP BACK · 076";
+      btnModeA.textContent = "Pinned (Control)";
+      btnModeB.textContent = "Unpinned (Variant)";
+      btnReverse.textContent = "Flip Pin";
+      btnModeA.classList.toggle("active", !!sim.controls.payloadPinned);
+      btnModeB.classList.toggle("active", !sim.controls.payloadPinned);
+    }
+  }
+
+  // Standardized window.leonidasAdapter (v1)
+  const leonidasAdapter = {
+    contractVersion: "leonidas-second-impact/v1",
+    meta: {
+      trial: "076",
+      order: "L-227",
+      company: "VIII",
+      baselineRevision: BASELINE_REV,
+      units: {
+        length: "m",
+        mass: "kg",
+        time: "s",
+        force: "N",
+        lduToMeter: LDU_TO_M
+      },
+      fixedStepHz: FIXED_HZ,
+      maxSubsteps: MAX_SUBSTEPS
+    },
+
+    init(config = {}) {
+      const tracking = config.tracking || "off";
+      fingersShim.mode = tracking;
+      fingersShim.active = (tracking === "hand" || tracking === "both");
+      accumCarry = 0;
+      sim = createSimulationState({
+        seed: config.seed !== undefined ? config.seed : DEFAULT_SEED,
+        variant: config.variant !== undefined ? config.variant : "control",
+        controls: config.controls
+      });
+      scene.children = buildManifestSnapshot(sim);
+      renderScene();
+    },
+
+    reset(config = {}) {
+      accumCarry = 0;
+      sim = createSimulationState({
+        seed: config.seed !== undefined ? config.seed : (sim ? sim.seed : DEFAULT_SEED),
+        variant: config.variant !== undefined ? config.variant : (sim ? (sim.blindLabel || sim.variant) : "control"),
+        controls: config.controls !== undefined ? config.controls : undefined
+      });
+      scene.children = buildManifestSnapshot(sim);
+      renderScene();
+    },
+
+    stepTicks(ticks = 1) {
+      if (!sim) this.init();
+      const count = Math.max(0, Math.floor(ticks));
+      for (let i = 0; i < count; i++) {
+        stepOnePhysicsTick(sim);
+      }
+      scene.children = buildManifestSnapshot(sim);
+      const qs = computeQuantizedState(sim);
+      const cons = this.verifyConservation();
+      return {
+        tick: sim.tick,
+        time_s: Number((sim.tick * DT).toFixed(4)),
+        stateHash: qs.stateHash,
+        metrics: qs.metrics,
+        activeContacts: sim.activeContacts,
+        conservationValid: cons.valid
+      };
+    },
+
+    advance(dtSeconds) {
+      if (!sim) this.init();
+      const clampedDt = Math.max(0, Math.min(0.25, Number(dtSeconds) || 0));
+      accumCarry += clampedDt;
+      let executed = 0;
+      // Float-epsilon guard (1e-9) ensures 60x advance(1/60) and 20x advance(1/20) step exact equal ticks!
+      while (accumCarry + 1e-9 >= DT) {
+        stepOnePhysicsTick(sim);
+        accumCarry -= DT;
+        executed += 1;
+      }
+      if (Math.abs(accumCarry) < 1e-9) accumCarry = 0;
+      if (executed > 0) scene.children = buildManifestSnapshot(sim);
+      return executed;
+    },
+
+    draw(_dtSeconds) {
+      if (!sim) this.init();
+      renderScene();
+    },
+
+    getExperimentSpec() {
+      return {
+        independentVariable: {
+          name: "payloadPinned",
+          units: "restraint_pin_boolean",
+          control: true,
+          variant: false
+        },
+        heldControls: {
+          totalSystemMass_kg: { value: 3580.0, units: "kg" },
+          internalPayloadMass_kg: { value: 580.0, units: "kg" },
+          vehicleShellMass_kg: { value: 3000.0, units: "kg" },
+          initialPayloadOffset_m: { value: -0.92, units: "m" },
+          bentAxleLateralOffset_m: { value: -0.14, units: "m" },
+          baySlideClearance_m: { value: 1.12, units: "m" },
+          approachSpeed_mps: { value: 13.5, units: "m/s" },
+          barrierAngle_deg: { value: 14.0, units: "deg" },
+          fixedStepHz: { value: 60, units: "Hz" }
+        },
+        predictedSign: {
+          metric: "crushDepth_m",
+          direction: "increase",
+          units: "m",
+          secondaryMetrics: {
+            internalStrikeDelay_ticks: "increase",
+            reboundAngle_rad: "decrease",
+            detachedMass_kg: "increase"
+          }
+        },
+        glancingHitConfig: {
+          barrierAngle_deg: 36.0,
+          lateralOffset_m: 0.55
+        }
+      };
+    },
+
+    applyPerturbation(op = {}) {
+      if (!sim) this.init();
+      let nextSeed = sim.seed;
+      let nextVariant = sim.variant;
+      const nextControls = Object.assign({}, sim.controls);
+
+      if (op.reverseControl) {
+        nextVariant = sim.controls.payloadPinned ? "variant" : "control";
+        nextControls.payloadPinned = !sim.controls.payloadPinned;
+      }
+      if (typeof op.seedOffset === "number") {
+        nextSeed = (sim.seed + Math.trunc(op.seedOffset)) >>> 0;
+      }
+      if (op.overrideControls && typeof op.overrideControls === "object") {
+        Object.assign(nextControls, op.overrideControls);
+        if (typeof op.overrideControls.payloadPinned === "boolean") {
+          nextVariant = op.overrideControls.payloadPinned ? "control" : "variant";
+        }
+      }
+      this.reset({
+        seed: nextSeed,
+        variant: nextVariant,
+        controls: nextControls
+      });
+    },
+
+    injectInput(event) {
+      if (!sim) this.init();
+      if (!event || typeof event !== "object") return false;
+      const validSources = ["touch", "pointer", "hand_butter", "head_butter", "rig_control"];
+      const validActions = [
+        "select", "rotate", "seat", "release",
+        "second_grip", "sight_line", "tracking_drop",
+        "throttle", "steer", "brake", "hitch", "slack", "power_kill"
+      ];
+      if (!validSources.includes(event.source) || !validActions.includes(event.action)) {
+        return false;
+      }
+      if (typeof event.tick === "number" && event.tick > sim.tick) {
+        sim.scheduledInputs.push(Object.assign({}, event));
+        return true;
+      }
+      return applyImmediateInput(sim, event);
+    },
+
+    getManifest() {
+      if (!sim) this.init();
+      return buildManifestSnapshot(sim);
+    },
+
+    getLegosGraph() {
+      if (!sim) this.init();
+      return buildLegosSnapshot(sim);
+    },
+
+    verifyConservation() {
+      if (!sim) this.init();
+      const manifest = buildManifestSnapshot(sim);
+      let currentMass = 0;
+      const seenIds = new Set();
+      const duplicateOwners = [];
+
+      for (const entry of manifest) {
+        currentMass += entry.mass_kg;
+        if (seenIds.has(entry.entityId) || !OWNER_RE.test(entry.owner)) {
+          duplicateOwners.push(entry.entityId);
+        }
+        seenIds.add(entry.entityId);
+      }
+
+      currentMass = Number(currentMass.toFixed(6));
+      const initialMass = Number(sim.initialMass.toFixed(6));
+      const massError = Number(Math.abs(currentMass - initialMass).toFixed(9));
+      const maxIntrusion_m = Number(sim.maxIntrusion_m.toFixed(5));
+      const valid = (
+        massError <= 1e-6 &&
+        duplicateOwners.length === 0 &&
+        maxIntrusion_m <= 0.005
+      );
+      return {
+        valid,
+        initialMass,
+        currentMass,
+        massError,
+        duplicateOwners,
+        maxIntrusion_m
+      };
+    },
+
+    getGripState() {
+      if (!sim) this.init();
+      return Object.assign({}, sim.gripState);
+    },
+
+    cerebro: {
+      getTrace() {
+        if (!sim) leonidasAdapter.init();
+        const finalQs = computeQuantizedState(sim);
+        return {
+          schema: "leonidas-cerebro-trace/v1",
+          trial: "076",
+          order: "L-227",
+          company: "VIII",
+          baselineRevision: BASELINE_REV,
+          variant: sim.blindLabel || sim.variant,
+          seed: sim.seed,
+          fixedStepHz: FIXED_HZ,
+          totalTicks: sim.tick,
+          initialSnapshot: sim.initialSnapshot,
+          inputTicks: sim.inputTicks.slice(),
+          stateTransitions: sim.stateTransitions.slice(),
+          contactLedger: sim.contactLedger.map(c => Object.assign({}, c)),
+          cameras: sim.cameras.slice(),
+          audioEvents: sim.audioEvents.slice(),
+          tickSamples: sim.tickSamples.slice(),
+          finalStateHash: finalQs.stateHash,
+          finalMetrics: finalQs.metrics,
+          conservation: leonidasAdapter.verifyConservation(),
+          perfReport: leonidasAdapter.getPerfReport()
+        };
+      },
+
+      loadReplay(trace, options = {}) {
+        if (!trace || typeof trace !== "object") return;
+        const replayControls = (trace.initialSnapshot && trace.initialSnapshot.controls)
+          ? Object.assign({}, trace.initialSnapshot.controls)
+          : undefined;
+        leonidasAdapter.reset({
+          seed: trace.seed,
+          variant: trace.variant || "control",
+          controls: replayControls
+        });
+
+        if (Array.isArray(trace.inputTicks)) {
+          sim.scheduledInputs = [];
+          for (const ev of trace.inputTicks) {
+            if ((ev.tick || 0) <= 0) {
+              applyImmediateInput(sim, Object.assign({}, ev));
+            } else {
+              sim.scheduledInputs.push(Object.assign({}, ev));
+            }
+          }
+        }
+
+        if (options && options.autoPlay === false) return;
+
+        const targetTicks = typeof trace.totalTicks === "number"
+          ? trace.totalTicks
+          : (Array.isArray(trace.tickSamples) && trace.tickSamples.length > 0
+              ? trace.tickSamples[trace.tickSamples.length - 1].tick
+              : DEFAULT_TICKS);
+
+        const renderHz = Math.max(1, Number(options.renderHz) || FIXED_HZ);
+        const frameDt = 1 / renderHz;
+
+        while (sim.tick < targetTicks) {
+          const remainingTime = (targetTicks - sim.tick) * DT;
+          const stepDt = Math.min(frameDt, remainingTime);
+          leonidasAdapter.advance(stepDt);
+          leonidasAdapter.draw(stepDt);
+        }
+      },
+
+      getQuantizedState() {
+        if (!sim) leonidasAdapter.init();
+        return computeQuantizedState(sim);
+      }
+    },
+
+    getPerfReport() {
+      const mem = (performance && performance.memory && performance.memory.usedJSHeapSize)
+        ? performance.memory.usedJSHeapSize
+        : null;
+      return {
+        environment: {
+          userAgent: navigator.userAgent,
+          renderer: "Canvas2D-3DPerspectiveCutaway",
+          viewport: [window.innerWidth, window.innerHeight],
+          isPhysicalPhone: false,
+          preservedRoutes: preservedRouteContext
+        },
+        coldStart_ms: Number(perfStats.coldStart_ms.toFixed(2)),
+        p50Frame_ms: perfStats.percentile(50),
+        p95Frame_ms: perfStats.percentile(95),
+        worstStall_ms: Number(perfStats.worstStall_ms.toFixed(2)),
+        peakMemory_bytes: mem,
+        activeContacts: sim ? sim.activeContacts : 0,
+        drawCalls: perfStats.lastDrawCalls,
+        triangles: perfStats.lastTriangles
+      };
+    }
+  };
+
+  window.leonidasAdapter = leonidasAdapter;
+
+  // window.yard Baseline Compatibility Shim per ADAPTER_CONTRACT.md §3.2
+  window.yard = window.yard || {
+    advance: dt => window.leonidasAdapter.advance(dt),
+    draw: dt => window.leonidasAdapter.draw(dt),
+    reset: cfg => window.leonidasAdapter.reset(cfg),
+    scene,
+    camera,
+    renderer,
+    rigs: federalLedger.rigs,
+    replica: {
+      capture: () => window.leonidasAdapter.cerebro.getQuantizedState()
+    },
+    api: {
+      adapter: window.leonidasAdapter,
+      federal: federalLedger,
+      fingers: fingersShim,
+      mutant: {
+        totalMass: () => sim ? (sim.attachedShellMass + sim.payloadMass) / 1000 : 3.58,
+        turn: (_m, rate) => rate + (sim ? sim.controls.axleOffset_m * 0.12 : 0)
+      },
+      cerebro: window.leonidasAdapter.cerebro
+    }
+  };
+
+  // Unified Pointer / Touch Path on #stage (read-only orbit/pinch + tap/long-press payload pin verbs)
+  const activePointers = new Map();
+  let pointerDownTime = 0;
+  let pointerDownPos = { x: 0, y: 0 };
+  let longPressTimer = null;
+  let lastPinchDist = null;
+
+  canvas.addEventListener("pointerdown", e => {
+    canvas.setPointerCapture(e.pointerId);
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activePointers.size === 1) {
+      pointerDownTime = performance.now();
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+      clearTimeout(longPressTimer);
+      longPressTimer = setTimeout(() => {
+        if (activePointers.size === 1 && sim && sim.primaryContactTick === 0) {
+          // Long-press (>390 ms) plucks/toggles receiver lock pin via unified input verb
+          leonidasAdapter.injectInput({
+            source: e.pointerType === "touch" ? "touch" : "pointer",
+            action: "seat",
+            targetId: "payload_bale_cradle",
+            value: !sim.controls.payloadPinned
+          });
+          renderScene();
+        }
+      }, 395);
+    } else if (activePointers.size === 2) {
+      clearTimeout(longPressTimer);
+      const pts = Array.from(activePointers.values());
+      lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    }
+  });
+
+  canvas.addEventListener("pointermove", e => {
+    if (!activePointers.has(e.pointerId)) return;
+    const prev = activePointers.get(e.pointerId);
+    const dx = e.clientX - prev.x;
+    const dy = e.clientY - prev.y;
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > 8) {
+      clearTimeout(longPressTimer);
+    }
+
+    if (activePointers.size === 1) {
+      // Read-only camera orbit — NEVER mutates physics state
+      camera.orbitYaw -= dx * 0.007;
+      camera.orbitPitch = Math.max(0.08, Math.min(1.45, camera.orbitPitch + dy * 0.006));
+      renderScene();
+    } else if (activePointers.size === 2) {
+      const pts = Array.from(activePointers.values());
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      if (lastPinchDist && lastPinchDist > 10) {
+        camera.zoom = Math.max(0.32, Math.min(2.8, camera.zoom * (dist / lastPinchDist)));
+        renderScene();
+      }
+      lastPinchDist = dist;
+    }
+  });
+
+  function onPointerEnd(e) {
+    clearTimeout(longPressTimer);
+    const wasSingle = activePointers.size === 1;
+    activePointers.delete(e.pointerId);
+    if (activePointers.size < 2) lastPinchDist = null;
+    if (wasSingle) {
+      const dtMs = performance.now() - pointerDownTime;
+      const moved = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (dtMs < 280 && moved < 10) {
+        leonidasAdapter.injectInput({
+          source: e.pointerType === "touch" ? "touch" : "pointer",
+          action: "select",
+          targetId: "axle"
+        });
+        renderScene();
+      }
+    }
+  }
+  canvas.addEventListener("pointerup", onPointerEnd);
+  canvas.addEventListener("pointercancel", onPointerEnd);
+  canvas.addEventListener("wheel", e => {
+    e.preventDefault();
+    camera.zoom = Math.max(0.32, Math.min(2.8, camera.zoom * (e.deltaY < 0 ? 1.08 : 0.92)));
+    renderScene();
+  }, { passive: false });
+
+  // Interactive playback loop (paused by default in ?headless=1 so automated steppers own exact ticks)
+  let playing = false;
+  let lastRafTs = 0;
+  const btnPlay = document.getElementById("btn-play");
+
+  function setPlaying(flag) {
+    playing = !!flag;
+    btnPlay.textContent = playing ? "Pause" : "Play";
+    btnPlay.classList.toggle("active", playing);
+    if (playing) {
+      lastRafTs = performance.now();
+      requestAnimationFrame(tickLoop);
+    }
+  }
+
+  function tickLoop(ts) {
+    if (!playing) return;
+    const dtS = Math.min(0.05, Math.max(0, (ts - lastRafTs) / 1000));
+    lastRafTs = ts;
+    if (sim && sim.tick < DEFAULT_TICKS) {
+      leonidasAdapter.advance(dtS);
+      leonidasAdapter.draw(dtS);
+      requestAnimationFrame(tickLoop);
+    } else {
+      setPlaying(false);
+    }
+  }
+
+  btnPlay.addEventListener("click", () => {
+    if (sim && sim.tick >= DEFAULT_TICKS) leonidasAdapter.reset();
+    setPlaying(!playing);
+  });
+  document.getElementById("btn-step").addEventListener("click", () => {
+    setPlaying(false);
+    leonidasAdapter.stepTicks(1);
+    leonidasAdapter.draw(DT);
+  });
+  document.getElementById("btn-reset").addEventListener("click", () => {
+    setPlaying(false);
+    leonidasAdapter.reset();
+  });
+  btnModeA.addEventListener("click", () => {
+    setPlaying(false);
+    leonidasAdapter.reset({ variant: blindMode ? "take_alpha" : "control" });
+  });
+  btnModeB.addEventListener("click", () => {
+    setPlaying(false);
+    leonidasAdapter.reset({ variant: blindMode ? "take_beta" : "variant" });
+  });
+  btnReverse.addEventListener("click", () => {
+    setPlaying(false);
+    leonidasAdapter.applyPerturbation({ reverseControl: true });
+  });
+  document.getElementById("btn-glancing").addEventListener("click", () => {
+    setPlaying(false);
+    const spec = leonidasAdapter.getExperimentSpec();
+    leonidasAdapter.applyPerturbation({ overrideControls: spec.glancingHitConfig });
+  });
+  document.getElementById("sel-lens").addEventListener("change", e => {
+    camera.setLens(e.target.value);
+    renderScene();
+  });
+  const btnAudio = document.getElementById("btn-audio");
+  btnAudio.addEventListener("click", () => {
+    audioEngine.setEnabled(!audioEngine.enabled);
+    btnAudio.textContent = audioEngine.enabled ? "Audio: On" : "Audio: Off";
+    btnAudio.classList.toggle("active", audioEngine.enabled);
+  });
+  const btnButter = document.getElementById("btn-butter");
+  btnButter.addEventListener("click", () => {
+    // Toggles deterministic Hand/Head Butter hook without prompting webcam permission
+    fingersShim.active = !fingersShim.active;
+    fingersShim.mode = fingersShim.active ? "both" : "off";
+    btnButter.textContent = fingersShim.active ? "Butter: Hooked" : "Butter: Off";
+    btnButter.classList.toggle("active", fingersShim.active);
+    renderScene();
+  });
+
+  window.addEventListener("resize", () => renderScene());
+
+  // Cold-start initialization from URL query parameters
+  const initialSeedParam = urlParams.get("seed");
+  const initialSeed = initialSeedParam !== null ? (Number(initialSeedParam) >>> 0) : DEFAULT_SEED;
+  const initialTakeOrVariant = urlParams.get("take") || urlParams.get("variant") || "control";
+
+  leonidasAdapter.init({
+    seed: initialSeed,
+    variant: initialTakeOrVariant,
+    tracking: "off"
+  });
+  perfStats.coldStart_ms = performance.now() - coldStartBegin;
+  renderScene();
+})();
+</script>
+</body>
+</html>

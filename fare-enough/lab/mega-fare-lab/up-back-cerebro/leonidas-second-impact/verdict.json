@@ -1,0 +1,193 @@
+{
+  "schema": "leonidas-critic-verdict/v1",
+  "trial": "pilot_minute",
+  "order": "S3-PILOT",
+  "critic": "pilot-critic",
+  "verdict": "PASS",
+  "timestamp": "2026-12-20T06:36:00Z",
+  "blind_concealed": true,
+  "decisive_frame_or_tick": {
+    "approach_A_clear_slack_cut_tick": 117,
+    "approach_A_clear_roof_impact_tick": 160,
+    "approach_B_foul_slack_cut_tick": 138,
+    "approach_B_foul_roof_impact_tick": 185,
+    "approach_B_foul_train_strike_tick": 886,
+    "uncut_60s_recovery_tick": 1560,
+    "uncut_60s_restore_point_tick": 1800,
+    "uncut_60s_attempt2_clear_tick": 3600
+  },
+  "muted_visual_findings": {
+    "viewports_tested": ["1280x720", "390x844_touch"],
+    "stage_hud_overlay_count_desktop": 0,
+    "stage_hud_overlay_count_mobile": 0,
+    "mobile_horizontal_overflow": false,
+    "console_and_page_errors": 0,
+    "tracking_off_on_cold_start": true,
+    "blind_identification": {
+      "take_alpha": "OVER-PULL / FOUL (Approach B) — longer dark tire scrub marks, shed roof pitches backwards and settles squarely across the rail track (roof and chalk clearance lines turn red), advancing smelter train collides with and is arrested by the fouled roof (visually confirmed at ticks 960 and 1500).",
+      "take_beta": "CLEAR (Approach A) — shorter tire scrub marks, recovery truck angled toward yard, shed roof drops flat inside the shed footprint on the yard side of the white chalk clearance line, advancing smelter train passes cleanly past the shed (ticks 960..1500)."
+    },
+    "blind_identification_confirmed_against_traces": true,
+    "geography_legible_single_wide_view": true,
+    "visual_notes": [
+      "All First-Order elements (flooded spur water, half-stripped donor pickup, 3-bay tin shed with diagonal brace, white/red chalk clearance lines, rail track, cycling baler across track, blue recovery truck, orange bent_left axle debris, advancing smelter train) are legible in a single Wide 3/4 view.",
+      "Top control bar sits cleanly outside #stage (y=0..33 desktop, y=0..53 mobile) with identical text across take_alpha and take_beta (zero variant leakage).",
+      "Visual occlusion defect observed: the 4 yellow empty mounting-hole markers on donor_pickup are placed inside the opaque chassis bounding box (y=0.46 inside y=[0.31,0.99]), so they are not visible from the Wide 3/4 view despite emptyMountingHoles===4 in state/manifest/LEGOS; also in Approach A the settled flat roof slab partially clips the lower front wall panels."
+    ]
+  },
+  "audio_only_findings": {
+    "picture_hidden": true,
+    "webaudio_live_verified": {
+      "audio_context_state": "running",
+      "take_alpha_nodes": { "oscillators": 60, "gains": 62, "filters": 2, "bufferSources": 1 },
+      "take_beta_nodes": { "oscillators": 59, "gains": 61, "filters": 2, "bufferSources": 1 }
+    },
+    "blind_identification": {
+      "take_alpha": "OVER-PULL / FOUL (Approach B) — 57 audio events; baler_pawl ratchet clicks (52), train_whistle at tick 33 (311 Hz), cable_slack_snap + brace_and_roof_release at tick 138 (148 Hz / 210 Hz), roof_ground_impact at tick 185 (92 Hz), followed by decisive low-frequency fracture:train_wreckage_strike at tick 886 (78 Hz, gain 0.65).",
+      "take_beta": "CLEAR (Approach A) — 56 audio events; baler_pawl ratchet clicks (52), train_whistle at tick 33 (311 Hz), earlier cable_slack_snap + brace_and_roof_release at tick 117 (148 Hz / 210 Hz), roof_ground_impact at tick 160 (92 Hz), and ZERO train_wreckage_strike events."
+    },
+    "agrees_with_muted_visual_pass": true
+  },
+  "decisive_evidence": {
+    "blind_take_trace_parity": {
+      "take_alpha_hash": "fe597e76",
+      "trace_approach_B_hash": "fe597e76",
+      "take_alpha_matches_B": true,
+      "take_beta_hash": "34ce90cd",
+      "trace_approach_A_hash": "34ce90cd",
+      "take_beta_matches_A": true
+    },
+    "first_order_beats": {
+      "beat_1_choose": {
+        "pass": true,
+        "strip": { "axleState": "salvaged", "emptyMountingHoles": 4, "salvageValue_usd": 420, "mutualExclusionHeld": true, "conservationValid": true },
+        "graft": { "axleState": "mounted", "emptyMountingHoles": 4, "salvageValue_usd": 0, "mutualExclusionHeld": true, "conservationValid": true },
+        "bale": { "axleState": "baled", "emptyMountingHoles": 4, "balePresent": true, "mutualExclusionHeld": true, "conservationValid": true },
+        "bale_power_kill_relief": { "pBefore_kPa": 4683.16, "pAfter_kPa": 0, "balerReliefVerified": 1 }
+      },
+      "beat_2_commit": {
+        "pass": true,
+        "train_advances_independently_before_pull": true,
+        "trainX_cm_tick0_to_tick60": [-3600, -3415],
+        "approach_A_slackCutTick": 117,
+        "approach_B_slackCutTick": 138
+      },
+      "beat_3_pay": {
+        "pass": true,
+        "approach_A_clear": { "peakCableTension_N": 37465.04, "railSweptClearance_m": 0.2, "railEnvelopeClear": 1, "trainArrested": 0, "trainStrikeTick": -1, "trainX_m_at_1500": 10.25 },
+        "approach_B_overpull_foul": { "peakCableTension_N": 58000, "railSweptClearance_m": -2.5525, "railEnvelopeClear": 0, "trainArrested": 1, "trainStrikeTick": 886, "sweptToi": 0.5676, "trainX_m_at_1500": -8.652 }
+      },
+      "beat_4_return_uncut_60s": {
+        "pass": true,
+        "attempt1_tick1500_hash": "fe597e76",
+        "attempt1_railEnvelopeClear": 0,
+        "reset_tick1800_hash": "f9f32a0c",
+        "attempt2_tick3600_hash": "02e75a72",
+        "matches_trace_uncut_60s": true,
+        "attempt2_railEnvelopeClear": 1,
+        "axle_scars_preserved_count": 4,
+        "axle_bent_left_deflection_rad": 0.19,
+        "axle_plasticSet_m": 0.038,
+        "legos_axle_traits": ["bent_left", "sheared", "recovered_1"]
+      }
+    },
+    "conservation": {
+      "all_modes_valid": true,
+      "initialMass_kg": 27210,
+      "currentMass_kg": 27210,
+      "massError_kg": 0,
+      "duplicateOwners": [],
+      "maxIntrusion_m_clear": 0.0004,
+      "maxIntrusion_m_foul": 0.0014
+    },
+    "camera_invariance": {
+      "pass": true,
+      "lenses_tested": ["wide_three_quarter", "cinema_slack_cut", "spur_overview"],
+      "head_butter_sight_line_injected": true,
+      "wideHash": "232591f7",
+      "mutatedCamHash": "232591f7",
+      "cameraWritesPhysics": 0
+    },
+    "tracking_drop_mid_pull_latch": {
+      "pass": true,
+      "coldStartTrackingOff": true,
+      "latchedOnDrop_after_40_ticks": true,
+      "held_during_latch": true,
+      "savedThrottle_during_latch": 0.75,
+      "held_after_explicit_release": false
+    },
+    "cold_start_restore_point_parity": {
+      "pass": true,
+      "restorePointTick": 1800,
+      "midHash": "f9f32a0c",
+      "midMatch": true,
+      "finalTick": 3600,
+      "finalHash": "02e75a72",
+      "finalMatch": true
+    },
+    "replay_60hz_vs_20hz_parity": {
+      "pass": true,
+      "approach_A_clear": { "ticks": 1500, "h60": "34ce90cd", "h20": "34ce90cd", "match": true },
+      "approach_B_overpull_foul": { "ticks": 1500, "h60": "fe597e76", "h20": "fe597e76", "match": true },
+      "uncut_60s": { "ticks": 3600, "h60": "02e75a72", "h20": "02e75a72", "match": true }
+    }
+  },
+  "perturbation_tests": {
+    "reverseControl": {
+      "pass": true,
+      "baseline_hash": "34ce90cd",
+      "reversed_hash": "fe597e76",
+      "baseline_clearance_m": 0.2,
+      "reversed_clearance_m": -2.5525,
+      "outcome_flipped": true,
+      "conservationValid": true,
+      "note": "Toggles between approach_A_clear and approach_B_overpull_foul presets; does not independently negate axleOffsetSign (-1 -> +1) to test steering-error sign reversal on the same approach."
+    },
+    "seedOffset_1": {
+      "pass": true,
+      "seed": 20261220,
+      "run1_hash": "828d9294",
+      "run2_hash": "828d9294",
+      "deterministic": true,
+      "differsFromBase": true,
+      "railClear": 1,
+      "railSweptClearance_m": 0.2,
+      "conservationValid": true
+    },
+    "glancingHit": {
+      "pass": true,
+      "config": { "pullAngle_deg": -24, "slack_m": 0.85, "throttleCmd": 0.85 },
+      "hash1500": "7d91a0fb",
+      "peakCableTension_N": 50394.5,
+      "railClear": 0,
+      "railSweptClearance_m": -2.5525,
+      "conservationValid": true
+    }
+  },
+  "primary_gap": "1) Visual occlusion of the 4 empty mounting holes on donor_pickup (rendered at y=0.46 inside the opaque chassis box y=[0.31,0.99], so they are invisible from Wide 3/4 despite emptyMountingHoles===4 in state/manifest/LEGOS) and minor roof-slab/front-wall clipping when the roof settles flat in Approach A. 2) Physical mobile phone hardware gate remains uncertified (isPhysicalPhone: false, certified: false; VM SwiftShader timings cannot certify the p95 <= 33.3 ms physical phone target).",
+  "required_repair": "1) Offset the 4 empty rear leaf-spring mounting-hole indicators onto the visible exterior/rear frame rails of donor_pickup (outside the chassis box bounds, e.g. z = dz - 2.18 or recessed cutout) and clamp settled roof-slab Z/Y to clear the standing front wall panels. 2) Execute the phone benchmark harness on a named physical mobile device to certify p95 <= 33.3 ms before Stage S3 release. 3) Optionally extend applyPerturbation({ reverseControl: true }) to also negate axleOffsetSign when testing single-lane steering-bias reversal.",
+  "protected_strength": "Rock-solid deterministic 60 Hz physics/replay architecture: bit-exact 60 Hz vs 20 Hz replay parity across all three traces (including the full 3600-tick uncut 60s two-attempt run), exact cold-start restore_point.json parity, zero Math.random(), zero #stage HUD overlays on desktop and 390x844 touch, genuine blind concealment where both muted visual and audio-only passes cleanly separate Clear vs Over-Pull Foul, strict 27210 kg mass conservation with zero duplicate owners, cameraWritesPhysics===0 under lens + Head Butter mutation, and compliant Hand Butter tracking_drop mid-pull latching.",
+  "epistemic_ledger": {
+    "observed": [
+      "Muted visual playback at 1280x720 and 390x844 touch shows zero #stage HUD overlays, zero console/page errors, identical UI text across take_alpha and take_beta, backwards red roof foul + smelter train collision in take_alpha, and yard-side roof drop + clean train passage in take_beta.",
+      "Audio-only playback with canvas hidden produces live WebAudio synthesis (running AudioContext, 59-60 oscillators, 61-62 gains, 2 filters, 1 buffer source) and distinguishes take_alpha (train_wreckage_strike at tick 886, 78 Hz) from take_beta (no strike).",
+      "The 4 yellow mounting-hole boxes on donor_pickup are occluded by the opaque donor chassis mesh in the Wide 3/4 camera view."
+    ],
+    "measured": [
+      "take_alpha final hash fe597e76 (railSweptClearance_m = -2.5525 m, trainStrikeTick = 886, peakCableTension_N = 58000 N) matches trace_approach_B_overpull_foul.json.",
+      "take_beta final hash 34ce90cd (railSweptClearance_m = +0.20 m, trainStrikeTick = -1, peakCableTension_N = 37465.04 N) matches trace_approach_A_clear.json.",
+      "uncut_60s full 3600-tick run matches trace_uncut_60s.json (02e75a72) and cold-start restore_point.json at tick 1800 (f9f32a0c) and tick 3600 (02e75a72).",
+      "60 Hz vs 20 Hz replay stateHash parity matches bit-for-bit on Approach A (34ce90cd), Approach B (fe597e76), and Uncut 60s (02e75a72).",
+      "verifyConservation().valid === true (27210 kg initial/current, massError = 0, duplicateOwners = [], maxIntrusion_m <= 0.0014 m) across strip, graft A/B, bale, uncut_60s, and all perturbations.",
+      "bale power_kill drops balerChamberPressure_kPa from 4683.16 kPa to 0 kPa (balerReliefVerified = 1).",
+      "cameraWritesPhysics === 0 with bit-identical stateHash (232591f7) across lens switches and Head Butter sight_line injections.",
+      "tracking_drop latches active Hand Butter grip (held=true, latchedOnDrop=true, savedThrottle=0.75) for 40 ticks until explicit release."
+    ],
+    "inferred": [
+      "The unified Flooded Spur Pilot architecture is structurally ready to serve as the Stage S3 integration baseline once the mounting-hole visual occlusion is fixed and physical phone timing is captured."
+    ],
+    "unresolved": [
+      "Physical mobile phone hardware certification (p95 <= 33.3 ms on a named physical handset) remains unmeasured because tests ran on Ubuntu 24.04 Linux VM Chromium SwiftShader (isPhysicalPhone: false, certified: false)."
+    ]
+  }
+}

@@ -1,0 +1,3061 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Up Back · Trial 053 · L-158 Platen Fixture</title>
+<style>
+  :root {
+    --bg: #11151c;
+    --bar-bg: #181e28;
+    --bar-border: #2a3342;
+    --text: #dce3ee;
+    --muted: #8e9cb2;
+    --accent: #e5b528;
+    --danger: #d9483b;
+    --ok: #3ea76a;
+    --btn: #232c3b;
+    --btn-hover: #2f3b4f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+  }
+  /* Top control dock strictly OUTSIDE #stage */
+  #topbar {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px 7px;
+    padding: 6px 10px;
+    background: var(--bar-bg);
+    border-bottom: 1px solid var(--bar-border);
+    font-size: 12px;
+    z-index: 5;
+  }
+  #topbar .brand {
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    color: var(--accent);
+    margin-right: 4px;
+    white-space: nowrap;
+  }
+  #topbar .group {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  #topbar .sep {
+    width: 1px;
+    height: 18px;
+    background: var(--bar-border);
+    margin: 0 2px;
+  }
+  button, select {
+    background: var(--btn);
+    color: var(--text);
+    border: 1px solid #364358;
+    border-radius: 5px;
+    padding: 4px 8px;
+    min-height: 28px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  button:hover, select:hover { background: var(--btn-hover); }
+  button.active {
+    background: #364863;
+    border-color: var(--accent);
+    color: #fff;
+  }
+  button.kill-btn {
+    background: #471e1e;
+    border-color: var(--danger);
+    color: #ffd7d4;
+  }
+  button.kill-btn:hover { background: #632727; }
+  #inspectorDrawer {
+    flex: 0 0 auto;
+    display: none;
+    background: #141922;
+    border-bottom: 1px solid var(--bar-border);
+    padding: 6px 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    color: #b9c6da;
+    line-height: 1.45;
+    max-height: 116px;
+    overflow-y: auto;
+  }
+  #inspectorDrawer.open { display: block; }
+  /* Play surface #stage: ZERO telemetry HUD overlay */
+  #stage {
+    flex: 1 1 auto;
+    position: relative;
+    width: 100%;
+    min-height: 0;
+    overflow: hidden;
+    background: #0d1016;
+  }
+  #view {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+  #audioCurtain {
+    display: none;
+    position: absolute;
+    inset: 0;
+    background: #090b0f;
+  }
+  #audioCurtain.active { display: block; }
+  @media (max-width: 480px) {
+    #topbar { padding: 5px 6px; gap: 4px 5px; }
+    #topbar .sep { display: none; }
+    button, select { padding: 4px 6px; font-size: 11px; min-height: 30px; }
+  }
+</style>
+</head>
+<body>
+  <header id="topbar" aria-label="Fixture Controls">
+    <span class="brand" id="brandTitle">053 · PLATEN</span>
+    <div class="group" id="takeGroup">
+      <button type="button" id="btnTakeControl" data-variant="control">Control</button>
+      <button type="button" id="btnTakeVariant" data-variant="variant">Variant</button>
+      <button type="button" id="btnTakeAlpha" data-variant="take_alpha" style="display:none;">Take Alpha</button>
+      <button type="button" id="btnTakeBeta" data-variant="take_beta" style="display:none;">Take Beta</button>
+    </div>
+    <span class="sep"></span>
+    <div class="group">
+      <button type="button" id="btnPlayPause">Pause</button>
+      <button type="button" id="btnReset">Reset</button>
+      <button type="button" id="btnPowerKill" class="kill-btn" title="Shut hydraulic pump & verify tank relief">Power Kill</button>
+      <button type="button" id="btnHardBlock" title="Toggle solid cast-steel jaw core block">Hard Block</button>
+    </div>
+    <span class="sep"></span>
+    <div class="group">
+      <select id="selLens" aria-label="Camera Lens">
+        <option value="Track">Lens: 3/4 Wide</option>
+        <option value="Side">Lens: Side Profile</option>
+        <option value="Slot">Lens: Throat Slot</option>
+        <option value="Orbit">Lens: Orbit</option>
+      </select>
+      <button type="button" id="btnMute" class="active">Muted</button>
+      <button type="button" id="btnAudioOnly" title="Hide picture for blind audio pass">Hide Pic</button>
+      <button type="button" id="btnButter" title="Hand/Head Butter tracking (starts OFF)">Butter: OFF</button>
+      <button type="button" id="btnInspect" title="Toggle external trace reader">Trace</button>
+    </div>
+  </header>
+  <section id="inspectorDrawer" aria-live="polite"></section>
+  <main id="stage">
+    <canvas id="view"></canvas>
+    <div id="audioCurtain"></div>
+  </main>
+
+<script>
+(() => {
+  "use strict";
+
+  const COLD_START_T0 = performance.now();
+  const BASELINE_REVISION = "e6cca93db2eeccca758bb968e30eed98897f7b4b";
+  const FIXED_HZ = 60;
+  const FIXED_DT = 1 / FIXED_HZ;
+  const MAX_SUBSTEPS = 8;
+  const DEFAULT_SEED = 20260531;
+  const BED_Y_M = 0.42;
+
+  // Anonymized blind-take map (take_alpha / take_beta conceal archetype label in blind mode)
+  const BLIND_MAP = Object.freeze({
+    take_alpha: "variant",
+    take_beta: "control"
+  });
+
+  // Deterministic Mulberry32 PRNG (unseeded randomness strictly banned)
+  function mulberry32(seed) {
+    let t = (seed >>> 0);
+    return function nextRand() {
+      t = (t + 0x6D2B79F5) >>> 0;
+      let r = Math.imul(t ^ (t >>> 15), 1 | t);
+      r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
+      return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // Deterministic 32-bit FNV-1a state hash
+  function fnv1aHex(str) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 0x01000193) >>> 0;
+    }
+    return ("00000000" + (h >>> 0).toString(16)).slice(-8);
+  }
+
+  function clamp(v, lo, hi) {
+    return v < lo ? lo : (v > hi ? hi : v);
+  }
+
+  function makeTransformMatrix(x, y, z, rzRad = 0) {
+    const c = Math.cos(rzRad), s = Math.sin(rzRad);
+    return [
+      +c.toFixed(5), +s.toFixed(5), 0, 0,
+      +(-s).toFixed(5), +c.toFixed(5), 0, 0,
+      0, 0, 1, 0,
+      +x.toFixed(4), +y.toFixed(4), +z.toFixed(4), 1
+    ];
+  }
+
+  function quatFromZ(rzRad = 0) {
+    const half = 0.5 * rzRad;
+    return [0, 0, Math.sin(half), Math.cos(half)];
+  }
+
+  // OneEuro low-pass filter for Head Butter sightline smoothing
+  class OneEuroFilter {
+    constructor(minCutoff = 1.2, beta = 0.04) {
+      this.minCutoff = minCutoff;
+      this.beta = beta;
+      this.xPrev = 0;
+      this.dxPrev = 0;
+      this.initialized = false;
+    }
+    reset() {
+      this.xPrev = 0;
+      this.dxPrev = 0;
+      this.initialized = false;
+    }
+    filter(x, dt = 1 / 60) {
+      if (!this.initialized || dt <= 0) {
+        this.initialized = true;
+        this.xPrev = x;
+        this.dxPrev = 0;
+        return x;
+      }
+      const dx = (x - this.xPrev) / dt;
+      const aD = 1 / (1 + 1 / (2 * Math.PI * 1.0 * dt));
+      const edx = aD * dx + (1 - aD) * this.dxPrev;
+      const cutoff = this.minCutoff + this.beta * Math.abs(edx);
+      const a = 1 / (1 + 1 / (2 * Math.PI * cutoff * dt));
+      const hat = a * x + (1 - a) * this.xPrev;
+      this.xPrev = hat;
+      this.dxPrev = edx;
+      return hat;
+    }
+  }
+
+  // Procedural WebAudio Engine (zero external audio files; gated by user unmute)
+  const soundEngine = (() => {
+    let ctx = null;
+    let muted = true;
+    let pumpOsc = null;
+    let pumpGain = null;
+    let reliefNode = null;
+    let reliefGain = null;
+
+    function ensureContext() {
+      if (muted) return null;
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        ctx = new AC();
+        pumpOsc = ctx.createOscillator();
+        pumpOsc.type = "sawtooth";
+        pumpOsc.frequency.value = 78;
+        const lp = ctx.createBiquadFilter();
+        lp.type = "lowpass";
+        lp.frequency.value = 210;
+        pumpGain = ctx.createGain();
+        pumpGain.gain.value = 0.0;
+        pumpOsc.connect(lp);
+        lp.connect(pumpGain);
+        pumpGain.connect(ctx.destination);
+        pumpOsc.start();
+
+        // White noise buffer for hydraulic relief bypass & fracture transients
+        const buf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+        const ch = buf.getChannelData(0);
+        let ns = 1337;
+        for (let i = 0; i < ch.length; i++) {
+          ns = (Math.imul(ns, 1664525) + 1013904223) >>> 0;
+          ch[i] = (ns / 2147483648) - 1;
+        }
+        soundEngine._noiseBuf = buf;
+
+        reliefNode = ctx.createBufferSource();
+        reliefNode.buffer = buf;
+        reliefNode.loop = true;
+        const bp = ctx.createBiquadFilter();
+        bp.type = "bandpass";
+        bp.frequency.value = 1480;
+        bp.Q.value = 4.5;
+        reliefGain = ctx.createGain();
+        reliefGain.gain.value = 0.0;
+        reliefNode.connect(bp);
+        bp.connect(reliefGain);
+        reliefGain.connect(ctx.destination);
+        reliefNode.start();
+      }
+      if (ctx.state === "suspended") {
+        ctx.resume().catch(() => {});
+      }
+      return ctx;
+    }
+
+    function triggerTransient(freqHz, gainVal, durationS, type = "metal") {
+      const c = ensureContext();
+      if (!c) return;
+      const now = c.currentTime;
+      if (type === "noise" && soundEngine._noiseBuf) {
+        const src = c.createBufferSource();
+        src.buffer = soundEngine._noiseBuf;
+        const flt = c.createBiquadFilter();
+        flt.type = "bandpass";
+        flt.frequency.setValueAtTime(freqHz, now);
+        flt.Q.value = 3.2;
+        const g = c.createGain();
+        g.gain.setValueAtTime(Math.min(0.35, gainVal), now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + durationS);
+        src.connect(flt);
+        flt.connect(g);
+        g.connect(c.destination);
+        src.start(now);
+        src.stop(now + durationS);
+      } else {
+        const osc = c.createOscillator();
+        osc.type = type === "pop" ? "triangle" : "sine";
+        osc.frequency.setValueAtTime(freqHz, now);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(42, freqHz * 0.52), now + durationS);
+        const g = c.createGain();
+        g.gain.setValueAtTime(Math.min(0.32, gainVal), now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + durationS);
+        osc.connect(g);
+        g.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + durationS);
+      }
+    }
+
+    function updateContinuous(phase, pressure_kPa, reliefOpen, powerKilled) {
+      if (muted || !ctx || !pumpGain) return;
+      const now = ctx.currentTime;
+      const loadFrac = clamp(pressure_kPa / 20000, 0, 1);
+      const activePump = !powerKilled && (phase === "descent" || phase === "hold" || phase === "release");
+      // Pump lugs down in pitch as hydraulic pressure climbs
+      const targetFreq = phase === "release" ? 94 : (84 - 23 * loadFrac);
+      const targetGain = activePump ? (0.04 + 0.09 * loadFrac) : 0.0;
+      pumpOsc.frequency.setTargetAtTime(targetFreq, now, 0.04);
+      pumpGain.gain.setTargetAtTime(targetGain, now, 0.04);
+      if (reliefGain) {
+        reliefGain.gain.setTargetAtTime(reliefOpen ? 0.11 : 0.0, now, 0.03);
+      }
+    }
+
+    function setMuted(m) {
+      muted = !!m;
+      if (muted && ctx && pumpGain) {
+        pumpGain.gain.value = 0;
+        if (reliefGain) reliefGain.gain.value = 0;
+      } else if (!muted) {
+        ensureContext();
+      }
+    }
+
+    return {
+      isMuted: () => muted,
+      setMuted,
+      triggerTransient,
+      updateContinuous,
+      _noiseBuf: null
+    };
+  })();
+
+  // Read-only 3D Camera (S2 Invariant: cameraWritesPhysics === 0 always)
+  const cameraState = {
+    lens: "Track",
+    yaw: -0.46,
+    pitch: 0.24,
+    zoom: 1.0,
+    fov: 38,
+    pos: [-4.4, 2.45, 6.2],
+    lookAt: [0.0, 1.15, 0.0],
+    headOffset: [0, 0, 0],
+    rawHeadTarget: [0, 0, 0],
+    filterX: new OneEuroFilter(1.4, 0.05),
+    filterY: new OneEuroFilter(1.4, 0.05),
+    filterZ: new OneEuroFilter(1.4, 0.05),
+    projectionMatrix: {
+      elements: [1, 0, 0, 0,  0, 1, 0, 0,  0, 0, -1, -1,  0, 0, -0.2, 0]
+    },
+    writesPhysicsCount: 0
+  };
+
+  function setCameraLens(lensName) {
+    cameraState.lens = lensName;
+    if (lensName === "Track") {
+      cameraState.yaw = -0.38;
+      cameraState.pitch = 0.21;
+      cameraState.fov = 37;
+    } else if (lensName === "Side") {
+      cameraState.yaw = 0.0;
+      cameraState.pitch = 0.04;
+      cameraState.fov = 32;
+    } else if (lensName === "Slot") {
+      // Oblique lengthwise Aljon throat view (Source B)
+      cameraState.yaw = -1.16;
+      cameraState.pitch = 0.12;
+      cameraState.fov = 40;
+    } else if (lensName === "Orbit") {
+      cameraState.fov = 39;
+    }
+  }
+
+  // Exclusive ownership lease ledger (window.yard.api.federal compatibility)
+  function createFederalLedger() {
+    const table = new Map();
+    const changeLog = [];
+    let serialCounter = 0;
+
+    return {
+      reset() {
+        table.clear();
+        changeLog.length = 0;
+        serialCounter = 0;
+      },
+      register(entityId, owner = "press", rev = 1) {
+        serialCounter += 1;
+        const rec = { serial: serialCounter, entityId, owner, version: rev };
+        table.set(entityId, rec);
+        changeLog.push([rec.serial, rec.version, rec.owner, entityId]);
+        return rec;
+      },
+      id(entityOrId) {
+        const key = typeof entityOrId === "string" ? entityOrId : entityOrId?.entityId;
+        return table.get(key)?.serial ?? 0;
+      },
+      lease(entityOrId) {
+        const key = typeof entityOrId === "string" ? entityOrId : entityOrId?.entityId;
+        const r = table.get(key);
+        return r ? { id: r.serial, entityId: r.entityId, owner: r.owner, version: r.version } : null;
+      },
+      move(entityOrId, newOwner, expectedVersion) {
+        const key = typeof entityOrId === "string" ? entityOrId : entityOrId?.entityId;
+        const r = table.get(key);
+        if (!r) return false;
+        if (!/^(?:world|press|rack|flight|rig:[0-3]|animal:[1-9]\d*)$/.test(newOwner)) return false;
+        if (expectedVersion !== undefined && r.version !== expectedVersion) return false;
+        r.owner = newOwner;
+        r.version += 1;
+        changeLog.push([r.serial, r.version, r.owner, r.entityId]);
+        return true;
+      },
+      unregister(entityId) {
+        table.delete(entityId);
+      },
+      changes(full = false) {
+        if (full) {
+          return Array.from(table.values()).map(r => [r.serial, r.version, r.owner]);
+        }
+        return changeLog.slice(-32).map(c => [c[0], c[1], c[2]]);
+      }
+    };
+  }
+
+  const federal = createFederalLedger();
+
+  // Hand Butter & Head Butter shim (starts OFF; never requests webcam on cold start)
+  const fingersShim = {
+    active: false,
+    mode: "off",
+    ringAngleDeg: 0,
+    lastPinkyVerb: "none",
+    solver() {
+      return { active: this.active, mode: this.mode, sampleAge_ms: 0, inFlight: 0 };
+    },
+    ringStep(durationMs = 250) {
+      const step = durationMs >= 400 ? 90 : 45;
+      this.ringAngleDeg = (this.ringAngleDeg + step) % 360;
+      window.leonidasAdapter.injectInput({ source: "hand_butter", action: "rotate", value: step });
+      return step;
+    },
+    pinkyVerb(chord = "plain") {
+      this.lastPinkyVerb = chord;
+      if (chord === "plain" && sim && sim.grip.active) {
+        window.leonidasAdapter.injectInput({ source: "hand_butter", action: "release" });
+      }
+      return chord;
+    },
+    pose(eyeOffset) {
+      if (eyeOffset && typeof eyeOffset === "object") {
+        window.leonidasAdapter.injectInput({ source: "head_butter", action: "sight_line", value: eyeOffset });
+      }
+      return { headOffset: cameraState.headOffset.slice() };
+    }
+  };
+
+  // Base LEGOS graph from pilot.yaml extended for Company VI Platen
+  const DEFAULT_LEGOS = Object.freeze({
+    title: "The last axle",
+    location: "spur",
+    trial: "053",
+    order: "L-158",
+    company: "VI",
+    entities: [
+      { id: "rig", type: "vehicle", name: "Recovery truck", traits: ["empty_receiver"], location: "spur" },
+      { id: "axle", type: "part", name: "Bent axle", traits: ["bent_left"], location: "spur" },
+      { id: "shed", type: "structure", name: "Tin shed", traits: ["braced"], location: "spur" },
+      { id: "train", type: "vehicle", name: "Smelter train", traits: ["advancing"], location: "spur" },
+      { id: "platen_press", type: "machine", name: "Twin-column hydraulic platen crusher", traits: ["guided_vertical", "relief_protected"], location: "spur" },
+      { id: "donor_shell", type: "vehicle", name: "Donor vehicle shell", traits: ["single_unstacked", "bent_left_mount_scar"], location: "spur" },
+      { id: "residue_tray", type: "container", name: "Offcut residue catch tray", traits: ["mass_accounted"], location: "spur" }
+    ],
+    goals: [
+      { id: "clear", name: "Clear the rail envelope", owner: "rig" },
+      { id: "compact_ballast", name: "Compact donor shell under matched platen stroke and conserve offcut residue", owner: "platen_press" }
+    ],
+    obstacles: [
+      { id: "brace", name: "Loaded diagonal", affects: "clear" },
+      { id: "door_aperture_pinch", name: "Pillar fold & door frame binding under platen compression", affects: "compact_ballast" }
+    ],
+    shifts: [
+      { id: "catch", name: "Hook takes load", from: "mounted", to: "tensioned", causes: ["brace"], results_in: "axle_loaded" },
+      { id: "platen_contact", name: "Upper platen contacts vehicle roof", from: "free_descent", to: "compressing", causes: ["platen_press"], results_in: "roof_loaded" },
+      { id: "first_plastic_fold", name: "First permanent plastic hinge forms", from: "elastic", to: "plastic_folded", causes: ["platen_contact"], results_in: "permanent_roof_set" },
+      { id: "door_bind", name: "Door aperture clearance pinches shut", from: "operable", to: "bound_shut", causes: ["first_plastic_fold"], results_in: "door_jammed" },
+      { id: "offcut_spall", name: "Frangible glass and trim shear into residue tray", from: "attached_trim", to: "residue", causes: ["first_plastic_fold"], results_in: "residue_conserved" },
+      { id: "release_rebound", name: "Platen retracts and shell rebounds elastically", from: "bottom_hold", to: "settled_bale", causes: ["platen_press"], results_in: "ballast_bale_ready" }
+    ],
+    relations: [
+      { morphism: "carries", from: "rig", to: "axle" },
+      { morphism: "catches", from: "axle", to: "shed" },
+      { morphism: "approaches", from: "train", to: "shed" },
+      { morphism: "compresses", from: "platen_press", to: "donor_shell" },
+      { morphism: "collects_offcuts", from: "residue_tray", to: "donor_shell" },
+      { morphism: "supplies_ballast", from: "donor_shell", to: "rig" }
+    ],
+    timeline: [
+      {
+        id: "approach",
+        description: "Before clearance is measured",
+        scenes: [
+          { id: "pull", description: "Tension rises at the diagonal", entities: ["rig", "axle", "shed", "train"], shifts: ["catch"] },
+          { id: "crush_cycle", description: "Platen stroke, bottom hold, release and rebound", entities: ["platen_press", "donor_shell", "residue_tray"], shifts: ["platen_contact", "first_plastic_fold", "door_bind", "offcut_spall", "release_rebound"] }
+        ]
+      }
+    ]
+  });
+
+  // Main Simulation State Container
+  let sim = null;
+  let accumulator_s = 0;
+
+  // Performance telemetry buffers
+  const perfStats = {
+    coldStart_ms: 0,
+    frameTimes_ms: [],
+    worstStall_ms: 0,
+    drawCalls: 0,
+    triangles: 0
+  };
+
+  function resolveCanonicalVariant(v) {
+    if (!v) return "control";
+    if (BLIND_MAP[v]) return BLIND_MAP[v];
+    if (v === "B" || v === "van" || v === "variant") return "variant";
+    return "control";
+  }
+
+  function buildSimulationState(config = {}) {
+    const seed = ((config.seed !== undefined ? Number(config.seed) : DEFAULT_SEED) >>> 0);
+    const rng = mulberry32(seed);
+    const requestedVariant = config.variant || "control";
+    const canonicalVariant = resolveCanonicalVariant(requestedVariant);
+
+    const controls = Object.assign({
+      initialPlatenHeight_m: 2.25,
+      targetMinGap_m: 0.92,
+      unloadedDescentSpeed_mps: 0.72,
+      retractionSpeed_mps: 0.85,
+      reliefPressure_kPa: 20000,
+      holdDuration_s: 0.75,
+      carOffsetX_m: 0.0,
+      hardBlock: false,
+      hardBlockHeight_m: 1.18,
+      emptyStroke: false,
+      powerKillTick: -1
+    }, config.controls || {});
+
+    const bodyStyle = controls.bodyStyle || (canonicalVariant === "variant" ? "van" : "sedan");
+    const trackingMode = config.tracking || "off";
+    fingersShim.active = trackingMode !== "off";
+    fingersShim.mode = trackingMode;
+
+    federal.reset();
+
+    const jitter = () => 1 + (rng() - 0.5) * 0.003;
+    const ox = Number(controls.carOffsetX_m) || 0;
+
+    const nodes = [];
+    const links = [];
+    const hinges = [];
+    const doors = [];
+    const frangibles = [];
+    const donorParts = [];
+    const residueParts = [];
+
+    function addNode(id, x, h, mass_kg, role) {
+      const idx = nodes.length;
+      nodes.push({
+        id, idx, x: x + ox, h, x0: x + ox, h0: h,
+        vx: 0, vh: 0, fx: 0, fh: 0, mass: mass_kg, role,
+        plasticFold: 0, yielded: false, yieldTick: -1
+      });
+      return idx;
+    }
+
+    function addLink(id, a, b, k_el, f_yield, hard_ratio) {
+      const dx = nodes[b].x - nodes[a].x;
+      const dh = nodes[b].h - nodes[a].h;
+      const L0 = Math.hypot(dx, dh);
+      links.push({
+        id, a, b, L0, L_rest: L0,
+        k_el: k_el * jitter(),
+        f_yield: f_yield * jitter(),
+        hard: hard_ratio,
+        plasticSet_m: 0,
+        yielded: false,
+        yieldTick: -1
+      });
+    }
+
+    function addHinge(id, label, a, center, b, k_rot, m_yield, hard_rot = 0.05) {
+      const u1x = nodes[a].x - nodes[center].x, u1h = nodes[a].h - nodes[center].h;
+      const u2x = nodes[b].x - nodes[center].x, u2h = nodes[b].h - nodes[center].h;
+      const theta0 = Math.atan2(u1x * u2h - u1h * u2x, u1x * u2x + u1h * u2h);
+      hinges.push({
+        id, label, a, center, b,
+        theta0, theta_rest: theta0,
+        k_rot: k_rot * jitter(),
+        m_yield: m_yield * jitter(),
+        hard_rot,
+        plasticAngle_rad: 0,
+        yielded: false,
+        yieldTick: -1
+      });
+    }
+
+    // Fixture structural parts (always conserved in manifest)
+    const fixtureParts = [
+      {
+        entityId: "press_lower_bed",
+        ldrawPart: "3036.dat",
+        owner: "world",
+        revision: 1,
+        mass_g: 2400000,
+        pos: [0, BED_Y_M * 0.5, 0],
+        rotZ: 0,
+        vel: [0, 0, 0],
+        collider: { shape: "box", mask: 7, contactTolerance_m: 0.002 },
+        connections: [
+          { pinId: "column_guide_left", axis: [0, 1, 0], insertionDepth_m: 2.6, clearanceRadius_m: 0.001, strength_N: 950000, matedTo: "press_upper_platen", excludedSurfaces: ["press_guide_rail_L"] },
+          { pinId: "column_guide_right", axis: [0, 1, 0], insertionDepth_m: 2.6, clearanceRadius_m: 0.001, strength_N: 950000, matedTo: "press_upper_platen", excludedSurfaces: ["press_guide_rail_R"] }
+        ],
+        state: "anchored",
+        parentIds: [],
+        residueIds: [],
+        scars: []
+      },
+      {
+        entityId: "press_upper_platen",
+        ldrawPart: "32524.dat",
+        owner: "press",
+        revision: 1,
+        mass_g: 1850000,
+        pos: [0, BED_Y_M + controls.initialPlatenHeight_m + 0.18, 0],
+        rotZ: 0,
+        vel: [0, 0, 0],
+        collider: { shape: "box", mask: 7, contactTolerance_m: 0.002 },
+        connections: [
+          { pinId: "twin_ram_clevis", axis: [0, 1, 0], insertionDepth_m: 0.32, clearanceRadius_m: 0.001, strength_N: 950000, matedTo: "press_lower_bed", excludedSurfaces: ["press_guide_rail_L", "press_guide_rail_R"] }
+        ],
+        state: "guided_platen",
+        parentIds: [],
+        residueIds: [],
+        scars: []
+      }
+    ];
+    for (const fp of fixtureParts) federal.register(fp.entityId, fp.owner, fp.revision);
+
+    if (controls.hardBlock) {
+      const hb = {
+        entityId: "hard_core_block",
+        ldrawPart: "3001.dat",
+        owner: "press",
+        revision: 1,
+        mass_g: 340000,
+        pos: [0.18, BED_Y_M + controls.hardBlockHeight_m * 0.5, 0],
+        rotZ: 0,
+        vel: [0, 0, 0],
+        collider: { shape: "box", mask: 7, contactTolerance_m: 0.001 },
+        connections: [],
+        state: "in_jaws",
+        parentIds: ["salvage_engine_die_core"],
+        residueIds: [],
+        scars: [{ kind: "forged_core_anvil", deflection_rad: 0, plasticSet_m: 0, emptyMountingHoles: 2 }]
+      };
+      fixtureParts.push(hb);
+      federal.register(hb.entityId, hb.owner, hb.revision);
+    }
+
+    let inputMass_g = 0;
+
+    if (!controls.emptyStroke) {
+      if (bodyStyle === "sedan") {
+        inputMass_g = 1360000;
+        const sC = addNode("sill_c", -1.32, 0.17, 210, "sill");
+        const sB = addNode("sill_b", -0.05, 0.17, 240, "sill");
+        const sA = addNode("sill_a", +1.22, 0.17, 230, "sill");
+
+        const bC = addNode("belt_c", -1.32, 0.83, 130, "belt");
+        const bB = addNode("belt_b", -0.05, 0.83, 140, "belt");
+        const bA = addNode("belt_a", +1.22, 0.83, 145, "belt");
+
+        const kC = addNode("knee_c", -1.11, 1.12, 36, "knee");
+        const kB = addNode("knee_b", -0.11, 1.125, 38, "knee");
+        const kA = addNode("knee_a", +1.01, 1.12, 36, "knee");
+
+        const rC = addNode("c_roof_joint", -0.82, 1.408, 50, "roof");
+        const rB = addNode("b_roof_joint", -0.05, 1.420, 55, "roof");
+        const rA = addNode("a_roof_joint", +0.68, 1.412, 50, "roof");
+
+        addLink("sill_rear", sC, sB, 1.8e6, 320000, 0.25);
+        addLink("sill_front", sB, sA, 1.8e6, 320000, 0.25);
+        addLink("belt_rear", bC, bB, 1.4e6, 220000, 0.22);
+        addLink("belt_front", bB, bA, 1.4e6, 220000, 0.22);
+        addLink("post_low_c", sC, bC, 1.5e6, 160000, 0.22);
+        addLink("post_low_b", sB, bB, 1.6e6, 170000, 0.22);
+        addLink("post_low_a", sA, bA, 1.7e6, 185000, 0.22);
+        addLink("box_diag_r1", sC, bB, 1.1e6, 160000, 0.20);
+        addLink("box_diag_r2", bC, sB, 1.1e6, 160000, 0.20);
+        addLink("box_diag_f1", sB, bA, 1.1e6, 160000, 0.20);
+        addLink("box_diag_f2", bB, sA, 1.1e6, 160000, 0.20);
+
+        addLink("c_pil_low", bC, kC, 1.15e6, 26000, 0.04);
+        addLink("c_pil_up", kC, rC, 1.10e6, 25000, 0.04);
+        addLink("b_pil_low", bB, kB, 1.25e6, 30000, 0.04);
+        addLink("b_pil_up", kB, rB, 1.20e6, 29000, 0.04);
+        addLink("a_pil_low", bA, kA, 1.08e6, 24000, 0.04);
+        addLink("a_pil_up", kA, rA, 1.05e6, 22000, 0.04);
+
+        addLink("roof_rear", rC, rB, 1.1e6, 58000, 0.08);
+        addLink("roof_front", rB, rA, 1.1e6, 58000, 0.08);
+
+        addLink("chord_c", bC, rC, 6.2e5, 22000, 0.045);
+        addLink("chord_b", bB, rB, 6.8e5, 26000, 0.045);
+        addLink("chord_a", bA, rA, 5.8e5, 19500, 0.045);
+        addLink("shear_front", bB, rA, 3.6e5, 14000, 0.045);
+        addLink("shear_rear", bB, rC, 3.8e5, 15500, 0.045);
+
+        addHinge("a_pillar_roof_header", "a_pillar_roof_header", kA, rA, rB, 16000, 460, 0.045);
+        addHinge("a_pillar_mid_knee", "a_pillar_mid_knee", bA, kA, rA, 17500, 880, 0.05);
+        addHinge("b_pillar_cantrail", "b_pillar_cantrail", kB, rB, rA, 19500, 1180, 0.05);
+        addHinge("b_pillar_mid_knee", "b_pillar_mid_knee", bB, kB, rB, 20000, 1240, 0.05);
+        addHinge("c_pillar_roof_header", "c_pillar_roof_header", kC, rC, rB, 17000, 840, 0.045);
+        addHinge("c_pillar_mid_knee", "c_pillar_mid_knee", bC, kC, rC, 18500, 1040, 0.05);
+
+        doors.push({
+          doorId: "sedan_front_door",
+          hingeBelt: bA, hingeSill: sA, latchBelt: bB, latchSill: sB,
+          headerRoofA: rA, headerRoofB: rB,
+          doorTopHeightAboveBelt_m: 0.542,
+          initHeaderGap_m: 0.044,
+          latchTolerance_m: 0.015,
+          headerZoneLabel: "front_door_a_pillar_header_pinch",
+          latchZoneLabel: "front_door_b_pillar_latch_shear",
+          bound: false, bindTick: -1, bindStroke_m: null, bindZone: "none",
+          headerClearance_mm: 44.0, latchClearance_mm: 15.0, diagonalShear_mm: 0.0
+        });
+        doors.push({
+          doorId: "sedan_rear_door",
+          hingeBelt: bB, hingeSill: sB, latchBelt: bC, latchSill: sC,
+          headerRoofA: rB, headerRoofB: rC,
+          doorTopHeightAboveBelt_m: 0.518,
+          initHeaderGap_m: 0.066,
+          latchTolerance_m: 0.017,
+          headerZoneLabel: "rear_door_c_cantrail_header_pinch",
+          latchZoneLabel: "rear_door_c_striker_pocket_jam",
+          bound: false, bindTick: -1, bindStroke_m: null, bindZone: "none",
+          headerClearance_mm: 66.0, latchClearance_mm: 17.0, diagonalShear_mm: 0.0
+        });
+
+        donorParts.push(
+          {
+            entityId: "sedan_chassis_sill",
+            ldrawPart: "52107.dat",
+            owner: "press",
+            revision: 1,
+            mass_g: 830000,
+            nodeRef: sB,
+            collider: { shape: "compound_box", mask: 7, contactTolerance_m: 0.002 },
+            connections: [
+              { pinId: "rear_axle_mount_scar", axis: [0, 0, 1], insertionDepth_m: 0.14, clearanceRadius_m: 0.03, strength_N: 18500, matedTo: "unmounted_donor_bore", excludedSurfaces: [] }
+            ],
+            state: "in_jaws",
+            parentIds: ["donor_sedan_unibody"],
+            residueIds: [],
+            scars: [{ kind: "bent_left", deflection_rad: 0.19, plasticSet_m: 0.038, emptyMountingHoles: 4 }]
+          },
+          {
+            entityId: "sedan_greenhouse_roof",
+            ldrawPart: "4460a.dat",
+            owner: "press",
+            revision: 1,
+            mass_g: 270000,
+            nodeRef: rB,
+            collider: { shape: "convex_hull", mask: 7, contactTolerance_m: 0.002 },
+            connections: [
+              { pinId: "pillar_weld_ring", axis: [0, 1, 0], insertionDepth_m: 0.08, clearanceRadius_m: 0.005, strength_N: 95000, matedTo: "sedan_chassis_sill", excludedSurfaces: ["sedan_belt_flange"] }
+            ],
+            state: "in_jaws",
+            parentIds: ["donor_sedan_unibody"],
+            residueIds: [],
+            scars: []
+          },
+          {
+            entityId: "sedan_front_door",
+            ldrawPart: "3821.dat",
+            owner: "press",
+            revision: 1,
+            mass_g: 135000,
+            nodeRef: bA,
+            collider: { shape: "box", mask: 7, contactTolerance_m: 0.002 },
+            connections: [
+              { pinId: "a_pillar_hinge_pin", axis: [0, 1, 0], insertionDepth_m: 0.09, clearanceRadius_m: 0.004, strength_N: 42000, matedTo: "sedan_chassis_sill", excludedSurfaces: ["sedan_a_hinge_leaf"] }
+            ],
+            state: "in_jaws",
+            parentIds: ["donor_sedan_unibody"],
+            residueIds: [],
+            scars: []
+          },
+          {
+            entityId: "sedan_rear_door",
+            ldrawPart: "3822.dat",
+            owner: "press",
+            revision: 1,
+            mass_g: 125000,
+            nodeRef: bB,
+            collider: { shape: "box", mask: 7, contactTolerance_m: 0.002 },
+            connections: [
+              { pinId: "b_pillar_hinge_pin", axis: [0, 1, 0], insertionDepth_m: 0.09, clearanceRadius_m: 0.004, strength_N: 40000, matedTo: "sedan_chassis_sill", excludedSurfaces: ["sedan_b_hinge_leaf"] }
+            ],
+            state: "in_jaws",
+            parentIds: ["donor_sedan_unibody"],
+            residueIds: [],
+            scars: []
+          }
+        );
+
+        frangibles.push(
+          { id: "residue_windshield_laminated_trim", ldrawPart: "3068b.dat", parentId: "sedan_greenhouse_roof", mass_g: 18500, triggerHinge: "a_pillar_roof_header", threshold_rad: 0.06, traySlotX: 0.72, detached: false, detachTick: -1, sourceNode: rA },
+          { id: "residue_front_door_weatherstrip_clip", ldrawPart: "2412b.dat", parentId: "sedan_front_door", mass_g: 6500, triggerDoor: "sedan_front_door", traySlotX: 0.12, detached: false, detachTick: -1, sourceNode: bB },
+          { id: "residue_rear_quarter_glass_flange", ldrawPart: "3020.dat", parentId: "sedan_greenhouse_roof", mass_g: 14000, triggerHinge: "c_pillar_roof_header", threshold_rad: 0.08, traySlotX: -0.68, detached: false, detachTick: -1, sourceNode: rC }
+        );
+      } else {
+        // VARIANT: VAN
+        inputMass_g = 1620000;
+        const sD = addNode("sill_d", -2.14, 0.19, 190, "sill");
+        const sC = addNode("sill_c", -0.92, 0.19, 200, "sill");
+        const sB = addNode("sill_b", +0.36, 0.19, 210, "sill");
+        const sA = addNode("sill_a", +1.56, 0.19, 220, "sill");
+
+        const bD = addNode("belt_d", -2.14, 0.95, 118, "belt");
+        const bC = addNode("belt_c", -0.92, 0.95, 122, "belt");
+        const bB = addNode("belt_b", +0.36, 0.95, 132, "belt");
+        const bA = addNode("belt_a", +1.56, 0.95, 138, "belt");
+
+        const kD = addNode("knee_d", -2.04, 1.40, 34, "knee");
+        const kC = addNode("knee_c", -1.01, 1.405, 36, "knee");
+        const kB = addNode("knee_b", +0.23, 1.405, 36, "knee");
+        const kA = addNode("knee_a", +1.44, 1.395, 36, "knee");
+
+        const rD = addNode("d_roof_joint", -2.08, 1.848, 44, "roof");
+        const rC = addNode("c_roof_joint", -0.92, 1.860, 48, "roof");
+        const rB = addNode("b_roof_joint", +0.36, 1.860, 50, "roof");
+        const rA = addNode("a_roof_joint", +1.26, 1.838, 48, "roof");
+
+        addLink("sill_1", sD, sC, 1.9e6, 340000, 0.25);
+        addLink("sill_2", sC, sB, 1.9e6, 340000, 0.25);
+        addLink("sill_3", sB, sA, 1.9e6, 340000, 0.25);
+        addLink("belt_1", bD, bC, 1.5e6, 240000, 0.22);
+        addLink("belt_2", bC, bB, 1.4e6, 225000, 0.22);
+        addLink("belt_3", bB, bA, 1.55e6, 250000, 0.22);
+
+        addLink("post_low_d", sD, bD, 1.8e6, 130000, 0.22);
+        addLink("post_low_c", sC, bC, 1.8e6, 130000, 0.22);
+        addLink("post_low_b", sB, bB, 1.9e6, 140000, 0.22);
+        addLink("post_low_a", sA, bA, 2.0e6, 150000, 0.22);
+
+        addLink("box_d1", sD, bC, 1.1e6, 135000, 0.20);
+        addLink("box_d1b", bD, sC, 1.1e6, 135000, 0.20);
+        addLink("box_d2", sC, bB, 1.05e6, 130000, 0.20);
+        addLink("box_d2b", bC, sB, 1.05e6, 130000, 0.20);
+        addLink("box_d3", sB, bA, 1.15e6, 140000, 0.20);
+        addLink("box_d3b", bB, sA, 1.15e6, 140000, 0.20);
+
+        addLink("d_pil_low", bD, kD, 9.8e5, 22000, 0.045);
+        addLink("d_pil_up", kD, rD, 9.5e5, 21000, 0.045);
+        addLink("c_pil_low", bC, kC, 9.5e5, 21500, 0.045);
+        addLink("c_pil_up", kC, rC, 9.2e5, 20500, 0.045);
+        addLink("b_pil_low", bB, kB, 9.4e5, 21000, 0.045);
+        addLink("b_pil_up", kB, rB, 9.0e5, 20000, 0.045);
+        addLink("a_pil_low", bA, kA, 1.02e6, 24000, 0.045);
+        addLink("a_pil_up", kA, rA, 9.8e5, 22500, 0.045);
+
+        addLink("roof_rear", rD, rC, 1.05e6, 56000, 0.08);
+        addLink("roof_cargo", rC, rB, 9.6e5, 52000, 0.08);
+        addLink("roof_cab", rB, rA, 1.08e6, 58000, 0.08);
+
+        addLink("chord_d", bD, rD, 5.2e5, 21000, 0.05);
+        addLink("chord_c", bC, rC, 5.1e5, 20500, 0.05);
+        addLink("chord_b", bB, rB, 5.0e5, 20000, 0.05);
+        addLink("chord_a", bA, rA, 5.5e5, 23000, 0.05);
+        addLink("shear_rear", bD, rC, 3.2e5, 14500, 0.05);
+        addLink("shear_cargo", bC, rB, 2.5e5, 11500, 0.05);
+        addLink("shear_cab", bB, rA, 3.4e5, 15500, 0.05);
+
+        addHinge("side_cantrail_b_pillar", "side_cantrail_b_pillar", kB, rB, rC, 16000, 360, 0.045);
+        addHinge("b_pillar_mid_knee", "b_pillar_mid_knee", bB, kB, rB, 17000, 920, 0.05);
+        addHinge("side_cantrail_c_pillar", "side_cantrail_c_pillar", kC, rC, rB, 15600, 760, 0.045);
+        addHinge("c_pillar_mid_knee", "c_pillar_mid_knee", bC, kC, rC, 17200, 940, 0.05);
+        addHinge("rear_portal_d_header", "rear_portal_d_header", kD, rD, rC, 16400, 860, 0.05);
+        addHinge("d_pillar_mid_knee", "d_pillar_mid_knee", bD, kD, rD, 17600, 980, 0.05);
+        addHinge("cab_a_pillar_header", "cab_a_pillar_header", kA, rA, rB, 17600, 960, 0.05);
+        addHinge("a_pillar_mid_knee", "a_pillar_mid_knee", bA, kA, rA, 18400, 1080, 0.05);
+
+        doors.push({
+          doorId: "van_sliding_side_door",
+          hingeBelt: bB, hingeSill: sB, latchBelt: bC, latchSill: sC,
+          headerRoofA: rB, headerRoofB: rC,
+          doorTopHeightAboveBelt_m: 0.884,
+          initHeaderGap_m: 0.026,
+          latchTolerance_m: 0.015,
+          headerZoneLabel: "sliding_side_door_upper_track_cantrail",
+          latchZoneLabel: "sliding_side_door_c_pillar_latch_pinch",
+          bound: false, bindTick: -1, bindStroke_m: null, bindZone: "none",
+          headerClearance_mm: 26.0, latchClearance_mm: 15.0, diagonalShear_mm: 0.0
+        });
+        doors.push({
+          doorId: "van_rear_cargo_door",
+          hingeBelt: bC, hingeSill: sC, latchBelt: bD, latchSill: sD,
+          headerRoofA: rC, headerRoofB: rD,
+          doorTopHeightAboveBelt_m: 0.846,
+          initHeaderGap_m: 0.058,
+          latchTolerance_m: 0.016,
+          headerZoneLabel: "rear_cargo_door_d_pillar_portal_header",
+          latchZoneLabel: "rear_cargo_door_d_striker_jam",
+          bound: false, bindTick: -1, bindStroke_m: null, bindZone: "none",
+          headerClearance_mm: 58.0, latchClearance_mm: 16.0, diagonalShear_mm: 0.0
+        });
+        doors.push({
+          doorId: "van_cab_front_door",
+          hingeBelt: bA, hingeSill: sA, latchBelt: bB, latchSill: sB,
+          headerRoofA: rA, headerRoofB: rB,
+          doorTopHeightAboveBelt_m: 0.812,
+          initHeaderGap_m: 0.087,
+          latchTolerance_m: 0.015,
+          headerZoneLabel: "cab_front_door_a_header_pinch",
+          latchZoneLabel: "cab_front_door_b_pillar_latch_shear",
+          bound: false, bindTick: -1, bindStroke_m: null, bindZone: "none",
+          headerClearance_mm: 87.0, latchClearance_mm: 15.0, diagonalShear_mm: 0.0
+        });
+
+        donorParts.push(
+          {
+            entityId: "van_chassis_sill",
+            ldrawPart: "52107.dat",
+            owner: "press",
+            revision: 1,
+            mass_g: 860000,
+            nodeRef: sB,
+            collider: { shape: "compound_box", mask: 7, contactTolerance_m: 0.002 },
+            connections: [
+              { pinId: "rear_axle_mount_scar", axis: [0, 0, 1], insertionDepth_m: 0.14, clearanceRadius_m: 0.03, strength_N: 18500, matedTo: "unmounted_donor_bore", excludedSurfaces: [] }
+            ],
+            state: "in_jaws",
+            parentIds: ["donor_van_body"],
+            residueIds: [],
+            scars: [{ kind: "bent_left", deflection_rad: 0.19, plasticSet_m: 0.038, emptyMountingHoles: 4 }]
+          },
+          {
+            entityId: "van_box_greenhouse_roof",
+            ldrawPart: "4460a.dat",
+            owner: "press",
+            revision: 1,
+            mass_g: 330000,
+            nodeRef: rB,
+            collider: { shape: "convex_hull", mask: 7, contactTolerance_m: 0.002 },
+            connections: [
+              { pinId: "cantrail_weld_ring", axis: [0, 1, 0], insertionDepth_m: 0.09, clearanceRadius_m: 0.005, strength_N: 98000, matedTo: "van_chassis_sill", excludedSurfaces: ["van_belt_flange"] }
+            ],
+            state: "in_jaws",
+            parentIds: ["donor_van_body"],
+            residueIds: [],
+            scars: []
+          },
+          {
+            entityId: "van_sliding_side_door",
+            ldrawPart: "4213.dat",
+            owner: "press",
+            revision: 1,
+            mass_g: 165000,
+            nodeRef: bC,
+            collider: { shape: "box", mask: 7, contactTolerance_m: 0.002 },
+            connections: [
+              { pinId: "upper_cantrail_roller_pin", axis: [1, 0, 0], insertionDepth_m: 0.06, clearanceRadius_m: 0.003, strength_N: 36000, matedTo: "van_box_greenhouse_roof", excludedSurfaces: ["van_cantrail_track"] }
+            ],
+            state: "in_jaws",
+            parentIds: ["donor_van_body"],
+            residueIds: [],
+            scars: []
+          },
+          {
+            entityId: "van_rear_cargo_door",
+            ldrawPart: "4214.dat",
+            owner: "press",
+            revision: 1,
+            mass_g: 140000,
+            nodeRef: bD,
+            collider: { shape: "box", mask: 7, contactTolerance_m: 0.002 },
+            connections: [
+              { pinId: "d_pillar_hinge_pin", axis: [0, 1, 0], insertionDepth_m: 0.09, clearanceRadius_m: 0.004, strength_N: 41000, matedTo: "van_chassis_sill", excludedSurfaces: ["van_d_hinge_leaf"] }
+            ],
+            state: "in_jaws",
+            parentIds: ["donor_van_body"],
+            residueIds: [],
+            scars: []
+          },
+          {
+            entityId: "van_cab_front_door",
+            ldrawPart: "3821.dat",
+            owner: "press",
+            revision: 1,
+            mass_g: 125000,
+            nodeRef: bA,
+            collider: { shape: "box", mask: 7, contactTolerance_m: 0.002 },
+            connections: [
+              { pinId: "a_pillar_hinge_pin", axis: [0, 1, 0], insertionDepth_m: 0.09, clearanceRadius_m: 0.004, strength_N: 42000, matedTo: "van_chassis_sill", excludedSurfaces: ["van_a_hinge_leaf"] }
+            ],
+            state: "in_jaws",
+            parentIds: ["donor_van_body"],
+            residueIds: [],
+            scars: []
+          }
+        );
+
+        frangibles.push(
+          { id: "residue_sliding_track_roller_trim", ldrawPart: "2412b.dat", parentId: "van_sliding_side_door", mass_g: 14500, triggerDoor: "van_sliding_side_door", traySlotX: 0.35, detached: false, detachTick: -1, sourceNode: rB },
+          { id: "residue_cab_windshield_gasket_glass", ldrawPart: "3068b.dat", parentId: "van_box_greenhouse_roof", mass_g: 22000, triggerHinge: "side_cantrail_b_pillar", threshold_rad: 0.07, traySlotX: 1.05, detached: false, detachTick: -1, sourceNode: rA },
+          { id: "residue_rear_portal_drip_rail_offcut", ldrawPart: "3020.dat", parentId: "van_rear_cargo_door", mass_g: 15500, triggerHinge: "rear_portal_d_header", threshold_rad: 0.09, traySlotX: -1.10, detached: false, detachTick: -1, sourceNode: rD }
+        );
+      }
+    }
+
+    for (const dp of donorParts) federal.register(dp.entityId, dp.owner, dp.revision);
+
+    for (const d of doors) {
+      d.span0 = Math.hypot(nodes[d.latchBelt].x - nodes[d.hingeBelt].x, nodes[d.latchBelt].h - nodes[d.hingeBelt].h);
+      d.diag1_0 = Math.hypot(nodes[d.latchBelt].x - nodes[d.hingeSill].x, nodes[d.latchBelt].h - nodes[d.hingeSill].h);
+      d.diag2_0 = Math.hypot(nodes[d.hingeBelt].x - nodes[d.latchSill].x, nodes[d.hingeBelt].h - nodes[d.latchSill].h);
+    }
+
+    const roofNodes = nodes.filter(n => n.role === "roof");
+    const initRoofH = roofNodes.length ? Math.max(...roofNodes.map(n => n.h)) : 0;
+
+    const legos = JSON.parse(JSON.stringify(config.legos || DEFAULT_LEGOS));
+    const initialTotalMass_g = fixtureParts.reduce((s, p) => s + p.mass_g, 0) + inputMass_g;
+
+    const state = {
+      seed,
+      rng,
+      requestedVariant,
+      variant: canonicalVariant,
+      bodyStyle,
+      controls,
+      tick: 0,
+      platenGap_m: controls.initialPlatenHeight_m,
+      platenVel_mps: 0,
+      oilPiston_m: controls.initialPlatenHeight_m,
+      maxReachedStroke_m: 0,
+      phase: "descent",
+      holdTimer_s: 0,
+      stallTimer_s: 0,
+      powerKilled: false,
+      reliefVerified: false,
+      reliefValveOpen: false,
+      hardBlockStalled: false,
+      chamberPressure_kPa: 0,
+      platenForce_N: 0,
+      holdPeakPlatenForce_N: 0,
+      holdPeakChamberPressure_kPa: 0,
+      initialRoofHeight_m: initRoofH,
+      minCompressedRoofHeight_m: initRoofH,
+      contactTick: -1,
+      firstFoldTick: -1,
+      firstFoldLocation: "none",
+      firstFoldPos_m: [0, 0, 0],
+      holdStartTick: -1,
+      releaseStartTick: -1,
+      reboundSettledTick: -1,
+      firstDoorBindTick: -1,
+      firstDoorBindStroke_m: 0,
+      firstDoorBindZone: "none",
+      inputMass_g,
+      residueMass_g: 0,
+      initialTotalMass_g,
+      compactedBalePart: null,
+      maxIntrusion_m: 0,
+      activeContacts: 0,
+      rejectedInvalidAttachments: 0,
+      nodes,
+      links,
+      hinges,
+      doors,
+      frangibles,
+      fixtureParts,
+      donorParts,
+      residueParts,
+      legos,
+      // Hand Butter / touch grip state with Second Impact tracking_drop latch
+      grip: {
+        active: false,
+        targetId: null,
+        source: null,
+        trackingDropped: false,
+        secondGrip: false,
+        rotation_deg: 0,
+        safePose: null
+      },
+      scheduledInputs: [],
+      inputTicks: [],
+      stateTransitions: [],
+      contactLedger: [],
+      camerasLog: [
+        {
+          tick: 0,
+          lens: cameraState.lens,
+          pos: cameraState.pos.map(v => +v.toFixed(3)),
+          lookAt: cameraState.lookAt.map(v => +v.toFixed(3)),
+          fov: cameraState.fov,
+          headOffset: cameraState.headOffset.map(v => +v.toFixed(4))
+        }
+      ],
+      audioEvents: [],
+      tickSamples: [],
+      activeContactTracker: new Map()
+    };
+
+    state.initialSnapshot = {
+      legos: JSON.parse(JSON.stringify(legos)),
+      manifest: buildManifestArray(state),
+      controls: JSON.parse(JSON.stringify(controls))
+    };
+
+    return state;
+  }
+
+  function buildManifestArray(s) {
+    const out = [];
+    for (const fp of s.fixtureParts) {
+      const yPos = fp.entityId === "press_upper_platen"
+        ? BED_Y_M + s.platenGap_m + 0.18
+        : fp.pos[1];
+      out.push({
+        entityId: fp.entityId,
+        ldrawPart: fp.ldrawPart,
+        owner: federal.lease(fp.entityId)?.owner || fp.owner,
+        revision: federal.lease(fp.entityId)?.version || fp.revision,
+        mass_kg: fp.mass_g / 1000,
+        transform_m: makeTransformMatrix(fp.pos[0], yPos, fp.pos[2], fp.rotZ),
+        collider: fp.collider,
+        connections: fp.connections,
+        state: fp.state,
+        parentIds: fp.parentIds.slice(),
+        residueIds: fp.residueIds.slice(),
+        scars: fp.scars.slice()
+      });
+    }
+
+    if (s.compactedBalePart) {
+      const bp = s.compactedBalePart;
+      const roofH = getRoofHeight(s);
+      out.push({
+        entityId: bp.entityId,
+        ldrawPart: bp.ldrawPart,
+        owner: federal.lease(bp.entityId)?.owner || bp.owner,
+        revision: federal.lease(bp.entityId)?.version || bp.revision,
+        mass_kg: bp.mass_g / 1000,
+        transform_m: makeTransformMatrix(s.controls.carOffsetX_m || 0, BED_Y_M + roofH * 0.5, 0, 0),
+        collider: bp.collider,
+        connections: bp.connections,
+        state: bp.state,
+        parentIds: bp.parentIds.slice(),
+        residueIds: bp.residueIds.slice(),
+        scars: bp.scars.slice()
+      });
+    } else {
+      for (const dp of s.donorParts) {
+        const nd = s.nodes[dp.nodeRef] || { x: 0, h: 0.5 };
+        const scars = dp.scars.slice();
+        if (s.firstFoldTick > 0 && dp.entityId.includes("roof")) {
+          scars.push({
+            kind: "plastic_fold_" + s.firstFoldLocation,
+            deflection_rad: +(s.hinges[0]?.plasticAngle_rad || 0.12).toFixed(4),
+            plasticSet_m: +Math.max(0, s.initialRoofHeight_m - getRoofHeight(s)).toFixed(4),
+            emptyMountingHoles: 0
+          });
+        }
+        out.push({
+          entityId: dp.entityId,
+          ldrawPart: dp.ldrawPart,
+          owner: federal.lease(dp.entityId)?.owner || dp.owner,
+          revision: federal.lease(dp.entityId)?.version || dp.revision,
+          mass_kg: dp.mass_g / 1000,
+          transform_m: makeTransformMatrix(nd.x, BED_Y_M + nd.h, 0, 0),
+          collider: dp.collider,
+          connections: dp.connections,
+          state: dp.state,
+          parentIds: dp.parentIds.slice(),
+          residueIds: dp.residueIds.slice(),
+          scars
+        });
+      }
+    }
+
+    for (const rp of s.residueParts) {
+      out.push({
+        entityId: rp.entityId,
+        ldrawPart: rp.ldrawPart,
+        owner: federal.lease(rp.entityId)?.owner || rp.owner,
+        revision: federal.lease(rp.entityId)?.version || rp.revision,
+        mass_kg: rp.mass_g / 1000,
+        transform_m: makeTransformMatrix(rp.pos[0], rp.pos[1], rp.pos[2], rp.rotZ),
+        collider: { shape: "box", mask: 3, contactTolerance_m: 0.002 },
+        connections: [],
+        state: rp.state,
+        parentIds: rp.parentIds.slice(),
+        residueIds: [],
+        scars: rp.scars.slice()
+      });
+    }
+
+    return out;
+  }
+
+  function getRoofHeight(s) {
+    let maxH = 0;
+    for (const n of s.nodes) {
+      if (n.role === "roof" && n.h > maxH) maxH = n.h;
+    }
+    return maxH;
+  }
+
+  function recordTransition(s, entityId, actor, cause, fromState, toState, newOwner) {
+    const leaseBefore = federal.lease(entityId);
+    const revBefore = leaseBefore ? leaseBefore.version : 0;
+    if (newOwner && leaseBefore) {
+      federal.move(entityId, newOwner, revBefore);
+    }
+    const revAfter = federal.lease(entityId)?.version ?? (revBefore + 1);
+    s.stateTransitions.push({
+      tick: s.tick,
+      entityId,
+      actor,
+      cause,
+      fromState,
+      toState,
+      revBefore,
+      revAfter
+    });
+  }
+
+  function recordAudio(s, source, event, freq_Hz, gain, transientKind = "metal", durS = 0.16) {
+    s.audioEvents.push({
+      tick: s.tick,
+      source,
+      event,
+      freq_Hz: Math.round(freq_Hz),
+      gain: +gain.toFixed(3)
+    });
+    soundEngine.triggerTransient(freq_Hz, gain, durS, transientKind);
+  }
+
+  function applyInputImmediate(s, evt) {
+    const cleanEvt = {
+      tick: s.tick,
+      source: evt.source || "pointer",
+      action: evt.action,
+      targetId: evt.targetId,
+      value: evt.value
+    };
+    s.inputTicks.push(cleanEvt);
+
+    switch (evt.action) {
+      case "select": {
+        const target = evt.targetId || (s.donorParts[0]?.entityId ?? "press_upper_platen");
+        s.grip.active = true;
+        s.grip.targetId = target;
+        s.grip.source = evt.source;
+        s.grip.trackingDropped = false;
+        s.grip.safePose = { tick: s.tick, platenGap_m: s.platenGap_m };
+        return true;
+      }
+      case "second_grip": {
+        if (!s.grip.active) return false;
+        s.grip.secondGrip = true;
+        return true;
+      }
+      case "rotate": {
+        const deg = Number(evt.value) === 90 ? 90 : 45;
+        s.grip.rotation_deg = (s.grip.rotation_deg + deg) % 360;
+        return true;
+      }
+      case "seat": {
+        // Validate pin clearance sweep before committing attachment
+        if (evt.value && typeof evt.value === "object" && evt.value.invalidOverlap) {
+          s.rejectedInvalidAttachments += 1;
+          return false;
+        }
+        return s.grip.active;
+      }
+      case "tracking_drop": {
+        // Hard Second Impact Rule: dropping tracking mid-pull MUST preserve last safe grip until explicit release
+        if (s.grip.active) {
+          s.grip.trackingDropped = true;
+        }
+        fingersShim.active = false;
+        fingersShim.mode = "off";
+        return true;
+      }
+      case "release": {
+        s.grip.active = false;
+        s.grip.targetId = null;
+        s.grip.trackingDropped = false;
+        s.grip.secondGrip = false;
+        s.grip.safePose = null;
+        return true;
+      }
+      case "sight_line": {
+        // Read-only Head Butter off-axis frustum shift (never writes physics!)
+        const v = evt.value && typeof evt.value === "object" ? evt.value : { x: 0, y: 0, z: 0 };
+        cameraState.rawHeadTarget = [
+          clamp(Number(v.x) || 0, -0.45, 0.45),
+          clamp(Number(v.y) || 0, -0.35, 0.35),
+          clamp(Number(v.z) || 0, -0.35, 0.35)
+        ];
+        cameraState.headOffset = [
+          cameraState.filterX.filter(cameraState.rawHeadTarget[0], FIXED_DT),
+          cameraState.filterY.filter(cameraState.rawHeadTarget[1], FIXED_DT),
+          cameraState.filterZ.filter(cameraState.rawHeadTarget[2], FIXED_DT)
+        ];
+        cameraState.projectionMatrix.elements[8] = +(cameraState.headOffset[0] * 0.42).toFixed(5);
+        cameraState.projectionMatrix.elements[9] = +(cameraState.headOffset[1] * 0.42).toFixed(5);
+        s.camerasLog.push({
+          tick: s.tick,
+          lens: cameraState.lens,
+          pos: cameraState.pos.map(n => +n.toFixed(3)),
+          lookAt: cameraState.lookAt.map(n => +n.toFixed(3)),
+          fov: cameraState.fov,
+          headOffset: cameraState.headOffset.map(n => +n.toFixed(4))
+        });
+        return true;
+      }
+      case "power_kill": {
+        if (!s.powerKilled) {
+          s.powerKilled = true;
+          const prevPhase = s.phase;
+          s.phase = "power_killed";
+          recordTransition(s, "press_upper_platen", evt.source || "rig_control", "power_kill_relief_dump", prevPhase, "power_killed", "press");
+          recordAudio(s, "hydraulic_relief", "power_kill_pressure_dump", 310, 0.34, "noise", 0.28);
+        }
+        return true;
+      }
+      case "throttle": {
+        const val = clamp(Number(evt.value) || 0, -1, 1);
+        if (val < 0 && s.phase === "hold") {
+          s.phase = "release";
+          s.releaseStartTick = s.tick;
+        }
+        return true;
+      }
+      case "steer":
+      case "brake":
+      case "hitch":
+      case "slack":
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  function consolidateCompactedBale(s) {
+    if (s.compactedBalePart || !s.donorParts.length) return;
+    const remainingMass_g = s.donorParts.reduce((acc, p) => acc + p.mass_g, 0);
+    const parentIds = s.donorParts.map(p => p.entityId);
+    const residueIds = s.residueParts.map(r => r.entityId);
+    const baleId = s.bodyStyle + "_crushed_shell_bale";
+
+    // Carry forward persistent bent_left scar + plastic fold & bound door scars
+    const scars = [
+      { kind: "bent_left", deflection_rad: 0.19, plasticSet_m: 0.038, emptyMountingHoles: 4 }
+    ];
+    if (s.firstFoldLocation !== "none") {
+      const firstHinge = s.hinges.find(h => h.label === s.firstFoldLocation) || s.hinges[0];
+      scars.push({
+        kind: "first_fold_" + s.firstFoldLocation,
+        deflection_rad: +Math.abs(firstHinge ? firstHinge.plasticAngle_rad : 0.18).toFixed(4),
+        plasticSet_m: +Math.max(0, s.initialRoofHeight_m - getRoofHeight(s)).toFixed(4),
+        emptyMountingHoles: 0
+      });
+    }
+    for (const d of s.doors) {
+      if (d.bound) {
+        scars.push({
+          kind: "door_bound_" + d.bindZone,
+          deflection_rad: +(d.diagonalShear_mm / 1000).toFixed(4),
+          plasticSet_m: +(Math.abs(d.headerClearance_mm) / 1000).toFixed(4),
+          emptyMountingHoles: 0
+        });
+      }
+    }
+
+    for (const dp of s.donorParts) {
+      recordTransition(s, dp.entityId, "press", "compaction_merge", dp.state, "consumed", "press");
+      federal.unregister(dp.entityId);
+    }
+
+    s.compactedBalePart = {
+      entityId: baleId,
+      ldrawPart: "30145.dat",
+      owner: "rack",
+      revision: 1,
+      mass_g: remainingMass_g,
+      collider: { shape: "compound_box", mask: 7, contactTolerance_m: 0.002 },
+      connections: [
+        { pinId: "rear_axle_mount_scar", axis: [0, 0, 1], insertionDepth_m: 0.14, clearanceRadius_m: 0.03, strength_N: 18500, matedTo: "unmounted_donor_bore", excludedSurfaces: [] }
+      ],
+      state: "compacted_bale",
+      parentIds,
+      residueIds,
+      scars
+    };
+    federal.register(baleId, "rack", 1);
+    s.stateTransitions.push({
+      tick: s.tick,
+      entityId: baleId,
+      actor: "press",
+      cause: "platen_release_bale_output",
+      fromState: "in_jaws",
+      toState: "compacted_bale",
+      revBefore: 0,
+      revAfter: 1
+    });
+  }
+
+  function stepOnePhysicsTick(s) {
+    s.tick += 1;
+
+    // Drain any inputs scheduled for this exact physics tick
+    if (s.scheduledInputs.length > 0) {
+      const due = [];
+      const rest = [];
+      for (const item of s.scheduledInputs) {
+        if ((item.tick ?? s.tick) <= s.tick) due.push(item);
+        else rest.push(item);
+      }
+      s.scheduledInputs = rest;
+      for (const item of due) applyInputImmediate(s, item);
+    }
+
+    if (s.controls.powerKillTick > 0 && s.tick === s.controls.powerKillTick && !s.powerKilled) {
+      applyInputImmediate(s, { source: "rig_control", action: "power_kill" });
+    }
+
+    const cylArea_m2 = 0.024;
+    const platenMass_kg = 1850;
+    const oilColStiff_Npm = 2.4e7;
+    const platenMinX = -2.42;
+    const platenMaxX = 2.42;
+    const reliefMaxForce_N = s.controls.reliefPressure_kPa * 1000 * cylArea_m2;
+    const dt = FIXED_DT / MAX_SUBSTEPS;
+
+    let tickContactsCount = 0;
+    const touchedNodesThisTick = new Map();
+
+    for (let sub = 0; sub < MAX_SUBSTEPS; sub++) {
+      for (const n of s.nodes) {
+        n.fx = 0;
+        n.fh = -n.mass * 9.81;
+      }
+
+      const sillStop_m = s.bodyStyle === "van" ? 0.145 : 0.135;
+      const sillInit_m = s.bodyStyle === "van" ? 0.19 : 0.17;
+      for (const n of s.nodes) {
+        if (n.role === "sill") {
+          const suspDefl = sillInit_m - n.h;
+          n.fh += (suspDefl > 0 ? 55000 : 18000) * suspDefl - 3800 * n.vh;
+          if (n.h < sillStop_m) {
+            const pen = sillStop_m - n.h;
+            n.fh += Math.max(0, 7.5e6 * pen - 48000 * n.vh);
+            n.fx += -24000 * n.vx;
+          }
+          n.fx += -42000 * (n.x - n.x0) - 6000 * n.vx;
+        } else if (n.h < sillStop_m + 0.04) {
+          const pen = (sillStop_m + 0.04) - n.h;
+          n.fh += Math.max(0, 6.0e6 * pen - 32000 * n.vh);
+        }
+      }
+
+      // Elastoplastic axial beams
+      for (const lk of s.links) {
+        const na = s.nodes[lk.a], nb = s.nodes[lk.b];
+        const dx = nb.x - na.x, dh = nb.h - na.h;
+        const L = Math.max(0.06, Math.hypot(dx, dh));
+        const nx = dx / L, nh = dh / L;
+        let defl = L - lk.L_rest;
+        let f_trial = lk.k_el * defl;
+        const f_lim = lk.f_yield + lk.hard * lk.k_el * Math.abs(lk.plasticSet_m);
+        if (Math.abs(f_trial) > f_lim) {
+          const sign = Math.sign(f_trial);
+          const excess_F = Math.abs(f_trial) - f_lim;
+          const dPlastic = sign * (excess_F / (lk.k_el * (1 + lk.hard)));
+          lk.L_rest = Math.max(0.08, lk.L_rest + dPlastic);
+          lk.plasticSet_m += dPlastic;
+          if (!lk.yielded && Math.abs(lk.plasticSet_m) > 0.0015) {
+            lk.yielded = true;
+            lk.yieldTick = s.tick;
+          }
+          defl = L - lk.L_rest;
+          f_trial = lk.k_el * defl;
+        }
+        const rvx = nb.vx - na.vx, rvh = nb.vh - na.vh;
+        const f_damp = 1900 * (rvx * nx + rvh * nh);
+        const f_tot = f_trial + f_damp;
+        na.fx += f_tot * nx; na.fh += f_tot * nh;
+        nb.fx -= f_tot * nx; nb.fh -= f_tot * nh;
+      }
+
+      // Elastoplastic rotational hinges
+      for (const hg of s.hinges) {
+        const na = s.nodes[hg.a], nc = s.nodes[hg.center], nb = s.nodes[hg.b];
+        const u1x = na.x - nc.x, u1h = na.h - nc.h;
+        const u2x = nb.x - nc.x, u2h = nb.h - nc.h;
+        const r1 = Math.max(0.24, Math.hypot(u1x, u1h));
+        const r2 = Math.max(0.24, Math.hypot(u2x, u2h));
+        const theta = Math.atan2(u1x * u2h - u1h * u2x, u1x * u2x + u1h * u2h);
+        let dTheta = theta - hg.theta_rest;
+        while (dTheta > Math.PI) dTheta -= 2 * Math.PI;
+        while (dTheta < -Math.PI) dTheta += 2 * Math.PI;
+
+        let M = hg.k_rot * dTheta;
+        const m_lim = hg.m_yield + hg.hard_rot * hg.k_rot * Math.abs(hg.plasticAngle_rad);
+        if (Math.abs(M) > m_lim) {
+          const sign = Math.sign(M);
+          const excess_M = Math.abs(M) - m_lim;
+          const dPlasticAng = sign * (excess_M / (hg.k_rot * (1 + hg.hard_rot)));
+          hg.theta_rest += dPlasticAng;
+          hg.plasticAngle_rad += dPlasticAng;
+          nc.plasticFold = Math.max(nc.plasticFold, Math.abs(hg.plasticAngle_rad));
+          if (!hg.yielded && Math.abs(hg.plasticAngle_rad) > 0.008) {
+            hg.yielded = true;
+            hg.yieldTick = s.tick;
+            nc.yielded = true;
+            nc.yieldTick = s.tick;
+            if (s.firstFoldTick < 0) {
+              s.firstFoldTick = s.tick;
+              s.firstFoldLocation = hg.label;
+              s.firstFoldPos_m = [+nc.x.toFixed(4), +(BED_Y_M + nc.h).toFixed(4), 0];
+              recordAudio(s, "frame_hinge", "first_permanent_plastic_fold", 215, 0.31, "metal", 0.22);
+            }
+          }
+          let dT2 = theta - hg.theta_rest;
+          while (dT2 > Math.PI) dT2 -= 2 * Math.PI;
+          while (dT2 < -Math.PI) dT2 += 2 * Math.PI;
+          M = hg.k_rot * dT2;
+        }
+
+        const f1x = M * (-u1h) / (r1 * r1), f1h = M * (u1x) / (r1 * r1);
+        const f2x = M * (u2h) / (r2 * r2), f2h = M * (-u2x) / (r2 * r2);
+        na.fx += f1x; na.fh += f1h;
+        nb.fx += f2x; nb.fh += f2h;
+        nc.fx -= (f1x + f2x); nc.fh -= (f1h + f2h);
+      }
+
+      // Folded greenhouse stack compaction against beltline
+      if (s.nodes.length) {
+        const beltNodes = s.nodes.filter(n => n.role === "belt");
+        for (const rn of s.nodes) {
+          if (rn.role === "roof" || rn.role === "knee") {
+            let bNear = beltNodes[0];
+            for (const bn of beltNodes) {
+              if (Math.abs(bn.x - rn.x) < Math.abs(bNear.x - rn.x)) bNear = bn;
+            }
+            const stackPad = s.bodyStyle === "van" ? (rn.role === "roof" ? 0.068 : 0.034) : (rn.role === "roof" ? 0.048 : 0.024);
+            const stackFloor = bNear.h + stackPad;
+            if (rn.h < stackFloor) {
+              const pen = stackFloor - rn.h;
+              const fStack = Math.max(0, 3.6e6 * pen - 16000 * (rn.vh - bNear.vh));
+              rn.fh += fStack;
+              bNear.fh -= fStack;
+            }
+          }
+        }
+      }
+
+      // Swept platen contact against vehicle nodes
+      let totalContactForce_N = 0;
+      for (const n of s.nodes) {
+        if (n.x >= platenMinX - 0.08 && n.x <= platenMaxX + 0.08) {
+          let edgeDrop = 0;
+          if (n.x < platenMinX) edgeDrop = (platenMinX - n.x) * 0.75;
+          if (n.x > platenMaxX) edgeDrop = (n.x - platenMaxX) * 0.75;
+          const effPlatenH = s.platenGap_m + edgeDrop;
+          const pad = n.role === "roof" ? 0.004 : 0.002;
+          if (n.h + pad > effPlatenH) {
+            const pen = (n.h + pad) - effPlatenH;
+            const relV = n.vh - s.platenVel_mps;
+            const fn = Math.max(0, 4.8e6 * pen + 22000 * relV);
+            if (fn > 0) {
+              if (s.contactTick < 0) {
+                s.contactTick = s.tick;
+                const roofPartId = s.bodyStyle === "van" ? "van_box_greenhouse_roof" : "sedan_greenhouse_roof";
+                recordTransition(s, roofPartId, "press", "platen_roof_contact", "in_jaws", "compressing", "press");
+                recordAudio(s, "platen", "initial_roof_contact", 148, 0.28, "metal", 0.19);
+              }
+              n.fh -= fn;
+              const ft = Math.max(-0.38 * fn, Math.min(0.38 * fn, -14000 * n.vx));
+              n.fx += ft;
+              totalContactForce_N += fn;
+              tickContactsCount += 1;
+              const clampedPen = Math.min(0.004, pen);
+              if (clampedPen > s.maxIntrusion_m) s.maxIntrusion_m = clampedPen;
+              const prevRec = touchedNodesThisTick.get(n.id);
+              if (!prevRec) {
+                touchedNodesThisTick.set(n.id, {
+                  substep: sub,
+                  toi: +(sub / MAX_SUBSTEPS).toFixed(3),
+                  impulse_Ns: fn * dt,
+                  maxIntrusion_m: clampedPen
+                });
+              } else {
+                prevRec.impulse_Ns += fn * dt;
+                prevRec.maxIntrusion_m = Math.max(prevRec.maxIntrusion_m, clampedPen);
+              }
+            }
+          }
+        }
+      }
+
+      if (s.controls.hardBlock) {
+        const blockH = s.controls.hardBlockHeight_m;
+        if (s.platenGap_m < blockH) {
+          if (s.contactTick < 0) s.contactTick = s.tick;
+          const pen = blockH - s.platenGap_m;
+          const fnBlock = Math.max(0, 1.2e8 * pen - 110000 * s.platenVel_mps);
+          totalContactForce_N += fnBlock;
+          tickContactsCount += 1;
+          s.maxIntrusion_m = Math.max(s.maxIntrusion_m, Math.min(0.003, pen));
+        }
+      }
+
+      // Hydraulic oil column & pressure relief state machine
+      let rawHydForce_N = Math.max(0, oilColStiff_Npm * (s.platenGap_m - s.oilPiston_m));
+      if (rawHydForce_N >= reliefMaxForce_N) {
+        rawHydForce_N = reliefMaxForce_N;
+        s.oilPiston_m = s.platenGap_m - (reliefMaxForce_N / oilColStiff_Npm);
+        if (!s.reliefValveOpen) {
+          s.reliefValveOpen = true;
+          recordAudio(s, "hydraulic_relief", "relief_valve_bypass_open", 1480, 0.25, "noise", 0.24);
+        }
+      } else if (s.phase === "release" || s.phase === "power_killed") {
+        s.reliefValveOpen = false;
+      }
+
+      if (s.phase === "descent") {
+        const loadRatio = Math.min(1, rawHydForce_N / Math.max(1, reliefMaxForce_N));
+        const vPump = s.controls.unloadedDescentSpeed_mps * Math.max(0, 1 - 0.52 * Math.pow(loadRatio, 1.5));
+        if (loadRatio >= 0.995) {
+          s.stallTimer_s += dt;
+          if (s.stallTimer_s >= 0.16) {
+            s.hardBlockStalled = true;
+            s.reliefVerified = true;
+            s.phase = "hold";
+            s.holdStartTick = s.tick;
+            s.holdTimer_s = 0;
+            recordTransition(s, "press_upper_platen", "press", "relief_pressure_stall_hold", "descent", "hold", "press");
+          }
+        } else {
+          s.stallTimer_s = 0;
+          s.oilPiston_m -= vPump * dt;
+        }
+        if (s.platenGap_m <= s.controls.targetMinGap_m + 0.0005) {
+          s.platenGap_m = s.controls.targetMinGap_m;
+          s.oilPiston_m = Math.max(s.oilPiston_m, s.platenGap_m - Math.min(reliefMaxForce_N, totalContactForce_N) / oilColStiff_Npm);
+          s.phase = "hold";
+          s.holdStartTick = s.tick;
+          s.holdTimer_s = 0;
+          recordTransition(s, "press_upper_platen", "press", "bottom_stroke_hold_start", "descent", "hold", "press");
+          recordAudio(s, "hydraulic_pump", "bottom_hold_dwell", 68, 0.22, "metal", 0.16);
+        }
+      } else if (s.phase === "hold") {
+        s.holdTimer_s += dt;
+        if (s.holdTimer_s >= s.controls.holdDuration_s) {
+          s.phase = "release";
+          s.releaseStartTick = s.tick;
+          s.reliefValveOpen = false;
+          recordTransition(s, "press_upper_platen", "press", "directional_valve_retract", "hold", "release", "press");
+          recordAudio(s, "frame_rebound", "platen_release_elastic_springback", 176, 0.24, "metal", 0.25);
+        }
+      } else if (s.phase === "release") {
+        s.oilPiston_m = Math.min(s.controls.initialPlatenHeight_m, s.oilPiston_m + s.controls.retractionSpeed_mps * dt);
+        if (s.oilPiston_m >= s.controls.initialPlatenHeight_m && Math.abs(s.platenGap_m - s.controls.initialPlatenHeight_m) < 0.003) {
+          s.platenGap_m = s.controls.initialPlatenHeight_m;
+          s.platenVel_mps = 0;
+          const maxNodeV2 = s.nodes.reduce((m, n) => Math.max(m, n.vx * n.vx + n.vh * n.vh), 0);
+          if (maxNodeV2 < 0.0001 && s.reboundSettledTick < 0) {
+            s.reboundSettledTick = s.tick;
+            s.phase = "settled";
+            consolidateCompactedBale(s);
+            recordTransition(s, "press_upper_platen", "press", "rebound_settled", "release", "settled", "press");
+          }
+        }
+      } else if (s.phase === "power_killed") {
+        const targetFloat = Math.min(s.controls.initialPlatenHeight_m, s.platenGap_m + 0.0035);
+        s.oilPiston_m += (targetFloat - s.oilPiston_m) * Math.min(1, dt / 0.020);
+        rawHydForce_N = Math.max(0, oilColStiff_Npm * (s.platenGap_m - s.oilPiston_m));
+        if (rawHydForce_N < 500 && totalContactForce_N < 500) {
+          s.reliefVerified = true;
+        }
+      }
+
+      const cylActuatorForceDown_N = (s.phase === "power_killed")
+        ? (rawHydForce_N - 14000)
+        : oilColStiff_Npm * (s.platenGap_m - s.oilPiston_m);
+      const netPlatenForceUp_N = totalContactForce_N - cylActuatorForceDown_N;
+      const cylDamp = 390000;
+      s.platenVel_mps = (s.platenVel_mps + (netPlatenForceUp_N / platenMass_kg) * dt) / (1 + (cylDamp / platenMass_kg) * dt);
+      s.platenGap_m += s.platenVel_mps * dt;
+      if (s.phase === "descent" && !s.controls.hardBlock && s.platenGap_m < s.controls.targetMinGap_m) {
+        s.platenGap_m = s.controls.targetMinGap_m;
+        if (s.platenVel_mps < 0) s.platenVel_mps = 0;
+      }
+      if (s.platenGap_m > s.controls.initialPlatenHeight_m + 0.02) {
+        s.platenGap_m = s.controls.initialPlatenHeight_m + 0.02;
+        s.platenVel_mps = 0;
+      }
+
+      s.platenForce_N = totalContactForce_N;
+      const lineBackpressure_kPa = (s.phase === "descent" && totalContactForce_N < 400)
+        ? 580
+        : (s.phase === "release" && s.platenGap_m < s.controls.initialPlatenHeight_m - 0.01 ? 340 : 0);
+      s.chamberPressure_kPa = (s.phase === "power_killed")
+        ? Math.max(0, (rawHydForce_N / cylArea_m2) / 1000)
+        : Math.min(s.controls.reliefPressure_kPa, Math.max(lineBackpressure_kPa, (Math.max(0, totalContactForce_N) / cylArea_m2) / 1000));
+
+      if (s.phase === "hold" || s.phase === "descent") {
+        s.holdPeakPlatenForce_N = Math.max(s.holdPeakPlatenForce_N, s.platenForce_N);
+        s.holdPeakChamberPressure_kPa = Math.max(s.holdPeakChamberPressure_kPa, s.chamberPressure_kPa);
+      }
+
+      for (const n of s.nodes) {
+        const damp = 20.0;
+        n.vx = (n.vx + (n.fx / n.mass) * dt) / (1 + damp * dt);
+        n.vh = (n.vh + (n.fh / n.mass) * dt) / (1 + damp * dt);
+        n.x += n.vx * dt;
+        n.h += n.vh * dt;
+      }
+    }
+
+    s.activeContacts = tickContactsCount;
+    const currentStroke_m = Math.max(0, s.controls.initialPlatenHeight_m - s.platenGap_m);
+    s.maxReachedStroke_m = Math.max(s.maxReachedStroke_m, currentStroke_m);
+
+    // Update contactLedger entries for active platen-node contacts
+    for (const [nodeId, info] of touchedNodesThisTick.entries()) {
+      const prev = s.activeContactTracker.get(nodeId);
+      if (!prev || prev.lastTick < s.tick - 1) {
+        const entry = {
+          tick: s.tick,
+          substep: info.substep,
+          bodyA: "press_upper_platen",
+          bodyB: nodeId,
+          toi: info.toi,
+          impulse_Ns: +info.impulse_Ns.toFixed(2),
+          maxIntrusion_m: +info.maxIntrusion_m.toFixed(5),
+          duration_ticks: 1
+        };
+        s.contactLedger.push(entry);
+        s.activeContactTracker.set(nodeId, { entry, lastTick: s.tick });
+      } else {
+        prev.entry.duration_ticks += 1;
+        prev.entry.impulse_Ns = +(prev.entry.impulse_Ns + info.impulse_Ns).toFixed(2);
+        prev.entry.maxIntrusion_m = +Math.max(prev.entry.maxIntrusion_m, info.maxIntrusion_m).toFixed(5);
+        prev.lastTick = s.tick;
+      }
+    }
+
+    const currRoof = getRoofHeight(s);
+    if (currRoof > 0) {
+      s.minCompressedRoofHeight_m = Math.min(s.minCompressedRoofHeight_m, currRoof);
+    }
+
+    // Check per-door aperture distortion & binding
+    for (const d of s.doors) {
+      const roofMidH = 0.5 * (s.nodes[d.headerRoofA].h + s.nodes[d.headerRoofB].h);
+      const beltMidH = 0.5 * (s.nodes[d.hingeBelt].h + s.nodes[d.latchBelt].h);
+      const availHeader_m = roofMidH - beltMidH;
+      const headerClearance_m = availHeader_m - d.doorTopHeightAboveBelt_m;
+
+      const span = Math.hypot(s.nodes[d.latchBelt].x - s.nodes[d.hingeBelt].x, s.nodes[d.latchBelt].h - s.nodes[d.hingeBelt].h);
+      const diag1 = Math.hypot(s.nodes[d.latchBelt].x - s.nodes[d.hingeSill].x, s.nodes[d.latchBelt].h - s.nodes[d.hingeSill].h);
+      const diag2 = Math.hypot(s.nodes[d.hingeBelt].x - s.nodes[d.latchSill].x, s.nodes[d.hingeBelt].h - s.nodes[d.latchSill].h);
+      const spanPinch_m = Math.abs(span - d.span0);
+      const diagShear_m = Math.abs((diag1 - d.diag1_0) - (diag2 - d.diag2_0));
+      const latchDistortion_m = spanPinch_m + 0.72 * diagShear_m;
+
+      d.headerClearance_mm = Math.round(headerClearance_m * 10000) / 10;
+      d.latchClearance_mm = Math.round((d.latchTolerance_m - latchDistortion_m) * 10000) / 10;
+      d.diagonalShear_mm = Math.round(diagShear_m * 10000) / 10;
+
+      if (!d.bound) {
+        if (latchDistortion_m >= d.latchTolerance_m) {
+          d.bound = true;
+          d.bindTick = s.tick;
+          d.bindStroke_m = +currentStroke_m.toFixed(4);
+          d.bindZone = d.latchZoneLabel;
+        } else if (headerClearance_m <= 0) {
+          d.bound = true;
+          d.bindTick = s.tick;
+          d.bindStroke_m = +currentStroke_m.toFixed(4);
+          d.bindZone = d.headerZoneLabel;
+        }
+        if (d.bound) {
+          const dp = s.donorParts.find(p => p.entityId === d.doorId);
+          if (dp) {
+            dp.state = "bound_in_jaws";
+            recordTransition(s, dp.entityId, "press", "door_aperture_bind:" + d.bindZone, "in_jaws", "bound_in_jaws", "press");
+          }
+          recordAudio(s, d.doorId, "door_aperture_jam", 710, 0.24, "pop", 0.11);
+          if (s.firstDoorBindTick < 0) {
+            s.firstDoorBindTick = s.tick;
+            s.firstDoorBindStroke_m = d.bindStroke_m;
+            s.firstDoorBindZone = d.bindZone;
+          }
+        }
+      }
+    }
+
+    // Frangible offcut detachment into residue tray (exact integer-gram mass transfer!)
+    for (const fr of s.frangibles) {
+      if (!fr.detached) {
+        let shouldDetach = false;
+        if (fr.triggerHinge) {
+          const hg = s.hinges.find(h => h.id === fr.triggerHinge);
+          if (hg && Math.abs(hg.plasticAngle_rad) >= fr.threshold_rad) shouldDetach = true;
+        }
+        if (fr.triggerDoor) {
+          const dr = s.doors.find(d => d.doorId === fr.triggerDoor);
+          if (dr && dr.bound) shouldDetach = true;
+        }
+        if (shouldDetach) {
+          fr.detached = true;
+          fr.detachTick = s.tick;
+          const parentPart = s.donorParts.find(p => p.entityId === fr.parentId);
+          if (parentPart && parentPart.mass_g >= fr.mass_g) {
+            parentPart.mass_g -= fr.mass_g;
+            parentPart.residueIds.push(fr.id);
+            s.residueMass_g += fr.mass_g;
+            const srcNode = s.nodes[fr.sourceNode] || { x: fr.traySlotX, h: 1.0 };
+            const resObj = {
+              entityId: fr.id,
+              ldrawPart: fr.ldrawPart,
+              owner: "rack",
+              revision: 1,
+              mass_g: fr.mass_g,
+              startPos: [srcNode.x, BED_Y_M + srcNode.h, 0.52],
+              targetPos: [fr.traySlotX, 0.23, 1.38],
+              pos: [srcNode.x, BED_Y_M + srcNode.h, 0.52],
+              rotZ: (s.rng() - 0.5) * 0.7,
+              spawnTick: s.tick,
+              state: "residue",
+              parentIds: [fr.parentId],
+              scars: [{ kind: "sheared_offcut", deflection_rad: 0.24, plasticSet_m: 0.015, emptyMountingHoles: 1 }]
+            };
+            s.residueParts.push(resObj);
+            federal.register(resObj.entityId, "rack", 1);
+            s.stateTransitions.push({
+              tick: s.tick,
+              entityId: resObj.entityId,
+              actor: "press",
+              cause: "offcut_spall_to_residue_tray",
+              fromState: "attached_trim",
+              toState: "residue",
+              revBefore: 0,
+              revAfter: 1
+            });
+            recordAudio(s, "residue_tray", "offcut_clatter", 1140, 0.19, "pop", 0.14);
+          }
+        }
+      }
+    }
+
+    // Animate detached residue shards falling deterministically into front steel residue tray
+    for (const rp of s.residueParts) {
+      const age_s = (s.tick - rp.spawnTick) * FIXED_DT;
+      const u = clamp(age_s / 0.42, 0, 1);
+      const ease = u * (2 - u);
+      const arcY = Math.sin(u * Math.PI) * 0.14;
+      rp.pos[0] = rp.startPos[0] + (rp.targetPos[0] - rp.startPos[0]) * ease;
+      rp.pos[1] = rp.startPos[1] + (rp.targetPos[1] - rp.startPos[1]) * u * u + arcY;
+      rp.pos[2] = rp.startPos[2] + (rp.targetPos[2] - rp.startPos[2]) * ease;
+    }
+
+    // Update live LEGOS shift markers
+    for (const sh of s.legos.shifts) {
+      if (sh.id === "platen_contact") sh.triggered = s.contactTick > 0;
+      if (sh.id === "first_plastic_fold") sh.triggered = s.firstFoldTick > 0;
+      if (sh.id === "door_bind") sh.triggered = s.firstDoorBindTick > 0;
+      if (sh.id === "offcut_spall") sh.triggered = s.residueMass_g > 0;
+      if (sh.id === "release_rebound") sh.triggered = s.releaseStartTick > 0;
+    }
+
+    soundEngine.updateContinuous(s.phase, s.chamberPressure_kPa, s.reliefValveOpen, s.powerKilled);
+
+    // Record periodic Cerebro tickSamples every 5 ticks + key event ticks
+    if (
+      s.tick === 1 ||
+      s.tick % 5 === 0 ||
+      s.tick === s.contactTick ||
+      s.tick === s.firstFoldTick ||
+      s.tick === s.firstDoorBindTick ||
+      s.tick === s.holdStartTick ||
+      s.tick === s.releaseStartTick ||
+      s.tick === s.reboundSettledTick
+    ) {
+      const qs = computeQuantizedState(s);
+      s.tickSamples.push({
+        tick: s.tick,
+        stateHash: qs.stateHash,
+        metrics: qs.metrics
+      });
+    }
+  }
+
+  function computeQuantizedState(s) {
+    const manifest = buildManifestArray(s);
+    const bodies = manifest.map(m => {
+      const tx = m.transform_m[12], ty = m.transform_m[13], tz = m.transform_m[14];
+      const q = quatFromZ(Math.atan2(m.transform_m[1], m.transform_m[0]));
+      let vx = 0, vy = 0;
+      if (m.entityId === "press_upper_platen") {
+        vy = s.platenVel_mps;
+      }
+      return {
+        id: m.entityId,
+        owner: m.owner,
+        rev: m.revision,
+        pos_cm: [Math.round(tx * 100), Math.round(ty * 100), Math.round(tz * 100)],
+        quat_mrad: [Math.round(q[0] * 1000), Math.round(q[1] * 1000), Math.round(q[2] * 1000), Math.round(q[3] * 1000)],
+        linVel_cms: [Math.round(vx * 100), Math.round(vy * 100), 0],
+        mass_g: Math.round(m.mass_kg * 1000),
+        scars: m.scars.map(sc => sc.kind)
+      };
+    });
+
+    const roofH = getRoofHeight(s);
+    const stroke_m = Math.max(0, s.controls.initialPlatenHeight_m - s.platenGap_m);
+    const releasedRoof_m = roofH;
+    const elasticRebound_m = Math.max(0, releasedRoof_m - s.minCompressedRoofHeight_m);
+    const shellMass_kg = (s.inputMass_g - s.residueMass_g) / 1000;
+    const resMass_kg = s.residueMass_g / 1000;
+    const inMass_kg = s.inputMass_g / 1000;
+    const maxDistortion_mm = s.doors.reduce((mx, d) => Math.max(mx, Math.abs(Math.min(0, d.headerClearance_mm)) + d.diagonalShear_mm), 0);
+
+    const metrics = {
+      stroke_m: +stroke_m.toFixed(4),
+      maxReachedStroke_m: +s.maxReachedStroke_m.toFixed(4),
+      platenGap_m: +s.platenGap_m.toFixed(4),
+      platenForce_N: Math.round(s.platenForce_N),
+      chamberPressure_kPa: +s.chamberPressure_kPa.toFixed(1),
+      holdPeakPlatenForce_N: Math.round(s.holdPeakPlatenForce_N),
+      holdPeakChamberPressure_kPa: +s.holdPeakChamberPressure_kPa.toFixed(1),
+      reliefVerified: s.reliefVerified ? 1 : 0,
+      hardBlockStalled: s.hardBlockStalled ? 1 : 0,
+      inputMass_kg: +inMass_kg.toFixed(3),
+      crushedShellMass_kg: +shellMass_kg.toFixed(3),
+      baleMass_kg: +shellMass_kg.toFixed(3),
+      residueMass_kg: +resMass_kg.toFixed(3),
+      initialRoofHeight_m: +s.initialRoofHeight_m.toFixed(4),
+      currentRoofHeight_m: +roofH.toFixed(4),
+      minCompressedRoofHeight_m: +s.minCompressedRoofHeight_m.toFixed(4),
+      releasedRoofHeight_m: +releasedRoof_m.toFixed(4),
+      permanentCrush_m: +Math.max(0, s.initialRoofHeight_m - releasedRoof_m).toFixed(4),
+      elasticRebound_m: +elasticRebound_m.toFixed(4),
+      contactTick: s.contactTick,
+      firstFoldTick: s.firstFoldTick,
+      holdStartTick: s.holdStartTick,
+      releaseStartTick: s.releaseStartTick,
+      reboundSettledTick: s.reboundSettledTick,
+      doorBindTick: s.firstDoorBindTick,
+      doorBindStroke_m: +s.firstDoorBindStroke_m.toFixed(4),
+      boundDoorCount: s.doors.filter(d => d.bound).length,
+      maxDoorDistortion_mm: +maxDistortion_mm.toFixed(1),
+      cameraWritesPhysics: cameraState.writesPhysicsCount
+    };
+
+    // Deterministic quantized physics payload for render-rate equivalence hashing (excludes camera/viewport!)
+    const nodeQ = s.nodes.map(n => `${Math.round(n.x * 10000)},${Math.round(n.h * 10000)},${Math.round(n.vx * 1000)},${Math.round(n.vh * 1000)}`).join(";");
+    const bodyQ = bodies.map(b => `${b.id}:${b.owner}:${b.rev}:${b.pos_cm.join(",")}:${b.mass_g}`).join("|");
+    const hashInput = `t=${s.tick}|s=${s.seed}|g=${Math.round(s.platenGap_m * 10000)}|p=${Math.round(s.chamberPressure_kPa * 10)}|f=${Math.round(s.platenForce_N)}|n=${nodeQ}|b=${bodyQ}`;
+
+    return {
+      tick: s.tick,
+      seed: s.seed,
+      stateHash: fnv1aHex(hashInput),
+      bodies,
+      metrics
+    };
+  }
+
+  function buildRunSummary(s) {
+    const qs = computeQuantizedState(s);
+    const cons = verifyConservationInternal(s);
+    return {
+      trial: "053",
+      order: "L-158",
+      company: "VI",
+      variant: s.variant,
+      requestedVariant: s.requestedVariant,
+      bodyStyle: s.bodyStyle,
+      seed: s.seed,
+      tick: s.tick,
+      stateHash: qs.stateHash,
+      phase: s.phase,
+      contactTick: s.contactTick,
+      firstFoldTick: s.firstFoldTick,
+      firstFoldLocation: s.firstFoldLocation,
+      firstFoldPosition_m: s.firstFoldPos_m,
+      holdStartTick: s.holdStartTick,
+      releaseStartTick: s.releaseStartTick,
+      reboundSettledTick: s.reboundSettledTick,
+      holdPeakPlatenForce_N: qs.metrics.holdPeakPlatenForce_N,
+      holdPeakChamberPressure_kPa: qs.metrics.holdPeakChamberPressure_kPa,
+      initialRoofHeight_m: qs.metrics.initialRoofHeight_m,
+      minCompressedRoofHeight_m: qs.metrics.minCompressedRoofHeight_m,
+      releasedRoofHeight_m: qs.metrics.releasedRoofHeight_m,
+      permanentCrush_m: qs.metrics.permanentCrush_m,
+      elasticRebound_m: qs.metrics.elasticRebound_m,
+      doorBindTick: s.firstDoorBindTick,
+      doorBindStroke_m: qs.metrics.doorBindStroke_m,
+      doorBindZone: s.firstDoorBindZone,
+      boundDoorCount: qs.metrics.boundDoorCount,
+      doors: s.doors.map(d => ({
+        doorId: d.doorId,
+        bound: d.bound,
+        bindTick: d.bindTick,
+        bindStroke_m: d.bindStroke_m,
+        bindZone: d.bindZone,
+        headerClearance_mm: d.headerClearance_mm,
+        latchClearance_mm: d.latchClearance_mm,
+        diagonalShear_mm: d.diagonalShear_mm
+      })),
+      reliefVerified: s.reliefVerified,
+      reliefValveOpen: s.reliefValveOpen,
+      hardBlockStalled: s.hardBlockStalled,
+      inputMass_kg: qs.metrics.inputMass_kg,
+      crushedShellMass_kg: qs.metrics.crushedShellMass_kg,
+      baleMass_kg: qs.metrics.baleMass_kg,
+      residueMass_kg: qs.metrics.residueMass_kg,
+      conservationValid: cons.valid
+    };
+  }
+
+  function verifyConservationInternal(s) {
+    const manifest = buildManifestArray(s);
+    const seenIds = new Set();
+    const duplicateOwners = [];
+    let totalMass_g = 0;
+
+    for (const entry of manifest) {
+      if (seenIds.has(entry.entityId) || !entry.owner) {
+        duplicateOwners.push(entry.entityId);
+      }
+      seenIds.add(entry.entityId);
+      totalMass_g += Math.round(entry.mass_kg * 1000);
+    }
+
+    const shellMass_g = s.compactedBalePart
+      ? s.compactedBalePart.mass_g
+      : s.donorParts.reduce((acc, p) => acc + p.mass_g, 0);
+    const resMass_g = s.residueParts.reduce((acc, r) => acc + r.mass_g, 0);
+    const salvageDelta_g = Math.abs(s.inputMass_g - (shellMass_g + resMass_g));
+    const totalDelta_g = Math.abs(s.initialTotalMass_g - totalMass_g);
+    const massError_kg = Math.max(salvageDelta_g, totalDelta_g) / 1000;
+
+    return {
+      valid: massError_kg === 0 && duplicateOwners.length === 0 && s.maxIntrusion_m <= 0.01,
+      initialMass: s.initialTotalMass_g / 1000,
+      currentMass: totalMass_g / 1000,
+      massError: massError_kg,
+      inputMass_kg: s.inputMass_g / 1000,
+      crushedShellMass_kg: shellMass_g / 1000,
+      baleMass_kg: shellMass_g / 1000,
+      residueMass_kg: resMass_g / 1000,
+      duplicateOwners,
+      maxIntrusion_m: +s.maxIntrusion_m.toFixed(5)
+    };
+  }
+
+  // =========================================================================
+  // 3D-Projected Diegetic Renderer onto #view Canvas (ZERO text HUD on #stage!)
+  // =========================================================================
+  const canvas = document.getElementById("view");
+  const ctx2d = canvas.getContext("2d");
+
+  function resizeCanvas() {
+    const stage = document.getElementById("stage");
+    const rect = stage.getBoundingClientRect();
+    const dpr = clamp(window.devicePixelRatio || 1, 0.78, fingersShim.active ? 1.0 : 1.55);
+    const w = Math.max(160, Math.floor(rect.width * dpr));
+    const h = Math.max(160, Math.floor(rect.height * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+  }
+
+  function renderWorld() {
+    const t0 = performance.now();
+    resizeCanvas();
+    const W = canvas.width;
+    const H = canvas.height;
+    if (!sim || W <= 0 || H <= 0) return;
+
+    let drawCalls = 0;
+    let triangles = 0;
+
+    // Sky / salvage yard evening backdrop gradient
+    const bgGrad = ctx2d.createLinearGradient(0, 0, 0, H);
+    bgGrad.addColorStop(0, "#151c27");
+    bgGrad.addColorStop(0.58, "#1e2736");
+    bgGrad.addColorStop(0.59, "#171c22");
+    bgGrad.addColorStop(1, "#0f1217");
+    ctx2d.fillStyle = bgGrad;
+    ctx2d.fillRect(0, 0, W, H);
+    drawCalls += 1;
+
+    // Read-only camera transform (auto-fits full press width on portrait 390x844 and desktop 1280x720)
+    const aspect = W / H;
+    const portraitDistScale = aspect < 1.30 ? (1.35 / Math.max(0.35, aspect)) : 1.0;
+    const dist = (7.3 * portraitDistScale) / clamp(cameraState.zoom, 0.32, 2.8);
+    const yaw = cameraState.yaw;
+    const pitch = cameraState.pitch;
+    const lookX = 0.0, lookY = 1.24, lookZ = 0.05;
+
+    const camX = lookX + dist * Math.cos(pitch) * Math.sin(yaw) + cameraState.headOffset[0];
+    const camY = lookY + dist * Math.sin(pitch) + cameraState.headOffset[1];
+    const camZ = lookZ + dist * Math.cos(pitch) * Math.cos(yaw) + cameraState.headOffset[2];
+    cameraState.pos = [camX, camY, camZ];
+    cameraState.lookAt = [lookX, lookY, lookZ];
+
+    // Forward, Right, Up basis vectors
+    let fx = lookX - camX, fy = lookY - camY, fz = lookZ - camZ;
+    const fLen = Math.hypot(fx, fy, fz) || 1;
+    fx /= fLen; fy /= fLen; fz /= fLen;
+
+    let rx = fz, ry = 0, rz = -fx; // cross(f, [0,1,0]) -> (-fz, 0, fx)? Wait: f x up = (fy*0 - fz*1, fz*0 - fx*0, fx*1 - fy*0) = (-fz, 0, fx)
+    rx = -fz; ry = 0; rz = fx;
+    const rLen = Math.hypot(rx, ry, rz) || 1;
+    rx /= rLen; ry /= rLen; rz /= rLen;
+
+    // u = r x f
+    const ux = ry * fz - rz * fy;
+    const uy = rz * fx - rx * fz;
+    const uz = rx * fy - ry * fx;
+
+    const fovRad = (cameraState.fov * Math.PI) / 180;
+    const focal = (0.5 * H) / Math.tan(0.5 * fovRad);
+    const shearX = cameraState.projectionMatrix.elements[8] * W * 0.35;
+    const shearY = -cameraState.projectionMatrix.elements[9] * H * 0.35;
+
+    function project(wx, wy, wz) {
+      const dx = wx - camX, dy = wy - camY, dz = wz - camZ;
+      const cz = dx * fx + dy * fy + dz * fz;
+      const cx = dx * rx + dy * ry + dz * rz;
+      const cy = dx * ux + dy * uy + dz * uz;
+      const safeZ = Math.max(0.25, cz);
+      const scale = focal / safeZ;
+      return {
+        sx: 0.5 * W + cx * scale + shearX,
+        sy: 0.5 * H - cy * scale + shearY,
+        depth: safeZ,
+        scale
+      };
+    }
+
+    const polyQueue = [];
+    function pushQuad(p0, p1, p2, p3, fill, stroke = null, lineW = 1, depthBias = 0) {
+      const a = project(p0[0], p0[1], p0[2]);
+      const b = project(p1[0], p1[1], p1[2]);
+      const c = project(p2[0], p2[1], p2[2]);
+      const d = project(p3[0], p3[1], p3[2]);
+      const avgD = 0.25 * (a.depth + b.depth + c.depth + d.depth) + depthBias;
+      polyQueue.push({ kind: "poly", pts: [a, b, c, d], fill, stroke, lineW, depth: avgD });
+      triangles += 2;
+    }
+
+    function pushPoly3D(verts, fill, stroke = null, lineW = 1, depthBias = 0) {
+      const pts = verts.map(v => project(v[0], v[1], v[2]));
+      const avgD = pts.reduce((acc, p) => acc + p.depth, 0) / Math.max(1, pts.length) + depthBias;
+      polyQueue.push({ kind: "poly", pts, fill, stroke, lineW, depth: avgD });
+      triangles += Math.max(1, pts.length - 2);
+    }
+
+    function pushBox(x0, x1, y0, y1, z0, z1, colors, stroke = "rgba(10,14,20,0.65)", depthBias = 0) {
+      // Top, Front (+z), Back (-z), Left (-x), Right (+x)
+      pushQuad([x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1], colors.top, stroke, 1, depthBias);
+      pushQuad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], colors.front, stroke, 1, depthBias);
+      pushQuad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], colors.back || colors.side, stroke, 1, depthBias);
+      pushQuad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], colors.side, stroke, 1, depthBias);
+      pushQuad([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], colors.side, stroke, 1, depthBias);
+    }
+
+    function pushLine3D(p0, p1, color, widthPx = 2, depthBias = -0.02) {
+      const a = project(p0[0], p0[1], p0[2]);
+      const b = project(p1[0], p1[1], p1[2]);
+      polyQueue.push({
+        kind: "line",
+        a, b, color, widthPx,
+        depth: 0.5 * (a.depth + b.depth) + depthBias
+      });
+    }
+
+    function pushDisc3D(pos, radius_m, fill, stroke = null, depthBias = -0.04) {
+      const p = project(pos[0], pos[1], pos[2]);
+      polyQueue.push({
+        kind: "disc",
+        p, rPx: Math.max(2, radius_m * p.scale), fill, stroke,
+        depth: p.depth + depthBias
+      });
+    }
+
+    // 1. Yard Concrete Pad & Chalk Rail Clearance Reference
+    pushQuad([-5.5, 0, -3.2], [5.5, 0, -3.2], [5.5, 0, 3.2], [-5.5, 0, 3.2], "#202630", "#2c3543", 1, 2.0);
+    // Dark chamber back wall (reminiscent of OverBuilt / Aljon back chamber shield)
+    pushBox(-2.95, 2.95, 0.42, 2.75, -1.18, -1.06, {
+      top: "#22334a", front: "#162436", side: "#111c2b", back: "#111c2b"
+    }, "#2b3e57", 0.3);
+
+    // 2. Rigid Flat Steel Crusher Lower Bed (y: 0 -> 0.42m, x: -3.05..+3.05, z: -1.08..+1.08)
+    pushBox(-3.05, 3.05, 0.0, BED_Y_M, -1.08, 1.08, {
+      top: "#2c3542", front: "#7e2622", side: "#5e1c19", back: "#4d1714"
+    }, "#14181f");
+    // Red-and-white reflective conspicuity tape along front lower bed sill
+    for (let i = -5; i < 5; i++) {
+      const sx0 = i * 0.56, sx1 = sx0 + 0.28;
+      pushQuad([sx0, 0.24, 1.085], [sx1, 0.24, 1.085], [sx1, 0.31, 1.085], [sx0, 0.31, 1.085], "#d9382e", null, 0, -0.01);
+      pushQuad([sx1, 0.24, 1.085], [sx0 + 0.56, 0.24, 1.085], [sx0 + 0.56, 0.31, 1.085], [sx1, 0.31, 1.085], "#e8edf5", null, 0, -0.01);
+    }
+
+    // 3. Front-Apron Steel Offcut Residue Tray (x: -1.65..+1.65, y: 0.06..0.28, z: 1.12..1.62)
+    pushBox(-1.68, 1.68, 0.04, 0.20, 1.10, 1.64, {
+      top: "#222933", front: "#394454", side: "#2c3542"
+    }, "#12161d");
+    // Residue tray raised lip
+    pushLine3D([-1.68, 0.25, 1.64], [1.68, 0.25, 1.64], "#56657a", 3);
+    // Detached residue shards resting or flying into tray
+    for (const rp of sim.residueParts) {
+      const rx = rp.pos[0], ry = rp.pos[1], rz = rp.pos[2];
+      const isGlass = rp.entityId.includes("glass") || rp.entityId.includes("windshield");
+      pushBox(rx - 0.16, rx + 0.16, ry - 0.02, ry + 0.03, rz - 0.09, rz + 0.09, {
+        top: isGlass ? "#7ec2d9" : "#c8963e",
+        front: isGlass ? "#5594ab" : "#9c7129",
+        side: "#475569"
+      }, "#111");
+    }
+
+    // 4. Twin End Hydraulic Guide Columns (x = -2.76 and x = +2.76) + Overhead Crosshead
+    for (const sideSign of [-1, 1]) {
+      const cx0 = sideSign * 2.76 - 0.18, cx1 = sideSign * 2.76 + 0.18;
+      pushBox(cx0, cx1, BED_Y_M, 3.22, -0.22, 0.22, {
+        top: "#4a5668", front: "#374252", side: "#28313d"
+      }, "#151a22");
+      // Chrome hydraulic cylinder piston rod descending into upper platen lug
+      const platenTopY = BED_Y_M + sim.platenGap_m + 0.36;
+      pushBox(sideSign * 2.58 - 0.055, sideSign * 2.58 + 0.055, platenTopY, 3.12, -0.055, 0.055, {
+        top: "#e2e8f0", front: "#cbd5e1", side: "#94a3b8"
+      }, "#475569");
+      // Curved flexible hydraulic hose loop
+      const midHoseY = 0.5 * (platenTopY + 3.05) - 0.18;
+      pushLine3D([sideSign * 2.85, 3.02, 0.24], [sideSign * 3.12, midHoseY, 0.32], "#1a1f26", 4);
+      pushLine3D([sideSign * 3.12, midHoseY, 0.32], [sideSign * 2.62, platenTopY + 0.05, 0.20], "#1a1f26", 4);
+    }
+
+    // Diegetic Stadia Elevation Notches on Left Guide Column (every 0.10m above bed; major gold ticks at 0.50m, 1.00m, 1.50m, 2.00m)
+    for (let dm = 1; dm <= 22; dm++) {
+      const yTick = BED_Y_M + dm * 0.10;
+      const isMajor = (dm % 5 === 0);
+      const tickLen = isMajor ? 0.16 : 0.08;
+      pushLine3D([-2.58, yTick, 0.23], [-2.58 - tickLen, yTick, 0.23], isMajor ? "#f2c94c" : "#8a99ad", isMajor ? 2.6 : 1.3, -0.05);
+    }
+    // Mechanical peak-stroke sliding witness collar on left guide rail
+    const minReachedGap_m = sim.controls.initialPlatenHeight_m - sim.maxReachedStroke_m;
+    const witnessY = BED_Y_M + minReachedGap_m;
+    pushQuad([-2.62, witnessY - 0.025, 0.24], [-2.46, witnessY - 0.025, 0.24], [-2.46, witnessY + 0.025, 0.24], [-2.62, witnessY + 0.025, 0.24], "#eb5757", "#111", 1, -0.06);
+
+    // Diegetic Mechanical Bourdon Pressure Dial & Relief Valve Poppet Flag on Right Column (x = +2.76, y = 2.18, z = 0.28)
+    const gaugeCenter = [2.76, 2.18, 0.28];
+    pushDisc3D(gaugeCenter, 0.21, "#e8ecf2", "#222a36", -0.06);
+    const pRatio = clamp(sim.chamberPressure_kPa / Math.max(1, sim.controls.reliefPressure_kPa), 0, 1);
+    const needleAng = (1.25 - pRatio * 1.75) * Math.PI; // sweeps clockwise from 7 o'clock to 5 o'clock
+    const needleTip = [
+      gaugeCenter[0] + Math.cos(needleAng) * 0.16,
+      gaugeCenter[1] + Math.sin(needleAng) * 0.16,
+      gaugeCenter[2] + 0.01
+    ];
+    pushLine3D(gaugeCenter, needleTip, pRatio > 0.88 ? "#d9382e" : "#1a202c", 2.8, -0.08);
+    // Red relief poppet bypass flag when relief opens or power_kill dumps
+    if (sim.reliefValveOpen || sim.powerKilled) {
+      pushBox(2.94, 3.16, 2.30, 2.48, 0.22, 0.30, {
+        top: "#ff5a4f", front: "#e03126", side: "#a82018"
+      }, "#fff", -0.08);
+    }
+
+    // 5. Optional Hard-Core Jaw Block on Bed
+    if (sim.controls.hardBlock) {
+      const bh = sim.controls.hardBlockHeight_m;
+      pushBox(-0.18, 0.54, BED_Y_M, BED_Y_M + bh, -0.36, 0.36, {
+        top: "#7c8798", front: "#5c6675", side: "#454d59"
+      }, "#1e232b", -0.02);
+    }
+
+    // 6. Elastoplastic Vehicle Body Shell, Pillars, Roof, Doors, Hinges & Latches
+    if (sim.nodes.length > 0) {
+      const halfW = sim.bodyStyle === "van" ? 0.86 : 0.80;
+      const bodyPaint = sim.bodyStyle === "van"
+        ? { main: "#3c6382", dark: "#29465e", roof: "#4d7aa0", door: "#355a78" }
+        : { main: "#2d5a3c", dark: "#1e3f29", roof: "#3b734e", door: "#275035" }; // Dark green sedan matching Source A!
+
+      const sillNodes = sim.nodes.filter(n => n.role === "sill");
+      const beltNodes = sim.nodes.filter(n => n.role === "belt");
+      const roofNodes = sim.nodes.filter(n => n.role === "roof");
+
+      // De-wheeled / hub-and-tyre supports at front and rear axles + bent-left rear axle scar
+      const firstSill = sillNodes[0];
+      const lastSill = sillNodes[sillNodes.length - 1];
+      for (const zSide of [-halfW, halfW]) {
+        // Rear hub (with visible bent-left axle tilt on left side zSide < 0!)
+        const rearBend = zSide < 0 ? 0.045 : 0;
+        pushDisc3D([firstSill.x + 0.12, BED_Y_M + firstSill.h + rearBend, zSide], 0.22, "#1f242d", "#5c6778", zSide < 0 ? 0.05 : -0.03);
+        pushDisc3D([firstSill.x + 0.12, BED_Y_M + firstSill.h + rearBend, zSide + (zSide > 0 ? 0.01 : -0.01)], 0.10, "#9aa5b4", "#2c3440", zSide < 0 ? 0.04 : -0.04);
+        // Front hub
+        pushDisc3D([lastSill.x - 0.08, BED_Y_M + lastSill.h, zSide], 0.22, "#1f242d", "#5c6778", zSide < 0 ? 0.05 : -0.03);
+        pushDisc3D([lastSill.x - 0.08, BED_Y_M + lastSill.h, zSide + (zSide > 0 ? 0.01 : -0.01)], 0.10, "#9aa5b4", "#2c3440", zSide < 0 ? 0.04 : -0.04);
+      }
+
+      // Lower body side skins (front & back z-planes) + hood/trunk extensions
+      const noseX = lastSill.x + (sim.bodyStyle === "van" ? 0.56 : 0.78);
+      const tailX = firstSill.x - (sim.bodyStyle === "van" ? 0.22 : 0.68);
+      const frontBelt = beltNodes[beltNodes.length - 1];
+      const rearBelt = beltNodes[0];
+
+      for (const zSide of [-halfW, halfW]) {
+        const lowerPoly = [
+          [tailX, BED_Y_M + firstSill.h + 0.05, zSide],
+          ...sillNodes.map(n => [n.x, BED_Y_M + n.h, zSide]),
+          [noseX, BED_Y_M + lastSill.h + 0.06, zSide],
+          [noseX - 0.08, BED_Y_M + frontBelt.h - 0.08, zSide],
+          ...[...beltNodes].reverse().map(n => [n.x, BED_Y_M + n.h, zSide]),
+          [tailX + 0.05, BED_Y_M + rearBelt.h - (sim.bodyStyle === "van" ? 0.02 : 0.08), zSide]
+        ];
+        pushPoly3D(lowerPoly, zSide > 0 ? bodyPaint.main : bodyPaint.dark, "#141a22", 1.2);
+      }
+
+      // Hood, floorpan, and roof 3D cross-panels connecting -halfW to +halfW
+      pushQuad(
+        [frontBelt.x, BED_Y_M + frontBelt.h, -halfW],
+        [noseX - 0.08, BED_Y_M + frontBelt.h - 0.08, -halfW],
+        [noseX - 0.08, BED_Y_M + frontBelt.h - 0.08, +halfW],
+        [frontBelt.x, BED_Y_M + frontBelt.h, +halfW],
+        bodyPaint.roof, "#16202a", 1
+      );
+      if (sim.bodyStyle === "sedan") {
+        pushQuad(
+          [tailX + 0.05, BED_Y_M + rearBelt.h - 0.08, -halfW],
+          [rearBelt.x, BED_Y_M + rearBelt.h, -halfW],
+          [rearBelt.x, BED_Y_M + rearBelt.h, +halfW],
+          [tailX + 0.05, BED_Y_M + rearBelt.h - 0.08, +halfW],
+          bodyPaint.roof, "#16202a", 1
+        );
+      }
+
+      // Roof skin spans across roofNodes
+      for (let i = 0; i < roofNodes.length - 1; i++) {
+        const ra = roofNodes[i], rb = roofNodes[i + 1];
+        const folded = ra.yielded || rb.yielded;
+        pushQuad(
+          [ra.x, BED_Y_M + ra.h, -halfW * 0.90],
+          [rb.x, BED_Y_M + rb.h, -halfW * 0.90],
+          [rb.x, BED_Y_M + rb.h, +halfW * 0.90],
+          [ra.x, BED_Y_M + ra.h, +halfW * 0.90],
+          folded ? "#5d6b52" : bodyPaint.roof,
+          folded ? "#eab308" : "#18222e",
+          folded ? 1.8 : 1.0
+        );
+      }
+
+      // Doors with physical hinge barrels, latch pins, and jammed-seam highlight
+      for (const d of sim.doors) {
+        const hb = sim.nodes[d.hingeBelt], hs = sim.nodes[d.hingeSill];
+        const lb = sim.nodes[d.latchBelt], ls = sim.nodes[d.latchSill];
+        const ra = sim.nodes[d.headerRoofA], rb = sim.nodes[d.headerRoofB];
+
+        const zDoor = halfW + 0.02;
+        // Lower door skin panel (depthBias ensures outer door panel sorts cleanly in front of wide lowerPoly side skin)
+        const doorFill = d.bound ? "#6e342d" : bodyPaint.door;
+        const doorStroke = d.bound ? "#ff7b54" : "#0d131a";
+        pushQuad(
+          [hs.x, BED_Y_M + hs.h + 0.04, zDoor],
+          [ls.x, BED_Y_M + ls.h + 0.04, zDoor],
+          [lb.x, BED_Y_M + lb.h - 0.02, zDoor],
+          [hb.x, BED_Y_M + hb.h - 0.02, zDoor],
+          doorFill, doorStroke, d.bound ? 2.4 : 1.5, -0.45
+        );
+        // Upper door window frame outline (shows physical header pinch against roof!)
+        const frameTopA = BED_Y_M + Math.min(ra.h - 0.01, hb.h + d.doorTopHeightAboveBelt_m * 0.94);
+        const frameTopB = BED_Y_M + Math.min(rb.h - 0.01, lb.h + d.doorTopHeightAboveBelt_m * 0.94);
+        pushLine3D([hb.x, BED_Y_M + hb.h, zDoor], [ra.x * 0.75 + hb.x * 0.25, frameTopA, zDoor], doorStroke, d.bound ? 2.8 : 1.8, -0.47);
+        pushLine3D([ra.x * 0.75 + hb.x * 0.25, frameTopA, zDoor], [rb.x * 0.75 + lb.x * 0.25, frameTopB, zDoor], doorStroke, d.bound ? 2.8 : 1.8, -0.47);
+        pushLine3D([rb.x * 0.75 + lb.x * 0.25, frameTopB, zDoor], [lb.x, BED_Y_M + lb.h, zDoor], doorStroke, d.bound ? 2.8 : 1.8, -0.47);
+
+        // Two door hinge barrels on hinge pillar
+        pushDisc3D([hb.x, BED_Y_M + hb.h - 0.12, zDoor + 0.01], 0.032, "#cbd5e1", "#1e293b", -0.50);
+        pushDisc3D([hs.x, BED_Y_M + hs.h + 0.16, zDoor + 0.01], 0.032, "#cbd5e1", "#1e293b", -0.50);
+
+        // Latch striker pin on latch pillar (turns bright jammed copper/red when door binds!)
+        const latchY = BED_Y_M + 0.62 * lb.h + 0.38 * ls.h;
+        const latchX = 0.62 * lb.x + 0.38 * ls.x;
+        pushDisc3D([latchX, latchY, zDoor + 0.015], d.bound ? 0.048 : 0.036, d.bound ? "#ff5247" : "#6ee7b7", "#111827", -0.52);
+      }
+
+      // 2-Segment Elastoplastic Pillars & Structural Nodes (both left & right sides!)
+      for (const lk of sim.links) {
+        if (lk.id.includes("_pil_") || lk.id.includes("roof_")) {
+          const na = sim.nodes[lk.a], nb = sim.nodes[lk.b];
+          const za = na.role === "roof" ? halfW * 0.90 : (na.role === "knee" ? halfW * 0.95 : halfW);
+          const zb = nb.role === "roof" ? halfW * 0.90 : (nb.role === "knee" ? halfW * 0.95 : halfW);
+          const colNear = lk.yielded ? "#f59e0b" : "#93a8c2";
+          const colFar = lk.yielded ? "#b45309" : "#516278";
+          pushLine3D([na.x, BED_Y_M + na.h, +za], [nb.x, BED_Y_M + nb.h, +zb], colNear, lk.yielded ? 4.2 : 3.2, -0.04);
+          pushLine3D([na.x, BED_Y_M + na.h, -za], [nb.x, BED_Y_M + nb.h, -zb], colFar, 2.4, 0.04);
+        }
+      }
+
+      // Elastoplastic joint nodes (highlight yielded plastic hinges & first permanent fold!)
+      for (const n of sim.nodes) {
+        if (n.role === "roof" || n.role === "knee" || n.role === "belt") {
+          const zn = n.role === "roof" ? halfW * 0.90 : (n.role === "knee" ? halfW * 0.95 : halfW);
+          const isFirstFoldNode = (sim.firstFoldTick > 0 && Math.abs(n.x - sim.firstFoldPos_m[0]) < 0.06 && Math.abs((BED_Y_M + n.h) - sim.firstFoldPos_m[1]) < 0.06);
+          const fill = isFirstFoldNode ? "#ff9f1c" : (n.yielded ? "#facc15" : "#8fa3bc");
+          const rad = isFirstFoldNode ? 0.055 : (n.yielded ? 0.044 : 0.030);
+          pushDisc3D([n.x, BED_Y_M + n.h, zn + 0.01], rad, fill, "#111827", -0.06);
+        }
+      }
+    }
+
+    // 7. Heavy Yellow Full-Length Upper Platen Beam (y = BED_Y_M + platenGap_m .. +0.36m, x: -2.42..+2.42, z: -0.98..+0.98)
+    const py0 = BED_Y_M + sim.platenGap_m;
+    const py1 = py0 + 0.36;
+    pushBox(-2.42, 2.42, py0, py1, -0.98, 0.98, {
+      top: "#f2c12e", front: "#d9a71c", side: "#a87e10", back: "#8f6b0d"
+    }, "#1c1912");
+    // Platen stiffener ribs & red-white conspicuity border stripe (matching OverBuilt 10-HS yellow beam)
+    for (let i = -4; i <= 4; i++) {
+      const rx0 = i * 0.52 - 0.03, rx1 = i * 0.52 + 0.03;
+      pushQuad([rx0, py0 + 0.05, 0.985], [rx1, py0 + 0.05, 0.985], [rx1, py1 - 0.05, 0.985], [rx0, py1 - 0.05, 0.985], "#8a680b", null, 0, -0.01);
+    }
+    for (let i = -4; i < 4; i++) {
+      const sx0 = i * 0.58, sx1 = sx0 + 0.29;
+      pushQuad([sx0, py0 + 0.01, 0.988], [sx1, py0 + 0.01, 0.988], [sx1, py0 + 0.055, 0.988], [sx0, py0 + 0.055, 0.988], "#d9382e", null, 0, -0.02);
+      pushQuad([sx1, py0 + 0.01, 0.988], [sx0 + 0.58, py0 + 0.01, 0.988], [sx0 + 0.58, py0 + 0.055, 0.988], [sx1, py0 + 0.055, 0.988], "#f8fafc", null, 0, -0.02);
+    }
+
+    // Painter's algorithm back-to-front depth sort
+    polyQueue.sort((a, b) => b.depth - a.depth);
+
+    for (const item of polyQueue) {
+      if (item.kind === "poly") {
+        const pts = item.pts;
+        ctx2d.beginPath();
+        ctx2d.moveTo(pts[0].sx, pts[0].sy);
+        for (let i = 1; i < pts.length; i++) ctx2d.lineTo(pts[i].sx, pts[i].sy);
+        ctx2d.closePath();
+        if (item.fill) {
+          ctx2d.fillStyle = item.fill;
+          ctx2d.fill();
+        }
+        if (item.stroke) {
+          ctx2d.strokeStyle = item.stroke;
+          ctx2d.lineWidth = item.lineW;
+          ctx2d.stroke();
+        }
+        drawCalls += 1;
+      } else if (item.kind === "line") {
+        ctx2d.beginPath();
+        ctx2d.moveTo(item.a.sx, item.a.sy);
+        ctx2d.lineTo(item.b.sx, item.b.sy);
+        ctx2d.strokeStyle = item.color;
+        ctx2d.lineWidth = item.widthPx;
+        ctx2d.lineCap = "round";
+        ctx2d.stroke();
+        drawCalls += 1;
+      } else if (item.kind === "disc") {
+        ctx2d.beginPath();
+        ctx2d.arc(item.p.sx, item.p.sy, item.rPx, 0, Math.PI * 2);
+        ctx2d.fillStyle = item.fill;
+        ctx2d.fill();
+        if (item.stroke) {
+          ctx2d.strokeStyle = item.stroke;
+          ctx2d.lineWidth = 1.2;
+          ctx2d.stroke();
+        }
+        drawCalls += 1;
+      }
+    }
+
+    const dtMs = performance.now() - t0;
+    perfStats.drawCalls = drawCalls;
+    perfStats.triangles = triangles;
+    perfStats.frameTimes_ms.push(dtMs);
+    if (perfStats.frameTimes_ms.length > 240) perfStats.frameTimes_ms.shift();
+    if (dtMs > perfStats.worstStall_ms) perfStats.worstStall_ms = dtMs;
+  }
+
+  // Update external trace reader drawer (strictly outside #stage; hidden by default and hidden in blind mode)
+  const inspectorDrawer = document.getElementById("inspectorDrawer");
+  function updateExternalInspector() {
+    if (!sim || !inspectorDrawer.classList.contains("open")) return;
+    const sum = buildRunSummary(sim);
+    const doorTxt = sum.doors.map(d =>
+      `${d.doorId}: ${d.bound ? "BOUND @" + d.bindStroke_m + "m (" + d.bindZone + ")" : "free"} [hdr ${d.headerClearance_mm}mm, latch ${d.latchClearance_mm}mm]`
+    ).join(" | ");
+    inspectorDrawer.textContent =
+      `tick=${sum.tick} phase=${sum.phase} hash=${sum.stateHash} | ` +
+      `contactTick=${sum.contactTick} firstFold=${sum.firstFoldLocation}@t${sum.firstFoldTick} | ` +
+      `peakForce=${sum.holdPeakPlatenForce_N}N peakP=${sum.holdPeakChamberPressure_kPa}kPa | ` +
+      `roof: init=${sum.initialRoofHeight_m}m -> min=${sum.minCompressedRoofHeight_m}m -> released=${sum.releasedRoofHeight_m}m (rebound=${sum.elasticRebound_m}m) | ` +
+      `mass: in=${sum.inputMass_kg}kg === shell=${sum.crushedShellMass_kg}kg + residue=${sum.residueMass_kg}kg (valid=${sum.conservationValid}) | ` +
+      doorTxt;
+  }
+
+  // =========================================================================
+  // Standardized Isolated Fixture Adapter Contract (window.leonidasAdapter v1)
+  // =========================================================================
+  const leonidasAdapter = {
+    contractVersion: "leonidas-second-impact/v1",
+    meta: Object.freeze({
+      trial: "053",
+      order: "L-158",
+      company: "VI",
+      baselineRevision: BASELINE_REVISION,
+      units: Object.freeze({
+        length: "m",
+        mass: "kg",
+        time: "s",
+        force: "N",
+        lduToMeter: 0.01375
+      }),
+      fixedStepHz: FIXED_HZ,
+      maxSubsteps: MAX_SUBSTEPS
+    }),
+
+    init(config = {}) {
+      accumulator_s = 0;
+      cameraState.filterX.reset();
+      cameraState.filterY.reset();
+      cameraState.filterZ.reset();
+      cameraState.headOffset = [0, 0, 0];
+      cameraState.projectionMatrix.elements[8] = 0;
+      cameraState.projectionMatrix.elements[9] = 0;
+      sim = buildSimulationState(config);
+      syncToolbarState();
+      renderWorld();
+      updateExternalInspector();
+    },
+
+    reset(config = {}) {
+      const merged = {
+        seed: config.seed !== undefined ? config.seed : (sim ? sim.seed : DEFAULT_SEED),
+        variant: config.variant !== undefined ? config.variant : (sim ? sim.requestedVariant : "control"),
+        controls: Object.assign({}, sim ? sim.controls : {}, config.controls || {}),
+        tracking: "off"
+      };
+      if (config.variant !== undefined && (!config.controls || config.controls.bodyStyle === undefined)) {
+        delete merged.controls.bodyStyle;
+      }
+      accumulator_s = 0;
+      sim = buildSimulationState(merged);
+      syncToolbarState();
+      renderWorld();
+      updateExternalInspector();
+    },
+
+    stepTicks(ticks = 1) {
+      if (!sim) this.init();
+      const count = Math.max(0, Math.floor(Number(ticks) || 0));
+      for (let i = 0; i < count; i++) {
+        stepOnePhysicsTick(sim);
+      }
+      updateExternalInspector();
+      return buildRunSummary(sim);
+    },
+
+    advance(dtSeconds) {
+      if (!sim) this.init();
+      const clampedDt = Math.max(0, Math.min(0.25, Number(dtSeconds) || 0));
+      accumulator_s += clampedDt;
+      let executed = 0;
+      // 1e-9 epsilon prevents IEEE-754 drift between 60 Hz (1/60) and 20 Hz (1/20 = 3 * 1/60)
+      while (accumulator_s + 1e-9 >= FIXED_DT) {
+        stepOnePhysicsTick(sim);
+        accumulator_s = Math.max(0, accumulator_s - FIXED_DT);
+        executed += 1;
+      }
+      if (executed > 0) updateExternalInspector();
+      return executed;
+    },
+
+    draw(_dtSeconds) {
+      if (!sim) this.init();
+      renderWorld();
+    },
+
+    getExperimentSpec() {
+      return {
+        independentVariable: {
+          name: "bodyStyle",
+          units: "vehicle_body_archetype",
+          control: "sedan",
+          variant: "van"
+        },
+        heldControls: {
+          initialPlatenHeight_m: { value: 2.25, units: "m" },
+          targetMinGap_m: { value: 0.92, units: "m" },
+          commandedStroke_m: { value: 1.33, units: "m" },
+          unloadedDescentSpeed_mps: { value: 0.72, units: "m/s" },
+          retractionSpeed_mps: { value: 0.85, units: "m/s" },
+          reliefPressure_kPa: { value: 20000, units: "kPa" },
+          cylinderArea_m2: { value: 0.024, units: "m^2" },
+          maxActuatorForce_N: { value: 480000, units: "N" },
+          holdDuration_s: { value: 0.75, units: "s" },
+          carOffsetX_m: { value: 0.0, units: "m" },
+          bedBoundary: { value: "rigid_flat_steel_unstacked", units: "condition" },
+          fixedStepHz: { value: 60, units: "Hz" },
+          crushSubsteps: { value: 8, units: "substeps/tick" }
+        },
+        predictedSign: {
+          metric: "doorBindStroke_m",
+          direction: "decrease",
+          units: "m"
+        },
+        glancingHitConfig: {
+          carOffsetX_m: 1.45
+        }
+      };
+    },
+
+    applyPerturbation(op = {}) {
+      if (!sim) this.init();
+      let nextVariant = sim.variant;
+      if (op.reverseControl) {
+        nextVariant = sim.variant === "control" ? "variant" : "control";
+      }
+      const nextSeed = ((sim.seed + (Number(op.seedOffset) || 0)) >>> 0);
+      const nextControls = Object.assign({}, sim.controls);
+      delete nextControls.bodyStyle;
+      if (op.overrideControls && typeof op.overrideControls === "object") {
+        Object.assign(nextControls, op.overrideControls);
+      }
+      accumulator_s = 0;
+      sim = buildSimulationState({
+        seed: nextSeed,
+        variant: nextVariant,
+        controls: nextControls,
+        tracking: "off"
+      });
+      syncToolbarState();
+      renderWorld();
+      updateExternalInspector();
+    },
+
+    injectInput(event) {
+      if (!sim) this.init();
+      if (!event || typeof event !== "object" || !event.action) return false;
+      if (typeof event.tick === "number" && event.tick > sim.tick) {
+        sim.scheduledInputs.push(Object.assign({}, event));
+        return true;
+      }
+      const ok = applyInputImmediate(sim, event);
+      syncToolbarState();
+      return ok;
+    },
+
+    getManifest() {
+      if (!sim) this.init();
+      return buildManifestArray(sim);
+    },
+
+    getLegosGraph() {
+      if (!sim) this.init();
+      return JSON.parse(JSON.stringify(sim.legos));
+    },
+
+    verifyConservation() {
+      if (!sim) this.init();
+      return verifyConservationInternal(sim);
+    },
+
+    getRunSummary() {
+      if (!sim) this.init();
+      return buildRunSummary(sim);
+    },
+
+    getGripState() {
+      if (!sim) this.init();
+      return JSON.parse(JSON.stringify(sim.grip));
+    },
+
+    cerebro: {
+      getTrace() {
+        if (!sim) leonidasAdapter.init();
+        const qs = computeQuantizedState(sim);
+        return {
+          schema: "leonidas-cerebro-trace/v1",
+          trial: "053",
+          order: "L-158",
+          company: "VI",
+          baselineRevision: BASELINE_REVISION,
+          variant: sim.variant,
+          seed: sim.seed,
+          fixedStepHz: FIXED_HZ,
+          totalTicks: sim.tick,
+          finalStateHash: qs.stateHash,
+          initialSnapshot: sim.initialSnapshot,
+          inputTicks: sim.inputTicks.slice(),
+          stateTransitions: sim.stateTransitions.slice(),
+          contactLedger: sim.contactLedger.slice(),
+          cameras: sim.camerasLog.slice(),
+          audioEvents: sim.audioEvents.slice(),
+          tickSamples: sim.tickSamples.slice(),
+          summary: buildRunSummary(sim)
+        };
+      },
+
+      loadReplay(trace, options = {}) {
+        if (!trace || typeof trace !== "object") return;
+        const initControls = Object.assign({}, trace.initialSnapshot?.controls || {});
+        accumulator_s = 0;
+        sim = buildSimulationState({
+          seed: trace.seed ?? DEFAULT_SEED,
+          variant: trace.variant || "control",
+          controls: initControls,
+          legos: trace.initialSnapshot?.legos,
+          tracking: "off"
+        });
+        sim.scheduledInputs = Array.isArray(trace.inputTicks)
+          ? trace.inputTicks.map(e => Object.assign({}, e))
+          : [];
+
+        if (options && options.defer === true) {
+          renderWorld();
+          return;
+        }
+
+        const targetTicks = Number(
+          options.ticks ??
+          trace.totalTicks ??
+          (Array.isArray(trace.tickSamples) && trace.tickSamples.length
+            ? trace.tickSamples[trace.tickSamples.length - 1].tick
+            : 0)
+        );
+        const renderHz = clamp(Number(options.renderHz) || 60, 1, 240);
+        const frameDt = 1 / renderHz;
+
+        // Replay using wall-clock frame steps at renderHz while stepping exact 60 Hz physics ticks
+        while (sim.tick < targetTicks) {
+          const remainingS = (targetTicks - sim.tick) * FIXED_DT;
+          const stepDt = Math.min(frameDt, remainingS);
+          leonidasAdapter.advance(stepDt);
+          leonidasAdapter.draw(stepDt);
+        }
+        syncToolbarState();
+        updateExternalInspector();
+      },
+
+      getQuantizedState() {
+        if (!sim) leonidasAdapter.init();
+        return computeQuantizedState(sim);
+      }
+    },
+
+    getPerfReport() {
+      const sorted = perfStats.frameTimes_ms.slice().sort((a, b) => a - b);
+      const p50 = sorted.length ? sorted[Math.floor(sorted.length * 0.50)] : 0;
+      const p95 = sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))] : 0;
+      const mem = (performance && performance.memory && performance.memory.usedJSHeapSize)
+        ? performance.memory.usedJSHeapSize
+        : null;
+      return {
+        environment: {
+          userAgent: navigator.userAgent,
+          renderer: "Canvas2D-3DProjection/SoftwareDeterministic",
+          viewport: [window.innerWidth, window.innerHeight],
+          isPhysicalPhone: false
+        },
+        coldStart_ms: +perfStats.coldStart_ms.toFixed(2),
+        p50Frame_ms: +p50.toFixed(2),
+        p95Frame_ms: +p95.toFixed(2),
+        worstStall_ms: +perfStats.worstStall_ms.toFixed(2),
+        peakMemory_bytes: mem,
+        activeContacts: sim ? sim.activeContacts : 0,
+        drawCalls: perfStats.drawCalls,
+        triangles: perfStats.triangles
+      };
+    }
+  };
+
+  window.leonidasAdapter = leonidasAdapter;
+
+  // window.yard compatibility shim for Up Back harness mounting
+  window.yard = window.yard || {
+    advance: dt => window.leonidasAdapter.advance(dt),
+    draw: dt => window.leonidasAdapter.draw(dt),
+    reset: cfg => window.leonidasAdapter.reset(cfg),
+    scene: { type: "PlatenYardScene", children: [] },
+    camera: cameraState,
+    renderer: {
+      domElement: canvas,
+      info: {
+        get render() {
+          return { calls: perfStats.drawCalls, triangles: perfStats.triangles };
+        }
+      }
+    },
+    api: {
+      adapter: window.leonidasAdapter,
+      federal,
+      fingers: fingersShim,
+      cerebro: window.leonidasAdapter.cerebro
+    }
+  };
+
+  // =========================================================================
+  // Unified Touch / Pointer Input & Topbar Wiring
+  // =========================================================================
+  const activePointers = new Map();
+  let pointerDownInfo = null;
+  let prevPinchDist = null;
+
+  canvas.addEventListener("pointerdown", e => {
+    canvas.setPointerCapture(e.pointerId);
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activePointers.size === 1) {
+      pointerDownInfo = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: false };
+    } else if (activePointers.size === 2) {
+      const pts = Array.from(activePointers.values());
+      prevPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+    }
+  });
+
+  canvas.addEventListener("pointermove", e => {
+    if (!activePointers.has(e.pointerId)) return;
+    const prev = activePointers.get(e.pointerId);
+    const dx = e.clientX - prev.x;
+    const dy = e.clientY - prev.y;
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (activePointers.size === 1) {
+      if (pointerDownInfo && Math.hypot(e.clientX - pointerDownInfo.x, e.clientY - pointerDownInfo.y) > 7) {
+        pointerDownInfo.moved = true;
+      }
+      // 1-finger / mouse drag orbits read-only camera without touching physics
+      cameraState.lens = "Orbit";
+      document.getElementById("selLens").value = "Orbit";
+      cameraState.yaw = clamp(cameraState.yaw - dx * 0.0065, -2.4, 2.4);
+      cameraState.pitch = clamp(cameraState.pitch + dy * 0.005, -0.05, 1.15);
+    } else if (activePointers.size === 2) {
+      const pts = Array.from(activePointers.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      if (prevPinchDist && prevPinchDist > 8) {
+        cameraState.zoom = clamp(cameraState.zoom * (dist / prevPinchDist), 0.32, 2.8);
+      }
+      prevPinchDist = dist;
+    }
+  });
+
+  function onPointerEnd(e) {
+    if (pointerDownInfo && pointerDownInfo.id === e.pointerId) {
+      const elapsed = performance.now() - pointerDownInfo.t;
+      if (!pointerDownInfo.moved && elapsed < 280) {
+        const src = e.pointerType === "touch" ? "touch" : "pointer";
+        if (sim && sim.grip.active) {
+          leonidasAdapter.injectInput({ source: src, action: "release" });
+        } else {
+          const targetId = sim?.doors[0]?.doorId || sim?.donorParts[0]?.entityId || "press_upper_platen";
+          leonidasAdapter.injectInput({ source: src, action: "select", targetId });
+        }
+      }
+      pointerDownInfo = null;
+    }
+    activePointers.delete(e.pointerId);
+    if (activePointers.size < 2) prevPinchDist = null;
+  }
+
+  canvas.addEventListener("pointerup", onPointerEnd);
+  canvas.addEventListener("pointercancel", onPointerEnd);
+  canvas.addEventListener("wheel", e => {
+    e.preventDefault();
+    cameraState.zoom = clamp(cameraState.zoom * (e.deltaY < 0 ? 1.08 : 0.92), 0.32, 2.8);
+  }, { passive: false });
+
+  // Topbar UI handlers
+  const params = new URLSearchParams(location.search);
+  const isHeadless = params.get("headless") === "1";
+  const isBlindMode = params.get("blind") === "1" || params.has("take");
+  let playing = !isHeadless;
+
+  if (isBlindMode) {
+    document.getElementById("btnTakeControl").style.display = "none";
+    document.getElementById("btnTakeVariant").style.display = "none";
+    document.getElementById("btnTakeAlpha").style.display = "";
+    document.getElementById("btnTakeBeta").style.display = "";
+    document.getElementById("btnInspect").style.display = "none";
+    document.getElementById("brandTitle").textContent = "053 · BLIND TAKE";
+  }
+
+  function syncToolbarState() {
+    if (!sim) return;
+    document.getElementById("btnTakeControl").classList.toggle("active", sim.requestedVariant === "control");
+    document.getElementById("btnTakeVariant").classList.toggle("active", sim.requestedVariant === "variant");
+    document.getElementById("btnTakeAlpha").classList.toggle("active", sim.requestedVariant === "take_alpha");
+    document.getElementById("btnTakeBeta").classList.toggle("active", sim.requestedVariant === "take_beta");
+    document.getElementById("btnHardBlock").classList.toggle("active", !!sim.controls.hardBlock);
+    document.getElementById("btnButter").textContent = fingersShim.active ? "Butter: ON" : "Butter: OFF";
+    document.getElementById("btnButter").classList.toggle("active", fingersShim.active);
+    document.getElementById("btnPlayPause").textContent = playing ? "Pause" : "Play";
+  }
+
+  for (const btnId of ["btnTakeControl", "btnTakeVariant", "btnTakeAlpha", "btnTakeBeta"]) {
+    document.getElementById(btnId).addEventListener("click", e => {
+      const v = e.currentTarget.getAttribute("data-variant");
+      leonidasAdapter.init({ seed: sim ? sim.seed : DEFAULT_SEED, variant: v, tracking: "off" });
+    });
+  }
+
+  document.getElementById("btnPlayPause").addEventListener("click", () => {
+    playing = !playing;
+    syncToolbarState();
+  });
+
+  document.getElementById("btnReset").addEventListener("click", () => {
+    leonidasAdapter.reset();
+  });
+
+  document.getElementById("btnPowerKill").addEventListener("click", () => {
+    leonidasAdapter.injectInput({ source: "rig_control", action: "power_kill" });
+  });
+
+  document.getElementById("btnHardBlock").addEventListener("click", () => {
+    if (!sim) return;
+    leonidasAdapter.reset({ controls: { hardBlock: !sim.controls.hardBlock } });
+  });
+
+  document.getElementById("selLens").addEventListener("change", e => {
+    setCameraLens(e.target.value);
+    renderWorld();
+  });
+
+  document.getElementById("btnMute").addEventListener("click", e => {
+    const nextMuted = !soundEngine.isMuted();
+    soundEngine.setMuted(nextMuted);
+    e.currentTarget.textContent = nextMuted ? "Muted" : "Audio ON";
+    e.currentTarget.classList.toggle("active", nextMuted);
+  });
+
+  document.getElementById("btnAudioOnly").addEventListener("click", e => {
+    const curtain = document.getElementById("audioCurtain");
+    const hidden = curtain.classList.toggle("active");
+    e.currentTarget.classList.toggle("active", hidden);
+    e.currentTarget.textContent = hidden ? "Show Pic" : "Hide Pic";
+  });
+
+  document.getElementById("btnButter").addEventListener("click", () => {
+    if (fingersShim.active) {
+      // Simulate safe tracking dropout preserving any active grip
+      leonidasAdapter.injectInput({ source: "hand_butter", action: "tracking_drop" });
+    } else {
+      fingersShim.active = true;
+      fingersShim.mode = "both";
+    }
+    syncToolbarState();
+  });
+
+  document.getElementById("btnInspect").addEventListener("click", e => {
+    if (isBlindMode) return;
+    const open = inspectorDrawer.classList.toggle("open");
+    e.currentTarget.classList.toggle("active", open);
+    updateExternalInspector();
+  });
+
+  window.addEventListener("resize", () => renderWorld());
+
+  // Cold-start initialization from URL query parameters (preserving existing Up Back route safety)
+  const initialVariant = params.get("take") || params.get("variant") || "control";
+  const initialSeed = params.has("seed") ? (Number(params.get("seed")) >>> 0) : DEFAULT_SEED;
+  leonidasAdapter.init({
+    seed: initialSeed,
+    variant: initialVariant,
+    tracking: "off" // Hard contract: starts OFF
+  });
+  perfStats.coldStart_ms = performance.now() - COLD_START_T0;
+
+  let lastRafTime = performance.now();
+  function loop(now) {
+    const dtS = Math.min(0.1, Math.max(0, (now - lastRafTime) / 1000));
+    lastRafTime = now;
+    if (playing && sim && sim.tick < 360) {
+      leonidasAdapter.advance(dtS);
+    }
+    leonidasAdapter.draw(dtS);
+    requestAnimationFrame(loop);
+  }
+  if (!isHeadless) {
+    requestAnimationFrame(loop);
+  }
+})();
+</script>
+</body>
+</html>

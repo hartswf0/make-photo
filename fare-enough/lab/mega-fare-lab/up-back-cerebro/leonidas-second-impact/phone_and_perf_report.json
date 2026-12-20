@@ -1,0 +1,160 @@
+{
+  "schema": "leonidas-phone-perf-report/v1",
+  "trial": "pilot_minute",
+  "baselineRevision": "e6cca93db2eeccca758bb968e30eed98897f7b4b",
+  "physicalPhoneGate": {
+    "isPhysicalPhone": false,
+    "certified": false,
+    "targetMobileP95_ms": 33.3,
+    "targetDesktopP95_ms": 16.7,
+    "note": "Measured in Ubuntu 24.04 Linux VM Chromium SwiftShader (isPhysicalPhone: false). Per ADAPTER_CONTRACT.md \u00a72.7, VM viewport emulation serves functional & CPU-step regression only and CANNOT certify physical mobile hardware."
+  },
+  "benchmarks": [
+    {
+      "label": "mobile_390x844_touch_emulated",
+      "viewport": [
+        390,
+        844
+      ],
+      "hasTouch": true,
+      "layout": {
+        "shelfBottom": 114,
+        "stageTop": 114,
+        "overlapPx": 0,
+        "stageChildren": [
+          "playCanvas"
+        ],
+        "trackingActive": false
+      },
+      "perf": {
+        "environment": {
+          "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36",
+          "renderer": "WebKit WebGL",
+          "viewport": [
+            390,
+            844
+          ],
+          "isPhysicalPhone": false
+        },
+        "coldStart_ms": 30.8,
+        "p50Frame_ms": 0.4,
+        "p95Frame_ms": 1.8,
+        "worstStall_ms": 22.2,
+        "peakMemory_bytes": 19300000,
+        "activeContacts": 10,
+        "drawCalls": 2,
+        "triangles": 864
+      },
+      "replayParity60vs20": {
+        "hash60": "fe597e76",
+        "hash20": "fe597e76",
+        "match": true,
+        "tick": 1500
+      },
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "externalRequests": 0
+    },
+    {
+      "label": "desktop_1280x720",
+      "viewport": [
+        1280,
+        720
+      ],
+      "hasTouch": false,
+      "layout": {
+        "shelfBottom": 58.5,
+        "stageTop": 58.5,
+        "overlapPx": 0,
+        "stageChildren": [
+          "playCanvas"
+        ],
+        "trackingActive": false
+      },
+      "perf": {
+        "environment": {
+          "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36",
+          "renderer": "WebKit WebGL",
+          "viewport": [
+            1280,
+            720
+          ],
+          "isPhysicalPhone": false
+        },
+        "coldStart_ms": 22.1,
+        "p50Frame_ms": 0.5,
+        "p95Frame_ms": 1.4,
+        "worstStall_ms": 13.2,
+        "peakMemory_bytes": 18200000,
+        "activeContacts": 10,
+        "drawCalls": 2,
+        "triangles": 864
+      },
+      "replayParity60vs20": {
+        "hash60": "fe597e76",
+        "hash20": "fe597e76",
+        "match": true,
+        "tick": 1500
+      },
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "externalRequests": 0
+    }
+  ],
+  "invariants": {
+    "conservationApproachA": {
+      "valid": true,
+      "initialMass": 27210,
+      "currentMass": 27210,
+      "massError": 0,
+      "duplicateOwners": [],
+      "maxIntrusion_m": 0.0004
+    },
+    "conservationApproachB": {
+      "valid": true,
+      "initialMass": 27210,
+      "currentMass": 27210,
+      "massError": 0,
+      "duplicateOwners": [],
+      "maxIntrusion_m": 0.0014
+    },
+    "conservationUncut60s": {
+      "valid": true,
+      "initialMass": 27210,
+      "currentMass": 27210,
+      "massError": 0,
+      "duplicateOwners": [],
+      "maxIntrusion_m": 0.0014
+    },
+    "conservationBale": {
+      "valid": true,
+      "initialMass": 27210,
+      "currentMass": 27210,
+      "massError": 0,
+      "duplicateOwners": [],
+      "maxIntrusion_m": 0.0004
+    },
+    "powerKillRelief": {
+      "pBefore": 4193.92,
+      "pAfter": 0,
+      "reliefVerified": 1
+    },
+    "coldStartRestoreVerification": {
+      "midMatch": true,
+      "finalMatch": true,
+      "midHash": "f9f32a0c",
+      "finalHash": "02e75a72"
+    },
+    "trackingDropMidPullLatch": {
+      "latchedOnDrop": true,
+      "heldAfterDrop": true,
+      "heldAfterRelease": false
+    },
+    "cameraInvariance": {
+      "hWide": "de99981e",
+      "hCinema": "de99981e",
+      "match": true,
+      "cameraWritesPhysics": 0
+    }
+  }
+}

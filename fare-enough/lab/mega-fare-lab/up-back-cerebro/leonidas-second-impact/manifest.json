@@ -1,0 +1,458 @@
+[
+  {
+    "entityId": "rig",
+    "ldrawPart": "74746.dat",
+    "owner": "rig:0",
+    "revision": 1,
+    "mass_kg": 3580,
+    "transform_m": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0.003,
+      0.638,
+      20.226,
+      1
+    ],
+    "collider": {
+      "shape": "obb",
+      "halfExtents_m": [
+        1.15,
+        0.85,
+        2.9
+      ],
+      "mask": 7,
+      "contactTolerance_m": 0.002
+    },
+    "connections": [
+      {
+        "pinId": "receiver_pin_0",
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "insertionDepth_m": 0.14,
+        "clearanceRadius_m": 0.03,
+        "strength_N": 28000,
+        "matedTo": null,
+        "excludedSurfaces": [
+          "rig:receiver_bore_0"
+        ]
+      }
+    ],
+    "state": "pulling",
+    "parentIds": [],
+    "residueIds": [],
+    "scars": []
+  },
+  {
+    "entityId": "hitch_hw",
+    "ldrawPart": "32054.dat",
+    "owner": "rig:0",
+    "revision": 1,
+    "mass_kg": 35,
+    "transform_m": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0.003,
+      0.96,
+      17.926,
+      1
+    ],
+    "collider": {
+      "shape": "capsule",
+      "radius_m": 0.06,
+      "mask": 7,
+      "contactTolerance_m": 0.002
+    },
+    "connections": [],
+    "state": "mounted",
+    "parentIds": [],
+    "residueIds": [],
+    "scars": []
+  },
+  {
+    "entityId": "shed_posts",
+    "ldrawPart": "3708.dat",
+    "owner": "world",
+    "revision": 1,
+    "mass_kg": 360,
+    "transform_m": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      1.5,
+      1.15,
+      1
+    ],
+    "collider": {
+      "shape": "compound_box",
+      "mask": 7,
+      "contactTolerance_m": 0.002
+    },
+    "connections": [],
+    "state": "unloaded",
+    "parentIds": [],
+    "residueIds": [],
+    "scars": []
+  },
+  {
+    "entityId": "shed_walls",
+    "ldrawPart": "4215a.dat",
+    "owner": "world",
+    "revision": 1,
+    "mass_kg": 295,
+    "transform_m": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      1.45,
+      2.7,
+      1
+    ],
+    "collider": {
+      "shape": "obb",
+      "mask": 7,
+      "contactTolerance_m": 0.002
+    },
+    "connections": [],
+    "state": "settled_clear",
+    "parentIds": [],
+    "residueIds": [],
+    "scars": []
+  },
+  {
+    "entityId": "shed_roof",
+    "ldrawPart": "3036.dat",
+    "owner": "world",
+    "revision": 1,
+    "mass_kg": 540,
+    "transform_m": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0.144,
+      0.42,
+      2.123,
+      1
+    ],
+    "collider": {
+      "shape": "obb",
+      "halfExtents_m": [
+        4.2,
+        0.16,
+        1.65
+      ],
+      "mask": 7,
+      "contactTolerance_m": 0.002
+    },
+    "connections": [],
+    "state": "settled_clear",
+    "parentIds": [],
+    "residueIds": [],
+    "scars": []
+  },
+  {
+    "entityId": "shed_brace",
+    "ldrawPart": "32525.dat",
+    "owner": "world",
+    "revision": 1,
+    "mass_kg": 185,
+    "transform_m": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      -2.5,
+      1.5,
+      1.1,
+      1
+    ],
+    "collider": {
+      "shape": "capsule",
+      "radius_m": 0.09,
+      "mask": 7,
+      "contactTolerance_m": 0.002
+    },
+    "connections": [
+      {
+        "pinId": "brace_clevis_0",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "insertionDepth_m": 0.11,
+        "clearanceRadius_m": 0.025,
+        "strength_N": 24500,
+        "matedTo": null,
+        "excludedSurfaces": [
+          "shed:clevis_bore_0"
+        ]
+      }
+    ],
+    "state": "sheared",
+    "parentIds": [],
+    "residueIds": [],
+    "scars": [
+      {
+        "kind": "diagonal_bend",
+        "deflection_rad": 0.42
+      }
+    ]
+  },
+  {
+    "entityId": "train",
+    "ldrawPart": "6584.dat",
+    "owner": "world",
+    "revision": 1,
+    "mass_kg": 18500,
+    "transform_m": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      26.9,
+      1.45,
+      -2.2,
+      1
+    ],
+    "collider": {
+      "shape": "obb",
+      "halfExtents_m": [
+        4.2,
+        1.45,
+        1.55
+      ],
+      "mask": 7,
+      "contactTolerance_m": 0.002
+    },
+    "connections": [],
+    "state": "advancing",
+    "parentIds": [],
+    "residueIds": [],
+    "scars": []
+  },
+  {
+    "entityId": "baler",
+    "ldrawPart": "32524.dat",
+    "owner": "press",
+    "revision": 1,
+    "mass_kg": 2390,
+    "transform_m": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      3.2,
+      1.2,
+      -7.2,
+      1
+    ],
+    "collider": {
+      "shape": "obb",
+      "mask": 7,
+      "contactTolerance_m": 0.002
+    },
+    "connections": [],
+    "state": "cycling_empty",
+    "parentIds": [],
+    "residueIds": [],
+    "scars": []
+  },
+  {
+    "entityId": "donor_pickup",
+    "ldrawPart": "3001.dat",
+    "owner": "world",
+    "revision": 1,
+    "mass_kg": 1180,
+    "transform_m": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      -8.6,
+      0.72,
+      3.8,
+      1
+    ],
+    "collider": {
+      "shape": "obb",
+      "halfExtents_m": [
+        0.95,
+        0.65,
+        2.25
+      ],
+      "mask": 7,
+      "contactTolerance_m": 0.002
+    },
+    "connections": [],
+    "state": "axle_stripped_holes_exposed",
+    "parentIds": [],
+    "residueIds": [],
+    "scars": [
+      {
+        "kind": "rear_u_bolt_mounts",
+        "emptyMountingHoles": 4
+      }
+    ]
+  },
+  {
+    "entityId": "axle",
+    "ldrawPart": "3706.dat",
+    "owner": "world",
+    "revision": 6,
+    "mass_kg": 145,
+    "transform_m": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      -2.931,
+      0.24,
+      5.545,
+      1
+    ],
+    "collider": {
+      "shape": "compound_capsule_box",
+      "mask": 7,
+      "contactTolerance_m": 0.002
+    },
+    "connections": [
+      {
+        "pinId": "receiver_pin_0",
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "insertionDepth_m": 0.14,
+        "clearanceRadius_m": 0.03,
+        "strength_N": 28000,
+        "matedTo": null,
+        "excludedSurfaces": [
+          "rig:receiver_bore_0"
+        ]
+      }
+    ],
+    "state": "sheared",
+    "parentIds": [
+      "donor_pickup_rear_axle"
+    ],
+    "residueIds": [],
+    "scars": [
+      {
+        "kind": "bent_left",
+        "deflection_rad": 0.19,
+        "plasticSet_m": 0.038,
+        "emptyMountingHoles": 4
+      },
+      {
+        "kind": "receiver_shear_notch",
+        "tick": 138,
+        "peakTension_N": 58000
+      },
+      {
+        "kind": "recovered_shear_scar",
+        "attempt": 1,
+        "tick": 1560,
+        "preservedDeflection_rad": 0.19,
+        "preservedPlasticSet_m": 0.038
+      },
+      {
+        "kind": "receiver_shear_notch",
+        "tick": 1927,
+        "peakTension_N": 37465
+      }
+    ]
+  }
+]
