@@ -702,7 +702,11 @@
   // 5. MAIN FACTORY EXPORTED TO mountain-build.html
   // =========================================================================
   window.createLeonidasYard = function createLeonidasYard(ctx) {
-    const { THREE, scene, camera, ground, api, studio, studs, sync, resetOrbit, notify, $, view } = ctx;
+    const {
+      THREE, scene, camera, renderer, ground, api, studio, studs, sync,
+      resetOrbit, notify, $, view, toss, scar, stashZone, restoreZone,
+      isSoftGL, resize, getOrbit,
+    } = ctx;
 
     let active = false;
     let blind = false;
@@ -712,7 +716,7 @@
     let tick = 0;
     let simTime = 0;
     let camMode = 0;
-    const camNames = ['Yard', 'Corridor', 'Overhead', 'Press'];
+    const camNames = ['Yard', 'Corridor', 'Rig', 'Press'];
 
     // Shared subsystems
     const soil = new SoilGrid(-14, -52, 56, 84, 0.5);
@@ -720,13 +724,26 @@
     let inv = new InventoryManager(sd);
     let struct = new StructureGraph(sd.joint_tolerance_variation.joint_capacity_multiplier);
 
-    // Three.js scene group
+    // Three.js scene group & preallocated scratch objects (zero per-frame allocations!)
     let stageGroup = null;
     let meshes = {};
     let pingSprite = null;
     let previewRing = null;
     let cableLine = null;
+    let cablePosAttr = null;
+    const CABLE_VERTS = 13;
     let sweptBoxMesh = null;
+    const _focusVec = new THREE.Vector3();
+    const _puffVec = new THREE.Vector3();
+    const _raycaster = new THREE.Raycaster();
+    const _ndc = new THREE.Vector2();
+    let hoveredTarget = null;
+    let lastHudKey = '';
+    let lastRateHtml = '';
+    let lastSpecText = '';
+    let leoRailEl = null;
+    let leoTouchEl = null;
+    let touchDrive = { throttle: 0, steer: 0, brake: 0 };
 
     // Input state
     let pedalInput = { throttle: 0, steer: 0, brake: 1 };
@@ -770,163 +787,443 @@
     }
 
     // -----------------------------------------------------------------------
-    // 3D VISUAL BUILDER (Clean procedural LDraw-inspired meshes, zero network)
+    // 3D VISUAL BUILDER — Native Studded LDraw / Technic Assemblies (ABS Phong)
     // -----------------------------------------------------------------------
-    function mat(hex, rough = 0.55, metal = 0.15, extra = {}) {
-      return new THREE.MeshStandardMaterial({ color: hex, roughness: rough, metalness: metal, ...extra });
+    const _matCache = new Map();
+    function absMat(hex, shininess = 48, extra = null) {
+      const key = `${hex}_${shininess}_${extra ? JSON.stringify(extra) : ''}`;
+      if (!extra && _matCache.has(key)) return _matCache.get(key);
+      const c = new THREE.Color(hex);
+      const m = new THREE.MeshPhongMaterial({
+        color: c,
+        shininess,
+        specular: shininess > 60 ? 0x8b959e : 0x3b3b3d,
+        ...(extra || {}),
+      });
+      if (!extra) _matCache.set(key, m);
+      return m;
+    }
+
+    let _uBox = null, _uCyl = null, _uStud = null, _uHole = null;
+    function initSharedGeos() {
+      if (_uBox) return;
+      _uBox = new THREE.BoxGeometry(1, 1, 1);
+      _uCyl = new THREE.CylinderGeometry(1, 1, 1, 14);
+      _uStud = new THREE.CylinderGeometry(0.082, 0.082, 0.052, 10);
+      _uHole = new THREE.CylinderGeometry(0.068, 0.068, 1.04, 10);
+    }
+
+    function addBox(parent, m, w, h, d, x, y, z, shadow = true) {
+      const mesh = new THREE.Mesh(_uBox, m);
+      mesh.scale.set(w, h, d);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = shadow;
+      mesh.receiveShadow = true;
+      parent.add(mesh);
+      return mesh;
+    }
+
+    function addCyl(parent, m, r, len, x, y, z, axis = 'y', shadow = true) {
+      const mesh = new THREE.Mesh(_uCyl, m);
+      mesh.scale.set(r, len, r);
+      mesh.position.set(x, y, z);
+      if (axis === 'x') mesh.rotation.z = Math.PI / 2;
+      else if (axis === 'z') mesh.rotation.x = Math.PI / 2;
+      mesh.castShadow = shadow;
+      mesh.receiveShadow = true;
+      parent.add(mesh);
+      return mesh;
+    }
+
+    const _instDummy = new THREE.Object3D();
+
+    // Studded LDraw brick with authentic yard-stud pitch (0.275 m), instanced for 1 draw call per brick
+    function addBrick(parent, m, w, h, d, x, y, z, studsX = 0, studsZ = 0) {
+      const b = addBox(parent, m, w, h, d, x, y, z);
+      const count = studsX * studsZ;
+      if (count > 0) {
+        const sy = y + h * 0.5 + 0.025;
+        const stepX = studsX > 1 ? Math.min(YARD_STUD_M, (w - 0.18) / (studsX - 1)) : 0;
+        const stepZ = studsZ > 1 ? Math.min(YARD_STUD_M, (d - 0.18) / (studsZ - 1)) : 0;
+        const im = new THREE.InstancedMesh(_uStud, m, count);
+        let idx = 0;
+        _instDummy.rotation.set(0, 0, 0);
+        _instDummy.scale.set(1, 1, 1);
+        for (let ix = 0; ix < studsX; ix++) {
+          for (let iz = 0; iz < studsZ; iz++) {
+            _instDummy.position.set(
+              x + (ix - (studsX - 1) * 0.5) * stepX,
+              sy,
+              z + (iz - (studsZ - 1) * 0.5) * stepZ
+            );
+            _instDummy.updateMatrix();
+            im.setMatrixAt(idx++, _instDummy.matrix);
+          }
+        }
+        im.instanceMatrix.needsUpdate = true;
+        im.castShadow = false;
+        im.receiveShadow = true;
+        parent.add(im);
+      }
+      return b;
+    }
+
+    // Technic liftarm beam with visible dark pin holes (instanced holes = 1 draw call)
+    function addTechnicBeam(parent, m, len, holes, x, y, z, axis = 'x', thick = 0.20) {
+      const g = new THREE.Group();
+      g.position.set(x, y, z);
+      const holeMat = absMat(0x16181c, 20);
+      if (axis === 'x') addBox(g, m, len, thick, thick, 0, 0, 0);
+      else if (axis === 'y') addBox(g, m, thick, len, thick, 0, 0, 0);
+      else addBox(g, m, thick, thick, len, 0, 0, 0);
+      if (holes > 0) {
+        const im = new THREE.InstancedMesh(_uHole, holeMat, holes);
+        _instDummy.scale.set(1, thick, 1);
+        for (let i = 0; i < holes; i++) {
+          const offset = (i - (holes - 1) * 0.5) * (len / Math.max(1, holes));
+          if (axis === 'x') { _instDummy.position.set(offset, 0, 0); _instDummy.rotation.set(Math.PI / 2, 0, 0); }
+          else if (axis === 'y') { _instDummy.position.set(0, offset, 0); _instDummy.rotation.set(Math.PI / 2, 0, 0); }
+          else { _instDummy.position.set(0, 0, offset); _instDummy.rotation.set(0, 0, Math.PI / 2); }
+          _instDummy.updateMatrix();
+          im.setMatrixAt(i, _instDummy.matrix);
+        }
+        im.instanceMatrix.needsUpdate = true;
+        g.add(im);
+      }
+      parent.add(g);
+      return g;
+    }
+
+    // Grooved LDraw rubber tire + 56145/55976 rim + cross-spoke hub (instanced tread lugs!)
+    function addLDrawWheel(parent, radius, width, hubHex, x, y, z) {
+      const g = new THREE.Group();
+      g.position.set(x, y, z);
+      const mTire = absMat(0x1b1d21, 14);
+      const mLug = absMat(0x282b30, 18);
+      const mRim = absMat(hubHex, 68);
+      const mAxle = absMat(0x1f2428, 30);
+      addCyl(g, mTire, radius, width, 0, 0, 0, 'x');
+      addCyl(g, mRim, radius * 0.58, width + 0.025, 0, 0, 0, 'x', false);
+      addCyl(g, mAxle, radius * 0.22, width + 0.055, 0, 0, 0, 'x', false);
+      addBox(g, absMat(0xe5e7eb, 60), width + 0.04, radius * 0.92, 0.065, 0, 0, 0, false);
+      addBox(g, mAxle, width + 0.045, 0.065, radius * 0.92, 0, 0, 0, false);
+      const nLugs = 10;
+      const im = new THREE.InstancedMesh(_uBox, mLug, nLugs);
+      _instDummy.scale.set(width * 0.92, 0.065, 0.085);
+      for (let i = 0; i < nLugs; i++) {
+        const a = (i / nLugs) * Math.PI * 2;
+        _instDummy.position.set(0, Math.cos(a) * (radius - 0.005), Math.sin(a) * (radius - 0.005));
+        _instDummy.rotation.set(-a, 0, 0);
+        _instDummy.updateMatrix();
+        im.setMatrixAt(i, _instDummy.matrix);
+      }
+      im.instanceMatrix.needsUpdate = true;
+      g.add(im);
+      parent.add(g);
+      return g;
     }
 
     function ensureStage() {
       if (stageGroup) return;
+      initSharedGeos();
       stageGroup = new THREE.Group();
       stageGroup.name = 'leonidas_yard_stage';
       stageGroup.visible = false;
       scene.add(stageGroup);
 
-      // Graded yard pad + corridor lane markings
-      const padGeo = new THREE.BoxGeometry(30, 0.18, 52);
-      const pad = new THREE.Mesh(padGeo, mat(0x6e665c, 0.92, 0.02));
-      pad.position.set(1, -0.09, -26);
-      pad.receiveShadow = true;
-      stageGroup.add(pad);
+      // Shared ABS LDraw palette (matching mountain-build.html)
+      const mRed = absMat(0xc92c1d, 52);
+      const mDarkRed = absMat(0x991b1b, 48);
+      const mAmber = absMat(0xea8c12, 54);
+      const mYellow = absMat(0xf2b71d, 54);
+      const mSlate = absMat(0x4b5563, 42);
+      const mDarkGrey = absMat(0x374151, 38);
+      const mLightGrey = absMat(0x9ca3af, 62);
+      const mSteel = absMat(0xb8c0c8, 78);
+      const mBlack = absMat(0x1f2328, 32);
+      const mRust = absMat(0x7c4a2b, 26);
+      const mTimber = absMat(0x8c4a1c, 30);
+      const mGlass = absMat(0x6495b3, 110, { transparent: true, opacity: 0.78 });
+      const mOrange = absMat(0xe86417, 52);
+      const mGreen = absMat(0x1f8f4e, 46);
+      const mWhite = absMat(0xe8e5dc, 48);
+      const mBlue = absMat(0x2563eb, 48);
+      const mDarkBlue = absMat(0x1e3a8a, 44);
 
-      // Corridor lane strip (x in [-2.3, +2.3], z in [-50, -4])
-      const lane = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.04, 46), mat(0x3f434a, 0.88, 0.04));
-      lane.position.set(0, 0.02, -27);
-      stageGroup.add(lane);
-      for (const sx of [-2.25, 2.25]) {
-        const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.05, 46), mat(0xeab308, 0.5, 0.05));
-        stripe.position.set(sx, 0.03, -27);
-        stageGroup.add(stripe);
+      // 1. Road Corridor (flush with graded studded ground, x in [-2.3, +2.3], z in [-50, -4])
+      const roadGrp = new THREE.Group();
+      addBox(roadGrp, absMat(0x3a3f46, 16), 4.6, 0.03, 46, 0, 0.015, -27, false);
+      for (const sx of [-2.22, 2.22]) {
+        addBox(roadGrp, mYellow, 0.13, 0.04, 46, sx, 0.022, -27, false);
       }
+      // Dashed yellow center line
+      for (let z = -48; z <= -6; z += 3.2) {
+        addBox(roadGrp, mWhite, 0.10, 0.038, 1.5, 0, 0.021, z, false);
+      }
+      // Studded LDraw road cones/bollards along west corridor edge
+      for (const bz of [-32, -25, -18]) {
+        addBrick(roadGrp, mDarkGrey, 0.36, 0.09, 0.36, -2.55, 0.045, bz, 1, 1);
+        addCyl(roadGrp, mOrange, 0.11, 0.42, -2.55, 0.28, bz, 'y', false);
+        addCyl(roadGrp, mWhite, 0.116, 0.10, -2.55, 0.34, bz, 'y', false);
+      }
+      stageGroup.add(roadGrp);
+      meshes.road = roadGrp;
 
-      // Stripped Donor Truck at (-5.2, y, -24)
+      // 2. Stripped Donor Truck at (-5.2, y, -24) — weathered studded pickup on rear jack blocks
       const donor = new THREE.Group();
-      const donorFrame = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.45, 3.8), mat(0x52606d, 0.72, 0.25));
-      donorFrame.position.y = 0.65;
-      donor.add(donorFrame);
-      const donorCab = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.95, 1.35), mat(0x3e4c59, 0.65, 0.2));
-      donorCab.position.set(0, 1.35, 1.0);
-      donor.add(donorCab);
-      // Front axle wheels (kept on donor)
-      for (const sx of [-0.92, 0.92]) {
-        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.28, 16), mat(0x1f2428, 0.85, 0.05));
-        w.rotation.z = Math.PI / 2;
-        w.position.set(sx, 0.42, 1.25);
-        donor.add(w);
+      // Chassis frame rails
+      addBox(donor, mDarkGrey, 0.22, 0.24, 3.85, -0.58, 0.52, 0);
+      addBox(donor, mDarkGrey, 0.22, 0.24, 3.85, 0.58, 0.52, 0);
+      // Studded lower body & rust panels
+      addBrick(donor, mSlate, 1.72, 0.38, 3.82, 0, 0.78, 0, 4, 8);
+      addBrick(donor, mRust, 1.64, 0.18, 1.75, 0, 1.02, -0.95, 4, 4); // rusted flatbed floor
+      // Flatbed side walls with studs
+      addBrick(donor, mSlate, 0.16, 0.36, 1.85, -0.78, 1.15, -0.95, 1, 4);
+      addBrick(donor, mSlate, 0.16, 0.36, 1.85, 0.78, 1.15, -0.95, 1, 4);
+      // Cab with sloped windshield & studded roof
+      addBrick(donor, mDarkGrey, 1.62, 0.52, 1.25, 0, 1.22, 0.68, 4, 3);
+      addBox(donor, mGlass, 1.48, 0.44, 0.08, 0, 1.38, 1.30, false); // front windshield
+      addBox(donor, mGlass, 0.08, 0.38, 0.85, -0.80, 1.38, 0.68, false);
+      addBox(donor, mGlass, 0.08, 0.38, 0.85, 0.80, 1.38, 0.68, false);
+      addBrick(donor, mSlate, 1.64, 0.16, 1.28, 0, 1.62, 0.65, 4, 3);
+      // Hood & grille
+      addBrick(donor, mRust, 1.56, 0.22, 0.78, 0, 1.06, 1.56, 4, 2);
+      addBox(donor, mBlack, 1.42, 0.26, 0.08, 0, 0.82, 1.93, false);
+      // Rear wooden/brick jack blocks (visible when AXLE-001 is pulled!)
+      for (const sx of [-0.62, 0.62]) {
+        addBrick(donor, mTimber, 0.28, 0.36, 0.34, sx, 0.18, -1.25, 1, 1);
       }
+      // Front axle & grooved wheels (kept on donor)
+      addCyl(donor, mDarkGrey, 0.075, 1.92, 0, 0.42, 1.28, 'x');
+      addLDrawWheel(donor, 0.42, 0.28, 0x9ca3af, -0.94, 0.42, 1.28);
+      addLDrawWheel(donor, 0.42, 0.28, 0x9ca3af, 0.94, 0.42, 1.28);
       stageGroup.add(donor);
       meshes.donor = donor;
 
-      // AXLE-001 (LDraw 3707 axle + 56145/55976 wheels + visible bend/scratch indicator)
+      // 3. AXLE-001 (LDraw 3707 cross-axle + scratched steel shaft + visibly bent end + 2 grooved tires)
       const axleGrp = new THREE.Group();
-      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 2.2, 12), mat(0x1f2937, 0.35, 0.75));
-      shaft.rotation.z = Math.PI / 2;
-      axleGrp.add(shaft);
-      // Bent tip segment (rotates visually with bent_end_deg)
-      const bentTip = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.42, 10), mat(0xf59e0b, 0.35, 0.7));
-      bentTip.rotation.z = Math.PI / 2;
-      bentTip.position.set(1.05, 0, 0);
-      axleGrp.add(bentTip);
-      meshes.axleBentTip = bentTip;
-      for (const sx of [-0.88, 0.88]) {
-        const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.32, 18), mat(0x18181b, 0.9, 0.05));
-        tire.rotation.z = Math.PI / 2;
-        tire.position.set(sx, 0, 0);
-        axleGrp.add(tire);
-        const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.34, 12), mat(0x9ca3af, 0.4, 0.6));
-        rim.rotation.z = Math.PI / 2;
-        rim.position.set(sx, 0, 0);
-        axleGrp.add(rim);
-      }
+      axleGrp.name = 'AXLE-001';
+      // Cross-axle steel shaft (fluted Technic look)
+      const shaft = addCyl(axleGrp, mDarkGrey, 0.078, 2.15, 0, 0, 0, 'x');
+      addBox(axleGrp, mDarkGrey, 2.15, 0.155, 0.048, 0, 0, 0, false);
+      addBox(axleGrp, mDarkGrey, 2.15, 0.048, 0.155, 0, 0, 0, false);
+      // Visible metallic scratch wear bands on the shaft
+      addCyl(axleGrp, mSteel, 0.084, 0.24, -0.35, 0, 0, 'x', false);
+      addCyl(axleGrp, mSteel, 0.084, 0.18, 0.28, 0, 0, 'x', false);
+      // Technic grey retaining bushes (3713)
+      addCyl(axleGrp, mLightGrey, 0.13, 0.14, -0.64, 0, 0, 'x', false);
+      addCyl(axleGrp, mLightGrey, 0.13, 0.14, 0.64, 0, 0, 'x', false);
+      // Visibly bent end tip (pivots with bent_end_deg, warm amber/steel highlight)
+      const bentTipPivot = new THREE.Group();
+      bentTipPivot.position.set(1.02, 0, 0);
+      addCyl(bentTipPivot, mAmber, 0.084, 0.46, 0.22, 0, 0, 'x');
+      addCyl(bentTipPivot, mSteel, 0.105, 0.08, 0.43, 0, 0, 'x', false);
+      axleGrp.add(bentTipPivot);
+      meshes.axleBentTip = bentTipPivot;
+      // Two mounted grooved rubber tires on 56145 hubs
+      addLDrawWheel(axleGrp, 0.44, 0.30, 0xb0b7bf, -0.88, 0, 0);
+      addLDrawWheel(axleGrp, 0.44, 0.30, 0xb0b7bf, 0.88, 0, 0);
+      // Invisible generous hit collider for easy desktop & mobile touch picking
+      const axleHit = new THREE.Mesh(_uBox, new THREE.MeshBasicMaterial({ visible: false }));
+      axleHit.scale.set(2.5, 1.1, 1.1);
+      axleHit.userData.leoHit = 'axle';
+      axleGrp.add(axleHit);
+      meshes.axleHit = axleHit;
+      // Hover halo around AXLE-001
+      const axleGlow = new THREE.Mesh(
+        new THREE.TorusGeometry(0.55, 0.045, 8, 20),
+        new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.0 })
+      );
+      axleGlow.rotation.x = Math.PI / 2;
+      axleGrp.add(axleGlow);
+      meshes.axleGlow = axleGlow;
       stageGroup.add(axleGrp);
       meshes.axle = axleGrp;
 
-      // Little Red Recovery Rig with 1 empty hardpoint (RIG-HP-01)
+      // 4. Little Red Recovery Rig with studded LDraw body, roll bar, beacon & RIG-HP-01 hardpoint
       const rig = new THREE.Group();
-      const rigBody = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.75, 2.7), mat(0xdc2626, 0.45, 0.25));
-      rigBody.position.y = 0.78;
-      rig.add(rigBody);
-      const rigCab = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.7, 1.1), mat(0xb91c1c, 0.4, 0.2));
-      rigCab.position.set(0, 1.45, 0.35);
-      rig.add(rigCab);
-      // Empty Hardpoint Socket on rear boom (glows emerald when empty)
-      const hp = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.055, 10, 20), mat(0x10b981, 0.3, 0.4, { emissive: 0x065f46 }));
-      hp.position.set(0, 1.15, -1.55);
+      rig.name = 'Recovery Rig';
+      // Dark chassis & side skirts
+      addBox(rig, mDarkGrey, 1.56, 0.24, 2.86, 0, 0.48, 0);
+      // Studded red lower body & fenders
+      addBrick(rig, mRed, 1.72, 0.44, 2.74, 0, 0.78, 0, 4, 6);
+      // Front steel bull-bar bumper + yellow tow shackles + headlights
+      addBox(rig, mDarkGrey, 1.84, 0.22, 0.22, 0, 0.62, 1.44);
+      addBox(rig, mYellow, 0.14, 0.14, 0.16, -0.58, 0.62, 1.56, false);
+      addBox(rig, mYellow, 0.14, 0.14, 0.16, 0.58, 0.62, 1.56, false);
+      addBox(rig, absMat(0xfef08a, 90, { emissive: 0x854d0e }), 0.24, 0.16, 0.08, -0.62, 0.86, 1.38, false);
+      addBox(rig, absMat(0xfef08a, 90, { emissive: 0x854d0e }), 0.24, 0.16, 0.08, 0.62, 0.86, 1.38, false);
+      // Studded red hood
+      addBrick(rig, mRed, 1.54, 0.18, 0.88, 0, 1.08, 0.92, 4, 2);
+      // Cab with tinted windshield, pillars, roof & amber warning beacon
+      addBrick(rig, mDarkRed, 1.52, 0.54, 1.06, 0, 1.24, 0.18, 4, 2);
+      const rigWind = addBox(rig, mGlass, 1.38, 0.42, 0.08, 0, 1.34, 0.72, false);
+      rigWind.rotation.x = -0.22;
+      addBox(rig, mGlass, 0.08, 0.36, 0.72, -0.74, 1.34, 0.18, false);
+      addBox(rig, mGlass, 0.08, 0.36, 0.72, 0.74, 1.34, 0.18, false);
+      addBrick(rig, mRed, 1.56, 0.14, 1.08, 0, 1.58, 0.16, 4, 2);
+      // Amber warning beacon on roof
+      addCyl(rig, mDarkGrey, 0.13, 0.07, 0, 1.68, 0.16, 'y', false);
+      const beacon = addCyl(rig, absMat(0xf59e0b, 95, { emissive: 0xb45309 }), 0.11, 0.16, 0, 1.79, 0.16, 'y', false);
+      meshes.rigBeacon = beacon;
+      // Black Technic roll bar behind cab
+      addCyl(rig, mBlack, 0.05, 0.72, -0.68, 1.32, -0.45, 'y');
+      addCyl(rig, mBlack, 0.05, 0.72, 0.68, 1.32, -0.45, 'y');
+      addCyl(rig, mBlack, 0.05, 1.42, 0, 1.66, -0.45, 'x');
+      // Rear Technic recovery boom A-frame leading to RIG-HP-01
+      const boomL = addTechnicBeam(rig, mYellow, 1.25, 5, -0.42, 1.08, -1.05, 'z', 0.14);
+      boomL.rotation.x = 0.22;
+      const boomR = addTechnicBeam(rig, mYellow, 1.25, 5, 0.42, 1.08, -1.05, 'z', 0.14);
+      boomR.rotation.x = 0.22;
+      addTechnicBeam(rig, mDarkGrey, 1.05, 4, 0, 1.15, -1.52, 'x', 0.16);
+      // Empty Hardpoint Socket (RIG-HP-01) — glows emerald when open, amber when pinned
+      const hpMat = absMat(0x10b981, 80, { emissive: 0x065f46 });
+      const hp = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.06, 10, 20), hpMat);
+      hp.position.set(0, 1.15, -1.56);
       rig.add(hp);
       meshes.rigHardpoint = hp;
+      // Generous hit collider on hardpoint / rear rig for easy pinning
+      const hpHit = new THREE.Mesh(_uBox, new THREE.MeshBasicMaterial({ visible: false }));
+      hpHit.scale.set(2.1, 1.6, 2.2);
+      hpHit.position.set(0, 1.1, -0.8);
+      hpHit.userData.leoHit = 'hardpoint';
+      rig.add(hpHit);
+      meshes.rigHardpointHit = hpHit;
+
+      // 4 grooved rubber tires on grey hubs
       meshes.rigWheels = [];
-      for (const [sx, sz] of [[-0.92, 0.9], [0.92, 0.9], [-0.92, -0.9], [0.92, -0.9]]) {
-        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.3, 16), mat(0x18181b, 0.88, 0.05));
-        w.rotation.z = Math.PI / 2;
-        w.position.set(sx, 0.42, sz);
-        rig.add(w);
+      for (const [sx, sz] of [[-0.94, 0.92], [0.94, 0.92], [-0.94, -0.92], [0.94, -0.92]]) {
+        const w = addLDrawWheel(rig, 0.43, 0.30, 0x9ca3af, sx, 0.43, sz);
         meshes.rigWheels.push(w);
       }
       stageGroup.add(rig);
       meshes.rig = rig;
 
-      // Approaching Unsteered Carrier (yellow/amber heavy flatbed)
+      // 5. Approaching Unsteered Carrier (6-wheel studded yellow/amber heavy flatbed)
       const carrier = new THREE.Group();
-      const cBed = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.55, 5.2), mat(0xd97706, 0.5, 0.25));
-      cBed.position.y = 0.82;
-      carrier.add(cBed);
-      const cCab = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.25, 1.5), mat(0xf59e0b, 0.45, 0.2));
-      cCab.position.set(0, 1.65, 1.75);
-      carrier.add(cCab);
-      for (const [sx, sz] of [[-1.22, 1.7], [1.22, 1.7], [-1.22, -0.3], [1.22, -0.3], [-1.22, -1.9], [1.22, -1.9]]) {
-        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.32, 16), mat(0x18181b, 0.88, 0.05));
-        w.rotation.z = Math.PI / 2;
-        w.position.set(sx, 0.48, sz);
-        carrier.add(w);
+      carrier.name = 'Unsteered Carrier';
+      // Heavy frame & black-yellow hazard front bumper
+      addBox(carrier, mDarkGrey, 2.25, 0.30, 5.35, 0, 0.56, 0);
+      addBrick(carrier, mAmber, 2.42, 0.36, 5.25, 0, 0.88, -0.05, 5, 10);
+      // Hazard front bumper stripes
+      for (let i = -2; i <= 2; i++) {
+        addBox(carrier, i % 2 === 0 ? mYellow : mBlack, 0.46, 0.24, 0.18, i * 0.46, 0.64, 2.68, false);
+      }
+      // Side flatbed stake rails
+      for (const sx of [-1.14, 1.14]) {
+        for (const sz of [-2.2, -1.1, 0.0]) {
+          addBox(carrier, mDarkGrey, 0.10, 0.44, 0.10, sx, 1.26, sz, false);
+        }
+        addBox(carrier, mYellow, 0.09, 0.10, 2.45, sx, 1.44, -1.1, false);
+      }
+      // Detailed studded cab with tinted windshield, chrome exhausts & roof lightbar
+      addBrick(carrier, mYellow, 2.26, 0.92, 1.56, 0, 1.50, 1.72, 5, 3);
+      addBox(carrier, mGlass, 2.04, 0.52, 0.08, 0, 1.64, 2.52, false);
+      addBox(carrier, mBlack, 1.88, 0.36, 0.10, 0, 1.12, 2.53, false);
+      addBrick(carrier, mAmber, 2.28, 0.16, 1.58, 0, 2.04, 1.72, 5, 3);
+      // Roof hazard lightbar
+      addBox(carrier, absMat(0xf59e0b, 90, { emissive: 0xb45309 }), 1.25, 0.14, 0.22, 0, 2.20, 1.88, false);
+      // Twin chrome exhaust stacks
+      addCyl(carrier, mSteel, 0.065, 1.28, -1.16, 1.65, 0.86, 'y');
+      addCyl(carrier, mSteel, 0.065, 1.28, 1.16, 1.65, 0.86, 'y');
+      // 6 grooved heavy tires on yellow-rimmed hubs
+      meshes.carrierWheels = [];
+      for (const [sx, sz] of [[-1.24, 1.72], [1.24, 1.72], [-1.24, -0.35], [1.24, -0.35], [-1.24, -1.92], [1.24, -1.92]]) {
+        meshes.carrierWheels.push(addLDrawWheel(carrier, 0.48, 0.32, 0xd97706, sx, 0.48, sz));
       }
       stageGroup.add(carrier);
       meshes.carrier = carrier;
 
-      // Swept-volume corridor wireframe (shows carrier clearance envelope)
+      // Swept-volume corridor wireframe (shows carrier clearance envelope; hidden in blind mode)
       sweptBoxMesh = new THREE.Mesh(
         new THREE.BoxGeometry(2.6, 2.2, 14.0),
-        new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.28 })
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.24 })
       );
       stageGroup.add(sweptBoxMesh);
 
-      // Three-Bay Shed (anchored posts, diagonal brace, roof island)
+      // 6. Three-Bay Braced Shed (studded timber posts on concrete footings, Technic diagonal, corrugated roof)
       const shedGrp = new THREE.Group();
+      shedGrp.name = 'Three-Bay Shed';
       meshes.posts = {};
+      meshes.postMats = {};
       const postPositions = {
-        'POST-NW': [2.6, 1.5, -28.0],
-        'POST-NE': [6.4, 1.5, -28.0],
-        'POST-MW': [2.6, 1.5, -25.0],
-        'POST-ME': [6.4, 1.5, -25.0],
-        'POST-SW': [2.6, 1.5, -22.0],
-        'POST-SE': [6.4, 1.5, -22.0],
+        'POST-NW': [2.6, 0, -28.0],
+        'POST-NE': [6.4, 0, -28.0],
+        'POST-MW': [2.6, 0, -25.0],
+        'POST-ME': [6.4, 0, -25.0],
+        'POST-SW': [2.6, 0, -22.0],
+        'POST-SE': [6.4, 0, -22.0],
       };
-      for (const [pid, [px, py, pz]] of Object.entries(postPositions)) {
-        const pm = new THREE.Mesh(new THREE.BoxGeometry(0.28, 3.0, 0.28), mat(0x92400e, 0.78, 0.08));
-        pm.position.set(px, py, pz);
-        shedGrp.add(pm);
-        meshes.posts[pid] = pm;
+      for (const [pid, [px, , pz]] of Object.entries(postPositions)) {
+        const pg = new THREE.Group();
+        pg.position.set(px, 0, pz);
+        // Concrete LDraw footing block + steel anchor bracket
+        addBrick(pg, mLightGrey, 0.54, 0.24, 0.54, 0, 0.12, 0, 2, 2);
+        addBox(pg, mDarkGrey, 0.36, 0.14, 0.36, 0, 0.30, 0, false);
+        // Studded timber/Technic post column (unique material per post so load/capacity color shifts cleanly!)
+        const pMat = new THREE.MeshPhongMaterial({ color: 0x8c4a1c, shininess: 32, specular: 0x332b26 });
+        meshes.postMats[pid] = pMat;
+        const col = addBox(pg, pMat, 0.28, 2.76, 0.28, 0, 1.62, 0);
+        col.userData.leoHit = 'post:' + pid;
+        // Top steel gusset plate
+        addBox(pg, mDarkGrey, 0.38, 0.16, 0.38, 0, 2.94, 0, false);
+        shedGrp.add(pg);
+        meshes.posts[pid] = pg;
       }
-      // Diagonal brace (DIAG-01)
-      const diag = new THREE.Mesh(new THREE.BoxGeometry(0.22, 4.2, 0.22), mat(0xfbbf24, 0.45, 0.35));
-      diag.position.set(4.5, 1.55, -25.0);
-      diag.rotation.z = 0.84;
-      shedGrp.add(diag);
-      meshes.diag = diag;
 
-      // Roof island (ROOF-01)
+      // Diagonal Technic brace (DIAG-01) connecting GND-MW (2.6, 0.2, -25) to TOP-ME (6.4, 2.95, -25)
+      const diagGrp = new THREE.Group();
+      diagGrp.position.set(4.5, 1.56, -25.0);
+      diagGrp.rotation.z = 0.64;
+      addTechnicBeam(diagGrp, mYellow, 4.65, 11, 0, 0, 0, 'x', 0.22);
+      // Steel clevis hook ring at center of DIAG-01
+      const diagRing = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.055, 8, 18), absMat(0xf59e0b, 75, { emissive: 0x78350f }));
+      diagGrp.add(diagRing);
+      const diagHit = new THREE.Mesh(_uBox, new THREE.MeshBasicMaterial({ visible: false }));
+      diagHit.scale.set(4.8, 0.9, 0.9);
+      diagHit.userData.leoHit = 'diag';
+      diagGrp.add(diagHit);
+      meshes.diagHit = diagHit;
+      shedGrp.add(diagGrp);
+      meshes.diag = diagGrp;
+
+      // Temporary brace (Contract B — appears on GND-ME -> TOP-NE when installed)
+      const tempBrace = new THREE.Group();
+      tempBrace.position.set(6.4, 1.56, -26.5);
+      tempBrace.rotation.x = 0.78;
+      addTechnicBeam(tempBrace, absMat(0x06b6d4, 65), 4.1, 9, 0, 0, 0, 'z', 0.20);
+      tempBrace.visible = false;
+      shedGrp.add(tempBrace);
+      meshes.tempBrace = tempBrace;
+
+      // Corrugated Studded Roof Island (ROOF-01)
       const roof = new THREE.Group();
-      const roofSlab = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.34, 6.8), mat(0x475569, 0.62, 0.35));
-      roof.add(roofSlab);
-      const roofRidge = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.42, 6.8), mat(0x64748b, 0.55, 0.4));
-      roofRidge.position.y = 0.28;
-      roof.add(roofRidge);
+      roof.name = 'ROOF-01';
+      // Exposed timber rafters underneath
+      for (const rz of [-3.0, -1.5, 0, 1.5, 3.0]) {
+        addBox(roof, mTimber, 4.25, 0.14, 0.16, 0, -0.14, rz, false);
+      }
+      // Main studded dark-slate corrugated deck
+      addBrick(roof, mSlate, 4.55, 0.22, 6.9, 0, 0.04, 0, 8, 12);
+      // Corrugated steel roof ribs running east-west
+      for (let rz = -3.1; rz <= 3.1; rz += 0.62) {
+        addBox(roof, mDarkGrey, 4.62, 0.08, 0.14, 0, 0.19, rz, false);
+      }
+      // Raised gable ridge beam & steel hinge plates
+      addBrick(roof, mLightGrey, 0.44, 0.26, 6.95, 0, 0.28, 0, 1, 10);
+      for (const [hx, hz] of [[-2.05, -3.0], [2.05, -3.0], [-2.05, 3.0], [2.05, 3.0]]) {
+        addBox(roof, mYellow, 0.32, 0.10, 0.32, hx, -0.08, hz, false);
+      }
       roof.position.set(4.5, 3.18, -25.0);
       shedGrp.add(roof);
       meshes.roof = roof;
 
-      // Loose wall (Contract A re-entry wall)
-      const looseWall = new THREE.Mesh(new THREE.BoxGeometry(0.32, 2.4, 3.6), mat(0x78716c, 0.85, 0.05));
+      // Loose Masonry Wall (Contract A re-entry wall)
+      const looseWall = new THREE.Group();
+      addBrick(looseWall, absMat(0x78716c, 26), 0.34, 2.35, 3.6, 0, 0, 0, 1, 8);
+      for (let wy = -0.8; wy <= 0.8; wy += 0.52) {
+        addBox(looseWall, mDarkGrey, 0.37, 0.05, 3.62, 0, wy, 0, false);
+      }
       looseWall.position.set(2.55, 1.2, -25.0);
       looseWall.visible = false;
       shedGrp.add(looseWall);
@@ -935,70 +1232,160 @@
       stageGroup.add(shedGrp);
       meshes.shed = shedGrp;
 
-      // Press / Rollers Bay at (+10.5, y, -25)
+      // 7. Canonical Up Back / Card 060 Roller Press Bay at (+10.5, y, -25)
       const pressGrp = new THREE.Group();
-      const pBase = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.4, 4.6), mat(0x334155, 0.6, 0.45));
-      pBase.position.set(10.5, 0.2, -25.0);
-      pressGrp.add(pBase);
-      meshes.rollers = [];
-      for (const rz of [-26.2, -23.8]) {
-        const r = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 2.8, 16), mat(0xf97316, 0.4, 0.6));
-        r.rotation.z = Math.PI / 2;
-        r.position.set(10.5, 1.05, rz);
-        pressGrp.add(r);
-        meshes.rollers.push(r);
+      pressGrp.name = 'Roller Press Bay';
+      // Heavy studded base platform
+      addBrick(pressGrp, mDarkGrey, 3.8, 0.34, 4.8, 10.5, 0.17, -25.0, 6, 8);
+      // Orange-and-yellow studded gantry uprights & top crossbeam (after-rain.mp4 #155)
+      for (const [gx, gz] of [[9.1, -27.1], [11.9, -27.1], [9.1, -22.9], [11.9, -22.9]]) {
+        addBrick(pressGrp, mOrange, 0.44, 2.35, 0.44, gx, 1.50, gz, 1, 1);
       }
-      // Exit chute (x = 12.6)
-      const chute = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.16, 2.6), mat(0x22c55e, 0.5, 0.2));
-      chute.position.set(12.8, 0.25, -25.0);
-      pressGrp.add(chute);
+      addBrick(pressGrp, mYellow, 3.3, 0.34, 0.46, 10.5, 2.75, -27.1, 6, 1);
+      addBrick(pressGrp, mYellow, 3.3, 0.34, 0.46, 10.5, 2.75, -22.9, 6, 1);
+      // Black-yellow hazard-striped intake hopper rim on west intake side (Card 060)
+      for (let i = 0; i < 6; i++) {
+        addBox(pressGrp, i % 2 === 0 ? mYellow : mBlack, 0.18, 0.34, 0.62, 8.95, 1.68, -26.55 + i * 0.62, false);
+      }
+      // Side motor gearbox housing
+      addBrick(pressGrp, mSlate, 1.15, 0.95, 0.85, 10.5, 0.88, -27.7, 2, 2);
+      // Twin counter-rotating metallic-grey toothed gear rollers
+      meshes.rollers = [];
+      for (const rz of [-26.05, -23.95]) {
+        const rGrp = new THREE.Group();
+        rGrp.position.set(10.5, 1.08, rz);
+        addCyl(rGrp, mSteel, 0.48, 2.65, 0, 0, 0, 'x');
+        addCyl(rGrp, mOrange, 0.54, 0.18, -1.35, 0, 0, 'x', false);
+        addCyl(rGrp, mOrange, 0.54, 0.18, 1.35, 0, 0, 'x', false);
+        // 8 radial crusher teeth bars around each roller
+        for (let t = 0; t < 8; t++) {
+          const a = (t / 8) * Math.PI * 2;
+          const tooth = new THREE.Mesh(_uBox, mDarkGrey);
+          tooth.scale.set(2.55, 0.11, 0.12);
+          tooth.position.set(0, Math.cos(a) * 0.52, Math.sin(a) * 0.52);
+          tooth.rotation.x = -a;
+          rGrp.add(tooth);
+        }
+        pressGrp.add(rGrp);
+        meshes.rollers.push(rGrp);
+      }
+      // Green-and-steel Bale Outlet Chute (x = 12.6..14.1)
+      addBrick(pressGrp, mGreen, 1.85, 0.18, 2.55, 13.1, 0.28, -25.0, 3, 4);
+      addBox(pressGrp, mDarkGrey, 1.85, 0.32, 0.12, 13.1, 0.48, -26.25, false);
+      addBox(pressGrp, mDarkGrey, 1.85, 0.32, 0.12, 13.1, 0.48, -23.75, false);
+      // Real compacted studded scrap bale mesh (appears on exit chute when banked!)
+      const baleMesh = new THREE.Group();
+      addBrick(baleMesh, mRust, 0.92, 0.58, 1.08, 0, 0.29, 0, 3, 3);
+      addBox(baleMesh, mSteel, 0.96, 0.08, 0.10, 0, 0.29, -0.32, false);
+      addBox(baleMesh, mSteel, 0.96, 0.08, 0.10, 0, 0.29, 0.32, false);
+      baleMesh.position.set(13.2, 0.38, -25.0);
+      baleMesh.visible = false;
+      pressGrp.add(baleMesh);
+      meshes.ejectedBale = baleMesh;
+      // Blocked exit obstacle crate (visible when setPressExitBlocked(true))
+      const exitBlocker = new THREE.Group();
+      addBrick(exitBlocker, mDarkRed, 0.95, 0.85, 1.25, 12.65, 0.80, -25.0, 2, 3);
+      exitBlocker.visible = false;
+      pressGrp.add(exitBlocker);
+      meshes.exitBlocker = exitBlocker;
+      // Clickable intake collider
+      const pressHit = new THREE.Mesh(_uBox, new THREE.MeshBasicMaterial({ visible: false }));
+      pressHit.scale.set(3.4, 2.4, 4.2);
+      pressHit.position.set(10.5, 1.2, -25.0);
+      pressHit.userData.leoHit = 'press';
+      pressGrp.add(pressHit);
+      meshes.pressHit = pressHit;
+
       stageGroup.add(pressGrp);
       meshes.press = pressGrp;
 
-      // Neighbor Shack + Painted Drop Pit (Contract B)
+      // 8. Contract B: Protected Neighbor Shack + Painted Drop Pit
       const neighbor = new THREE.Group();
-      const nWall = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.4, 4.2), mat(0x2563eb, 0.65, 0.1));
-      nWall.position.set(10.0, 1.2, -25.0);
-      neighbor.add(nWall);
-      const nRoof = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.35, 4.6), mat(0x1e40af, 0.55, 0.15));
-      nRoof.position.set(10.0, 2.55, -25.0);
-      neighbor.add(nRoof);
-      const boundLine = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 9.0), mat(0xef4444, 0.4, 0.1));
-      boundLine.position.set(8.0, 0.05, -25.0);
-      neighbor.add(boundLine);
-      const dropPit = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.05, 6.2), mat(0x16a34a, 0.7, 0.05, { transparent: true, opacity: 0.5 }));
-      dropPit.position.set(4.0, 0.04, -25.0);
-      neighbor.add(dropPit);
+      // Detailed studded blue-and-white LDraw neighbor shack
+      addBrick(neighbor, mBlue, 3.2, 2.25, 4.2, 10.2, 1.12, -25.0, 6, 8);
+      addBox(neighbor, mGlass, 0.10, 0.72, 1.15, 8.58, 1.35, -25.0, false); // window facing yard
+      addBox(neighbor, mWhite, 0.12, 0.08, 1.25, 8.56, 0.98, -25.0, false);
+      addBox(neighbor, mTimber, 0.10, 1.48, 0.82, 8.58, 0.74, -23.5, false); // door
+      addBrick(neighbor, mDarkBlue, 3.65, 0.30, 4.65, 10.2, 2.40, -25.0, 6, 8);
+      addBrick(neighbor, mWhite, 0.40, 0.24, 4.65, 10.2, 2.66, -25.0, 1, 8);
+      // Red/white hazard boundary line at x = 8.0
+      for (let bz = -29.0; bz <= -21.0; bz += 1.0) {
+        addBox(neighbor, Math.round(bz) % 2 === 0 ? mRed : mWhite, 0.16, 0.06, 0.95, 8.0, 0.04, bz, false);
+      }
+      // Painted green Drop Pit with studded corner stakes
+      addBox(neighbor, absMat(0x16a34a, 24, { transparent: true, opacity: 0.42 }), 4.8, 0.04, 6.2, 4.0, 0.03, -25.0, false);
+      for (const [cx, cz] of [[1.6, -28.1], [6.4, -28.1], [1.6, -21.9], [6.4, -21.9]]) {
+        addBrick(neighbor, mGreen, 0.24, 0.55, 0.24, cx, 0.28, cz, 1, 1);
+      }
       neighbor.visible = false;
       stageGroup.add(neighbor);
       meshes.neighbor = neighbor;
 
-      // Contract D Fragile Core + Siege Fortress
-      const coreMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.65, 1), mat(0x06b6d4, 0.2, 0.5, { emissive: 0x0e7490 }));
-      coreMesh.position.set(4.5, 1.05, -25.0);
-      coreMesh.visible = false;
-      stageGroup.add(coreMesh);
-      meshes.core = coreMesh;
+      // 9. Contract C: 4 Mismatched Donor Frames (FRAME-1..4)
+      const framesCGrp = new THREE.Group();
+      meshes.frameMeshes = [];
+      for (let i = 0; i < 4; i++) {
+        const fg = new THREE.Group();
+        addBrick(fg, i % 2 === 0 ? mSlate : mRust, 1.45, 0.34, 2.4, 0, 0.46, 0, 3, 5);
+        const eng = addBrick(fg, mYellow, 0.62, 0.48, 0.74, 0, 0.86, 0.45, 2, 2);
+        const whl = addLDrawWheel(fg, 0.38, 0.24, 0x9ca3af, 0.84, 0.38, -0.65);
+        fg.position.set(-6.5, 0, -28.5 + i * 4.0);
+        framesCGrp.add(fg);
+        meshes.frameMeshes.push({ group: fg, eng, whl });
+      }
+      framesCGrp.visible = false;
+      stageGroup.add(framesCGrp);
+      meshes.framesC = framesCGrp;
+
+      // 10. Contract D: Fragile Core + Siege Ramp Truck
+      const coreGrp = new THREE.Group();
+      const coreCrystal = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.62, 1),
+        absMat(0x06b6d4, 95, { emissive: 0x0e7490 })
+      );
+      coreCrystal.position.set(0, 1.05, 0);
+      coreGrp.add(coreCrystal);
+      addBrick(coreGrp, mDarkGrey, 1.35, 0.24, 1.35, 0, 0.12, 0, 3, 3);
+      coreGrp.position.set(4.5, 0, -25.0);
+      coreGrp.visible = false;
+      stageGroup.add(coreGrp);
+      meshes.core = coreGrp;
+
+      const rampTruck = new THREE.Group();
+      addBrick(rampTruck, mOrange, 1.85, 0.56, 2.95, 0, 0.64, 0, 4, 6);
+      addBrick(rampTruck, mBlack, 1.65, 0.55, 1.1, 0, 1.18, 0.25, 3, 2);
+      addLDrawWheel(rampTruck, 0.42, 0.28, 0xd97706, -0.96, 0.42, 0.95);
+      addLDrawWheel(rampTruck, 0.42, 0.28, 0xd97706, 0.96, 0.42, 0.95);
+      addLDrawWheel(rampTruck, 0.42, 0.28, 0xd97706, -0.96, 0.42, -0.95);
+      addLDrawWheel(rampTruck, 0.42, 0.28, 0xd97706, 0.96, 0.42, -0.95);
+      rampTruck.rotation.y = Math.PI / 2;
+      rampTruck.visible = false;
+      stageGroup.add(rampTruck);
+      meshes.rampTruck = rampTruck;
 
       // Compatible-hole preview ring (Hand Butter)
       previewRing = new THREE.Mesh(
-        new THREE.TorusGeometry(0.32, 0.045, 10, 24),
-        new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.85 })
+        new THREE.TorusGeometry(0.36, 0.055, 10, 24),
+        new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.9 })
       );
       previewRing.visible = false;
       stageGroup.add(previewRing);
 
       // Momentary in-world demand/capacity ping ring
       pingSprite = new THREE.Mesh(
-        new THREE.RingGeometry(0.28, 0.44, 24),
-        new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+        new THREE.RingGeometry(0.30, 0.48, 24),
+        new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide, transparent: true, opacity: 0.92 })
       );
       pingSprite.visible = false;
       stageGroup.add(pingSprite);
 
-      // Cable / tether line (catenary slack vs taut)
-      const cGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]);
-      cableLine = new THREE.Line(cGeo, new THREE.LineBasicMaterial({ color: 0x22c55e }));
+      // Live catenary tow cable (preallocated 13-vertex Float32Array — ZERO per-frame allocation!)
+      const cGeo = new THREE.BufferGeometry();
+      const cBuf = new Float32Array(CABLE_VERTS * 3);
+      cablePosAttr = new THREE.BufferAttribute(cBuf, 3);
+      cGeo.setAttribute('position', cablePosAttr);
+      cableLine = new THREE.Line(cGeo, new THREE.LineBasicMaterial({ color: 0x22c55e, linewidth: 2 }));
+      cableLine.frustumCulled = false;
       cableLine.visible = false;
       stageGroup.add(cableLine);
     }
@@ -1307,8 +1694,13 @@
       // Update mesh visibility for active contract
       meshes.looseWall.visible = contract === 'A';
       meshes.neighbor.visible = contract === 'B';
+      meshes.framesC.visible = contract === 'C';
       meshes.core.visible = contract === 'D';
+      meshes.rampTruck.visible = contract === 'D';
       meshes.press.visible = contract !== 'B';
+      if (meshes.tempBrace) meshes.tempBrace.visible = false;
+      if (meshes.ejectedBale) meshes.ejectedBale.visible = false;
+      if (meshes.exitBlocker) meshes.exitBlocker.visible = false;
 
       syncVisuals();
     }
@@ -1984,10 +2376,10 @@
       tick++;
       simTime += dt;
 
-      // 1. Update recovery rig driving (manual pedal input) + soil rutting
-      const th = pedalInput.throttle || 0;
-      const steer = pedalInput.steer || 0;
-      const brk = pedalInput.brake ? 1 : 0;
+      // 1. Update recovery rig driving (manual keyboard + touch pedal input) + soil rutting
+      const th = pedalInput.throttle || touchDrive.throttle || 0;
+      const steer = pedalInput.steer || touchDrive.steer || 0;
+      const brk = (touchDrive.throttle || touchDrive.steer) ? 0 : (pedalInput.brake ? 1 : 0);
       const soilHere = soil.sample(st.rig.x, st.rig.z);
       const mu = sd.grip_variation.nominal_dirt_tire_mu * soilHere.mu_scale;
       const fwdX = Math.sin(st.rig.yaw), fwdZ = Math.cos(st.rig.yaw);
@@ -1999,8 +2391,30 @@
       st.rig.yaw += steer * (0.8 + Math.abs(newV) * 0.3) * dt;
       st.rig.x += st.rig.vx * dt;
       st.rig.z += st.rig.vz * dt;
+      st.rig.wheel_angle = (st.rig.wheel_angle || 0) + (newV * dt) / 0.43;
       if (Math.abs(newV) > 0.05) {
         soil.disturb(st.rig.x, st.rig.z, st.rig.mass_kg * G_ACCEL * 0.25, Math.abs(th) * 0.25, dt);
+        // Cosmetic wheelspin dirt puffs (strictly isolated from physics PRNG)
+        if (toss && !studio?.on && (tick & 7) === 0 && Math.abs(th) > 0.25) {
+          toss(_puffVec.set(st.rig.x - fwdX * 0.9, st.y0 + 0.14, st.rig.z - fwdZ * 0.9), 2, 1.8, 0x7c5333);
+        }
+      }
+      // Live catenary cable tightening & physical drive-away pull when hooked
+      if (st.cable.attached && !st.roof.detached) {
+        const hx = st.rig.x - Math.sin(st.rig.yaw) * 1.56;
+        const hz = st.rig.z - Math.cos(st.rig.yaw) * 1.56;
+        const dist = Math.hypot(hx - 4.5, hz - (-25.0));
+        const stretch = dist - st.cable.rest_length_m;
+        if (stretch <= 0) {
+          st.cable.slack_m = clamp(-stretch * 0.55 + 0.12, 0.08, 0.95);
+          st.cable.tension_N = Math.max(0, st.cable.tension_N * 0.85);
+        } else {
+          st.cable.slack_m = 0;
+          st.cable.tension_N = clamp(stretch * 3400, 200, 3200);
+          if (st.cable.tension_N >= 2400 && Math.abs(newV) > 0.1) {
+            pullShed(st.rig.x >= 4.5 ? 'toward_press' : 'toward_road', 2800);
+          }
+        }
       }
       // Tire compression from static mass + cable tension
       const loadPerWheel = (st.rig.mass_kg * G_ACCEL + st.cable.tension_N * 0.3) * 0.25;
@@ -2040,6 +2454,7 @@
           car.v += (car.commanded_v - car.v) * Math.min(1, dt * 4.0);
         }
         car.z += car.v * dt;
+        car.wheel_angle = (car.wheel_angle || 0) + (car.v * dt) / 0.48;
         if (car.z >= -8.0) {
           car.arrived = true;
           car.arrival_time_s = round6(simTime);
@@ -2049,6 +2464,7 @@
       // 3. Detached roof island rigid-body integration (4x 360 Hz substeps)
       const rf = st.roof;
       if (rf.detached && !rf.settled) {
+        let roofHitGround = false;
         for (let s = 0; s < SUBSTEPS; s++) {
           rf.vy -= G_ACCEL * DT_SUB;
           rf.x += rf.vx * DT_SUB;
@@ -2071,6 +2487,7 @@
               rf.vy = -rf.vy * 0.14;
               // Closing velocity impulse transfers into soil/debris
               soil.disturb(rf.x, rf.z, rf.mass_kg * G_ACCEL, 0.4, DT_SUB);
+              roofHitGround = true;
             } else {
               rf.vy = 0;
             }
@@ -2083,6 +2500,9 @@
               rf.settled = true;
             }
           }
+        }
+        if (roofHitGround && toss && !studio?.on) {
+          toss(_puffVec.set(rf.x, st.y0 + 0.25, rf.z), 8, 3.0, 0x9b8972);
         }
         rf.in_road_corridor = Math.abs(rf.x) < 2.8;
         rf.in_press_bay = rf.x >= 7.8;
@@ -2292,14 +2712,19 @@
     function syncVisuals() {
       if (!stageGroup || !active) return;
       const y0 = st.y0;
+      meshes.road.position.y = y0;
+      meshes.shed.position.y = 0; // individual shed parts use y0 offsets
       meshes.donor.position.set(st.donor.x, y0, st.donor.z);
-      meshes.rig.position.set(st.rig.x, y0 - st.rig.wheel_compression_m[0], st.rig.z);
+
+      // Recovery rig position, suspension squat & spinning grooved wheels
+      const comp0 = st.rig.wheel_compression_m[0] || 0.02;
+      meshes.rig.position.set(st.rig.x, y0 - comp0, st.rig.z);
       meshes.rig.rotation.y = st.rig.yaw;
       meshes.rigHardpoint.material.color.setHex(st.rig.hardpoint_part ? 0xf59e0b : 0x10b981);
-
-      // Show severed wheels hidden on rig
+      const rigWAng = st.rig.wheel_angle || 0;
       for (let i = 0; i < 4; i++) {
         meshes.rigWheels[i].visible = !st.rig.severed_wheels.includes(i);
+        meshes.rigWheels[i].rotation.x = rigWAng;
       }
 
       // Position AXLE-001 at its current owner (exact same mesh, never cloned!)
@@ -2307,6 +2732,9 @@
       if (ax) {
         meshes.axle.visible = ax.destination_state === 'active_on_machine_or_world';
         meshes.axleBentTip.rotation.y = (ax.bent_end_deg * Math.PI) / 180;
+        if (meshes.axleGlow) {
+          meshes.axleGlow.material.opacity = hoveredTarget === 'axle' && !blind ? 0.85 : 0.0;
+        }
         if (ax.current_owner === 'donor_truck') {
           meshes.axle.position.set(st.donor.x, y0 + 0.44, st.donor.z - 1.25);
           meshes.axle.rotation.set(0, 0, 0);
@@ -2319,33 +2747,45 @@
           meshes.axle.position.set(st.carrier.x, y0 + 1.2, st.carrier.z - 1.5);
           meshes.axle.rotation.set(0, 0, 0);
         } else if (ax.current_owner === 'press_rollers') {
-          meshes.axle.position.set(st.press.item_x, y0 + 1.05, st.press.z);
+          meshes.axle.position.set(st.press.item_x, y0 + 1.08, st.press.z);
           meshes.axle.rotation.set(0, 0, 0);
         } else if (ax.current_owner === 'hand_butter') {
-          meshes.axle.position.set(st.rig.x - 1.2, y0 + 1.65, st.rig.z - 0.8);
+          meshes.axle.position.set(st.rig.x - 1.2, y0 + 1.68, st.rig.z - 0.8);
           meshes.axle.rotation.set(0, handButter.rotation_octant * (Math.PI / 4), 0);
         } else {
           meshes.axle.position.set(ax.pos[0], ax.pos[1], ax.pos[2]);
         }
       }
 
-      // Carrier + swept volume
+      // Carrier + rolling wheels + swept volume
       meshes.carrier.position.set(st.carrier.x, y0, st.carrier.z);
+      const carWAng = st.carrier.wheel_angle || 0;
+      if (meshes.carrierWheels) {
+        for (let i = 0; i < meshes.carrierWheels.length; i++) meshes.carrierWheels[i].rotation.x = carWAng;
+      }
       sweptBoxMesh.position.set(st.carrier.x, y0 + 1.15, st.carrier.z + 7.2);
       sweptBoxMesh.material.color.setHex(st.carrier.blocked ? 0xef4444 : 0x38bdf8);
       sweptBoxMesh.visible = !blind && (contract === 'first-minute' || contract === 'A');
 
-      // Shed posts (color reflects load demand_ratio!)
-      for (const [pid, pm] of Object.entries(meshes.posts)) {
+      // Shed posts (color & subtle elastic flex reflect load/capacity demand_ratio!)
+      for (const [pid, pg] of Object.entries(meshes.posts)) {
         const e = struct.edges.get(pid);
-        pm.visible = !!(e && e.intact);
+        pg.visible = !!(e && e.intact);
+        pg.position.y = y0;
         if (e && e.intact) {
           const r = clamp(e.demand_ratio, 0, 1);
-          pm.material.color.setRGB(0.57 + 0.4 * r, 0.25 * (1 - r * 0.5), 0.05);
+          const pm = meshes.postMats[pid];
+          if (pm) pm.color.setRGB(0.55 + 0.42 * r, 0.29 * (1 - r * 0.45), 0.11 * (1 - r * 0.6));
+          pg.rotation.z = r > 0.55 ? (pid.endsWith('E') ? -1 : 1) * (r - 0.55) * 0.08 : 0;
         }
       }
       const diagEdge = struct.edges.get('DIAG-01');
       meshes.diag.visible = !!(diagEdge && diagEdge.intact);
+      meshes.diag.position.y = y0 + 1.56;
+      if (meshes.tempBrace) {
+        meshes.tempBrace.visible = !!(contract === 'B' && st.contractB.temp_brace_installed);
+        meshes.tempBrace.position.y = y0 + 1.56;
+      }
 
       // Roof island
       meshes.roof.position.set(st.roof.x, st.roof.y, st.roof.z);
@@ -2358,32 +2798,76 @@
         meshes.looseWall.rotation.z = lw.rz;
       }
 
-      // Press rollers
-      for (const r of meshes.rollers) r.rotation.x = st.press.roller_angle;
+      // Neighbor shack & Drop pit (Contract B)
+      if (contract === 'B') {
+        meshes.neighbor.position.y = y0;
+      }
 
-      // Cable slack vs taut visualization
-      if (st.cable.attached) {
-        cableLine.visible = true;
-        const p0 = new THREE.Vector3(st.rig.x, y0 + 1.15, st.rig.z - 1.5);
-        const p1 = new THREE.Vector3(4.5, y0 + 1.55, -25.0);
-        const pts = [];
-        for (let i = 0; i <= 4; i++) {
-          const u = i / 4;
-          const p = p0.clone().lerp(p1, u);
-          p.y -= Math.sin(u * Math.PI) * st.cable.slack_m;
-          pts.push(p);
+      // Contract C 4 donor frames
+      if (contract === 'C' && meshes.frameMeshes) {
+        meshes.framesC.position.y = y0;
+        for (let i = 0; i < meshes.frameMeshes.length; i++) {
+          const fData = st.contractC.frames[i];
+          const fm = meshes.frameMeshes[i];
+          if (fData && fm) {
+            fm.eng.visible = !!fData.engine_id;
+            fm.whl.visible = !!fData.wheel_id;
+          }
         }
-        cableLine.geometry.setFromPoints(pts);
+      }
+
+      // Contract D Core & Ramp Truck
+      if (contract === 'D') {
+        meshes.core.position.set(st.contractD.core.pos[0], y0, st.contractD.core.pos[2]);
+        const rt = st.contractD.ramp_truck;
+        meshes.rampTruck.position.set(rt.x, rt.y - 0.42, rt.z);
+      }
+
+      // Press rollers (counter-rotating toothed gear rollers!) + ejected bale & exit blocker
+      meshes.press.position.y = y0;
+      if (meshes.rollers.length >= 2) {
+        meshes.rollers[0].rotation.x = st.press.roller_angle;
+        meshes.rollers[1].rotation.x = -st.press.roller_angle;
+      }
+      if (meshes.ejectedBale) {
+        const hasBale = inv.bankedBales.length > 0;
+        const trapped = !!st.press.trapped_in_chamber;
+        meshes.ejectedBale.visible = hasBale || trapped;
+        meshes.ejectedBale.position.set(trapped ? 11.7 : 13.2, 0.38, -25.0);
+      }
+      if (meshes.exitBlocker) {
+        meshes.exitBlocker.visible = !!st.press.exit_blocked;
+      }
+
+      // Live catenary tow cable (in-place Float32Array update — ZERO per-frame allocation!)
+      if (st.cable.attached && cablePosAttr) {
+        cableLine.visible = true;
+        const x0 = st.rig.x - Math.sin(st.rig.yaw) * 1.56;
+        const yStart = y0 + 1.15;
+        const z0 = st.rig.z - Math.cos(st.rig.yaw) * 1.56;
+        const x1 = 4.5, yEnd = y0 + 1.56, z1 = -25.0;
+        const sag = st.cable.slack_m;
+        const arr = cablePosAttr.array;
+        for (let i = 0; i < CABLE_VERTS; i++) {
+          const u = i / (CABLE_VERTS - 1);
+          const idx3 = i * 3;
+          arr[idx3] = x0 + (x1 - x0) * u;
+          arr[idx3 + 1] = yStart + (yEnd - yStart) * u - Math.sin(u * Math.PI) * sag;
+          arr[idx3 + 2] = z0 + (z1 - z0) * u;
+        }
+        cablePosAttr.needsUpdate = true;
         const tNorm = clamp(st.cable.tension_N / 2800, 0, 1);
-        cableLine.material.color.setHex(tNorm > 0.75 ? 0xef4444 : tNorm > 0.3 ? 0xfacc15 : 0x22c55e);
-      } else {
+        cableLine.material.color.setHex(tNorm > 0.72 ? 0xef4444 : tNorm > 0.28 ? 0xf59e0b : 0x22c55e);
+      } else if (cableLine) {
         cableLine.visible = false;
       }
 
       // Compatible-hole preview ring (Hand Butter)
       previewRing.visible = !!handButter.held_id && !st.rig.hardpoint_part && !blind;
       if (previewRing.visible) {
-        previewRing.position.set(st.rig.x - Math.sin(st.rig.yaw) * 1.55, y0 + 1.15, st.rig.z - Math.cos(st.rig.yaw) * 1.55);
+        const pulse = 1.0 + 0.12 * Math.sin(simTime * 7.5);
+        previewRing.scale.setScalar(pulse);
+        previewRing.position.set(st.rig.x - Math.sin(st.rig.yaw) * 1.56, y0 + 1.15, st.rig.z - Math.cos(st.rig.yaw) * 1.56);
         previewRing.rotation.y = st.rig.yaw;
       }
 
@@ -2397,32 +2881,48 @@
     }
 
     function focusPoint() {
-      return new THREE.Vector3(1.5, st.y0 + 1.4, -25.0);
+      _focusVec.set(1.8, (st.y0 || 0) + 1.3, -25.0);
+      return _focusVec;
     }
 
     function cameraFrame() {
       if (!active) return false;
       const y0 = st.y0;
       const ho = headButter.offset;
-      if (camMode === 0) {
-        // Yard 3/4 establishing shot: donor truck, red rig, carrier corridor, 3-bay shed, press bay all in frame
-        camera.position.set(-10.5 + ho[0], y0 + 9.2 + ho[1], -10.0 + ho[2]);
-        camera.lookAt(1.8, y0 + 1.3, -25.5);
-      } else if (camMode === 1) {
+      const orb = getOrbit ? getOrbit() : { yaw: 0, pitch: 0, zoom: 1 };
+      const portrait = camera.aspect < 0.85;
+      const zScale = (portrait ? 1.38 : 1.0) * clamp(orb.zoom || 1, 0.45, 2.2);
+
+      let tx = 1.8, ty = y0 + 1.3, tz = -25.0;
+      let dx = -12.8, dy = 8.4, dz = 15.2;
+      let targetFov = portrait ? 52 : 45;
+
+      if (camMode === 1) {
         // Corridor swept-volume shot
-        camera.position.set(-0.2 + ho[0], y0 + 4.4 + ho[1], -11.5 + ho[2]);
-        camera.lookAt(0.5, y0 + 1.2, -30.0);
+        tx = 0.5; ty = y0 + 1.2; tz = -29.0;
+        dx = -0.8; dy = 3.8; dz = 17.5;
       } else if (camMode === 2) {
-        // Overhead tactical shot
-        camera.position.set(1.5 + ho[0], y0 + 22.0 + ho[1], -24.5 + ho[2]);
-        camera.lookAt(1.5, y0, -25.0);
-      } else {
+        // Recovery rig close-up / chase
+        tx = st.rig.x; ty = y0 + 1.1; tz = st.rig.z;
+        dx = -6.8 * Math.sin(st.rig.yaw + 0.45); dy = 4.6; dz = 6.8 * Math.cos(st.rig.yaw + 0.45);
+      } else if (camMode === 3) {
         // Press / Rollers close-up
-        camera.position.set(14.5 + ho[0], y0 + 5.0 + ho[1], -18.5 + ho[2]);
-        camera.lookAt(9.8, y0 + 1.0, -25.0);
+        tx = 10.6; ty = y0 + 1.1; tz = -25.0;
+        dx = 4.6; dy = 4.2; dz = 7.4;
       }
-      camera.fov = 46;
-      camera.updateProjectionMatrix();
+
+      // Apply user orbit yaw/pitch around target
+      const cy = Math.cos(orb.yaw || 0), sy = Math.sin(orb.yaw || 0);
+      const rx = (dx * cy - dz * sy) * zScale;
+      const rz = (dx * sy + dz * cy) * zScale;
+      const ry = clamp((dy + (orb.pitch || 0) * 6.0) * zScale, 1.4, 28.0);
+
+      camera.position.set(tx + rx + ho[0], ty + ry + ho[1], tz + rz + ho[2]);
+      camera.lookAt(tx, ty, tz);
+      if (Math.abs(camera.fov - targetFov) > 0.05) {
+        camera.fov = targetFov;
+        camera.updateProjectionMatrix();
+      }
       return true;
     }
 
@@ -2640,14 +3140,123 @@
     }
 
     // -----------------------------------------------------------------------
-    // EXTERNAL DIAGNOSTICS RAIL & INTERACTIVE UI
+    // EXTERNAL DIAGNOSTICS RAIL, CONTRACT BAR & TOUCH DRIVE PAD
     // -----------------------------------------------------------------------
+    function ensureExternalRail() {
+      if (leoRailEl) return;
+      const style = document.createElement('style');
+      style.textContent = `
+        #leoRail{position:fixed;top:92px;left:10px;right:10px;z-index:26;display:flex;flex-wrap:wrap;gap:5px;align-items:center;pointer-events:none;font:600 11px/1.1 system-ui,-apple-system,sans-serif}
+        @media (max-width:768px){#leoRail{flex-wrap:nowrap;overflow-x:auto;pointer-events:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}#leoRail::-webkit-scrollbar{display:none}}
+        #leoRail[hidden]{display:none!important}
+        #leoRail button{pointer-events:auto;background:rgba(16,19,24,.82);color:#e5e7eb;border:1px solid rgba(255,255,255,.14);border-radius:7px;padding:5px 9px;cursor:pointer;backdrop-filter:blur(6px);transition:background .12s,border-color .12s}
+        #leoRail button:hover{background:rgba(36,42,52,.92);border-color:rgba(251,191,36,.55)}
+        #leoRail button.active{background:rgba(234,88,12,.92);color:#fff;border-color:#fb923c}
+        #leoRail button.pullBtn{background:rgba(22,101,52,.88);border-color:#4ade80}
+        #leoRail button.pullRoad{background:rgba(153,27,27,.88);border-color:#f87171}
+        #leoRail .sep{width:1px;height:16px;background:rgba(255,255,255,.16);margin:0 2px}
+        #leoTouchPad{position:fixed;right:12px;bottom:106px;z-index:26;display:none;grid-template-columns:repeat(3,40px);grid-template-rows:repeat(2,40px);gap:4px;pointer-events:none}
+        #leoTouchPad[hidden]{display:none!important}
+        @media (pointer:coarse),(max-width:768px){#leoTouchPad:not([hidden]){display:grid}}
+        #leoTouchPad button{pointer-events:auto;background:rgba(16,19,24,.78);color:#f3f4f6;border:1px solid rgba(255,255,255,.22);border-radius:8px;font:700 15px/1 system-ui;touch-action:none;user-select:none}
+        #leoTouchPad button:active{background:rgba(234,88,12,.9)}
+      `;
+      document.head.appendChild(style);
+
+      leoRailEl = document.createElement('div');
+      leoRailEl.id = 'leoRail';
+      leoRailEl.hidden = true;
+      const addRailBtn = (label, cls, onClick, id = '') => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = label;
+        if (cls) b.className = cls;
+        if (id) b.dataset.leoBtn = id;
+        b.addEventListener('click', (e) => { e.stopPropagation(); onClick(); });
+        leoRailEl.appendChild(b);
+        return b;
+      };
+      addRailBtn('First Min', '', () => enter({ contract: 'first-minute', seed: sd.seed_id, blind }), 'c-first-minute');
+      addRailBtn('A: Deadweight', '', () => enter({ contract: 'A', seed: sd.seed_id, blind }), 'c-A');
+      addRailBtn('B: Drop Zone', '', () => enter({ contract: 'B', seed: sd.seed_id, blind }), 'c-B');
+      addRailBtn('C: Jawbreaker', '', () => enter({ contract: 'C', seed: sd.seed_id, blind }), 'c-C');
+      addRailBtn('D: Siege', '', () => enter({ contract: 'D', seed: sd.seed_id, blind }), 'c-D');
+      addRailBtn('Sled 033', '', () => { exit(true); api.experiment?.enter?.({ take: 'B', seed: sd.seed_id, blind }); }, 'c-sled');
+      const sep = document.createElement('span'); sep.className = 'sep'; leoRailEl.appendChild(sep);
+      addRailBtn('Pull Press (+X)', 'pullBtn', () => {
+        if (!st.rig.hardpoint_part) { handButterTransaction('pick', { instance_id: 'AXLE-001' }); handButterTransaction('pin', { instance_id: 'AXLE-001', target_host: 'recovery_rig' }); }
+        if (!st.cable.attached && !st.roof.detached) catchShedDiagonal('DIAG-01');
+        if (!st.roof.detached) pullShed('toward_press', 2800);
+        sync?.();
+      }, 'act-press');
+      addRailBtn('Pull Road (-X)', 'pullRoad', () => {
+        if (!st.rig.hardpoint_part) { handButterTransaction('pick', { instance_id: 'AXLE-001' }); handButterTransaction('pin', { instance_id: 'AXLE-001', target_host: 'recovery_rig' }); }
+        if (!st.cable.attached && !st.roof.detached) catchShedDiagonal('DIAG-01');
+        if (!st.roof.detached) pullShed('toward_road', 2800);
+        sync?.();
+      }, 'act-road');
+      addRailBtn('Reset', '', () => { resetState(); sync?.(); }, 'act-reset');
+      addRailBtn('Export MPD', '', () => {
+        const mpd = exportMPD();
+        const blob = new Blob([mpd], { type: 'text/plain' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `leonidas_yard_${contract}_s${sd.seed_id}.mpd`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+        notify?.(`Exported ${a.download}`);
+      }, 'act-mpd');
+      document.body.appendChild(leoRailEl);
+
+      // Compact touch drive pad (mobile / narrow screens only)
+      leoTouchEl = document.createElement('div');
+      leoTouchEl.id = 'leoTouchPad';
+      leoTouchEl.hidden = true;
+      const makePadBtn = (label, col, row, onDown, onUp) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = label;
+        b.style.gridColumn = String(col);
+        b.style.gridRow = String(row);
+        const start = (e) => { e.preventDefault(); e.stopPropagation(); onDown(); };
+        const end = (e) => { e.preventDefault(); e.stopPropagation(); onUp(); };
+        b.addEventListener('pointerdown', start);
+        b.addEventListener('pointerup', end);
+        b.addEventListener('pointercancel', end);
+        b.addEventListener('pointerleave', end);
+        leoTouchEl.appendChild(b);
+      };
+      makePadBtn('▲', 2, 1, () => { touchDrive.throttle = 1; }, () => { touchDrive.throttle = 0; });
+      makePadBtn('◀', 1, 2, () => { touchDrive.steer = 1; }, () => { touchDrive.steer = 0; });
+      makePadBtn('▼', 2, 2, () => { touchDrive.throttle = -1; }, () => { touchDrive.throttle = 0; });
+      makePadBtn('▶', 3, 2, () => { touchDrive.steer = -1; }, () => { touchDrive.steer = 0; });
+      document.body.appendChild(leoTouchEl);
+    }
+
+    function updateRailVisibility() {
+      if (leoRailEl) {
+        leoRailEl.hidden = !active || blind;
+        if (!leoRailEl.hidden) {
+          for (const b of leoRailEl.querySelectorAll('button[data-leo-btn^="c-"]')) {
+            b.classList.toggle('active', b.dataset.leoBtn === 'c-' + contract);
+          }
+        }
+      }
+      if (leoTouchEl) {
+        leoTouchEl.hidden = !active || blind;
+      }
+    }
+
     function syncDash(ui) {
+      ensureExternalRail();
+      updateRailVisibility();
       const { btn, parked, studio: stStudio, sound, pair, setAction, setJob } = ui;
       btn('fleet', 'home', blind ? 'Yard' : 'Leonidas', true, '', 'Switch vehicle or exit');
       const ax = inv.get('AXLE-001');
       const rate = blind ? '' : `${contract.toUpperCase()} <small>S${sd.seed_id}</small>`;
-      if ($('rate') && $('rate').innerHTML !== rate) $('rate').innerHTML = rate;
+      if ($('rate') && $('rate').innerHTML !== rate) {
+        $('rate').innerHTML = rate;
+      }
       const camLabel = stStudio.live ? 'Cut' : camNames[camMode];
       btn('navCam', 'camera', camLabel, true, '', 'Camera · ' + camLabel);
       btn('navSound', sound ? 'sound' : 'mute', '', true, sound ? 'focused' : '', sound ? 'Mute' : 'Sound on');
@@ -2658,23 +3267,30 @@
       document.body.classList.remove('hasLoad', 'pailPick', 'atPress');
 
       const line = $('feedback'), spec = $('specs');
+      // Always keep floating mid-screen #specs hidden during Leonidas so play surface is uncluttered!
+      if (spec) spec.hidden = true;
       if (blind) {
         if (line) line.hidden = true;
-        if (spec) spec.hidden = true;
       } else {
-        const a = `Contract ${contract} · Tick ${tick}`;
-        const b = `AXLE-001@${ax?.current_owner || '?'} (${ax?.bent_end_deg || 0}°, ${ax?.scratches.length || 0} scr) · Carrier ${st.carrier.blocked ? 'BLOCKED' : 'CLEAR'}`;
+        const a = `CONTRACT ${contract.toUpperCase()} · TICK ${tick}`;
+        const clearStr = st.carrier.nearest_clearance_m >= 90 ? 'OPEN' : st.carrier.nearest_clearance_m.toFixed(2) + 'm';
+        const b = `AXLE-001@${ax?.current_owner || '?'} (${(ax?.bent_end_deg || 0).toFixed(1)}°, ${ax?.scratches.length || 0} scr) · Carrier ${st.carrier.blocked ? 'BLOCKED' : 'CLEAR ' + clearStr} · Roof x=${st.roof.x.toFixed(1)}m · Bales ${inv.bankedBales.length}`;
+        const hudKey = a + '|' + b;
         if (line) {
           line.hidden = false;
-          line.innerHTML = `<b></b> · <span></span><i></i>`;
-          line.firstChild.textContent = a;
-          line.querySelector('span').textContent = b;
-          const pct = clamp(Math.round((st.carrier.z + 46) / 38 * 100), 0, 100);
-          if (line.lastChild) line.lastChild.style.width = pct + '%';
-        }
-        if (spec) {
-          spec.hidden = false;
-          spec.textContent = `Clearance ${st.carrier.nearest_clearance_m.toFixed(2)} m · Roof x=${st.roof.x.toFixed(1)} m · Bales ${inv.bankedBales.length}`;
+          if (hudKey !== lastHudKey) {
+            if (!line._leoB) {
+              line.innerHTML = '<b></b> · <span></span><i></i>';
+              line._leoB = line.firstChild;
+              line._leoS = line.querySelector('span');
+              line._leoI = line.lastChild;
+            }
+            line._leoB.textContent = a;
+            line._leoS.textContent = b;
+            const pct = clamp(Math.round((st.carrier.z + 46) / 38 * 100), 0, 100);
+            if (line._leoI) line._leoI.style.width = pct + '%';
+            lastHudKey = hudKey;
+          }
         }
       }
 
@@ -2682,8 +3298,8 @@
         if (!handButter.held_id && !st.rig.hardpoint_part) handButterTransaction('pick', { instance_id: 'AXLE-001' });
         else if (handButter.held_id && !st.rig.hardpoint_part) handButterTransaction('pin', { instance_id: handButter.held_id, target_host: 'recovery_rig' });
         else if (!st.cable.attached && !st.roof.detached) catchShedDiagonal('DIAG-01');
-        else if (st.cable.attached) pullShed('toward_press', 2800);
-        sync();
+        else if (st.cable.attached) pullShed(st.rig.x >= 4.5 ? 'toward_press' : 'toward_road', 2800);
+        sync?.();
       });
       setJob(() => {
         const order = ['first-minute', 'A', 'B', 'C', 'D'];
@@ -2691,8 +3307,8 @@
         enter({ contract: next, seed: sd.seed_id, blind });
       });
 
-      btn('dockMode', 'drive', blind ? 'Act' : 'Cycle', !parked);
-      btn('dockAction', 'fit', blind ? 'Do' : (!st.rig.hardpoint_part ? 'Pick/Pin' : !st.cable.attached ? 'Hook Diag' : 'Pull Shed'), !parked, 'keyAction');
+      btn('dockMode', 'drive', blind ? 'Act' : 'Pull Dir', !parked);
+      btn('dockAction', 'fit', blind ? 'Do' : (!st.rig.hardpoint_part ? (handButter.held_id ? 'Pin Axle' : 'Pick Axle') : !st.cable.attached ? 'Hook Diag' : 'Pull Shed'), !parked, 'keyAction');
       btn('dockJob', 'fast', blind ? 'Next' : 'Next Contract', !parked);
       btn('dockRide', 'reset', 'Exit yard', !parked);
       btn('dockBuild', 'brick', 'Studs', !parked, false);
@@ -2702,26 +3318,91 @@
       btn('dockFlip', 'play', 'Resume', parked);
     }
 
-    // Direct canvas pointer/touch interaction (Hand Butter single-ray pick/pin)
+    // Direct 3D canvas hover + tap raycast (Hand Butter single-ray pick / pin / hook / pull / tapJoint)
+    function raycastTarget(clientX, clientY) {
+      if (!view || !active || !stageGroup) return null;
+      const rect = view.getBoundingClientRect();
+      if (!rect.width || !rect.height) return null;
+      _ndc.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+      _raycaster.setFromCamera(_ndc, camera);
+      const targets = [];
+      if (meshes.axleHit && meshes.axle.visible) targets.push(meshes.axleHit);
+      if (meshes.rigHardpointHit) targets.push(meshes.rigHardpointHit);
+      if (meshes.diagHit && meshes.diag.visible) targets.push(meshes.diagHit);
+      if (meshes.pressHit && meshes.press.visible) targets.push(meshes.pressHit);
+      if (contract === 'B' && meshes.posts) {
+        for (const pg of Object.values(meshes.posts)) {
+          if (pg.visible) targets.push(pg);
+        }
+      }
+      const hits = _raycaster.intersectObjects(targets, true);
+      for (const h of hits) {
+        let cur = h.object;
+        while (cur) {
+          if (cur.userData && cur.userData.leoHit) return cur.userData.leoHit;
+          cur = cur.parent;
+        }
+      }
+      return null;
+    }
+
     if (view) {
+      let downX = 0, downY = 0, lastHoverMs = 0;
+      view.addEventListener('pointermove', (ev) => {
+        if (!active || ev.pointerType !== 'mouse') return;
+        const now = performance.now();
+        if (now - lastHoverMs < 55) return;
+        lastHoverMs = now;
+        const hit = raycastTarget(ev.clientX, ev.clientY);
+        hoveredTarget = hit;
+        view.style.cursor = hit ? 'pointer' : '';
+      }, { passive: true });
+
       view.addEventListener('pointerdown', (ev) => {
         if (!active || ev.button === 2) return;
-        const rect = view.getBoundingClientRect();
-        const nx = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
-        const ny = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
-        const ray = new THREE.Raycaster();
-        ray.setFromCamera(new THREE.Vector2(nx, ny), camera);
+        downX = ev.clientX;
+        downY = ev.clientY;
+      });
+
+      view.addEventListener('pointerup', (ev) => {
+        if (!active || ev.button === 2) return;
+        if (Math.hypot(ev.clientX - downX, ev.clientY - downY) > 14) return; // was an orbit drag
+        const hit = raycastTarget(ev.clientX, ev.clientY);
+        if (!hit) return;
         const mod = ev.pointerType === 'touch' ? 'touch' : 'mouse';
-        if (meshes.axle && ray.intersectObject(meshes.axle, true).length > 0 && !handButter.held_id) {
-          handButterTransaction('pick', { instance_id: 'AXLE-001', modality: mod });
-          sync();
-        } else if (meshes.rigHardpoint && ray.intersectObject(meshes.rigHardpoint, true).length > 0 && handButter.held_id) {
-          handButterTransaction('pin', { instance_id: handButter.held_id, target_host: 'recovery_rig', modality: mod });
-          sync();
-        } else if (meshes.diag && ray.intersectObject(meshes.diag, true).length > 0 && st.rig.hardpoint_part) {
-          catchShedDiagonal('DIAG-01');
-          sync();
+        if (hit === 'axle') {
+          if (!handButter.held_id) {
+            handButterTransaction('pick', { instance_id: 'AXLE-001', modality: mod });
+            notify?.('Picked AXLE-001 — tap red rig hardpoint to pin');
+          }
+        } else if (hit === 'hardpoint') {
+          if (handButter.held_id) {
+            handButterTransaction('pin', { instance_id: handButter.held_id, target_host: 'recovery_rig', modality: mod });
+            notify?.('Pinned AXLE-001 crosswise on RIG-HP-01');
+          } else if (st.rig.hardpoint_part) {
+            handButterTransaction('pick', { instance_id: st.rig.hardpoint_part, modality: mod });
+            notify?.('Unhooked ' + st.rig.hardpoint_part);
+          }
+        } else if (hit === 'diag') {
+          if (st.rig.hardpoint_part && !st.cable.attached && !st.roof.detached) {
+            catchShedDiagonal('DIAG-01');
+            notify?.('Hooked DIAG-01 — drive away or tap again to pull');
+          } else if (st.cable.attached && !st.roof.detached) {
+            pullShed(st.rig.x >= 4.5 ? 'toward_press' : 'toward_road', 2800);
+          }
+        } else if (hit === 'press') {
+          const feedId = handButter.held_id || (inv.get('AXLE-001')?.destination_state === 'active_on_machine_or_world' ? 'AXLE-001' : null);
+          if (feedId) {
+            feedToRollers(feedId);
+            notify?.('Fed ' + feedId + ' into roller press');
+          }
+        } else if (hit.startsWith('post:')) {
+          const pid = hit.slice(5);
+          const r = tapJoint(pid);
+          if (r.ok) notify?.(`${pid}: ${Math.round(r.reading.load_N)} N (${Math.round(r.reading.demand_ratio * 100)}%)`);
         }
+        syncVisuals();
+        sync?.();
       });
     }
 
@@ -2730,17 +3411,23 @@
     // -----------------------------------------------------------------------
     function enter(opts = {}) {
       ensureStage();
+      ensureExternalRail();
       api.bucket?.take?.unmount?.();
       api.smasher?.exit?.();
       api.experiment?.exit?.(true);
+      stashZone?.();
       contract = ['first-minute', 'A', 'B', 'C', 'D'].includes(opts.contract) ? opts.contract : 'first-minute';
       sd = seedSpec(opts.seed || 1);
       blind = !!opts.blind;
       active = true;
+      lastHudKey = '';
+      lastRateHtml = '';
       stageGroup.visible = true;
       camMode = opts.camMode ?? 0;
       resetOrbit?.();
       resetState();
+      updateRailVisibility();
+      resize?.();
       sync?.();
       return state();
     }
@@ -2748,7 +3435,14 @@
     function exit(fromReset = false) {
       if (!active) return false;
       active = false;
+      hoveredTarget = null;
+      touchDrive = { throttle: 0, steer: 0, brake: 0 };
+      if (view) view.style.cursor = '';
       if (stageGroup) stageGroup.visible = false;
+      if (renderer) renderer.shadowMap.autoUpdate = true;
+      restoreZone?.();
+      updateRailVisibility();
+      resize?.();
       if (!fromReset) {
         resetOrbit?.();
         sync?.();

@@ -6295,19 +6295,32 @@ sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-31,righ
   const opticalQuad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),lensPass);
   opticalQuad.frustumCulled=false;lensScene.add(opticalQuad);
 let focus=new V(),dpr=matchMedia('(pointer:coarse)').matches?1.08:1.2,aperture=.25,clock=0;
-function resize(w=view.clientWidth||innerWidth,h=view.clientHeight||innerHeight){if(!arguments.length&&document.body.classList.contains('recording')){w=960;h=480}renderer.setPixelRatio(Math.min(dpr,Math.sqrt(1800000/(w*h))));renderer.setSize(w,h,false);gate.setSize(view.width,view.height);camera.aspect=w/h;camera.updateProjectionMatrix()}
+const isSoftGL=(()=>{try{const gl=renderer.getContext();const dbg=gl.getExtension('WEBGL_debug_renderer_info');const s=String(dbg?gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)||'');return /swiftshader|llvmpipe|software|mesa/i.test(s)}catch(_){return false}})();
+let leoShadowTick=0;
+function resize(w=view.clientWidth||innerWidth,h=view.clientHeight||innerHeight){if(!arguments.length&&document.body.classList.contains('recording')){w=960;h=480}const capDpr=(isSoftGL&&window.yard?.leonidas?.active)?Math.min(dpr,0.55):dpr;renderer.setPixelRatio(Math.min(capDpr,Math.sqrt(1800000/(w*h))));renderer.setSize(w,h,false);gate.setSize(view.width,view.height);camera.aspect=w/h;camera.updateProjectionMatrix()}
 addEventListener('resize',()=>resize());resize();
 
 
 function photo(){
+ const leoActive=!!api.leonidas?.active;
+ if(leoActive&&api.leonidas.focusPoint)focus.copy(api.leonidas.focusPoint());
  camera.updateMatrixWorld();cone.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
- for(const o of batches)o.visible=cone.intersectsBox(o.userData.region)&&o.userData.region.distanceToPoint(camera.position)<132;
- for(const a of api.animals)a.root.visible=cone.intersectsSphere(new T.Sphere(a.root.position,3))&&a.root.position.distanceTo(camera.position)<88;
+ const batchDist=(leoActive&&isSoftGL)?42:132;
+ for(const o of batches)o.visible=cone.intersectsBox(o.userData.region)&&o.userData.region.distanceToPoint(camera.position)<batchDist;
+ for(const a of api.animals)a.root.visible=cone.intersectsSphere(new T.Sphere(a.root.position,3))&&a.root.position.distanceTo(camera.position)<(leoActive&&isSoftGL?32:88);
  api.sight.value=camera.position.distanceTo(focus);sun.target.position.copy(focus);sun.position.copy(focus).add(new V(-41,46,-37));sun.target.updateMatrixWorld();
+ if(leoActive&&isSoftGL){
+  if(sun.castShadow)sun.castShadow=false;
+  if(renderer.shadowMap.autoUpdate)renderer.shadowMap.autoUpdate=false;
+  renderer.setRenderTarget(null);renderer.render(scene,camera);
+  return;
+ }
+ if(!sun.castShadow)sun.castShadow=true;
+ if(!renderer.shadowMap.autoUpdate)renderer.shadowMap.autoUpdate=true;
  camera.updateMatrixWorld();let pt=focus.clone().project(camera);
  optics.pixel.value.set(1/view.width,1/view.height);optics.clip.value.set(camera.near,camera.far);
  optics.plane.value.set(.5+pt.x*.5,.5+pt.y*.5,-focus.clone().applyMatrix4(camera.matrixWorldInverse).z,lensDepth?1.16:0);
- optics.tune.value.set(-.07,.16,.16);optics.iris.value=(api.studs?.active?0:aperture)*Math.min(view.height,view.width*1.25)*.010;
+ optics.tune.value.set(-.07,.16,.16);optics.iris.value=((api.studs?.active||leoActive)?0:aperture)*Math.min(view.height,view.width*1.25)*.010;
  optics.film.value.set(1.035,0);
  renderer.setRenderTarget(gate);renderer.render(scene,camera);renderer.setRenderTarget(null);renderer.render(lensScene,lensCam);
 }
@@ -6851,7 +6864,7 @@ function simulate(dt){
  api.mouseArm?.step(dt);const m=driver;clock+=dt;impact*=Math.exp(-dt*6);if(api.coop?.viewer){api.replica.step(dt);api.bucket.step(dt);dustStep(dt);return}actionLock=Math.max(0,actionLock-dt);
  let [throttle,steer,brake]=api.bucket?.take.active?api.bucket.take.driving():api.smasher?.operator?[0,0,true]:pedal(m);
  if(api.experiment?.active){api.experiment.driveInput(throttle,steer,brake);throttle=0;steer=0;brake=true}
- if(api.leonidas?.active){api.leonidas.driveInput(throttle,steer,brake);throttle=0;steer=0;brake=true}
+ if(api.leonidas?.active){api.leonidas.driveInput(throttle,steer,brake);api.leonidas.step(dt);dustStep(dt);return}
  if(!foot&&m.z>39&&m.z<55&&abs(m.x+21)<5&&m.v*cos(m.yaw)>0&&m.v*m.v>Math.max(0,49-m.z)*9){brake=true;throttle=0}
  if(foot){walkStep(dt,throttle,steer);steer=0;throttle=0}
  if(api.donkey?.ridden){api.donkey.ride(throttle,steer,keys.shift||touchBrake);throttle=steer=0}
@@ -7036,7 +7049,8 @@ const stamp=sheet(96),glow=stamp.createRadialGradient(48,48,2,48,48,48);glow.add
 const shadowPaint=new T.MeshBasicMaterial({map:new T.CanvasTexture(stamp.canvas),transparent:true,depthWrite:false});
 const shades=[...machines.map(m=>m.root),wreck,bin,skip].map((o,i)=>[o,obj(new T.PlaneGeometry(i===5?3.8:5.1,i<2?10:7.1),shadowPaint,0,0,0)]);
 function draw(dt){
- if(dt>0&&typeof trees==='function')trees(clock,dt);if(dt>0&&typeof wild==='function')wild(clock,dt,foot||driver);if(dt>0&&typeof mill==='function')mill(clock,dt);
+ const leoSoft=!!(api.leonidas?.active&&isSoftGL);
+ if(dt>0&&(!leoSoft||(cadence&3)===0)){if(typeof trees==='function')trees(clock,dt);if(typeof wild==='function')wild(clock,dt,foot||driver);if(typeof mill==='function')mill(clock,dt)}
  rings.forEach((o,k)=>{let a=(clock*.64+k*.47)%1;o.scale.setScalar(.07+a*.99);o.material.opacity=.35*(1-a)});
  shades.forEach(([o,a])=>{a.visible=o.visible&&o.parent===scene;if(!a.visible)return;let {x,z}=o.position;a.position.set(x,ground(x,z)+.046,z);if(o===runner.root)a.scale.setScalar(1/(1+Math.max(0,runner.alt-ground(x,z))*.43));a.rotation.set(-pi/2,o.rotation.y,0,'YXZ')});
  if(!studio.follow(dt||.04)){if(!(api.experiment?.camera(dt||.04)||api.leonidas?.camera(dt||.04))){loadView.update(dt);moveCam(dt||.04)}}studs.update();api.experiment?.draw?.(dt);api.leonidas?.draw?.(dt);api.mouseArm?.draw();api.burnBay?.draw();api.flame?.draw(dt);api.shot?.draw(dt);if(api.shot?.active)tether.guides(false);api.bucket?.draw();api.fingers?.pose();photo();api.mountain?.frame();updateSound();if(clock>noteEnd)$('note').style.opacity=0;
@@ -7590,7 +7604,7 @@ function orbit(x,y){if(loadView.tracking&&!studs.active){loadView.manual();pitch
 view.onpointerdown=e=>{
  if(studio.on)return;if(document.body.classList.contains('quiet')){quiet(false);return}
  if(fingers.size>=2)return;view.setPointerCapture(e.pointerId);
- let orbitOnly=api.smasher?.operator||!!watch||still||angle===4||isArm()&&(hands.fine||sticks.has('left'))||e.button===2;
+ let orbitOnly=api.smasher?.operator||!!watch||still||angle===4||api.leonidas?.active||isArm()&&(hands.fine||sticks.has('left'))||e.button===2;
  let f={x:e.clientX,y:e.clientY,ox:e.clientX,oy:e.clientY,orbitOnly,tap:e.button===0,at:performance.now()};
  fingers.set(e.pointerId,f);
  if(fingers.size===2){span=gap();center=mid();analog=null;$('ghost').hidden=true;if(studs.active)studs.preview();for(let a of fingers.values()){a.orbitOnly=true;a.tap=false}return}
@@ -7619,7 +7633,7 @@ view.onpointermove=e=>{
 };
 view.onlostpointercapture=view.onpointerup=view.onpointercancel=e=>{
  const f=fingers.get(e.pointerId);if(!fingers.delete(e.pointerId))return;
- if(f.tap&&e.type==='pointerup'&&(studs.active||performance.now()-f.at<280))hands.aim(e);
+ if(f.tap&&e.type==='pointerup'&&!api.leonidas?.active&&(studs.active||performance.now()-f.at<280))hands.aim(e);
  analog=null;$('ghost').hidden=true;orbiting=!!fingers.size
 };
 view.onwheel=e=>{zoom=clamp(zoom*Math.exp(e.deltaY*.001),.32,2.9);e.preventDefault()};
@@ -18430,26 +18444,36 @@ const experiment=api.experiment=(()=>{
    st.N_bar=st.theta_p>thetaBar?Math.max(0,95000.0*(st.theta_p-thetaBar)+3600.0*st.omega_p):0;
    st.N_drive=Math.max(0,mRig*GRAV+st.Ty-st.N_front-st.N_bar);
 
-   // S2 canonical longitudinal tire slip ratio
+   // S2 canonical longitudinal tire slip ratio (semi-implicit low-speed stabilization eliminates ticks 20..72 chatter)
    const vWheel=st.omega_w*R_DRIVE;
    const denom=Math.max(Math.abs(vWheel),Math.abs(st.v_rig),0.05);
-   st.slip_ratio=(vWheel-st.v_rig)/denom;
-   const sAbs=Math.abs(st.slip_ratio);
+   const slipPre=(vWheel-st.v_rig)/denom;
+   const sAbs=Math.abs(slipPre);
    let muEff;
    if(sAbs<=0.16)muEff=muTirePeak*(sAbs/0.16);
    else{
     const uSoft=Math.min(1,(sAbs-0.16)/0.42);
     muEff=muTirePeak+(muTireSlide-muTirePeak)*(uSoft*uSoft*(3-2*uSoft))
    }
-   const Ftrac=(st.slip_ratio>=0?1:-1)*muEff*st.N_drive;
+   let Ftrac=(slipPre>=0?1:-1)*muEff*st.N_drive;
 
    // Low-geared V8 puller drivetrain torque balance (no hidden speed cap!)
    const gov=st.omega_w<=11.0?1.0:Math.max(0.10,1.0-(st.omega_w-11.0)/11.0);
    const tauEng=Math.max(0,st.throttle)*cfg.engineMaxTorqueNm*gov;
    const tauBrk=st.brake*7000.0*(st.omega_w>0.05?1.0:st.omega_w/0.05);
-   const alphaW=(tauEng-tauBrk-Ftrac*R_DRIVE-1.0*st.omega_w)/Iw;
+   const kSlip=sAbs<=0.16?((muTirePeak/0.16)*st.N_drive/denom):0;
+   const effIw=Iw+DT_SUB*(1.0+kSlip*R_DRIVE*R_DRIVE);
+   const alphaW=(tauEng-tauBrk-Ftrac*R_DRIVE-1.0*st.omega_w)/effIw;
    st.omega_w=Math.max(0,st.omega_w+alphaW*DT_SUB);
    st.wheelAngleDrive+=st.omega_w*DT_SUB;
+   const vWheelPost=st.omega_w*R_DRIVE;
+   const denomPost=Math.max(Math.abs(vWheelPost),Math.abs(st.v_rig),0.05);
+   st.slip_ratio=(vWheelPost-st.v_rig)/denomPost;
+   if(sAbs<=0.16){
+    const sPostAbs=Math.abs(st.slip_ratio);
+    const muPost=sPostAbs<=0.16?muTirePeak*(sPostAbs/0.16):muTirePeak;
+    Ftrac=(st.slip_ratio>=0?1:-1)*muPost*st.N_drive;
+   }
 
    const FrollRig=cfg.rigRollMu*(st.N_front+st.N_drive);
    const FnetNoRoll=Ftrac-st.Tx;
@@ -18798,7 +18822,47 @@ const experiment=api.experiment=(()=>{
  }
 })();
 
-const leonidas=api.leonidas=window.createLeonidasYard?.({THREE:T,scene,camera,ground,api,studio,studs,sync,resetOrbit,notify,$,view})||null;
+let savedLeonidasYard=null;
+function stashLeonidasZone(){
+ if(savedLeonidasYard)return savedLeonidasYard.y0;
+ const savedDem=dem.slice();
+ const props=[];
+ const stash=o=>{
+  if(!o)return;
+  props.push({o,vis:o.visible});
+  const p=o.position;
+  if(p&&p.x>-22&&p.x<24&&p.z>-56&&p.z<10)o.visible=false;
+ };
+ for(const m of machines)stash(m.root);
+ for(const o of [wreck,bin,skip,pile,...(spares||[]),...tires])stash(o);
+ for(const p of loose)stash(p.root);
+ for(const p of [...(api.parts?.spares||[]),...(api.parts?.pool||[]),...(api.parts?.doors||[]),...(api.recycle?.fridges||[]),...(api.recycle?.blocks||[])])stash(p.root);
+ // Also hide earth spoil pebbles/rocks InstancedMeshes & overlapping concrete slab in the staging area
+ for(const ch of scene.children){
+  if(!ch||ch.name==='leonidas_yard_stage'||ch.name==='first_experiment_stage')continue;
+  if(ch.isInstancedMesh&&ch.frustumCulled===false){props.push({o:ch,vis:ch.visible});ch.visible=false;continue}
+  if(ch.name&&/^Cut bank/i.test(ch.name)){stash(ch);continue}
+  if(ch.isMesh&&ch.position&&ch.position.x>2&&ch.position.x<18&&ch.position.z>-30&&ch.position.z<-12){props.push({o:ch,vis:ch.visible});ch.visible=false}
+ }
+ const y0=relief(0,-25);
+ for(let x=-18;x<=20;x++)for(let z=-52;z<=2;z++){
+  if(x<-159||x>=159||z<-189||z>=129)continue;
+  const n=idx(x,z);dem[n]=y0;pos.setY(n,y0);
+ }
+ pos.needsUpdate=true;tg.computeVertexNormals();
+ ruts.clearRect(0,0,1024,1024);marks.needsUpdate=true;
+ savedLeonidasYard={dem:savedDem,props,y0};
+ return y0;
+}
+function restoreLeonidasZone(){
+ if(!savedLeonidasYard)return;
+ dem.set(savedLeonidasYard.dem);
+ for(let i=0;i<dem.length;i++)pos.setY(i,dem[i]);
+ pos.needsUpdate=true;tg.computeVertexNormals();
+ for(const {o,vis} of savedLeonidasYard.props)o.visible=vis;
+ savedLeonidasYard=null;
+}
+const leonidas=api.leonidas=window.createLeonidasYard?.({THREE:T,scene,camera,renderer,ground,api,studio,studs,sync,resetOrbit,notify,$,view,toss,scar,stashZone:stashLeonidasZone,restoreZone:restoreLeonidasZone,isSoftGL,resize,getOrbit:()=>({yaw,pitch,zoom})})||null;
 const options=new URLSearchParams(location.search);
 let chosen=['tow','trash','dig','runner'].indexOf(options.get('rig'));pick(chosen<0?1:chosen);
 if(![...options.keys()].some(k=>['room','join','coop','yard','park','walk','fire','press','rig','fine','bench','scrap','animal','ride','garage','bay','make','studs','experiment','trial','seed','contract'].includes(k)))bucket.take.start();
