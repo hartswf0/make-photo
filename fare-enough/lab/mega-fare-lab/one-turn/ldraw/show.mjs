@@ -3,6 +3,8 @@ import {pose,clamp} from './motion.mjs';
 const $=id=>document.getElementById(id),get=async (p,mode='json')=>{
  const r=await fetch(new URL(p,import.meta.url));if(!r.ok)throw Error(p+' '+r.status);return r[mode]()
 };
+import {crank} from '../flow/motion.mjs';
+const query=new URLSearchParams(location.search),lab=query.has('flow'),openRig=k=>lab&&['U','V','W'].includes(k);
 const canvas=$('scene'),scene=new T.Scene(),camera=new T.OrthographicCamera(-200,200,200,-200,.2,2600);
 const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.autoUpdate=false;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -13,7 +15,16 @@ const sky=new T.HemisphereLight(0xf7faff,0xc3c2d0,1.25),rim=new T.DirectionalLig
 rim.position.set(-250,310,-280);scene.add(sky,direct,rim);
 const ground=new T.Mesh(new T.PlaneGeometry(2500,2500),new T.ShadowMaterial({opacity:.17}));ground.rotation.x=-Math.PI/2;ground.position.y=-89.65;ground.receiveShadow=true;scene.add(ground);
 const env=new T.RoomEnvironment(),pm=new T.PMREMGenerator(renderer);scene.environment=pm.fromScene(env,.04).texture;scene.environmentIntensity=.56;env.dispose();pm.dispose();
-const names={S1:'Crank drawer',D6:'Shallow drawer',G:'Twin gates',R:'Pocket rotor'},moving=new Set(['shuttle','rotor','lower','upper','pinlower','pinupper','crank']);
+const names=lab?{S1:'Original',E:'Bred #115',U:'24 mm',V:'56 mm',W:'72 mm'}:{S1:'Crank drawer',D6:'Shallow drawer',G:'Twin gates',R:'Pocket rotor'},moving=new Set(['shuttle','rotor','lower','upper','pinlower','pinupper','crank']);
+if(lab){
+ document.body.classList.add('lab');document.title='Flow trials · One Turn';
+ document.querySelector('.brand strong').textContent='Flow trials';
+ document.querySelector('.brand small').textContent='UNPRIMED / LDRAW';
+ $('lab').href='flow/';$('lab').textContent='Fitness & loads ↗';
+ $('count').insertAdjacentHTML('afterend','<span id="status"></span>');
+ $('switch').innerHTML=Object.entries(names).map(([k,v])=>'<button data-key="'+k+'">'+v+'</button>').join('');
+ $('size').firstChild.textContent='Starting load ';
+}else $('back').hidden=true;
 const homeAngle=()=>new T.Vector3(.216,.325,1).normalize().multiplyScalar(900);
 let key='S1',diameter=18.5,data,buf,rig,playing=true,speed=.5,seconds=.15,xray=false,split=false,focus=false,dirty=true,chosen,version=0,tween;
 const colors=[0xff3413,0xffb900,0x0fb889,0xfff7d5,0x1e75fc,0xfa528e,0xff6b00,0xaa54ea,0x98d512];
@@ -132,9 +143,10 @@ function frame(reset=true,animate=true){
  const w=innerWidth,h=innerHeight,nav=document.querySelector('footer').getBoundingClientRect();
  let top=h<=540?12:w<=640?92:58,bottom=h-nav.top+(w<=640?10:0);
  const usable=Math.max(170,h-top-bottom);
- const size=split?590:focus?152:386;
+ const extra=lab&&key==='E'?41.6:0;
+ const size=split?590+extra:focus?(lab?192:152):386+extra;
  const span=Math.max(size*h/usable,(split?415:focus?205:314)*h/w);
- const target=split?new T.Vector3(0,85,0):focus?new T.Vector3(key==='G'?0:4,-18,12):new T.Vector3(0,72,17);
+ const target=lab&&focus?new T.Vector3(0,openRig(key)?99:58,0):split?new T.Vector3(0,85,0):focus?new T.Vector3(key==='G'?0:4,-18,12):new T.Vector3(0,72+extra/2,17);
  const dir=reset?homeAngle():camera.position.clone().sub(controls.target);
  if(focus&&reset)dir.set(.3,.48,1).normalize().multiplyScalar(900);
  let zoom=400/span;
@@ -152,8 +164,10 @@ function rotateAround(g,x,y,z,axis,r){
  g.position.set(x,y,z).applyQuaternion(g.quaternion).negate().add(new T.Vector3(x,y,z))
 }
 function draw(){
- const meta=rig.meta,limit=meta.limit?.stop??3.2,t=Math.min(seconds,limit),m=pose(key,t);
- const a=Math.floor(t*meta.fps),f=t*meta.fps-a,A=rig.frames[a],B=rig.frames[a+1]||A;
+ const meta=rig.meta,limit=meta.limit?.stop??meta.steps/meta.fps,t=Math.min(seconds,limit),m=pose(key,t);
+ if(lab){const phase=crank(t);m.crank=phase.angle;m.shuttle=phase.x}
+ const wide=openRig(key);
+ const a=Math.min(meta.steps,Math.floor(t*meta.fps)),f=t*meta.fps-a,A=rig.frames[a],B=rig.frames[a+1]||A;
  for(let {g,name} of rig.groups){
   g.position.set(0,0,0);
   if(name==='crank')rotateAround(g,-140,-24,0,'z',m.crank);
@@ -166,15 +180,26 @@ function draw(){
    g.position.add(new T.Vector3(x,-y,z).multiplyScalar(2.5))
   }
  }
- let radius=meta.d/2;
+ let radius=meta.d/2,trace=0;
  for(let i=0;i<meta.total;i++){
   const k=i*3,at=j=>(A[k+j]*(1-f)+B[k+j]*f)/meta.scale;
-  m4.makeScale(radius,radius,radius).setPosition(at(0),at(1),at(2));ballMesh.setMatrixAt(i,m4);if(i<3)traced.setMatrixAt(i,m4)
+  let rad=lab&&rig.departed[i]<=t?0:radius;
+  m4.makeScale(rad,rad,rad).setPosition(at(0),at(1),at(2));ballMesh.setMatrixAt(i,m4);
+  if(lab){
+   if(!wide&&at(1)<32&&trace<3&&rad){traced.setMatrixAt(trace,m4);traced.setColorAt(trace++,new T.Color(colors[(i*5+Math.floor(i/7)+Math.floor(i/19))%colors.length]))}
+  }else if(i<3)traced.setMatrixAt(i,m4)
  }
+ if(lab){traced.count=trace;traced.instanceColor.needsUpdate=true}
  ballMesh.instanceMatrix.needsUpdate=true;traced.instanceMatrix.needsUpdate=true;
  if(chosen){chosen.mesh.matrix.copy(chosen.p.mat)}
  const count=meta.events.filter(q=>q.t<=t).length;
  $('count').textContent=split?'Exploded':meta.limit&&t>=limit?'Pinch · stopped':count===2?'2 out · double':count+' out';
+ if(lab){
+  const done=t>=limit-.001,turn=Math.max(0,Math.min(2,Math.floor((t-1)/3)));
+  $('count').textContent=split?'Exploded':wide?(done?(count===meta.total?'Clear':'Timeout')+' · ':'')+count+' out':(t<1?'Fill':done?'Finished':'Turn '+(turn+1))+' · '+count+' out';
+  const load=meta.samples?.[Math.round((t-1)*360)-1];
+  $('status').textContent=wide?(meta.total-count)+' left · no meter':done?meta.cycles.map(v=>v.out).join(' / ')+' · FAIL':(load?.[3]??0).toFixed(1)+' mN·m est.';
+ }
  $('time').value=t*1000;$('time').style.setProperty('--progress',(t/limit*100)+'%');
  renderer.render(scene,camera);dirty=false
 }
@@ -184,23 +209,34 @@ function clear(){
 }
 async function select(k,diam=diameter){
  const v=++version;clear();$('loadtext').hidden=false;$('loadtext').textContent='Loading '+k+'…';
- const file=k+(diam===16?'-16':'');
- const [src,meta,bytes]=await Promise.all([get(k+'.mpd','text'),get(file+'.json'),get(file+'.motion','arrayBuffer')]);
+ const wide=openRig(k),file=lab?'../flow/'+(wide?k:diam===16?(k==='E'?'lightE':'lightS'):(k==='E'?'evolved':'stock')):k+(diam===16?'-16':'');
+ const srcFile=lab&&k!=='S1'?'../flow/'+k:k;
+ const [src,meta,bytes]=await Promise.all([get(srcFile+'.mpd','text'),get(file+'.json'),get(file+'.motion','arrayBuffer')]);
  if(v!==version)return;
  const next=parseMPD(src);
  if(rig){rig.root.removeFromParent();for(let {edges} of rig.groups){edges.geometry.dispose();edges.material.dispose()}for(let a of rig.picks)a.dispose()}
- key=k;diameter=diam;rig=next;rig.meta=meta;rig.frames=unpack(bytes,meta);$('time').max=Math.ceil((meta.limit?.stop??3.2)*1000);scene.add(rig.root);
+ key=k;diameter=diam;rig=next;rig.meta=meta;ballMesh.count=meta.total;rig.departed=Array(meta.total).fill(Infinity);
+ for(let e of meta.events)rig.departed[e.ball]=e.t;
+ if(lab){speed=wide?.25:1;$('meter').textContent=wide?'¼×':'1×'}rig.frames=unpack(bytes,meta);$('time').max=Math.ceil((meta.limit?.stop??meta.steps/meta.fps)*1000);scene.add(rig.root);
  $('num').textContent='0'+(Object.keys(names).indexOf(k)+1)+' / 04';
  $('name').textContent=names[k];$('info').textContent=rig.count+' parts · '+diam+' mm';
  $('caption').textContent=names[k]+' / '+rig.count+' parts';
  $('mpd').href='ldraw/'+k+'.mpd';$('bom').href='ldraw/'+k+'.csv';
  $('size').lastElementChild.textContent=diam+' mm';
+ if(lab){
+  $('size').hidden=wide;$('size').lastElementChild.textContent=meta.total+' balls';
+  $('mpd').href=(k==='S1'?'ldraw/':'flow/')+k+'.mpd';$('bom').href=(k==='S1'?'ldraw/':'flow/')+k+'.csv';
+  $('num').textContent=wide?'OPEN OUTLET':'METERED / 3 TURNS';
+  $('info').textContent=wide?'Free discharge':'24 mm · mount fails';
+  document.querySelector('#badge small').textContent=meta.total+' balls · '+meta.d+' mm';
+  history.replaceState(null,'','?flow&model='+k+(xray?'&xray':'')+(focus?'&detail':'')+(diam===16?'&light':''));
+ }
  for(let b of document.querySelectorAll('[data-key]'))b.setAttribute('aria-pressed',String(k===b.dataset.key));
  $('loadtext').hidden=true;seconds=0;syncLook();frame(true,false);draw();play(true)
 }
 const onError=e=>{$('loadtext').hidden=false;$('loadtext').textContent='Unable to load assembly · '+e.message;console.error(e)};
 function play(on){
- if(on&&rig?.meta.limit&&seconds>=rig.meta.limit.stop)seconds=0;playing=on;$('run').innerHTML='<svg viewBox="0 0 24 24">'+(playing?'<path d="M5 4h4v16H5zM15 4h4v16h-4z"/>':'<path d="M5 3v18l15-9z"/>')+'</svg>';$('run').setAttribute('aria-label',on?'Pause':'Play')
+ if(on&&lab&&rig&&seconds>=rig.meta.steps/rig.meta.fps)seconds=0;if(on&&rig?.meta.limit&&seconds>=rig.meta.limit.stop)seconds=0;playing=on;$('run').innerHTML='<svg viewBox="0 0 24 24">'+(playing?'<path d="M5 4h4v16H5zM15 4h4v16h-4z"/>':'<path d="M5 3v18l15-9z"/>')+'</svg>';$('run').setAttribute('aria-label',on?'Pause':'Play')
 }
 function menu(on){$('files').hidden=!on;$('menu').setAttribute('aria-expanded',String(on))}
 $('menu').onclick=()=>menu($('files').hidden);
@@ -246,7 +282,7 @@ function loop(now){
   camera.position.lerpVectors(o.init,o.off,s).add(controls.target);camera.zoom=o.a+(o.b-o.a)*s;camera.updateProjectionMatrix();controls.update();
   if(s===1)tween=null;dirty=true
  }
- if(playing){seconds+=dt*speed;if(seconds>3.5)seconds=0;if(rig.meta.limit && seconds>=rig.meta.limit.stop){seconds=rig.meta.limit.stop;play(false)}dirty=true}
+ if(playing){seconds+=dt*speed;if(lab&&seconds>=rig.meta.steps/rig.meta.fps){seconds=rig.meta.steps/rig.meta.fps;play(false)}else if(!lab&&seconds>3.5)seconds=0;if(rig.meta.limit && seconds>=rig.meta.limit.stop){seconds=rig.meta.limit.stop;play(false)}dirty=true}
  if(dirty)draw()
 }
 async function boot(){
@@ -254,7 +290,7 @@ async function boot(){
  [data,buf]=await Promise.all([get('partmap.json'),get('faces.bin','arrayBuffer').then(b=>new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())]);
  const params=new URLSearchParams(location.search);
  xray=params.has('xray');focus=params.has('detail');split=params.has('explode');
- await select(Object.hasOwn(names,params.get('model'))?params.get('model'):'S1',params.get('ball')==='16'?16:18.5);
+ await select(Object.hasOwn(names,params.get('model'))?params.get('model'):'S1',(lab?params.has('light'):params.get('ball')==='16')?16:18.5);
  requestAnimationFrame(loop)
 }
 boot().catch(e=>{onError(e);window.dispatchEvent(new Event('viewer-failed'))});

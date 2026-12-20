@@ -1,0 +1,33 @@
+module,part,colour,quantity,title
+crown,2431.dat,1,12,Tile  1 x  4 with Groove
+crown,3069b.dat,1,4,Tile  1 x  2 with Groove
+crown,3666.dat,1,4,Plate  1 x  6
+crown,3666.dat,14,12,Plate  1 x  6
+crown,60479.dat,1,4,Plate  1 x 12
+crown,6141.dat,15,4,Plate  1 x  1 Round
+crown,63864.dat,1,4,Tile  1 x  3
+frame,2454b.dat,1,12,Brick  1 x  2 x  5 with Blocked Open Studs and Symmetric Inner Ridges
+frame,3004.dat,1,16,Brick  1 x  2
+frame,3004.dat,14,12,Brick  1 x  2
+frame,3024.dat,1,2,Plate  1 x  1
+frame,3666.dat,1,4,Plate  1 x  6
+frame,4477.dat,1,2,Plate  1 x 10
+frame,60479.dat,1,6,Plate  1 x 12
+funnel,3037.dat,15,24,Slope Brick 45  2 x  4
+funnel,3037.dat,71,24,Slope Brick 45  2 x  4
+funnel,3038.dat,71,16,Slope Brick 45  2 x  3
+funnel,3040b.dat,15,12,Slope Brick 45  2 x  1
+funnel,3046.dat,15,12,Slope Brick 45  2 x  2 Double Concave
+funnel,3046.dat,71,16,Slope Brick 45  2 x  2 Double Concave
+glass,2453b.dat,47,40,Brick  1 x  1 x  5 with Solid Stud
+glass,59349.dat,47,16,Panel  1 x  6 x  5
+neck,3010.dat,14,12,Brick  1 x  4
+plinth,2445.dat,71,2,Plate  2 x 12
+plinth,3027.dat,72,8,Plate  6 x 16
+plinth,3028.dat,71,10,Plate  6 x 12
+plinth,3070b.dat,72,9,Tile  1 x  1 with Groove
+plinth,4162.dat,72,9,Tile  1 x  8
+rim,2453b.dat,1,8,Brick  1 x  1 x  5 with Solid Stud
+rim,3024.dat,14,2,Plate  1 x  1
+rim,3710.dat,14,2,Plate  1 x  4
+rim,60479.dat,14,2,Plate  1 x 12

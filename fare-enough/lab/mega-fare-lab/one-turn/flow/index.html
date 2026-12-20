@@ -1,0 +1,58 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Flow trials · Fitness</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:18px clamp(14px,4vw,52px) 50px;background:#f3f2ed;color:#112433;font:15px/1.4 system-ui,sans-serif;max-width:1120px}nav,.row,.options{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+h1,h2,p{margin:0}h1{font-size:clamp(37px,6vw,72px);letter-spacing:-.07em;line-height:1.12;margin:22px 0 10px}h2{font-size:24px;letter-spacing:-.05em}small,label,output,.mono{font:600 12px/1.5 ui-monospace,monospace}small{text-transform:uppercase;letter-spacing:.06em}a{color:#124ea4;text-underline-offset:3px;font-weight:600}nav a,.links a{background:#102635;color:white;border-radius:22px;padding:10px 14px;text-decoration:none;font-size:13px}section{border-top:1px solid #abb6b9;margin-top:24px;padding-top:16px}section>p{margin:9px 0;font-size:14px;color:#3a5058}.stop{color:#ae3215}.good{color:#006755}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:28px}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin:10px 0 0}td,th{text-align:right;padding:9px 3px;border-bottom:1px solid #d5d9d7;font-size:14px}th{font-size:11px;color:#435969;text-transform:uppercase}td:first-child,th:first-child{text-align:left}
+#strips{display:flex;flex-direction:column;gap:6px;margin-top:12px}.strip{display:grid;align-items:center;gap:8px;grid-template-columns:70px 1fr 45px;font:600 13px monospace}.track{display:flex;gap:3px}.track b{flex:1;height:26px;border-radius:3px;background:#df6548}.track .ok{background:#087969}
+#plot{background:#102635;border-radius:12px;margin:13px 0 5px;padding:12px;color:#dbe7ee}svg{width:100%;display:block}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}.stats b{font-size:clamp(19px,3vw,32px);display:block;letter-spacing:-.05em} .stats small{font-size:10px}button,select{padding:9px 12px;background:white;font:600 13px system-ui;border:1px solid #bdcacb;border-radius:9px;cursor:pointer;color:inherit}input{width:100%;accent-color:#087969}label{display:block;flex:1;min-width:122px}summary{cursor:pointer;font-weight:650;padding:11px 0}details p{font-size:14px;line-height:1.6;margin-bottom:8px}.options{margin:12px 0;gap:17px}#gene{display:flex;align-items:end;height:62px;gap:6px;border-bottom:2px solid}#gene div{background:#2367b3;flex:1;color:white;text-align:center;font:12px/18px monospace;border-radius:3px 3px 0 0}#runs{max-width:100%}#p,#m,#cause{font-size:14px;margin:6px 0}#main{display:none}#fit{margin-top:10px}.links{display:flex;gap:6px}.links a{font-size:12px;padding:8px 12px}
+@media(max-width:720px){.grid{grid-template-columns:1fr;gap:0}.stats{grid-template-columns:1fr 1fr}h2{font-size:22px}#case{font-size:12px}small{font-size:11px}td{font-size:13px}.row small{font-size:10px}body{font-size:14px}.options{gap:10px}}
+.stats small,#plot small{text-transform:none}</style>
+<nav><a href="../?flow&xray">← Watch trials</a><small>One Turn / 02</small><a href="../One-Turn.zip">Kit ↓</a></nav>
+<h1 id=head>Scoring trials…</h1>
+<div id=main>
+<p>One request must release one ball and reload. Three requests per pack. No priming, resets, leaks or manual clears.</p>
+<div class=grid><section>
+<div class=row><h2>Metered turns</h2><small>18 requests each</small></div>
+<table><thead><tr><th>Design</th><th>1 exit</th><th>+ reload</th><th>Packs passed</th></tr></thead><tbody id=score></tbody></table>
+<p>Each test pack must pass all three turns. Any overlap above 1 mm or estimated drive torque above 25 mN·m fails the pack.</p>
+<table><thead><tr><th>Starting pack</th><th>Original</th><th>Bred #115</th></tr></thead><tbody id=cases></tbody></table>
+<p>Each digit counts one turn’s exits. <b class=stop>Red</b> marks a miss or a failed reload.</p>
+</section><section>
+<div class=row><h2>Open outlet</h2><small>300 balls × 8 packs</small></div>
+<div id=strips></div>
+<p>Green means all 300 passed. Orange means stock remained after 0.65 seconds without an exit or a five-second timeout. Tap a width for the same high-friction pack.</p>
+<div class=links><a href="../?flow&model=V&xray">56 mm · blocked</a><a href="../?flow&model=W&xray">72 mm · clear</a></div>
+<details open><summary>Can 72 mm feed a drawer?</summary><p id=direct></p></details>
+</section></div>
+<section>
+<div class=row><h2>Drive &amp; motor head</h2><select id=case><option value=stock>Original · 300</option><option value=evolved>Bred #115 · 300</option><option value=lightS>Original · 40</option><option value=lightE>Bred #115 · 40</option></select></div>
+<div class=options>
+<label>Drawer <output id=g></output> g<input id=grams type=range min=30 max=200 step=5 value=75></label>
+<label>Rail friction <output id=f></output><input id=rail type=range min=0 max=.6 step=.01 value=.25></label>
+<label>Torque budget <output id=b></output> mN·m<input id=budget type=range min=5 max=50 step=1 value=25></label>
+<button id=reset>Reset</button>
+</div>
+<div id=plot><div class=row><small style="color:#69e8cd">Drive torque</small><small style="color:#fcb258">Head bending</small><small>mN·m</small></div>
+<svg id=chart viewBox="0 0 840 134" role=img aria-label="Drive torque and output bending over three cycles"></svg>
+<div class=row><small>Turn 1</small><small>Turn 2</small><small>Turn 3</small></div></div>
+<div class=stats id=stats></div>
+<p id=verdict></p>
+<p><b class=stop>Mount fails.</b> Motor housing gaps of <b id=gaps></b>. No retention pins or outboard crank bearing. Rebuild and brace the cradle before powered trials.</p>
+<details><summary>Assumptions and load path</summary>
+<p>Changing the sliders recalculates load estimates from the selected contact trace. It leaves the recorded selection criteria and particle paths unchanged. The dashed line applies to drive torque only. Head bending has no verified rating. Lift is a conservative required restraint per side at the tile plane.</p>
+<p>For each drawer contact, normal impulse divided by the time step gives a force. Sum absolute components with a friction allowance. Include slider mass, acceleration, gravity, rail drag, assumed slot friction 0.10 and efficiency 0.80. The 24 mm crank radius converts yoke force to torque. Transverse force acts about 32 mm ahead of the motor face. No rotary inertia, wire load, shaft flex, compliance or thermal model. The 25 mN·m screen is half the configured feedback cap, not a rated capacity.</p>
+<p><a href=drive.md>Drive calculations</a> · <a href=mount.json>Measured geometry</a> · <a href=motion.mjs>Equations</a> · <a href=cycles.json>Peak loads</a></p>
+</details></section>
+<section><div class=row><h2>Funnel selection</h2><small id=count></small></div>
+<div class=grid><div>
+<table><thead><tr><th>Balls through</th><th>Original</th><th>Bred #115</th></tr></thead><tbody id=breeding></tbody></table>
+<p style="margin-top:12px">The training leader failed on unseen packs. Neither shape reached three exits on every holdout. Both retain the 24 mm neck.</p>
+<details><summary>How the search ran</summary><p>Ten founders, six model-written children after reviewing founder traces, then nine generations of twelve programmatic mutations. Two-way tournaments select parents. The seven digits specify extra 3.2 mm plates under successive slope rings from the throat out. The first word of the mutation prompt selects the operator. The program mutates that instruction as well. Free prose is recorded for review.</p>
+<p>Rank by worst pack, fewer dry starts, more packs giving three exits, then total exits, then lower height. Select once before opening 30 new packs. The ranking rewards early flow. Only the separate meter test checks one-at-a-time delivery and reload.</p></details></div>
+<div><div class=options><select id=runs></select><button id=parent>Parent</button><button id=donor>Donor</button></div><div id=gene></div>
+<p id=p></p><p id=m></p><p id=cause></p></div></div>
+</section>
+<section><nav><a href=history.json>Lineage</a><a href=held.json>Holdout</a><a href=bulk.json>Bulk</a><a href=E.mpd>MPD</a><a href=method.md>Protocol</a></nav></section>
+</div>
+<script type=module src="board.mjs"></script></html>

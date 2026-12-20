@@ -1,0 +1,14 @@
+[
+  {
+    "P": "Extend the single-file throat by almost one ball diameter. Test whether an additional staged ball forms naturally or the longer throat merely hides starvation. Start empty and measure the first entry and every reload. rise=6000000",
+    "M": "local Change just the innermost rise by one plate. Reject any apparent gain that depends on preloading the queue."
+  },
+  {
+    "P": "Allocate the same height to the last two converging transitions above the throat. Test whether splitting the drop changes how opposing streams meet at the lip. Count timeouts with balls still in the hopper. rise=0330000",
+    "M": "exchange Move one plate from the third ring to the second or reverse the transfer. Preserve total height and compare the same starting packs."
+  },
+  {
+    "P": "Keep the throat entrance unchanged and split six plates across the outer approach. Test whether the upstream packing pattern alone changes discharge. Compare low fill against a bulk load. rise=0002022",
+    "M": "cross Import a contiguous inner section from a parent that reloaded successfully. Keep the outermost approach intact and test for a worse low-fill result."
+  }
+]

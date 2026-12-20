@@ -1,0 +1,103 @@
+{
+  "assembly": "ldraw/S1.mpd",
+  "source": "LDraw official surfaces, S1 placements, 0.4 mm/LDU. Positive y downward.",
+  "gate": "FAIL",
+  "checks": {
+    "pad_contact": false,
+    "positive_motor_retention": "ABSENT",
+    "external_crank_bearing": "ABSENT",
+    "post_diagonal_or_side_bracing": "ABSENT",
+    "shaft_axis_aligned": true,
+    "other_housing_bounds_candidates": [],
+    "path": "The 22169 housing clears the cradle tiles. The load path to the posts is open. The output axle cannot restrain housing roll."
+  },
+  "geometry_mm": {
+    "motor_origin": [
+      -56.0,
+      -9.6,
+      88.0
+    ],
+    "output_face_z": 84.0,
+    "shaft_z": [
+      60.2,
+      91.8
+    ],
+    "shaft_past_output_face": 7.8,
+    "crank_pair_midplane_z": 64.0,
+    "face_to_crank_pair": 20.0,
+    "crank_radius": 24.0,
+    "yoke_midplane_z": 52.0,
+    "face_to_yoke_midplane": 32.0,
+    "possible_face_to_bush_range": [
+      24.0,
+      40.0
+    ],
+    "pads": [
+      {
+        "center_mm": [
+          -56.0,
+          6.4,
+          88.0
+        ],
+        "clearance_mm": 4.4
+      },
+      {
+        "center_mm": [
+          -56.0,
+          6.4,
+          136.0
+        ],
+        "clearance_mm": 0.4
+      }
+    ],
+    "post_x": [
+      -64.0,
+      -48.0
+    ],
+    "post_z": [
+      88.0,
+      136.0
+    ],
+    "lateral_spacing": 16.0,
+    "fore_aft_spacing": 48.0,
+    "base_y": 83.2,
+    "post_stack_height_to_tile": 76.8,
+    "shaft_above_tile": 16.0,
+    "shaft_above_base": 92.8
+  },
+  "ideal_restrained_example": {
+    "interpretation": "Required reactions if rebuilt with rigid positive restraints at the indicated rows. The current layout cannot supply these as modelled.",
+    "angle_deg": 90.0,
+    "pin_force_x_N": 1.0,
+    "crank_moment_Nmm": 24.0,
+    "output_face_bending_Nmm": 32.0,
+    "row_reactions_x_N": [
+      -1.75,
+      0.75
+    ],
+    "tile_plane": {
+      "roll_Nmm": 40.0,
+      "vertical_transfer_N_per_side": 2.5,
+      "centered_total_preload_N_at_first_lift": 5.0
+    },
+    "base_plane": {
+      "roll_Nmm": 116.8,
+      "vertical_transfer_N_per_side": 7.3,
+      "centered_total_preload_N_at_first_lift": 14.6
+    }
+  },
+  "model": [
+    "F is signed horizontal pin force in N. Default 1 N is a unit load. Angle starts at the left dead centre and increases as in motion.mjs.",
+    "Moment about z equals F r sin(angle). Do not infer a finite peak pin force from motor torque at dead centre.",
+    "Bending is a section moment at the output face with the pin load centred on both bushes. The internal bearing location and capacity are unknown.",
+    "Rigid end rows at z=a and b give Rb = F (a - zpin)/(b - a) and Ra = -F - Rb. Rows are totals across two posts.",
+    "Roll at level y is F (y - yshaft + r sin(angle)). A lateral pair separated by w transfers |roll| / w from one side to the other.",
+    "Preload threshold assumes a centred vertical load and unanchored rigid rails. It is a local uplift screen, not whole-machine tipping capacity. No pin friction, inertia, wear or compliance included."
+  ],
+  "redesign_and_catch_tests": [
+    "Replace loose tiles with a pinned Technic motor cage braced on both sides back to a common base. Add a coaxial outer axle support close to the crank and positive axial stops. Recheck fit, shaft engagement and the full sweep.",
+    "With power removed, verify flush seating and restraint under alternating lateral pulls at the pin. Measure pull with a gauge and record flex and shaft runout at both dead centres and midstroke. Reject lift, slip, collision, binding or permanent set.",
+    "Use a guarded inert-ball rig and a sensor at the catch cup. Count zero, one and multiple arrivals independently of encoder completion, including the interval after motion stops.",
+    "Measure actual force versus phase, output torque, current, temperature and mount deflection under load before setting a limit. Verify shutdown on an instrumented obstruction without a forced stall. No energetic test is approved by these calculations."
+  ]
+}

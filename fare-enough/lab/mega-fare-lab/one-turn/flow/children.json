@@ -1,0 +1,50 @@
+[
+  {
+    "P": "Keep the staggered upstream approach. Import the two inner steps that enabled repeated discharge. Test whether the 18.5 mm high-friction pack at seed 1586 starts. rise=1330304",
+    "M": "exchange Redistribute one plate without raising the frame. Compare starts before throughput.",
+    "parent": 4,
+    "donor": 2,
+    "op": "LLM crossover",
+    "why": "Parent 4 started eight of ten packs but never reached three exits. Donor 2 passed two balls for seeds 442 and 585 and four for 1729. Replace rings 2 and 3."
+  },
+  {
+    "P": "Lower the fourth step by one plate. Check the first exit at seed 1586 and retention of starts at 1157 and 1443. rise=1202210",
+    "M": "cross Import a contiguous band. Check every training pack for loss of a previous start.",
+    "parent": 5,
+    "donor": null,
+    "op": "LLM local repair",
+    "why": "Seed 1586 failed for all founders. Perturb ring 4 of the only nine-start design with a minimal height reduction."
+  },
+  {
+    "P": "Remove the throat extension and spend its plate one ring farther out. Compare the two staggered profiles at identical build height and packing. rise=0120304",
+    "M": "local Perturb one ring by one plate. Count previously successful starts lost to the change.",
+    "parent": 4,
+    "donor": null,
+    "op": "LLM exchange",
+    "why": "Founder 1 extended the throat alone and matched the original exit counts on all ten packs. Test moving the first plate of founder 4 to ring 2."
+  },
+  {
+    "P": "Transfer the central three rings of the most consistent starter into the uniform profile. Check for gains on the high-friction 18 to 19 mm packs. rise=2203222",
+    "M": "explore Change two heights and score each pack separately before pooling exits.",
+    "parent": 7,
+    "donor": 5,
+    "op": "LLM crossover",
+    "why": "Half of founder 7's 16 exits came from seed 1729. Donor 5 started packs 1157 and 1443 where 7 failed. Retain the outer pair while replacing rings 3 to 5."
+  },
+  {
+    "P": "Combine the split outer approach with the paired inner drops. Test for at least three exits beyond the smallest diameter. rise=0332022",
+    "M": "exchange Transfer a plate between two rings. Compare third exits and dry starts on identical seeds.",
+    "parent": 3,
+    "donor": 2,
+    "op": "LLM crossover",
+    "why": "Founder 3 started seed 871 where founder 2 did not. Founder 2 had two exits each at 442 and 585 where 3 had one each. Both managed three or more only at 1729."
+  },
+  {
+    "P": "Concentrate the drop above the throat entrance, then leave a shallow intermediate band. Check the high-friction packs first and compare total exits to the split-drop parent. rise=0610000",
+    "M": "local Adjust one ring by one plate. Retain small-ball performance only when starts at larger diameters survive.",
+    "parent": 2,
+    "donor": null,
+    "op": "LLM exploration",
+    "why": "Founder 2 started only seven packs. Its split descent gave four exits on 16 mm seed 1729 and zero on 18.5 mm seed 1586. Test a larger change to both inner steps."
+  }
+]

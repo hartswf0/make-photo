@@ -8,6 +8,12 @@ A LEGO Technic Gumball Emotion Machine with a nominal 300-ball reserve. The beha
 
 **Status** · Engineering prototype. No physical builds, radio tests or real vends have been verified. Use inert test balls. The electrical controls and moving parts require a guarded supervised bench. The installation has no food-contact qualification. The 300-ball load describes storage and simulation. Continuous 300-vend performance remains unsolved.
 
+## Flow and drive tests
+
+[Watch the unprimed test](index.html?flow&xray) · [See the scorecard](flow/index.html) · [Reproduce the selection](flow/method.md)
+
+**Hold the powered build.** The S1 motor housing has gaps above both cradle rails. The original and bred drawers both starve in unprimed simulations. Neither passes the mechanical checks. The wider open outlets have no meter. The earlier staged view demonstrates the mechanism with balls already in place.
+
 ## LDraw viewer
 
 The four [LDraw assemblies](ldraw/parts.html) have distinct first-turn replays. G and R are exploratory brick mechanisms. The phone firmware and fabricated L285 dimensions below belong to the earlier trials. Match hardware before trying any motion.

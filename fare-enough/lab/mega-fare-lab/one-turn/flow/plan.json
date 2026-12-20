@@ -1,0 +1,12 @@
+{
+ "cycles":3,"settleSeconds":1,"overlapMaxMm":1,"torqueBudget":25,
+ "assumptions":{"grams":75,"rail":0.25,"slot":0.10,"eta":0.80},
+ "cases":[
+ {"seed":42017,"d":18.5,"n":300,"mu":0.22,"hz":360,"mass":3},
+ {"seed":42101,"d":19,"n":300,"mu":0.35,"hz":360,"mass":4},
+ {"seed":42221,"d":18,"n":300,"mu":0.18,"hz":360,"mass":3},
+ {"seed":42323,"d":18.5,"n":40,"mu":0.31,"hz":360,"mass":3},
+ {"seed":42433,"d":16,"n":40,"mu":0.24,"hz":360,"mass":3},
+ {"seed":42557,"d":18.5,"n":6,"mu":0.22,"hz":360,"mass":3}
+ ]
+}
