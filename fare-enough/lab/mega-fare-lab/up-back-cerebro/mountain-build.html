@@ -6210,7 +6210,7 @@ function makeDonkey(opt){
 };
 
 </script>
-
+<script src="./leonidas-yard.js"></script>
 <script>
 (async()=>{
 'use strict';
@@ -6295,19 +6295,32 @@ sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-31,righ
   const opticalQuad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),lensPass);
   opticalQuad.frustumCulled=false;lensScene.add(opticalQuad);
 let focus=new V(),dpr=matchMedia('(pointer:coarse)').matches?1.08:1.2,aperture=.25,clock=0;
-function resize(w=view.clientWidth||innerWidth,h=view.clientHeight||innerHeight){if(!arguments.length&&document.body.classList.contains('recording')){w=960;h=480}renderer.setPixelRatio(Math.min(dpr,Math.sqrt(1800000/(w*h))));renderer.setSize(w,h,false);gate.setSize(view.width,view.height);camera.aspect=w/h;camera.updateProjectionMatrix()}
+const isSoftGL=(()=>{try{const gl=renderer.getContext();const dbg=gl.getExtension('WEBGL_debug_renderer_info');const s=String(dbg?gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)||'');return /swiftshader|llvmpipe|software|mesa/i.test(s)}catch(_){return false}})();
+let leoShadowTick=0;
+function resize(w=view.clientWidth||innerWidth,h=view.clientHeight||innerHeight){if(!arguments.length&&document.body.classList.contains('recording')){w=960;h=480}const capDpr=(isSoftGL&&window.yard?.leonidas?.active)?Math.min(dpr,0.55):dpr;renderer.setPixelRatio(Math.min(capDpr,Math.sqrt(1800000/(w*h))));renderer.setSize(w,h,false);gate.setSize(view.width,view.height);camera.aspect=w/h;camera.updateProjectionMatrix()}
 addEventListener('resize',()=>resize());resize();
 
 
 function photo(){
+ const leoActive=!!api.leonidas?.active;
+ if(leoActive&&api.leonidas.focusPoint)focus.copy(api.leonidas.focusPoint());
  camera.updateMatrixWorld();cone.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
- for(const o of batches)o.visible=cone.intersectsBox(o.userData.region)&&o.userData.region.distanceToPoint(camera.position)<132;
- for(const a of api.animals)a.root.visible=cone.intersectsSphere(new T.Sphere(a.root.position,3))&&a.root.position.distanceTo(camera.position)<88;
+ const batchDist=(leoActive&&isSoftGL)?42:132;
+ for(const o of batches)o.visible=cone.intersectsBox(o.userData.region)&&o.userData.region.distanceToPoint(camera.position)<batchDist;
+ for(const a of api.animals)a.root.visible=cone.intersectsSphere(new T.Sphere(a.root.position,3))&&a.root.position.distanceTo(camera.position)<(leoActive&&isSoftGL?32:88);
  api.sight.value=camera.position.distanceTo(focus);sun.target.position.copy(focus);sun.position.copy(focus).add(new V(-41,46,-37));sun.target.updateMatrixWorld();
+ if(leoActive&&isSoftGL){
+  if(sun.castShadow)sun.castShadow=false;
+  if(renderer.shadowMap.autoUpdate)renderer.shadowMap.autoUpdate=false;
+  renderer.setRenderTarget(null);renderer.render(scene,camera);
+  return;
+ }
+ if(!sun.castShadow)sun.castShadow=true;
+ if(!renderer.shadowMap.autoUpdate)renderer.shadowMap.autoUpdate=true;
  camera.updateMatrixWorld();let pt=focus.clone().project(camera);
  optics.pixel.value.set(1/view.width,1/view.height);optics.clip.value.set(camera.near,camera.far);
  optics.plane.value.set(.5+pt.x*.5,.5+pt.y*.5,-focus.clone().applyMatrix4(camera.matrixWorldInverse).z,lensDepth?1.16:0);
- optics.tune.value.set(-.07,.16,.16);optics.iris.value=(api.studs?.active?0:aperture)*Math.min(view.height,view.width*1.25)*.010;
+ optics.tune.value.set(-.07,.16,.16);optics.iris.value=((api.studs?.active||leoActive)?0:aperture)*Math.min(view.height,view.width*1.25)*.010;
  optics.film.value.set(1.035,0);
  renderer.setRenderTarget(gate);renderer.render(scene,camera);renderer.setRenderTarget(null);renderer.render(lensScene,lensCam);
 }
@@ -6850,6 +6863,8 @@ function workArm(m,dt){
 function simulate(dt){
  api.mouseArm?.step(dt);const m=driver;clock+=dt;impact*=Math.exp(-dt*6);if(api.coop?.viewer){api.replica.step(dt);api.bucket.step(dt);dustStep(dt);return}actionLock=Math.max(0,actionLock-dt);
  let [throttle,steer,brake]=api.bucket?.take.active?api.bucket.take.driving():api.smasher?.operator?[0,0,true]:pedal(m);
+ if(api.experiment?.active){api.experiment.driveInput(throttle,steer,brake);throttle=0;steer=0;brake=true}
+ if(api.leonidas?.active){api.leonidas.driveInput(throttle,steer,brake);api.leonidas.step(dt);dustStep(dt);return}
  if(!foot&&m.z>39&&m.z<55&&abs(m.x+21)<5&&m.v*cos(m.yaw)>0&&m.v*m.v>Math.max(0,49-m.z)*9){brake=true;throttle=0}
  if(foot){walkStep(dt,throttle,steer);steer=0;throttle=0}
  if(api.donkey?.ridden){api.donkey.ride(throttle,steer,keys.shift||touchBrake);throttle=steer=0}
@@ -7034,10 +7049,11 @@ const stamp=sheet(96),glow=stamp.createRadialGradient(48,48,2,48,48,48);glow.add
 const shadowPaint=new T.MeshBasicMaterial({map:new T.CanvasTexture(stamp.canvas),transparent:true,depthWrite:false});
 const shades=[...machines.map(m=>m.root),wreck,bin,skip].map((o,i)=>[o,obj(new T.PlaneGeometry(i===5?3.8:5.1,i<2?10:7.1),shadowPaint,0,0,0)]);
 function draw(dt){
- if(dt>0&&typeof trees==='function')trees(clock,dt);if(dt>0&&typeof wild==='function')wild(clock,dt,foot||driver);if(dt>0&&typeof mill==='function')mill(clock,dt);
+ const leoSoft=!!(api.leonidas?.active&&isSoftGL);
+ if(dt>0&&(!leoSoft||(cadence&3)===0)){if(typeof trees==='function')trees(clock,dt);if(typeof wild==='function')wild(clock,dt,foot||driver);if(typeof mill==='function')mill(clock,dt)}
  rings.forEach((o,k)=>{let a=(clock*.64+k*.47)%1;o.scale.setScalar(.07+a*.99);o.material.opacity=.35*(1-a)});
  shades.forEach(([o,a])=>{a.visible=o.visible&&o.parent===scene;if(!a.visible)return;let {x,z}=o.position;a.position.set(x,ground(x,z)+.046,z);if(o===runner.root)a.scale.setScalar(1/(1+Math.max(0,runner.alt-ground(x,z))*.43));a.rotation.set(-pi/2,o.rotation.y,0,'YXZ')});
- if(!studio.follow(dt||.04)){loadView.update(dt);moveCam(dt||.04)}studs.update();api.mouseArm?.draw();api.burnBay?.draw();api.flame?.draw(dt);api.shot?.draw(dt);if(api.shot?.active)tether.guides(false);api.bucket?.draw();api.fingers?.pose();api.sled?.lens();api.shed?.lens();/* // LEONIDAS ?shed */photo();api.mountain?.frame();updateSound();if(clock>noteEnd)$('note').style.opacity=0;
+ if(!studio.follow(dt||.04)){if(!(api.experiment?.camera(dt||.04)||api.leonidas?.camera(dt||.04))){loadView.update(dt);moveCam(dt||.04)}}studs.update();api.experiment?.draw?.(dt);api.leonidas?.draw?.(dt);api.mouseArm?.draw();api.burnBay?.draw();api.flame?.draw(dt);api.shot?.draw(dt);if(api.shot?.active)tether.guides(false);api.bucket?.draw();api.fingers?.pose();api.sled?.lens();api.shed?.lens();/* // LEONIDAS ?shed */photo();api.mountain?.frame();updateSound();if(clock>noteEnd)$('note').style.opacity=0;
 }
 const animal=()=>!!api.donkey?.ridden;
 function unride(){if(animal())api.donkey.dismount()}
@@ -7397,29 +7413,34 @@ let parked=null,channel=0,tape=null,sink=null;
 function plant(){
  const m=driver;let x=m.x,z=m.z,az=m===digger?-1.62:m.yaw-.84;
  if(m===runner){z-=10;az=-1.81}
- if(api.bucket?.take.active){
+ const activeExp=api.experiment?.active?api.experiment:api.leonidas?.active?api.leonidas:null;
+ if(activeExp){
+   const aim=activeExp.focusPoint();x=aim.x;z=aim.z;az=-pi/2;
+   setup(0,x,z,az,12.2,0)
+ }else if(api.bucket?.take.active){
    const aim=api.bucket.take.subject();x=aim.x;z=aim.z;az=-2.84;
    setup(0,x,z,az,8,0)
  }else setup(0,x,z,az,m===runner?15:12.8,0);
  let p=rigs[0].group.position;
- setup(1,p.x,p.z,api.bucket?.take.active?az-1.29:az+1.03,api.bucket?.take.active?10:13,0);
+ setup(1,p.x,p.z,activeExp?az+.95:api.bucket?.take.active?az-1.29:az+1.03,api.bucket?.take.active?10:13,0);
  parked={i:m.i,x,z,dx:0,az};
  channel=0;set.visible=true;
 }
 function follow(dt){
  if(!parked||on)return false;
  if(foot||watch||animal()||driver.i!==parked.i){wrapLive();return false}
- const crossing=api.bucket?.take.active;
- const a=crossing?api.bucket.take.subject():driver.root.position.clone();
- if(!crossing)a.y+=driver===digger?2.13:1.36;
- if(driver===digger)a.lerp(worldPt(driver.tip),.26);
+ const activeExp=api.experiment?.active?api.experiment:api.leonidas?.active?api.leonidas:null;
+ const exp=!!activeExp,crossing=!exp&&api.bucket?.take.active;
+ const a=exp?activeExp.focusPoint():crossing?api.bucket.take.subject():driver.root.position.clone();
+ if(!exp&&!crossing)a.y+=driver===digger?2.13:1.36;
+ if(!exp&&driver===digger)a.lerp(worldPt(driver.tip),.26);
  let goal=(cos(parked.az)*(a.x-parked.x)-sin(parked.az)*(a.z-parked.z))/scale;
  parked.dx+=clamp(goal-parked.dx,-dt*290,dt*290);
  const lens=chase(0,parked.dx,a),target=rigs[0].group.localToWorld(new V((lens?.d||0)+32,145,14));
  const grip=chase(1,-.51*(lens?.d||0),target),m=channel?grip:lens;
  if(!m){notify('A camera needs a socket. Open Make → Build rig.');wrapLive();return false}
  focus.copy(channel?target:a);camera.position.copy(m.lens);camera.quaternion.copy(m.rotation);
- let wide=channel?13:crossing?clamp(4.3+.43*(camera.position.distanceTo(focus)-8),4,14):driver===digger?14:driver===runner?10:13;
+ let wide=channel?13:exp?11.8:crossing?clamp(4.3+.43*(camera.position.distanceTo(focus)-8),4,14):driver===digger?14:driver===runner?10:13;
  camera.near=.055;camera.fov=clamp(360/pi*Math.atan(wide*zoom/(2*Math.min(1.83,camera.aspect)*camera.position.distanceTo(focus))),9,95);
  camera.updateProjectionMatrix();
 
@@ -7504,10 +7525,14 @@ function command(){
  else{tether.drop();running=false;still=false;operate();sync()}
 }
 function toggle(){
+ if(api.experiment?.active){api.experiment.toggleWheelbase();sync();return}
+ if(api.leonidas?.active){api.leonidas.toggleAction();sync();return}
  if(watch){if(watch.name){gotoSpot(api.animals[(api.animals.indexOf(watch)+1)%api.animals.length])}else pick(driver.i)}
  else if(isArm())hands.toggle()
 }
 function restart(){
+ if(api.experiment?.active){api.experiment.resetTake();sync();return}
+ if(api.leonidas?.active){api.leonidas.resetContract();sync();return}
  if(driver===runner&&!foot&&!watch&&!animal()){
   api.parts?.repair(driver);resetRig(runner);pick(3);notify('Pickup ready')
  }else{reset();pick(driver.i);notify('Yard restored')}
@@ -7527,7 +7552,7 @@ $('exit').onclick=()=>$('panel').close();
 
 
 
-function cycleCamera(){if(studio.live){studio.cutLive();return}if(foot||watch)pick(driver.i);else{angle=(angle+1)%lenses.length;resetOrbit();sync()}};
+function cycleCamera(){if(studio.live){studio.cutLive();return}if(api.experiment?.active){api.experiment.cycleCamera();sync();return}if(api.leonidas?.active){api.leonidas.cycleCamera();sync();return}if(foot||watch)pick(driver.i);else{angle=(angle+1)%lenses.length;resetOrbit();sync()}};
 
 
 
@@ -7580,7 +7605,7 @@ function orbit(x,y){if(loadView.tracking&&!studs.active){loadView.manual();pitch
 view.onpointerdown=e=>{
  if(studio.on)return;if(document.body.classList.contains('quiet')){quiet(false);return}
  if(fingers.size>=2)return;view.setPointerCapture(e.pointerId);
- let orbitOnly=api.smasher?.operator||!!watch||still||angle===4||isArm()&&(hands.fine||sticks.has('left'))||e.button===2;
+ let orbitOnly=api.smasher?.operator||!!watch||still||angle===4||api.leonidas?.active||isArm()&&(hands.fine||sticks.has('left'))||e.button===2;
  let f={x:e.clientX,y:e.clientY,ox:e.clientX,oy:e.clientY,orbitOnly,tap:e.button===0,at:performance.now()};
  fingers.set(e.pointerId,f);
  if(fingers.size===2){span=gap();center=mid();analog=null;$('ghost').hidden=true;if(studs.active)studs.preview();for(let a of fingers.values()){a.orbitOnly=true;a.tap=false}return}
@@ -7609,7 +7634,7 @@ view.onpointermove=e=>{
 };
 view.onlostpointercapture=view.onpointerup=view.onpointercancel=e=>{
  const f=fingers.get(e.pointerId);if(!fingers.delete(e.pointerId))return;
- if(f.tap&&e.type==='pointerup'&&(studs.active||performance.now()-f.at<280||performance.now()-f.at<900&&api.shed?.near?.(e.clientX,e.clientY)))hands.aim(e); // LEONIDAS ?shed: a slower tap on the axle still counts
+ if(f.tap&&e.type==='pointerup'&&!api.leonidas?.active&&(studs.active||performance.now()-f.at<280||performance.now()-f.at<900&&api.shed?.near?.(e.clientX,e.clientY)))hands.aim(e); // LEONIDAS ?shed: a slower tap on the axle still counts
  analog=null;$('ghost').hidden=true;orbiting=!!fingers.size
 };
 view.onwheel=e=>{zoom=clamp(zoom*Math.exp(e.deltaY*.001),.32,2.9);e.preventDefault()};
@@ -9529,7 +9554,7 @@ const tether=(()=>{
   }
   return out
  }
- const ready=()=>!api.smasher?.operator&&driver.i<3&&!watch&&!foot&&!animal()&&!crush&&!running&&!driver.stage&&(driver!==garage||!garage.loaded)&&!studio.on;
+ const ready=()=>!api.experiment?.active&&!api.leonidas?.active&&!api.smasher?.operator&&driver.i<3&&!watch&&!foot&&!animal()&&!crush&&!running&&!driver.stage&&(driver!==garage||!garage.loaded)&&!studio.on;
  function blocked(t){
   if(t.disabled||t.removed||t.stored)return true;
   if(t.car)return t.car===driver||t.car.stage||t.car===garage&&garage.loaded;
@@ -17548,7 +17573,8 @@ const dash=api.dash=(()=>{
    if(!pair.seat)story('reset','New tide',()=>api.mountain.restart(),'Reset all loads and rigs');
    const go=group('Proving yards');
    go('wings','Parts bench',()=>api.parts.bench(),'Doors, tires, cooling','primary');
-   
+   go('hook','Pulling sled',()=>{drawer.close();api.experiment.enter({take:'B',seed:1,useTrace:false})},'Weight box & pan');
+   go('home','Leonidas yard',()=>{drawer.close();api.leonidas?.enter({contract:'first-minute',seed:1})},'First minute & A–D');
    go('home','Garage',()=>api.parts.garageRun(driver),'Pull down the walls');
    go('fit','Scrap row',()=>api.parts.scrapyard(driver),'Swap wheels');
    go('wild','Animal park',()=>open('wild'),'Wings and springs');
@@ -17568,9 +17594,46 @@ const dash=api.dash=(()=>{
   if(!drawer.open)drawer.showModal()
  }
  function syncDash(){
-  const m=driver,held=tether.held,tar=held||tether.target,r=api.recycle,p=api.parts,op=press.operator;
+  const m=driver,held=tether.held,tar=held||tether.target,r=api.recycle,p=api.parts,op=press.operator,exp=api.experiment?.active?api.experiment:null,leo=api.leonidas?.active?api.leonidas:null;
   const snap=studs.active,active=!op&&!watch&&!foot&&!animal(),rig=active&&m!==runner,parked=still&&!snap;
   if(lastLoad!==held||op||snap||parked||shot.active){hideTray();lastLoad=held}
+  if(leo&&!snap){leo.syncDash({btn,parked,studio,sound,pair,setAction:f=>action=f,setJob:f=>job=f});return}
+  if(exp&&!snap){
+   const st=exp.state(),blind=exp.blind;
+   btn('fleet','hook',blind?'Trial':'Puller',true,'','Switch vehicle or exit');
+   const rate=blind?'':st.distance_m.toFixed(2)+' m <small>'+st.distance_studs.toFixed(1)+' STUDS</small>';
+   if(rate!==previous){$('rate').innerHTML=rate;previous=rate}
+   const camLabel=studio.live?'Cut':exp.cameraLabel;
+   btn('navCam','camera',camLabel,true,'','Camera · '+camLabel);
+   btn('navSound',sound?'sound':'mute','',true,sound?'focused':'',sound?'Mute':'Sound on');
+   btn('pairBtn','pair',pair.linked?'2P':pair.seat?'Invite':'Co-op',true,pair.linked?'focused':'','Two players · QR invite');
+   btn('navMenu','menu','',true,'','Yard and controls');
+   $('dock').hidden=false;$('arms').hidden=true;
+   document.body.classList.remove('hasLoad','pailPick','atPress');
+   const line=$('feedback'),spec=$('specs');
+   if(blind){
+    line.hidden=true;spec.hidden=true;
+   }else{
+    const a=parked?'Paused':st.transfer_enabled?'Take B · Travel box':'Take A · Rear locked';
+    const b=parked?'Drag to orbit':st.arrested_spinout?'Spin-out arrest at '+st.distance_m.toFixed(2)+' m':exp.tracing?'Trace tick '+st.tick+'/'+exp.traceTicks+' · '+(st.rig_v_mps*3.6).toFixed(1)+' km/h':'Hold W or Run trace · WB '+st.wheelbase_m.toFixed(2)+' m';
+    const v=clamp(Math.abs(st.slip_ratio),0,1);
+    const tag=a+'|'+b;line.hidden=false;
+    if(tag!==prevState){line.innerHTML='<b></b> · <span></span><i></i>';line.firstChild.textContent=a;line.querySelector('span').textContent=b;prevState=tag}
+    if(line.lastChild)line.lastChild.style.width=Math.round(100*v)+'%';
+    const summary='Pan '+Math.round(st.pan_reaction_N)+' N · Tension '+Math.round(st.drawbar_tension_N)+' N · Slip '+st.slip_ratio.toFixed(2)+' · Front '+Math.round(st.front_axle_load_N)+' N · Box '+st.box_pos_m.toFixed(2)+' m';
+    spec.hidden=false;if(spec.textContent!==summary)spec.textContent=summary;
+   }
+   action=()=>exp.toggleTake();
+   job=parked?()=>stepFrame():()=>exp.startTrace();
+   btn('dockMode','drive',blind?'WB':(st.wheelbase_m>2.6?'Long WB':'Short WB'),!parked,st.wheelbase_m>2.6?'focused':'');
+   btn('dockAction','fit',blind?'Mode':(st.transfer_enabled?'Lock box (A)':'Travel box (B)'),!parked,'keyAction');
+   btn('dockJob',parked?'step':'fast',parked?'Step':(exp.tracing?'Replay trace':'Run trace'),true,parked?'':'keyAction');
+   btn('dockRide','reset','Exit sled',!parked);
+   btn('dockBuild','brick','Studs',!parked,false);
+   for(const id of ['pressAim','dockPress','pressAuto','pressLeave','dockNext','dockIgnite','dockWater','dockRestock','dockWild','playDrop','playPass','playMount','playShoot'])btn(id,'close','',false);
+   btn('dockFlip','play','Resume',parked);
+   return;
+  }
   const play=!!held&&rig&&!parked&&!snap;
   const hot=api.burnBay.near&&active&&!parked&&!play;
   const stats=api.mutant.stats;
@@ -17689,9 +17752,9 @@ const dash=api.dash=(()=>{
  $('navCam').onclick=()=>{if(press.operator){angle=pair.viewer?[3,2,0,1][angle]:(angle+1)%4;resetOrbit();sync();return}loadView.manual();cycleCamera()};
  $('navSound').onclick=again(toggleSound);
  $('dockJob').onclick=again(()=>job?.());$('dockAction').onclick=again(()=>action?.());
- $('dockMode').onclick=toggle;$('dockBuild').onclick=()=>!watch&&!foot&&!animal()?tab('rig'):hands.snap(true);
+ $('dockMode').onclick=toggle;$('dockBuild').onclick=()=>!api.experiment?.active&&!api.leonidas?.active&&!watch&&!foot&&!animal()?tab('rig'):hands.snap(true);
  $('dockWild').onclick=()=>open('wild');
- $('dockRide').onclick=()=>{if(watch?.name==='Donkey')ride();else pick(driver.i)};
+ $('dockRide').onclick=()=>{if(api.experiment?.active){api.experiment.exit();sync();return}if(api.leonidas?.active){api.leonidas.exit();sync();return}if(watch?.name==='Donkey')ride();else pick(driver.i)};
 
  $('dockFlip').onclick=pause;
  $('playPass').onclick=()=>tether.held?.pail?shot.pass(null):tab('pass');$('playMount').onclick=()=>tab('mount');
@@ -17706,8 +17769,8 @@ const dash=api.dash=(()=>{
 
 
 Object.assign(api,{hands,salvage,studs,
- stepPlay(dt){api.shot?.step?.(dt);herd.step(dt);salvage.step(dt);tether.step(dt);api.shed?.step(dt);/* // LEONIDAS ?shed */contact.step(dt);recycle.step(dt);api.parts?.step(dt);api.smasher?.step(dt);api.fire?.step(dt);api.mutant?.step(dt);api.federal?.step()},
- resetPlay(){hands.leave();api.flame?.reset();api.fire?.reset();api.shot?.reset(true);api.smasher?.reset();api.mutant?.reset();tether.reset();studs.reset();herd.reset();salvage.reset();recycle.reset();api.burnBay?.reset();contact.reset();api.parts?.reset();api.federal?.reset();api.shed?.reset()/* // LEONIDAS ?shed */}
+ stepPlay(dt){api.experiment?.step?.(dt);api.leonidas?.step?.(dt);api.shot?.step?.(dt);herd.step(dt);salvage.step(dt);tether.step(dt);api.shed?.step(dt);/* // LEONIDAS ?shed */contact.step(dt);recycle.step(dt);api.parts?.step(dt);api.smasher?.step(dt);api.fire?.step(dt);api.mutant?.step(dt);api.federal?.step()},
+ resetPlay(){api.experiment?.exit?.(true);api.leonidas?.exit?.(true);hands.leave();api.flame?.reset();api.fire?.reset();api.shot?.reset(true);api.smasher?.reset();api.mutant?.reset();tether.reset();studs.reset();herd.reset();salvage.reset();recycle.reset();api.burnBay?.reset();contact.reset();api.parts?.reset();api.federal?.reset();api.shed?.reset()/* // LEONIDAS ?shed */}
 });
 // One stage, one camera pipeline, one programme recording. Camera pixels stay off the programme.
 api.mountain=(()=>{
@@ -17907,10 +17970,912 @@ api.tray=(()=>{
  $('hideParts').onclick=close;
  fit.onclick=()=>{if(studs.fit()){sync();refresh();dirtyFrame++}};
  query.oninput=search;
- query.onkeydown=e=>{if(e.key==='Enter'&&results.length){e.preventDefault();choose(results[0][0])}else if(e.key==='Escape'){e.preventDefault();close()}};
+ query.onkeydown=e=>{if(e.key==='Enter'){if(results.length){e.preventDefault();choose(results[0][0])}else if(query.value.trim()){e.preventDefault();msg.textContent='Unresolved geometry · '+query.value.trim()}}else if(e.key==='Escape'){e.preventDefault();close()}};
  for(const id of ['gearbrick','gearwings','gearspring'])$(id).addEventListener('click',()=>{if(!box.hidden)close()});
  return {open,close,choose,refresh}
 })();
+
+const experiment=api.experiment=(()=>{
+ const YARD_STUD_M=0.275,LDU_PER_STUD=20,GRAV=9.81,DT_TICK=1/90,SUBSTEPS=4,DT_SUB=DT_TICK/SUBSTEPS;
+ const TRACE_TICKS=945,LANE_Z0=-34,LANE_X0=0;
+ const camNames=['Side','Close','Lane'];
+ function mulberry32(seed){
+  let s=seed>>>0;
+  return ()=>{
+   let n=s=(s+0x6d2b79f5)>>>0;
+   n=Math.imul(n^(n>>>15),n|1);
+   n^=n+Math.imul(n^(n>>>7),n|61);
+   return ((n^(n>>>14))>>>0)/4294967296
+  }
+ }
+ const r6=v=>Math.round(v*1e6)/1e6;
+ function seedSpec(seedId=1){
+  const id=Math.max(1,Math.round(Number(seedId)||1)),rng=mulberry32(id);
+  const u=[rng(),rng(),rng(),rng(),rng(),rng()];
+  const grip=r6(0.86+0.28*u[0]),joint=r6(0.88+0.24*u[1]),backlash=r6(0.0015+0.0070*u[2]);
+  const dx=r6(-0.040+0.080*u[3]),dz=r6(-0.040+0.080*u[4]),dyawDeg=r6(-1.25+2.50*u[5]),dyawRad=r6(dyawDeg*pi/180);
+  return {
+   seed_id:id,rng_seed_uint32:id>>>0,mulberry32_first_draws:u.map(x=>Math.round(x*1e8)/1e8),
+   grip_mu_multiplier:grip,nominal_dirt_tire_mu:r6(0.72*grip),nominal_pan_soil_mu:r6(0.58*grip),
+   joint_capacity_multiplier:joint,angular_backlash_rad:backlash,pin_friction_torque_multiplier:r6(0.90+0.20*u[1]),
+   dx_m:dx,dz_m:dz,dx_yard_studs:r6(dx/YARD_STUD_M),dz_yard_studs:r6(dz/YARD_STUD_M),dyaw_deg:dyawDeg,dyaw_rad:dyawRad
+  }
+ }
+ function canonicalEvents(totalTicks=TRACE_TICKS){
+  const ev=[{tick:0,kind:'vehicle_control',rig_id:'puller',throttle:0,brake:1,steer:0}];
+  for(let t=18;t<126;t+=6){
+   const u=(t-17)/108,th=+(0.25*u+0.75*u*u).toFixed(5);
+   ev.push({tick:t,kind:'vehicle_control',rig_id:'puller',throttle:th,brake:0,steer:0})
+  }
+  ev.push({tick:126,kind:'vehicle_control',rig_id:'puller',throttle:1,brake:0,steer:0});
+  ev.push({tick:855,kind:'vehicle_control',rig_id:'puller',throttle:0,brake:1,steer:0});
+  if(totalTicks>855)ev.push({tick:totalTicks-1,kind:'vehicle_control',rig_id:'puller',throttle:0,brake:1,steer:0});
+  return ev
+ }
+ function sampleTraceAt(tick,customEvents){
+  if(Array.isArray(customEvents)&&customEvents.length){
+   let cur=customEvents[0];
+   for(const e of customEvents){if(e.tick<=tick)cur=e;else break}
+   return [clamp(Number(cur.throttle)||0,-1,1),clamp(Number(cur.steer)||0,-1,1),clamp(Number(cur.brake)||0,0,1)]
+  }
+  if(tick<18)return [0,0,1];
+  if(tick<126){const u=(tick-17)/108;return [0.25*u+0.75*u*u,0,0]}
+  if(tick<855)return [1,0,0];
+  return [0,0,1]
+ }
+
+ let active=false,built=false,savedYard=null,camMode=0;
+ let stageGroup,laneGroup,rigRoot,rigBody,frontAxleGrp,frontSteerL,frontSteerR,frontWheelL,frontWheelR,rearWheelL,rearWheelR;
+ let chassisBeamL,chassisBeamR,dragLinkMesh,noseBracketGrp,hitchClevisMesh,demandRingRig,demandRingPan;
+ let sledRoot,sledPanMesh,weightBoxGrp,weightBoxHostMesh,pullerDeckHostMesh,gearShaftGrp,lockPinMesh,sledWheelL,sledWheelR,chainLinks=[];
+ const R_DRIVE=0.58,R_FRONT=0.36,R_SLED=0.46;
+
+ const cfg={
+  take:'B',seed:1,blind:false,useTrace:false,customEvents:null,totalTicks:TRACE_TICKS,
+  transfer:true,gearRate:0.175,boxStartM:0.0,boxMaxM:3.45,
+  sledFrameMassKg:560.0,weightBoxMassKg:2040.0,sledFrameComM:0.28,
+  panPosM:3.40,sledEyePosM:4.30,sledEyeHeightM:0.24,sledComHeightM:0.50,sledRollMu:0.030,
+  rigMassKg:900.0,wheelbaseM:2.05,frontWeightFrac:0.28,rigComHeightM:0.66,
+  hitchOverhangM:0.54,drawbarHeightM:0.58,rigRollMu:0.022,
+  chainLengthM:1.05,initialSlackM:0.025,engineMaxTorqueNm:6400.0
+ };
+ let sd=seedSpec(1),laneY=0;
+ const st={
+  tick:0,time_s:0,s_rig:0,s_rig0:0,v_rig:0,a_rig:0,theta_p:0,omega_p:0,omega_w:0,
+  s_sled:0,s_sled0:0,v_sled:0,a_sled:0,sled_wheel_travel:0,u_box:0,
+  N_pan:0,N_sled_rear:0,T_mag:0,Tx:0,Ty:0,F_bump:0,chain_ext:0,chain_slack:0,
+  N_front:0,N_drive:0,N_bar:0,front_lift:0,slip_ratio:0,
+  throttle:0,brake:1,steer:0,pedalThrottle:0,pedalBrake:0,pedalSteer:0,manualOverride:null,
+  wheelAngleDrive:0,wheelAngleFront:0,wheelAngleSled:0,spinoutTick:null,
+  hitchWorld:new V(),eyeWorld:new V()
+ };
+ const records=[];
+
+ function buildMeshes(){
+  if(built)return;
+  built=true;
+  stageGroup=new T.Group();stageGroup.name='Leonidas First Experiment';stageGroup.visible=false;scene.add(stageGroup);
+  laneGroup=new T.Group();laneGroup.name='Flat Pulling Lane';stageGroup.add(laneGroup);
+  const mTeal=mat(0x1f7f82,{roughness:.42,metalness:.26}),mIron=mat(0x282d30,{roughness:.52,metalness:.38}),
+   mSteel=mat(0x8e9699,{roughness:.34,metalness:.62}),mOrange=mat(0xe45a21,{roughness:.38,metalness:.22}),
+   mRed=mat(0xc92c1d,{roughness:.42,metalness:.18}),mRubber=mat(0x1d1f21,{roughness:.78,metalness:.06}),
+   mLug=mat(0x2f3235,{roughness:.74}),mIvory=mat(0xf4ead0,{roughness:.38}),
+   mGreen=mat(0x257446,{roughness:.44,metalness:.22}),mGold=mat(0xf2b138,{roughness:.36,metalness:.24}),
+   mMaroon=mat(0x7c2329,{roughness:.48,metalness:.34}),mWhite=mat(0xede9dc,{roughness:.55});
+  const boxG=new T.BoxGeometry(1,1,1),cylG=new T.CylinderGeometry(1,1,1,20);
+  const mkBox=(p,m,w,h,d,x=0,y=0,z=0)=>{const o=new T.Mesh(boxG,m);o.scale.set(w,h,d);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o};
+  const mkCyl=(p,m,r,len,x=0,y=0,z=0,axis='x')=>{const o=new T.Mesh(cylG,m);o.scale.set(r,len,r);o.position.set(x,y,z);if(axis==='x')o.rotation.z=pi/2;else if(axis==='z')o.rotation.x=pi/2;o.castShadow=o.receiveShadow=true;p.add(o);return o};
+
+  // Flat dirt lane boundary rails and 5 m witness stakes along far (+X) edge so side view stays clean & readable
+  for(const side of [-1,1]){
+   mkBox(laneGroup,mWhite,0.11,0.12,86,side*3.25,0.22,5);
+   for(let z=-36;z<=46;z+=5){
+    mkBox(laneGroup,side>0?mWhite:mIron,0.12,side>0?0.56:0.28,0.12,side*3.25,side>0?0.28:0.14,z);
+    if(side>0&&((z+35)%10===0))mkBox(laneGroup,mOrange,0.15,0.18,0.24,side*3.25,0.62,z)
+   }
+  }
+  // Start chalk line at z = LANE_Z0
+  mkBox(laneGroup,mWhite,6.2,0.012,0.14,0,0.008,LANE_Z0);
+
+  // Pulling Rig (origin at rear drive axle ground projection z=0, y=0; +Z is forward!)
+  rigRoot=new T.Group();rigRoot.name='Open-Frame Pulling Tractor';stageGroup.add(rigRoot);
+  rigBody=new T.Group();rigRoot.add(rigBody);
+  // Fixed rear drive section, operator cage, V8 engine block, hitch & wheelie bar
+  mkCyl(rigBody,mIron,0.13,2.04,0,R_DRIVE,0,'x');
+  mkBox(rigBody,mIron,0.96,0.24,1.15,0,R_DRIVE+0.06,-0.12);
+  // Roll cage & driver seat
+  mkBox(rigBody,mIron,0.62,0.10,0.56,0,R_DRIVE+0.26,-0.08);
+  mkBox(rigBody,mIron,0.62,0.58,0.10,0,R_DRIVE+0.56,-0.32);
+  for(const s of [-1,1]){
+   mkCyl(rigBody,mIron,0.042,1.18,s*0.42,R_DRIVE+0.78,-0.34,'y');
+   mkBox(rigBody,mIron,0.07,0.07,0.62,s*0.36,0.20,-0.54); // wheelie bar struts
+  }
+  mkBox(rigBody,mIron,0.92,0.08,0.08,0,R_DRIVE+1.35,-0.34);
+  mkBox(rigBody,mSteel,0.78,0.05,0.24,0,0.16,-0.85); // wheelie bar skid pad
+  // Stud-compatible rear deck plate (4x4 yard studs)
+  pullerDeckHostMesh=mkBox(rigBody,mTeal,1.10,0.09,1.10,0,R_DRIVE+0.22,0.52);
+  pullerDeckHostMesh.userData.socketRows=[];
+  for(let ix=0;ix<4;ix++)for(let iz=0;iz<4;iz++){
+   const sx=(ix-1.5)*YARD_STUD_M,sz=(iz-1.5)*YARD_STUD_M;
+   mkCyl(rigBody,mTeal,0.082,0.055,sx,R_DRIVE+0.29,0.52+sz,'y');
+   pullerDeckHostMesh.userData.socketRows.push([sx/1.10,0.55,sz/1.10,YARD_STUD_M])
+  }
+  studs.register(pullerDeckHostMesh);
+  // Exposed orange V8 engine & twin chrome vertical headers
+  mkBox(rigBody,mOrange,0.62,0.48,0.82,0,R_DRIVE+0.44,1.12);
+  for(const s of [-1,1]){
+   mkBox(rigBody,mSteel,0.18,0.22,0.78,s*0.32,R_DRIVE+0.64,1.12);
+   mkCyl(rigBody,mSteel,0.055,1.05,s*0.42,R_DRIVE+1.06,1.08,'y')
+  }
+  // Adjustable-height rear drawbar hitch clevis
+  hitchClevisMesh=new T.Group();rigBody.add(hitchClevisMesh);
+  mkBox(hitchClevisMesh,mSteel,0.26,0.16,0.36,0,0,0.12);
+  mkCyl(hitchClevisMesh,mGold,0.048,0.24,0,0,-0.02,'y');
+
+  // Dynamic wheelbase chassis rails, front axle & nose tank
+  chassisBeamL=mkBox(rigBody,mTeal,0.12,0.19,1, -0.44,R_DRIVE+0.05,1);
+  chassisBeamR=mkBox(rigBody,mTeal,0.12,0.19,1,  0.44,R_DRIVE+0.05,1);
+  dragLinkMesh=mkCyl(rigBody,mSteel,0.026,1,-0.54,R_DRIVE+0.12,1,'z');
+  noseBracketGrp=new T.Group();rigBody.add(noseBracketGrp);
+  mkBox(noseBracketGrp,mIron,0.88,0.54,0.22,0,R_DRIVE+0.34,0);
+  mkBox(noseBracketGrp,mRed,0.68,0.38,0.44,0,R_DRIVE+0.24,0.30);
+
+  frontAxleGrp=new T.Group();rigBody.add(frontAxleGrp);
+  mkCyl(frontAxleGrp,mIron,0.075,1.76,0,0,0,'x');
+  frontSteerL=new T.Group();frontSteerL.position.set(-0.88,0,0);frontAxleGrp.add(frontSteerL);
+  frontSteerR=new T.Group();frontSteerR.position.set( 0.88,0,0);frontAxleGrp.add(frontSteerR);
+
+  function makeWheel(radius,width,isDrive,side){
+   const g=new T.Group();
+   mkCyl(g,mRubber,radius,width,0,0,0,'x');
+   mkCyl(g,isDrive?mGold:mIvory,radius*0.56,width+0.03,0,0,0,'x');
+   mkCyl(g,mIron,radius*0.20,width+0.07,0,0,0,'x');
+   // High-contrast cross spoke bars so wheel spin vs ground speed is unmistakable in side view
+   mkBox(g,mWhite,width+0.05,radius*1.04,0.075,0,0,0);
+   mkBox(g,isDrive?mOrange:mRed,width+0.05,0.075,radius*1.04,0,0,0);
+   const lugs=isDrive?18:12;
+   for(let i=0;i<lugs;i++){
+    const a=i*2*pi/lugs,o=new T.Mesh(boxG,i%3===0?mIvory:mLug);
+    o.scale.set(width*0.94,isDrive?0.085:0.042,isDrive?0.095:0.05);
+    o.position.set(0,Math.cos(a)*(radius-0.01),Math.sin(a)*(radius-0.01));
+    o.rotation.x=-a;o.rotation.y=side*0.22;o.castShadow=true;g.add(o)
+   }
+   return g
+  }
+  frontWheelL=makeWheel(R_FRONT,0.22,false,-1);frontSteerL.add(frontWheelL);
+  frontWheelR=makeWheel(R_FRONT,0.22,false, 1);frontSteerR.add(frontWheelR);
+  rearWheelL=makeWheel(R_DRIVE,0.44,true,-1);rearWheelL.position.set(-0.98,R_DRIVE,0);rigBody.add(rearWheelL);
+  rearWheelR=makeWheel(R_DRIVE,0.44,true, 1);rearWheelR.position.set( 0.98,R_DRIVE,0);rigBody.add(rearWheelR);
+
+  // Weight-Transfer Pulling Sled (origin at rear tandem axle ground projection z=0, y=0; +Z forward toward pan!)
+  sledRoot=new T.Group();sledRoot.name='Weight-Transfer Pulling Sled';stageGroup.add(sledRoot);
+  // Rear rolling tandem axle & wheels at z=0
+  mkCyl(sledRoot,mIron,0.11,2.14,0,R_SLED,0,'x');
+  sledWheelL=makeWheel(R_SLED,0.34,false,-1);sledWheelL.position.set(-1.04,R_SLED,0);sledRoot.add(sledWheelL);
+  sledWheelR=makeWheel(R_SLED,0.34,false, 1);sledWheelR.position.set( 1.04,R_SLED,0);sledRoot.add(sledWheelR);
+  // Longitudinal green I-beam rails from z=-0.45 to z=+3.75 with 0.5m witness ticks
+  for(const s of [-1,1]){
+   mkBox(sledRoot,mGreen,0.17,0.26,4.25,s*0.82,0.58,1.65);
+   mkBox(sledRoot,mSteel,0.20,0.045,4.20,s*0.82,0.73,1.65);
+   for(let k=0;k<=7;k++)mkBox(sledRoot,k%2?mGold:mWhite,0.21,0.12,0.045,s*0.82,0.58,k*0.5)
+  }
+  for(let z=-0.3;z<=3.3;z+=0.6)mkBox(sledRoot,mIron,1.52,0.08,0.10,0,0.50,z);
+  // Ground-driven longitudinal transfer shaft + gear pair
+  gearShaftGrp=new T.Group();gearShaftGrp.position.set(0,0.58,1.65);sledRoot.add(gearShaftGrp);
+  mkCyl(gearShaftGrp,mSteel,0.045,3.85,0,0,0,'z');
+  mkBox(gearShaftGrp,mGold,0.26,0.06,3.80,0,0,0);
+  mkCyl(gearShaftGrp,mGold,0.19,0.08,0,0,-1.65,'z');
+  // Rear lock pin (LDraw 2780 friction lock pin at z=0.0)
+  lockPinMesh=mkCyl(sledRoot,mIron,0.065,0.52,-0.88,0.78,0.0,'x');
+
+  // Front ground-contacting steel pan (centered at z=3.40, flat on dirt y=0..0.14) + rock shield + hitch eye at z=4.30, y=0.24
+  sledPanMesh=new T.Group();sledRoot.add(sledPanMesh);
+  mkBox(sledPanMesh,mMaroon,2.14,0.11,1.36,0,0.06,3.40);
+  mkBox(sledPanMesh,mSteel,2.16,0.035,1.42,0,0.018,3.40);
+  // Angled leading pan lip + vertical black rock-guard shield + nose hitch A-frame to z=4.30, y=0.24
+  const lip=mkBox(sledPanMesh,mSteel,2.14,0.10,0.28,0,0.14,4.12);lip.rotation.x=-0.38;
+  mkBox(sledPanMesh,mIron,2.04,0.74,0.07,0,0.46,4.02);
+  for(const s of [-1,1]){
+   const bar=mkBox(sledPanMesh,mMaroon,0.09,0.09,0.52,s*0.32,0.18,4.10);bar.rotation.y=-s*0.46;
+  }
+  mkCyl(sledPanMesh,mGold,0.07,0.09,0,0.24,4.30,'y');
+
+  // Movable Ballast Weight Box (slides from z=0.00 to z=3.45 along top of rails at y=0.75)
+  weightBoxGrp=new T.Group();weightBoxGrp.position.set(0,0.75,0);sledRoot.add(weightBoxGrp);
+  mkBox(weightBoxGrp,mGreen,1.88,0.68,1.24,0,0.34,0);
+  for(let i=0;i<4;i++)mkBox(weightBoxGrp,i%2?mIron:mSteel,1.68,0.11,1.06,0,0.72+i*0.115,0);
+  for(const s of [-1,1])mkBox(weightBoxGrp,mGold,0.04,0.46,0.96,s*0.95,0.36,0);
+  weightBoxHostMesh=mkBox(weightBoxGrp,mGreen,1.10,0.06,1.10,0,1.18,0);
+  weightBoxHostMesh.userData.socketRows=[];
+  for(let ix=0;ix<4;ix++)for(let iz=0;iz<4;iz++){
+   const sx=(ix-1.5)*YARD_STUD_M,sz=(iz-1.5)*YARD_STUD_M;
+   mkCyl(weightBoxGrp,mGreen,0.082,0.05,sx,1.23,sz,'y');
+   weightBoxHostMesh.userData.socketRows.push([sx/1.10,0.55,sz/1.10,YARD_STUD_M])
+  }
+  studs.register(weightBoxHostMesh);
+
+  // 12-link steel drawbar chain
+  for(let i=0;i<12;i++){
+   const lk=mkCyl(stageGroup,i%2?mSteel:mGold,0.036,0.11,0,0,0,'y');
+   chainLinks.push(lk)
+  }
+  // Momentary normalized demand rings (hidden in blind/quiet mode)
+  const ringG=new T.RingGeometry(0.18,0.25,24);
+  demandRingRig=new T.Mesh(ringG,new T.MeshBasicMaterial({color:0xffb347,side:T.DoubleSide,transparent:true,opacity:0}));
+  demandRingPan=new T.Mesh(ringG,new T.MeshBasicMaterial({color:0xff6b3d,side:T.DoubleSide,transparent:true,opacity:0}));
+  demandRingRig.rotation.y=-pi/2;demandRingPan.rotation.y=-pi/2;
+  stageGroup.add(demandRingRig,demandRingPan);
+
+  // Hydrate real LDraw 2026-11 Technic gears & ballast bricks asynchronously when library is available
+  Promise.all(['3648b','3647','3001'].map(id=>studs.library.fetchPart(id))).then(([g24,g8,b24])=>{
+   const m1=studs.library.model(g24,0xf2b138);m1.matrixAutoUpdate=true;m1.scale.setScalar(0.18);m1.position.set(-0.92,0,0);m1.rotation.z=pi/2;gearShaftGrp.add(m1);
+   const m2=studs.library.model(g8,0x8e9699);m2.matrixAutoUpdate=true;m2.scale.setScalar(0.18);m2.position.set(-0.92,0,-1.45);m2.rotation.z=pi/2;gearShaftGrp.add(m2);
+   const m3=studs.library.model(b24,0xc92c1d);m3.matrixAutoUpdate=true;m3.scale.setScalar(0.22);m3.position.set(0,1.21,0);weightBoxGrp.add(m3);
+   dirtyFrame++
+  }).catch(()=>{});
+ }
+
+ function applyRigGeometry(){
+  if(!built)return;
+  const L=cfg.wheelbaseM;
+  frontAxleGrp.position.set(0,R_FRONT,L);
+  const railLen=L+0.55,railMid=L*0.5+0.05;
+  chassisBeamL.scale.z=railLen;chassisBeamL.position.z=railMid;
+  chassisBeamR.scale.z=railLen;chassisBeamR.position.z=railMid;
+  dragLinkMesh.scale.y=Math.max(0.4,L-0.35);dragLinkMesh.position.z=L*0.5;
+  noseBracketGrp.position.set(0,0,L+0.12);
+  hitchClevisMesh.position.set(0,cfg.drawbarHeightM,-cfg.hitchOverhangM)
+ }
+
+ function stashYardAndGradeLane(){
+  if(savedYard)return;
+  const savedDem=dem.slice();
+  const props=[];
+  const stash=o=>{if(!o)return;props.push({o,pos:o.position.clone(),rot:o.rotation.clone(),vis:o.visible});
+   if(o.position.x>-18&&o.position.x<12&&o.position.z>-52&&o.position.z<52)o.visible=false};
+  for(const m of machines)stash(m.root);
+  for(const o of [wreck,bin,skip,...tires])stash(o);
+  for(const p of loose)stash(p.root);
+  for(const p of [...(api.parts?.spares||[]),...(api.parts?.pool||[]),...(api.parts?.doors||[]),...(api.recycle?.fridges||[]),...(api.recycle?.blocks||[])])stash(p.root);
+  savedYard={dem:savedDem,props};
+  laneY=relief(0,0);
+  for(let x=-9;x<=9;x++)for(let z=-48;z<=52;z++){
+   if(x<-159||x>=159||z<-189||z>=129)continue;
+   const n=idx(x,z);dem[n]=laneY;pos.setY(n,laneY)
+  }
+  pos.needsUpdate=true;tg.computeVertexNormals();
+  ruts.clearRect(0,0,1024,1024);marks.needsUpdate=true;
+  laneGroup.position.set(LANE_X0,laneY,0)
+ }
+
+ function restoreYard(){
+  if(!savedYard)return;
+  dem.set(savedYard.dem);
+  for(let i=0;i<dem.length;i++)pos.setY(i,dem[i]);
+  pos.needsUpdate=true;tg.computeVertexNormals();
+  for(const {o,pos:p,rot:r,vis} of savedYard.props){o.position.copy(p);o.rotation.copy(r);o.visible=vis}
+  savedYard=null;
+  ruts.clearRect(0,0,1024,1024);marks.needsUpdate=true
+ }
+
+ function laneWorld(s,y=0,out=new V()){
+  const sy=Math.sin(sd.dyaw_rad),cy=Math.cos(sd.dyaw_rad);
+  return out.set(LANE_X0+sd.dx_m+s*sy,laneY+y,LANE_Z0+sd.dz_m+s*cy)
+ }
+
+ function computeInitialForces(){
+  const mSled=cfg.sledFrameMassKg+cfg.weightBoxMassKg;
+  const uCom=(cfg.sledFrameMassKg*cfg.sledFrameComM+cfg.weightBoxMassKg*st.u_box)/mSled;
+  st.N_pan=clamp((mSled*GRAV*uCom)/cfg.panPosM,0,mSled*GRAV);
+  st.N_sled_rear=Math.max(0,mSled*GRAV-st.N_pan);
+  st.N_front=cfg.rigMassKg*GRAV*cfg.frontWeightFrac;
+  st.N_drive=cfg.rigMassKg*GRAV-st.N_front;
+  st.N_bar=0;st.T_mag=st.Tx=st.Ty=0;st.F_bump=0;st.front_lift=0;st.slip_ratio=0
+ }
+
+ function recordRow(){
+  const mSled=cfg.sledFrameMassKg+cfg.weightBoxMassKg;
+  const uCom=(cfg.sledFrameMassKg*cfg.sledFrameComM+cfg.weightBoxMassKg*st.u_box)/mSled;
+  const distM=st.s_sled-st.s_sled0;
+  const pRig=laneWorld(st.s_rig,0,new V()),pSled=laneWorld(st.s_sled,0,new V());
+  records.push({
+   tick:st.tick,time_s:+(st.tick*DT_TICK).toFixed(6),seed_id:sd.seed_id,
+   distance_m:+distM.toFixed(6),distance_studs:+(distM/YARD_STUD_M).toFixed(6),
+   distance_2dec_m:+distM.toFixed(2),
+   pan_reaction_N:+st.N_pan.toFixed(4),sled_rear_axle_N:+st.N_sled_rear.toFixed(4),
+   slip_ratio:+st.slip_ratio.toFixed(6),
+   drawbar_tension_N:+st.T_mag.toFixed(4),bumper_contact_N:+st.F_bump.toFixed(4),drawbar_horiz_N:+st.Tx.toFixed(4),drawbar_vert_N:+st.Ty.toFixed(4),
+   front_axle_load_N:+st.N_front.toFixed(4),drive_axle_load_N:+st.N_drive.toFixed(4),
+   front_wheel_lift_m:+st.front_lift.toFixed(6),pitch_rad:+st.theta_p.toFixed(6),pitch_deg:+(st.theta_p*180/pi).toFixed(4),
+   rig_v_mps:+st.v_rig.toFixed(6),sled_v_mps:+st.v_sled.toFixed(6),
+   wheel_omega_rad_s:+st.omega_w.toFixed(6),wheel_rim_v_mps:+(st.omega_w*R_DRIVE).toFixed(6),
+   box_pos_m:+st.u_box.toFixed(6),box_pos_studs:+(st.u_box/YARD_STUD_M).toFixed(6),
+   sled_com_m:+uCom.toFixed(6),chain_extension_m:+st.chain_ext.toFixed(6),chain_slack_m:+st.chain_slack.toFixed(6),
+   total_sled_mass_kg:mSled,rig_mass_kg:cfg.rigMassKg,wheelbase_m:cfg.wheelbaseM,drawbar_height_m:cfg.drawbarHeightM,
+   transfer_enabled:!!cfg.transfer,gear_rate:cfg.transfer?cfg.gearRate:0,
+   throttle:+st.throttle.toFixed(5),brake:+st.brake.toFixed(5),
+   rig_x_m:+pRig.x.toFixed(5),rig_z_m:+pRig.z.toFixed(5),sled_x_m:+pSled.x.toFixed(5),sled_z_m:+pSled.z.toFixed(5),
+   arrested_spinout:st.spinoutTick!==null,spinout_tick:st.spinoutTick
+  })
+ }
+
+ function syncVisuals(){
+  if(!built||!active)return;
+  const yawAngle=sd.dyaw_rad;
+  // Place tractor: rear axle contact at s_rig, pitched nose-up around rear tire contact by -theta_p around local X (+Z forward, +Y up -> nose-up is rotation.x = -theta_p!)
+  const pRig=laneWorld(st.s_rig,0);
+  rigRoot.position.copy(pRig);rigRoot.rotation.set(0,yawAngle,0,'YXZ');
+  // Pivot rigBody around rear tire ground patch (0, 0, 0) so rear tires stay on ground while front lifts by L*sin(theta_p)!
+  rigBody.rotation.set(-st.theta_p,0,0);
+  rearWheelL.rotation.x=st.wheelAngleDrive;rearWheelR.rotation.x=st.wheelAngleDrive;
+  frontWheelL.rotation.x=st.wheelAngleFront;frontWheelR.rotation.x=st.wheelAngleFront;
+  frontSteerL.rotation.y=st.steer*0.35;frontSteerR.rotation.y=st.steer*0.35;
+  // Subtle front tire vertical squish under normal load
+  const squish=clamp(1-st.N_front/48000,0.90,1.0);
+  frontWheelL.scale.set(1,squish,1);frontWheelR.scale.set(1,squish,1);
+
+  // Place sled along lane
+  const pSled=laneWorld(st.s_sled,0);
+  sledRoot.position.copy(pSled);sledRoot.rotation.set(0,yawAngle,0,'YXZ');
+  weightBoxGrp.position.set(0,0.75,st.u_box);
+  sledWheelL.rotation.x=st.wheelAngleSled;sledWheelR.rotation.x=st.wheelAngleSled;
+  if(cfg.transfer)gearShaftGrp.rotation.z=st.wheelAngleSled*2.4;
+  // Lock pin seated through rail when locked, pulled outward when unlocked; neutral color in blind mode
+  lockPinMesh.position.set(cfg.transfer?-1.18:-0.84,0.76,0.0);
+  lockPinMesh.material.color.setHex(cfg.blind?0x555b5e:cfg.transfer?0x687275:0xf2b138);
+
+  // Compute exact world hitch and sled eye positions for drawbar chain
+  const cp=Math.cos(st.theta_p),sp=Math.sin(st.theta_p);
+  const sHitch=st.s_rig-cfg.hitchOverhangM*cp-(cfg.drawbarHeightM-R_DRIVE)*sp;
+  const yHitch=R_DRIVE+(cfg.drawbarHeightM-R_DRIVE)*cp+cfg.hitchOverhangM*sp;
+  const sEye=st.s_sled+cfg.sledEyePosM,yEye=cfg.sledEyeHeightM;
+  laneWorld(sHitch,yHitch,st.hitchWorld);
+  laneWorld(sEye,yEye,st.eyeWorld);
+  const n=chainLinks.length,p0=new V(),p1=new V(),dir=new V(),upV=new V(0,1,0);
+  const sag=Math.min(0.22,st.chain_slack*1.8);
+  for(let i=0;i<n;i++){
+   const u0=i/n,u1=(i+1)/n;
+   p0.lerpVectors(st.eyeWorld,st.hitchWorld,u0);p0.y-=4*u0*(1-u0)*sag;
+   p1.lerpVectors(st.eyeWorld,st.hitchWorld,u1);p1.y-=4*u1*(1-u1)*sag;
+   dir.subVectors(p1,p0);const len=Math.max(0.02,dir.length());
+   const lk=chainLinks[i];
+   lk.position.lerpVectors(p0,p1,0.5);
+   lk.scale.set(0.034+0.008*clamp(st.T_mag/10000,0,1),len*1.06,0.034);
+   lk.quaternion.setFromUnitVectors(upV,dir.normalize())
+  }
+  const showRings=!cfg.blind&&!document.body.classList.contains('quiet')&&!studio.on;
+  const tracCap=Math.max(1,sd.nominal_dirt_tire_mu*st.N_drive);
+  const demand=clamp(st.Tx/tracCap,0,1.25);
+  demandRingRig.visible=showRings&&demand>0.45;
+  demandRingPan.visible=showRings&&st.N_pan>2500;
+  if(demandRingRig.visible){
+   demandRingRig.position.copy(st.hitchWorld);demandRingRig.position.x-=0.55;
+   demandRingRig.scale.setScalar(0.75+0.45*Math.min(1,demand));
+   demandRingRig.material.opacity=0.25+0.55*clamp((demand-0.45)/0.65,0,1);
+   demandRingRig.material.color.setHex(demand>=0.98?0xff4422:0xffb347)
+  }
+  if(demandRingPan.visible){
+   laneWorld(st.s_sled+cfg.panPosM,0.22,demandRingPan.position);demandRingPan.position.x-=1.12;
+   const pNorm=clamp(st.N_pan/17000,0,1);
+   demandRingPan.scale.setScalar(0.65+0.55*pNorm);
+   demandRingPan.material.opacity=0.22+0.52*pNorm
+  }
+  stageGroup.updateMatrixWorld(true)
+ }
+
+ function resetState(){
+  sd=seedSpec(cfg.seed);
+  const effChain=cfg.chainLengthM*(1+sd.angular_backlash_rad);
+  const dy0=cfg.drawbarHeightM-cfg.sledEyeHeightM;
+  const horizTaut=Math.sqrt(Math.max(0.05,effChain*effChain-dy0*dy0));
+  st.tick=0;st.time_s=0;
+  st.s_rig=0;st.s_rig0=0;st.v_rig=0;st.a_rig=0;st.theta_p=0;st.omega_p=0;st.omega_w=0;
+  st.s_sled=-(cfg.hitchOverhangM+horizTaut-cfg.initialSlackM+cfg.sledEyePosM);
+  st.s_sled0=st.s_sled;st.v_sled=0;st.a_sled=0;st.sled_wheel_travel=0;
+  st.u_box=clamp(cfg.boxStartM,0,cfg.boxMaxM);
+  st.chain_ext=0;st.chain_slack=cfg.initialSlackM;
+  st.throttle=0;st.brake=1;st.steer=0;st.spinoutTick=null;
+  st.wheelAngleDrive=0;st.wheelAngleFront=0;st.wheelAngleSled=0;
+  carry=0;records.length=0;
+  applyRigGeometry();computeInitialForces();syncVisuals();recordRow()
+ }
+
+ function step(dt){
+  if(!active)return;
+  let th,str,brk;
+  if(cfg.useTrace){
+   [th,str,brk]=sampleTraceAt(st.tick,cfg.customEvents);
+   if(st.tick>=cfg.totalTicks){th=0;brk=1}
+  }else if(st.manualOverride){
+   [th,str,brk]=st.manualOverride
+  }else{
+   th=st.pedalThrottle;str=st.pedalSteer;brk=st.pedalBrake?1:0
+  }
+  st.throttle=clamp(th,-1,1);st.steer=clamp(str,-1,1);st.brake=clamp(brk,0,1);
+
+  const mRig=cfg.rigMassKg,L=cfg.wheelbaseM,aCom=cfg.frontWeightFrac*L,hCom=cfg.rigComHeightM;
+  const cH=cfg.hitchOverhangM,hD=cfg.drawbarHeightM;
+  const Iw=24.0,Ipitch=mRig*(0.38*L)**2,kFront=62000.0,cFront=3800.0;
+  const Nfront0=mRig*GRAV*cfg.frontWeightFrac,deltaF0=Nfront0/kFront;
+  const mFrame=cfg.sledFrameMassKg,mBox=cfg.weightBoxMassKg,mSled=mFrame+mBox;
+  const muTirePeak=sd.nominal_dirt_tire_mu,muTireSlide=0.52*sd.grip_mu_multiplier,muPan=sd.nominal_pan_soil_mu;
+  const effChain=cfg.chainLengthM*(1+sd.angular_backlash_rad);
+
+  for(let sub=0;sub<SUBSTEPS;sub++){
+   const cp=Math.cos(st.theta_p),sp=Math.sin(st.theta_p);
+   const sHitch=st.s_rig-cH*cp-(hD-R_DRIVE)*sp;
+   const yHitch=R_DRIVE+(hD-R_DRIVE)*cp+cH*sp;
+   const sEye=st.s_sled+cfg.sledEyePosM,yEye=cfg.sledEyeHeightM;
+   const ds=sHitch-sEye,dy=yHitch-yEye,dist=Math.hypot(ds,dy);
+   if(dist>effChain&&dist>1e-6){
+    const es=ds/dist,ey=dy/dist;
+    const vHitchS=st.v_rig+st.omega_p*(cH*sp-(hD-R_DRIVE)*cp);
+    const vHitchY=st.omega_p*(cH*cp-(hD-R_DRIVE)*sp);
+    const relV=(vHitchS-st.v_sled)*es+vHitchY*ey;
+    st.chain_ext=dist-effChain;st.chain_slack=0;
+    st.T_mag=Math.max(0,48000.0*st.chain_ext+5200.0*relV);
+    st.Tx=st.T_mag*es;st.Ty=st.T_mag*ey
+   }else{
+    st.chain_ext=0;st.chain_slack=Math.max(0,effChain-dist);
+    st.T_mag=st.Tx=st.Ty=0
+   }
+   // Unilateral compression contact: sled nose bumper vs puller rear (hitch / wheelie bar).
+   // Without it a coasting sled overruns a braking rig and passes through it.
+   if(ds<0.20){st.F_bump=Math.max(0,250000.0*(0.20-ds)+6000.0*(st.v_sled-st.v_rig));st.Tx-=st.F_bump}
+   else st.F_bump=0;
+
+   // Sled longitudinal CoM and moment balance about rear tandem axle (u = 0)
+   const uCom=(mFrame*cfg.sledFrameComM+mBox*st.u_box)/mSled;
+   const NpanRaw=(mSled*GRAV*uCom+cfg.sledEyeHeightM*st.Tx-cfg.sledEyePosM*st.Ty-mSled*st.a_sled*cfg.sledComHeightM)/cfg.panPosM;
+   const NsledTot=Math.max(0,mSled*GRAV-st.Ty);
+   st.N_pan=clamp(NpanRaw,0,NsledTot);
+   st.N_sled_rear=Math.max(0,NsledTot-st.N_pan);
+
+   const FsledResist=muPan*st.N_pan+cfg.sledRollMu*st.N_sled_rear;
+   if(Math.abs(st.v_sled)<1e-3&&st.Tx<=FsledResist){
+    st.v_sled=0;st.a_sled=0
+   }else{
+    const vDir=(st.v_sled>1e-4||(Math.abs(st.v_sled)<=1e-4&&st.Tx>FsledResist))?1:-1;
+    st.a_sled=(st.Tx-vDir*FsledResist)/mSled;
+    const vNext=st.v_sled+st.a_sled*DT_SUB;
+    if(st.v_sled>=0&&vNext<=0&&st.Tx<=FsledResist){st.v_sled=0;st.a_sled=0}
+    else st.v_sled=Math.max(0,vNext)
+   }
+   const dsSled=st.v_sled*DT_SUB;
+   st.s_sled+=dsSled;
+   if(dsSled>0){
+    st.sled_wheel_travel+=dsSled;
+    st.wheelAngleSled+=dsSled/R_SLED;
+    if(cfg.transfer)st.u_box=clamp(st.u_box+cfg.gearRate*dsSled,0,cfg.boxMaxM)
+   }
+
+   // Tractor pitch & front/rear axle normal loads
+   const deltaF=deltaF0-L*sp,vFrontY=L*cp*st.omega_p;
+   if(deltaF>0){st.N_front=Math.max(0,kFront*deltaF-cFront*vFrontY);st.front_lift=0}
+   else{st.N_front=0;st.front_lift=-deltaF}
+   const thetaBar=0.15;
+   st.N_bar=st.theta_p>thetaBar?Math.max(0,95000.0*(st.theta_p-thetaBar)+3600.0*st.omega_p):0;
+   st.N_drive=Math.max(0,mRig*GRAV+st.Ty-st.N_front-st.N_bar);
+
+   // S2 canonical longitudinal tire slip ratio (semi-implicit low-speed stabilization eliminates ticks 20..72 chatter)
+   const vWheel=st.omega_w*R_DRIVE;
+   const denom=Math.max(Math.abs(vWheel),Math.abs(st.v_rig),0.05);
+   const slipPre=(vWheel-st.v_rig)/denom;
+   const sAbs=Math.abs(slipPre);
+   let muEff;
+   if(sAbs<=0.16)muEff=muTirePeak*(sAbs/0.16);
+   else{
+    const uSoft=Math.min(1,(sAbs-0.16)/0.42);
+    muEff=muTirePeak+(muTireSlide-muTirePeak)*(uSoft*uSoft*(3-2*uSoft))
+   }
+   let Ftrac=(slipPre>=0?1:-1)*muEff*st.N_drive;
+
+   // Low-geared V8 puller drivetrain torque balance (no hidden speed cap!)
+   const gov=st.omega_w<=11.0?1.0:Math.max(0.10,1.0-(st.omega_w-11.0)/11.0);
+   const tauEng=Math.max(0,st.throttle)*cfg.engineMaxTorqueNm*gov;
+   const tauBrk=st.brake*7000.0*(st.omega_w>0.05?1.0:st.omega_w/0.05);
+   const kSlip=sAbs<=0.16?((muTirePeak/0.16)*st.N_drive/denom):0;
+   const effIw=Iw+DT_SUB*(1.0+kSlip*R_DRIVE*R_DRIVE);
+   const alphaW=(tauEng-tauBrk-Ftrac*R_DRIVE-1.0*st.omega_w)/effIw;
+   st.omega_w=Math.max(0,st.omega_w+alphaW*DT_SUB);
+   st.wheelAngleDrive+=st.omega_w*DT_SUB;
+   const vWheelPost=st.omega_w*R_DRIVE;
+   const denomPost=Math.max(Math.abs(vWheelPost),Math.abs(st.v_rig),0.05);
+   st.slip_ratio=(vWheelPost-st.v_rig)/denomPost;
+   if(sAbs<=0.16){
+    const sPostAbs=Math.abs(st.slip_ratio);
+    const muPost=sPostAbs<=0.16?muTirePeak*(sPostAbs/0.16):muTirePeak;
+    Ftrac=(st.slip_ratio>=0?1:-1)*muPost*st.N_drive;
+   }
+
+   const FrollRig=cfg.rigRollMu*(st.N_front+st.N_drive);
+   const FnetNoRoll=Ftrac-st.Tx;
+   if(Math.abs(st.v_rig)<1e-3&&Math.abs(FnetNoRoll)<=FrollRig+st.brake*4500.0){
+    st.v_rig=0;st.a_rig=0
+   }else{
+    const rDir=(st.v_rig>1e-4||(Math.abs(st.v_rig)<=1e-4&&FnetNoRoll>0))?1:-1;
+    st.a_rig=(FnetNoRoll-rDir*(FrollRig+st.brake*3000.0))/mRig;
+    const vRigNext=st.v_rig+st.a_rig*DT_SUB;
+    if(st.v_rig>=0&&vRigNext<=0&&FnetNoRoll<=FrollRig+st.brake*3000.0){st.v_rig=0;st.a_rig=0}
+    else st.v_rig=Math.max(-0.15,vRigNext)
+   }
+   const dsRig=st.v_rig*DT_SUB;
+   st.s_rig+=dsRig;
+   if(st.N_front>0)st.wheelAngleFront+=dsRig/R_FRONT;
+   else st.wheelAngleFront*=1;
+
+   // Pitch angular momentum around rear contact patch
+   const tauGrav=-mRig*GRAV*(aCom*cp-hCom*sp);
+   const tauFront=st.N_front*L*cp;
+   const tauHitch=st.Tx*yHitch+st.Ty*(cH*cp+(hD-R_DRIVE)*sp);
+   const tauInert=mRig*st.a_rig*hCom;
+   const tauBar=-st.N_bar*0.85;
+   const alphaP=(tauGrav+tauFront+tauHitch+tauInert+tauBar-2400.0*st.omega_p)/Ipitch;
+   st.omega_p+=alphaP*DT_SUB;
+   st.theta_p=clamp(st.theta_p+st.omega_p*DT_SUB,-0.04,0.28)
+  }
+
+  st.tick++;st.time_s=st.tick*DT_TICK;
+  if(st.spinoutTick===null&&st.tick>=90&&st.throttle>0.5&&st.v_rig<0.01&&st.omega_w*R_DRIVE>4.0&&st.slip_ratio>0.99){
+   st.spinoutTick=st.tick
+  }
+  // Cosmetic soil scars & rooster-tail dirt plumes (strictly isolated from physics PRNG!)
+  if(!studio.on&&st.tick%3===0){
+   if(st.omega_w*R_DRIVE>2.0&&st.slip_ratio>0.25){
+    const pTire=laneWorld(st.s_rig,0.12);
+    scar(pTire.x-0.95,pTire.z,0.28,'#23150bc8');scar(pTire.x+0.95,pTire.z,0.28,'#23150bc8');
+    if(st.slip_ratio>0.45)toss(pTire,st.slip_ratio>0.85?5:2,clamp(st.omega_w*0.28,1.5,5.2),0x7c5333)
+   }
+   if(st.v_sled>0.15&&st.N_pan>1500){
+    const pPan=laneWorld(st.s_sled+cfg.panPosM,0.06);
+    scar(pPan.x,pPan.z,0.42+0.25*clamp(st.N_pan/16000,0,1),'#3a2515a8')
+   }
+  }
+  syncVisuals();recordRow()
+ }
+
+ function focusPoint(out=new V()){
+  const frontS=st.s_rig+cfg.wheelbaseM+0.55,rearS=st.s_sled-0.55;
+  return laneWorld((frontS+rearS)*0.5,0.92,out)
+ }
+
+ function cameraFrame(dt){
+  if(!active)return false;
+  camera.near=0.05;
+  const frontS=st.s_rig+cfg.wheelbaseM+0.70,rearS=st.s_sled-0.70;
+  const midS=(frontS+rearS)*0.5,spanS=Math.max(10.8,frontS-rearS+1.35);
+  const target=laneWorld(midS,0.88,new V());
+  let fov=32,sideDist,zOff=0,yCam=laneY+1.42;
+  const asp=Math.max(0.32,camera.aspect||1.5);
+  const fitDist=(span,fDeg)=>(span*0.56)/Math.max(0.14,Math.tan(fDeg*pi/360)*asp);
+  if(camMode===1){
+   // Tighter side framing that still keeps front tires, drawbar, and contact pan together
+   const panRearS=st.s_sled+cfg.panPosM-0.95;
+   const tightSpan=Math.max(7.6,frontS-panRearS+1.1);
+   laneWorld((frontS+panRearS)*0.5,0.78,target);
+   fov=29;sideDist=Math.max(7.8,fitDist(tightSpan,fov))*zoom;yCam=laneY+1.15
+  }else if(camMode===2){
+   // Wide lane overview against witness stakes
+   fov=36;sideDist=Math.max(15.5,fitDist(spanS+6,fov))*zoom;yCam=laneY+2.35;zOff=-1.2
+  }else{
+   // Default Side Dolly: orthogonal side shot keeping puller front tires, rear drive tires, drawbar, weight box, and contact pan in frame!
+   fov=32;sideDist=Math.max(10.6,fitDist(spanS,fov))*zoom;yCam=laneY+1.36
+  }
+  const az=-pi/2+yaw,el=clamp(Math.atan2(yCam-target.y,sideDist)+pitch,-0.12,1.15);
+  const rad=Math.hypot(sideDist,yCam-target.y);
+  camera.position.set(target.x+Math.sin(az)*rad*Math.cos(el),Math.max(laneY+0.28,target.y+rad*Math.sin(el)),target.z+Math.cos(az)*rad*Math.cos(el)+zOff);
+  camera.fov=fov;camera.updateProjectionMatrix();
+  focus.copy(target);camera.lookAt(target);camera.updateMatrixWorld();
+  return true
+ }
+
+ function screenBounds(){
+  if(!active)return null;
+  camera.updateMatrixWorld();
+  const cp=Math.cos(st.theta_p),sp=Math.sin(st.theta_p);
+  const sFront=st.s_rig+cfg.wheelbaseM*cp-R_FRONT*sp,yFront=R_FRONT*cp+cfg.wheelbaseM*sp;
+  const pts={
+   front_tires:laneWorld(sFront,yFront),
+   rear_drive_tires:laneWorld(st.s_rig,R_DRIVE),
+   drawbar:st.hitchWorld.clone().lerp(st.eyeWorld,0.5),
+   contact_pan:laneWorld(st.s_sled+cfg.panPosM,0.10),
+   weight_box:laneWorld(st.s_sled+st.u_box,1.10),
+   sled_rear_axle:laneWorld(st.s_sled,R_SLED)
+  };
+  const out={};let allVisible=true;
+  for(const [k,w] of Object.entries(pts)){
+   const p=w.clone().project(camera),u=(p.x+1)*0.5,v=(1-p.y)*0.5;
+   const vis=u>=0.02&&u<=0.98&&v>=0.02&&v<=0.98&&p.z>=-1&&p.z<=1;
+   if(['front_tires','rear_drive_tires','drawbar','contact_pan','weight_box'].includes(k)&&!vis)allVisible=false;
+   out[k]={u:+u.toFixed(4),v:+v.toFixed(4),world:w.toArray().map(n=>+n.toFixed(4)),in_frame:vis}
+  }
+  out.all_five_visible_in_one_shot=allVisible;
+  return out
+ }
+
+ function exportMPD(){
+  // Stage LDU coordinates (1 yard stud = 0.275 m = 20 LDU => 72.727273 LDU/m)
+  const toLDU=m=>+(m*(LDU_PER_STUD/YARD_STUD_M)).toFixed(2);
+  const wbLDU=toLDU(cfg.wheelbaseM),boxLDU=toLDU(st.u_box),sledOffLDU=toLDU(st.s_sled-st.s_rig);
+  const hitchHLDU=-toLDU(cfg.drawbarHeightM),lockY=cfg.transfer?-96:-56;
+  const brickCount=Math.max(1,Math.round(cfg.weightBoxMassKg/340));
+  const lines=[
+   '0 FILE first_experiment_sled.ldr',
+   '0 Leonidas First Experiment: Pulling Rig & Weight-Transfer Sled (Cards 033, 065, 066)',
+   '0 Name: first_experiment_sled.ldr',
+   '0 !LDRAW_ORG Model',
+   '1 16 0 0 0 1 0 0 0 1 0 0 0 1 puller_rig.ldr',
+   '1 16 0 '+hitchHLDU+' '+(-toLDU(cfg.hitchOverhangM))+' 1 0 0 0 1 0 0 0 1 drawbar_link.ldr',
+   '1 16 0 0 '+sledOffLDU+' 1 0 0 0 1 0 0 0 1 sled_chassis.ldr',
+   '1 16 0 0 '+(sledOffLDU+toLDU(cfg.panPosM))+' 1 0 0 0 1 0 0 0 1 contact_pan.ldr',
+   '1 16 0 -54 '+(sledOffLDU+boxLDU)+' 1 0 0 0 1 0 0 0 1 weight_box.ldr',
+   '0 FILE puller_rig.ldr',
+   '0 Open-Frame Pulling Tractor',
+   '0 Name: puller_rig.ldr',
+   '0 !LDRAW_ORG Submodel',
+   '0 !LEONIDAS_INSTANCE INST-RIG-RAIL01 HOST puller_rig',
+   '1 3 -30 -42 60 0 0 1 0 1 0 -1 0 0 3703.dat',
+   '0 !LEONIDAS_INSTANCE INST-RIG-RAIL02 HOST puller_rig',
+   '1 3 30 -42 60 0 0 1 0 1 0 -1 0 0 3703.dat',
+   '0 !LEONIDAS_INSTANCE INST-RIG-AXLER1 HOST puller_rig',
+   '1 0 0 -42 0 1 0 0 0 1 0 0 0 1 3708.dat',
+   '0 !LEONIDAS_INSTANCE INST-RIG-HUBRL1 HOST puller_rig',
+   '1 14 -60 -42 0 0 0 1 0 1 0 -1 0 0 2999.dat',
+   '0 !LEONIDAS_INSTANCE INST-RIG-TIRERL HOST puller_rig',
+   '1 0 -60 -42 0 0 0 1 0 1 0 -1 0 0 23798.dat',
+   '0 !LEONIDAS_INSTANCE INST-RIG-HUBRR1 HOST puller_rig',
+   '1 14 60 -42 0 0 0 1 0 1 0 -1 0 0 2999.dat',
+   '0 !LEONIDAS_INSTANCE INST-RIG-TIRERR HOST puller_rig',
+   '1 0 60 -42 0 0 0 1 0 1 0 -1 0 0 23798.dat',
+   '0 !LEONIDAS_INSTANCE INST-RIG-AXLEF1 HOST puller_rig',
+   '1 0 0 -26 '+wbLDU+' 1 0 0 0 1 0 0 0 1 3707.dat',
+   '0 !LEONIDAS_INSTANCE INST-RIG-WHLFL1 HOST puller_rig',
+   '1 15 -50 -26 '+wbLDU+' 0 0 1 0 1 0 -1 0 0 2994.dat',
+   '0 !LEONIDAS_INSTANCE INST-RIG-TIRFL1 HOST puller_rig',
+   '1 0 -50 -26 '+wbLDU+' 0 0 1 0 1 0 -1 0 0 2815.dat',
+   '0 !LEONIDAS_INSTANCE INST-RIG-WHLFR1 HOST puller_rig',
+   '1 15 50 -26 '+wbLDU+' 0 0 1 0 1 0 -1 0 0 2994.dat',
+   '0 !LEONIDAS_INSTANCE INST-RIG-TIRFR1 HOST puller_rig',
+   '1 0 50 -26 '+wbLDU+' 0 0 1 0 1 0 -1 0 0 2815.dat',
+   '0 !LEONIDAS_INSTANCE INST-RIG-V8BLK1 HOST puller_rig',
+   '1 25 0 -66 80 1 0 0 0 1 0 0 0 1 3001.dat',
+   '0 !LEONIDAS_INSTANCE INST-RIG-HITCH1 HOST puller_rig',
+   '1 14 0 '+hitchHLDU+' '+(-toLDU(cfg.hitchOverhangM))+' 1 0 0 0 1 0 0 0 1 2736.dat',
+   '0 FILE drawbar_link.ldr',
+   '0 Physical Drawbar Hitch Link (Free Pivot 3673)',
+   '0 Name: drawbar_link.ldr',
+   '0 !LDRAW_ORG Submodel',
+   '0 !LEONIDAS_INSTANCE INST-DRW-SOCK01 HOST drawbar_link',
+   '1 72 0 0 0 1 0 0 0 1 0 0 0 1 3183b.dat',
+   '0 !LEONIDAS_INSTANCE INST-DRW-BEAM01 HOST drawbar_link',
+   '1 72 0 0 -40 0 0 1 0 1 0 -1 0 0 32524.dat',
+   '0 !LEONIDAS_INSTANCE INST-DRW-PIVT01 HOST drawbar_link',
+   '1 71 0 0 -76 1 0 0 0 1 0 0 0 1 3673.dat',
+   '0 FILE sled_chassis.ldr',
+   '0 Ground-Driven Weight-Transfer Sled Chassis',
+   '0 Name: sled_chassis.ldr',
+   '0 !LDRAW_ORG Submodel',
+   '0 !LEONIDAS_INSTANCE INST-SLD-RAIL01 HOST sled_chassis',
+   '1 2 -60 -42 120 0 0 1 0 1 0 -1 0 0 3703.dat',
+   '0 !LEONIDAS_INSTANCE INST-SLD-RAIL02 HOST sled_chassis',
+   '1 2 60 -42 120 0 0 1 0 1 0 -1 0 0 3703.dat',
+   '0 !LEONIDAS_INSTANCE INST-SLD-AXLE01 HOST sled_chassis',
+   '1 0 0 -33 0 1 0 0 0 1 0 0 0 1 3708.dat',
+   '0 !LEONIDAS_INSTANCE INST-SLD-WHLRL1 HOST sled_chassis',
+   '1 72 -74 -33 0 0 0 1 0 1 0 -1 0 0 2999.dat',
+   '0 !LEONIDAS_INSTANCE INST-SLD-TIRRL1 HOST sled_chassis',
+   '1 0 -74 -33 0 0 0 1 0 1 0 -1 0 0 23798.dat',
+   '0 !LEONIDAS_INSTANCE INST-SLD-WHLRR1 HOST sled_chassis',
+   '1 72 74 -33 0 0 0 1 0 1 0 -1 0 0 2999.dat',
+   '0 !LEONIDAS_INSTANCE INST-SLD-TIRRR1 HOST sled_chassis',
+   '1 0 74 -33 0 0 0 1 0 1 0 -1 0 0 23798.dat',
+   '0 !LEONIDAS_INSTANCE INST-SLD-GEAR08 HOST sled_chassis',
+   '1 72 0 -33 20 1 0 0 0 1 0 0 0 1 3647.dat',
+   '0 !LEONIDAS_INSTANCE INST-SLD-GEAR24 HOST sled_chassis',
+   '1 14 0 -42 40 1 0 0 0 1 0 0 0 1 3648b.dat',
+   '0 !LEONIDAS_INSTANCE INST-SLD-LOCK01 HOST sled_chassis',
+   '1 0 -60 '+lockY+' 0 1 0 0 0 1 0 0 0 1 2780.dat',
+   '0 FILE contact_pan.ldr',
+   '0 Ground-Contacting Steel Pan',
+   '0 Name: contact_pan.ldr',
+   '0 !LDRAW_ORG Submodel',
+   '0 !LEONIDAS_INSTANCE INST-PAN-BASE01 HOST contact_pan',
+   '1 4 0 -8 0 1 0 0 0 1 0 0 0 1 3028.dat',
+   '0 !LEONIDAS_INSTANCE INST-PAN-SHLD01 HOST contact_pan',
+   '1 0 0 -24 46 1 0 0 0 0 -1 0 1 0 3036.dat',
+   '0 !LEONIDAS_INSTANCE INST-PAN-EYE001 HOST contact_pan',
+   '1 14 0 -18 65 1 0 0 0 1 0 0 0 1 3700.dat',
+   '0 FILE weight_box.ldr',
+   '0 Movable Weight Transfer Box',
+   '0 Name: weight_box.ldr',
+   '0 !LDRAW_ORG Submodel',
+   '0 !LEONIDAS_INSTANCE INST-BOX-BASE01 HOST weight_box',
+   '1 2 0 0 0 1 0 0 0 1 0 0 0 1 3036.dat',
+   '0 !LEONIDAS_INSTANCE INST-BOX-GUID01 HOST weight_box',
+   '1 72 -60 8 0 0 0 1 0 1 0 -1 0 0 3701.dat',
+   '0 !LEONIDAS_INSTANCE INST-BOX-GUID02 HOST weight_box',
+   '1 72 60 8 0 0 0 1 0 1 0 -1 0 0 3701.dat'
+  ];
+  for(let i=0;i<brickCount;i++){
+   lines.push('0 !LEONIDAS_INSTANCE INST-BOX-MASS0'+(i+1)+' HOST weight_box');
+   lines.push('1 72 '+((i%2?-20:20))+' '+(-24*(1+Math.floor(i/2)))+' 0 1 0 0 0 1 0 0 0 1 3001.dat')
+  }
+  lines.push('0 NOFILE');
+  return lines.join('\n')+'\n'
+ }
+
+ function loadMPD(mpdText){
+  if(typeof mpdText!=='string'||!mpdText.includes('0 FILE'))throw Error('Invalid MPD');
+  const mPerLDU=YARD_STUD_M/LDU_PER_STUD;
+  let curFile='',sledOff=0,boxOff=null,wbLDU=null,lockY=null,ballastBricks=0;
+  for(const raw of mpdText.split(/\r?\n/)){
+   const line=raw.trim();if(!line)continue;
+   if(line.startsWith('0 FILE ')){curFile=line.slice(7).trim().toLowerCase();continue}
+   const sp=line.split(/\s+/);
+   if(sp[0]!=='1'||sp.length<15)continue;
+   const x=+sp[2],y=+sp[3],z=+sp[4],ref=sp[14].toLowerCase();
+   if(curFile==='first_experiment_sled.ldr'){
+    if(ref==='sled_chassis.ldr')sledOff=z;
+    if(ref==='weight_box.ldr')boxOff=z
+   }else if(curFile==='puller_rig.ldr'&&ref==='3707.dat'){
+    wbLDU=z
+   }else if(curFile==='sled_chassis.ldr'&&ref==='2780.dat'){
+    lockY=y
+   }else if(curFile==='weight_box.ldr'&&ref==='3001.dat'){
+    ballastBricks++
+   }
+  }
+  if(wbLDU!==null&&Number.isFinite(wbLDU)&&wbLDU>40)cfg.wheelbaseM=+(wbLDU*mPerLDU).toFixed(4);
+  if(lockY!==null&&Number.isFinite(lockY))cfg.transfer=lockY<-75;
+  if(boxOff!==null&&Number.isFinite(boxOff))cfg.boxStartM=clamp((boxOff-sledOff)*mPerLDU,0,cfg.boxMaxM);
+  if(ballastBricks>0)cfg.weightBoxMassKg=ballastBricks*340.0;
+  cfg.take=cfg.transfer?'B':'A';
+  if(active)resetState();
+  return state()
+ }
+
+ function validateConnector(maleType,femaleType,partId='2780',domain=''){
+  const mates={pin:['hole'],axle:['hub','hole'],stud:['tube'],bar:['clip']};
+  if(!mates[maleType]?.includes(femaleType))return {valid:false,gate:'1_gender_and_domain_match'};
+  const rotClass=maleType==='pin'&&femaleType==='hole'?(['2780','6558'].includes(partId)?'friction_pin_in_hole':'free_pivot_pin_in_hole'):
+   maleType==='axle'&&femaleType==='hole'?'axle_in_round_hole':maleType==='axle'&&femaleType==='hub'?'axle_in_cross_hub':'stud_in_tube';
+  return {valid:true,gate:'passed_all_4_gates',domain,rotational_class:rotClass,
+   static_friction_torque_Nm:rotClass==='friction_pin_in_hole'?18.0:0.0}
+ }
+
+ async function validateLDrawPart(id){
+  try{
+   const p=await studs.library.fetchPart(String(id).replace(/\.dat$/i,''));
+   return {valid:true,id:p.id,stud_sockets:p.rows.length}
+  }catch(e){
+   if($('partState'))$('partState').textContent='Unresolved geometry · '+id;
+   return {valid:false,id,error:String(e.message||e)}
+  }
+ }
+
+ function exportCSV(){
+  if(!records.length)return '';
+  const cols=['tick','time_s','seed_id','distance_m','distance_studs','pan_reaction_N','slip_ratio','drawbar_tension_N','front_axle_load_N','drive_axle_load_N','front_wheel_lift_m','pitch_deg','rig_v_mps','sled_v_mps','wheel_rim_v_mps','box_pos_m','sled_com_m','throttle','brake','transfer_enabled'];
+  return [cols.join(','),...records.map(r=>cols.map(k=>r[k]).join(','))].join('\n')+'\n'
+ }
+
+ function canonicalTrace(meta={}){
+  return {
+   trace_version:'1.0.0',
+   experiment_id:meta.experiment_id||'first_experiment_sled_pull',
+   card_id:meta.card_id||(cfg.wheelbaseM!==2.05?'066':cfg.transfer?'065':'033'),
+   assignment_id:meta.assignment_id||(cfg.wheelbaseM!==2.05?'L-197':cfg.transfer?'L-194':'L-098'),
+   take_label:meta.take_label||(cfg.transfer?'Take_B_advancing_box':'Take_A_rear_locked_box'),
+   seed_id:sd.seed_id,rng_seed_uint32:sd.rng_seed_uint32,
+   clock_hz:90,dt_s:DT_TICK,total_ticks:cfg.totalTicks,
+   viewport:meta.viewport||{width:innerWidth||1280,height:innerHeight||720,has_touch:innerWidth<700},
+   input_mode:meta.input_mode||'touch_alone',
+   head_tracking_enabled:false,
+   initial_mpd_sha256:meta.initial_mpd_sha256||'0'.repeat(64),
+   events:canonicalEvents(cfg.totalTicks)
+  }
+ }
+
+ function enter(opts={}){
+  buildMeshes();
+  api.bucket?.take.unmount();api.smasher?.exit();hands.leave();unride();release();
+  still=false;foot=null;watch=null;tour=false;running=false;crush=0;
+  const takeTag=String(opts.take||'B').toUpperCase();
+  cfg.take=takeTag==='A'?'A':'B';
+  cfg.transfer=opts.transfer!==undefined?!!opts.transfer:(cfg.take!=='A');
+  cfg.gearRate=(opts.gearRate!==undefined&&Number.isFinite(+opts.gearRate))?+opts.gearRate:0.175;
+  cfg.boxStartM=(opts.boxStartM!==undefined&&Number.isFinite(+opts.boxStartM))?clamp(+opts.boxStartM,0,cfg.boxMaxM):0.0;
+  cfg.seed=opts.seed!==undefined?Math.max(1,Math.round(+opts.seed||1)):1;
+  const w=opts.wheelbaseM;
+  cfg.wheelbaseM=w==='short'?1.925:w==='long'?3.300:(w===undefined||w==='std')?2.05:clamp(+w||2.05,1.4,4.5);
+  cfg.drawbarHeightM=(opts.drawbarHeightM!==undefined&&Number.isFinite(+opts.drawbarHeightM))?clamp(+opts.drawbarHeightM,0.18,1.05):0.58;
+  cfg.sledFrameMassKg=(opts.sledFrameMassKg!==undefined&&Number.isFinite(+opts.sledFrameMassKg))?Math.max(50,+opts.sledFrameMassKg):560.0;
+  cfg.weightBoxMassKg=(opts.weightBoxMassKg!==undefined&&Number.isFinite(+opts.weightBoxMassKg))?Math.max(0,+opts.weightBoxMassKg):2040.0;
+  cfg.rigMassKg=(opts.rigMassKg!==undefined&&Number.isFinite(+opts.rigMassKg))?Math.max(150,+opts.rigMassKg):900.0;
+  cfg.blind=!!opts.blind;
+  cfg.totalTicks=(opts.totalTicks!==undefined&&Number.isFinite(+opts.totalTicks))?Math.max(30,Math.round(+opts.totalTicks)):TRACE_TICKS;
+  cfg.customEvents=Array.isArray(opts.events)?opts.events:null;
+  cfg.useTrace=opts.useTrace!==undefined?!!opts.useTrace:false;
+  st.manualOverride=null;
+  if(active)restoreYard();
+  stashYardAndGradeLane();
+  active=true;stageGroup.visible=true;camMode=opts.camMode??0;
+  resetOrbit();resetState();sync();dirtyFrame++;
+  return state()
+ }
+
+ function exit(fromReset=false){
+  if(!active)return false;
+  active=false;cfg.useTrace=false;st.manualOverride=null;
+  if(stageGroup)stageGroup.visible=false;
+  restoreYard();
+  if(!fromReset){resetOrbit();sync();dirtyFrame++}
+  return true
+ }
+
+ function state(){return records.at(-1)||null}
+
+ return {
+  enter,exit,step,camera:cameraFrame,draw(){syncVisuals()},focusPoint,screenBounds,
+  state,history:()=>records.slice(),exportCSV,exportMPD,loadMPD,canonicalTrace,
+  seedSpec,validateConnector,validateLDrawPart,
+  driveInput(th,str,brk){st.pedalThrottle=th;st.pedalSteer=str;st.pedalBrake=brk},
+  setThrottle(th=0,brk=0,str=0){cfg.useTrace=false;st.manualOverride=[th,str,brk]},
+  clearThrottleOverride(){st.manualOverride=null},
+  setTransfer(on){cfg.transfer=!!on;cfg.take=cfg.transfer?'B':'A';syncVisuals()},
+  setBoxPosition(u){st.u_box=clamp(+u||0,0,cfg.boxMaxM);computeInitialForces();syncVisuals()},
+  setBlind(on){cfg.blind=!!on;syncVisuals();sync()},
+  startTrace(){cfg.useTrace=true;st.manualOverride=null;resetState();sync()},
+  resetTake(){resetState();sync()},
+  toggleTake(){cfg.transfer=!cfg.transfer;cfg.take=cfg.transfer?'B':'A';cfg.boxStartM=0;resetState()},
+  toggleWheelbase(){cfg.wheelbaseM=cfg.wheelbaseM>2.6?1.925:3.300;resetState()},
+  cycleCamera(){camMode=(camMode+1)%camNames.length;resetOrbit()},
+  get active(){return active},get blind(){return cfg.blind},get tracing(){return cfg.useTrace},
+  get traceTicks(){return cfg.totalTicks},get cameraLabel(){return camNames[camMode]},get config(){return {...cfg,seed_spec:sd}}
+ }
+})();
+
+let savedLeonidasYard=null;
+function stashLeonidasZone(){
+ if(savedLeonidasYard)return savedLeonidasYard.y0;
+ const savedDem=dem.slice();
+ const props=[];
+ const stash=o=>{
+  if(!o)return;
+  props.push({o,vis:o.visible});
+  const p=o.position;
+  if(p&&p.x>-22&&p.x<24&&p.z>-56&&p.z<10)o.visible=false;
+ };
+ for(const m of machines)stash(m.root);
+ for(const o of [wreck,bin,skip,pile,...(spares||[]),...tires])stash(o);
+ for(const p of loose)stash(p.root);
+ for(const p of [...(api.parts?.spares||[]),...(api.parts?.pool||[]),...(api.parts?.doors||[]),...(api.recycle?.fridges||[]),...(api.recycle?.blocks||[])])stash(p.root);
+ // Also hide earth spoil pebbles/rocks InstancedMeshes & overlapping concrete slab in the staging area
+ for(const ch of scene.children){
+  if(!ch||ch.name==='leonidas_yard_stage'||ch.name==='first_experiment_stage')continue;
+  if(ch.isInstancedMesh&&ch.frustumCulled===false){props.push({o:ch,vis:ch.visible});ch.visible=false;continue}
+  if(ch.name&&/^Cut bank/i.test(ch.name)){stash(ch);continue}
+  if(ch.isMesh&&ch.position&&ch.position.x>2&&ch.position.x<18&&ch.position.z>-30&&ch.position.z<-12){props.push({o:ch,vis:ch.visible});ch.visible=false}
+ }
+ const y0=relief(0,-25);
+ for(let x=-18;x<=20;x++)for(let z=-52;z<=2;z++){
+  if(x<-159||x>=159||z<-189||z>=129)continue;
+  const n=idx(x,z);dem[n]=y0;pos.setY(n,y0);
+ }
+ pos.needsUpdate=true;tg.computeVertexNormals();
+ ruts.clearRect(0,0,1024,1024);marks.needsUpdate=true;
+ savedLeonidasYard={dem:savedDem,props,y0};
+ return y0;
+}
+function restoreLeonidasZone(){
+ if(!savedLeonidasYard)return;
+ dem.set(savedLeonidasYard.dem);
+ for(let i=0;i<dem.length;i++)pos.setY(i,dem[i]);
+ pos.needsUpdate=true;tg.computeVertexNormals();
+ for(const {o,vis} of savedLeonidasYard.props)o.visible=vis;
+ savedLeonidasYard=null;
+}
+const leonidas=api.leonidas=window.createLeonidasYard?.({THREE:T,scene,camera,renderer,ground,api,studio,studs,sync,resetOrbit,notify,$,view,toss,scar,stashZone:stashLeonidasZone,restoreZone:restoreLeonidasZone,isSoftGL,resize,getOrbit:()=>({yaw,pitch,zoom})})||null;
 
 // ── Sled lab · opt-in only (?sled, ?sled=A, ?sled=B). Without the flag
 // api.sled stays undefined and every hook below is a no-op.
@@ -18829,14 +19794,14 @@ if(new URLSearchParams(location.search).has('shed'))api.shed=(()=>{
 
 const options=new URLSearchParams(location.search);
 let chosen=['tow','trash','dig','runner'].indexOf(options.get('rig'));pick(chosen<0?1:chosen);
-if(![...options.keys()].some(k=>['room','join','coop','yard','park','walk','fire','press','rig','fine','bench','scrap','animal','ride','garage','bay','make','studs','sled','shed'].includes(k)))bucket.take.start(); // LEONIDAS ?shed (flag added to this list)
+if(![...options.keys()].some(k=>['room','join','coop','yard','park','walk','fire','press','rig','fine','bench','scrap','animal','ride','garage','bay','make','studs','experiment','trial','seed','contract','sled','shed'].includes(k)))bucket.take.start(); // LEONIDAS ?shed (flag added to this list)
 const roomId=options.get('room')||options.get('join');
 if(roomId)api.coop.join(roomId,options.get('seat'));
 else if(options.has('coop')){if(options.get('coop')==='drive')api.practice();api.coop.open();if(['drive','smash'].includes(options.get('coop')))api.coop.invite(options.get('coop'))}
 else if(options.has('park'))api.critter.enter(options.get('park')||'Donkey');
 if(!roomId&&!options.has('coop')){
 if(options.has('garage'))api.parts.garageRun(driver);
-if(!['fine','bench','scrap','press','fire','walk','animal','ride','rig','garage','bay','make','sled','shed'].some(k=>options.has(k)))api.practice(); // LEONIDAS ?shed (flag added to this list)
+if(!['fine','bench','scrap','press','fire','walk','animal','ride','rig','garage','bay','make','experiment','trial','contract','sled','shed'].some(k=>options.has(k)))api.practice(); // LEONIDAS ?shed (flag added to this list)
 if(options.has('fine'))api.practice(true);
 if(options.has('bench'))api.parts.bench(driver);
 if(options.has('scrap'))api.parts.scrapyard(driver);
@@ -18846,9 +19811,32 @@ if(options.has('walk')){gotoSpot(sites[0]);walk()}
 
 if(options.has('animal')){let a=api.animals.find(a=>a.name.toLowerCase()===options.get('animal').toLowerCase());if(a)gotoSpot(a)}
 if(options.has('ride')&&api.donkey)ride();if(options.has('studs')){draw(.01);hands.snap(true)}
+if(options.has('experiment')||options.has('trial')||options.has('contract')){
+ const expKind=(options.get('experiment')||'').toLowerCase();
+ if(leonidas&&(expKind==='yard'||expKind==='leonidas'||options.has('contract'))){
+  leonidas.enter({
+   contract:options.get('contract')||'first-minute',
+   seed:options.get('seed')||1,
+   blind:options.get('blind')==='1'||options.get('blind')==='true'
+  })
+ }else{
+  const takeOpt=(options.get('take')||'B').toUpperCase();
+  experiment.enter({
+   take:takeOpt,
+   seed:options.get('seed')||1,
+   wheelbaseM:options.get('wheelbase')||'std',
+   drawbarHeightM:options.has('hitch_h')?+options.get('hitch_h'):0.58,
+   boxStartM:options.has('box_u')?+options.get('box_u'):options.has('box_z')?+options.get('box_z'):0.0,
+   transfer:options.has('transfer')?options.get('transfer')!=='0'&&options.get('transfer')!=='false':takeOpt!=='A',
+   gearRate:options.has('gear_rate')?+options.get('gear_rate'):0.175,
+   blind:options.get('blind')==='1'||options.get('blind')==='true',
+   useTrace:options.get('autoplay')==='1'||options.get('trace')==='1'
+  })
+ }
+}
 }
 
-window.yard={bucket,federal,rigs:federal.rigs,coop,replica,net,shot,mutant,herd,salvage,tether,studs,hands,contact,recycle,loadView,dash,parts,fire,smasher,burnBay,flame,advance,draw,pick,reset,autoStart,gotoSpot,sites,api,machines,junk,renderer,scene,camera,photo,resize,simulate,earth,studio};
+window.yard={bucket,federal,rigs:federal.rigs,coop,replica,net,shot,mutant,herd,salvage,tether,studs,hands,contact,recycle,loadView,dash,parts,fire,smasher,burnBay,flame,advance,draw,pick,reset,autoStart,gotoSpot,sites,api,machines,junk,renderer,scene,camera,photo,resize,simulate,earth,studio,experiment,sled:experiment,leonidas};
 if(api.sled){window.yard.sled=api.sled;api.sled.start({mode:options.get('sled')||'B'});if(options.has('side'))api.sled.side(+options.get('side')||1)}
 if(api.shed){window.yard.shed=api.shed;pick(0);api.shed.start();if(options.has('side'))api.shed.side(+options.get('side')||1)} // LEONIDAS ?shed
 sync();resize();if(options.has('parts')&&studs.active)api.tray.open();if(options.has("make"))studio.start();requestAnimationFrame(loop);
