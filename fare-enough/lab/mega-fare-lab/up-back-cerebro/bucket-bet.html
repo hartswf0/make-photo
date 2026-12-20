@@ -1874,7 +1874,15 @@ window.makeRuins = function({scene,ground,block:record}){
     for(let k in parts){
       const list=parts[k],m=new T.InstancedMesh(geo[k],k==='leaf'?foliage:material,list.length);
       m.name=name+' / '+k;m.frustumCulled=false;m.castShadow=k!=='leaf'&&k!=='stud';m.receiveShadow=true;
-      list.forEach(([mat,c],i)=>{m.setMatrixAt(i,mat);m.setColorAt(i,c)});root.add(m)
+      list.forEach(([mat,c],i)=>{m.setMatrixAt(i,mat);m.setColorAt(i,c)});
+      // These static matrices are later hidden or restored in place. Bound
+      // the original positions once. Keep indices for sockets and salvaging.
+      const g=new T.BufferGeometry(),b=new T.Box3(),cell=new T.Box3();
+      for(const field in m.geometry.attributes)g.setAttribute(field,m.geometry.attributes[field]);
+      g.setIndex(m.geometry.index);m.geometry.computeBoundingBox();
+      for(const [mat] of list)b.union(cell.copy(m.geometry.boundingBox).applyMatrix4(mat));
+      g.boundingSphere=b.expandByScalar(1).getBoundingSphere(new T.Sphere());
+      m.geometry=g;m.frustumCulled=true;root.add(m)
     }
     parts={};
   }
@@ -6214,10 +6222,11 @@ function resize(w=view.clientWidth||innerWidth,h=view.clientHeight||innerHeight)
 addEventListener('resize',()=>resize());resize();
 
 
-function photo(){
+const actorProbe=new T.Sphere();
+function photo(){syncGroundIndices();
  camera.updateMatrixWorld();cone.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
  for(const o of batches)o.visible=cone.intersectsBox(o.userData.region)&&o.userData.region.distanceToPoint(camera.position)<132;
- for(const a of api.animals)a.root.visible=cone.intersectsSphere(new T.Sphere(a.root.position,3))&&a.root.position.distanceTo(camera.position)<88;
+ for(const a of api.animals)a.root.visible=cone.intersectsSphere(actorProbe.set(a.root.position,3))&&a.root.position.distanceTo(camera.position)<88;
  api.sight.value=camera.position.distanceTo(focus);sun.target.position.copy(focus);sun.position.copy(focus).add(new V(-41,38,45));sun.target.updateMatrixWorld();
  camera.updateMatrixWorld();let pt=focus.clone().project(camera);
  optics.pixel.value.set(1/view.width,1/view.height);optics.clip.value.set(camera.near,camera.far);
@@ -6279,6 +6288,37 @@ for(let j=0;j<51000;j++){
 const groundMat=new T.MeshStandardMaterial({map,roughness:.56});
 groundMat.onBeforeCompile=sh=>{sh.uniforms.scars={value:marks};sh.fragmentShader='uniform sampler2D scars;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n vec4 scar=texture2D(scars, vUv);diffuseColor.rgb=mix(diffuseColor.rgb,scar.rgb,scar.a); vec2 tile=vec2(vUv.x,1.-vUv.y)*320./.275;vec2 cut=abs(fract(tile/vec2(4.,2.))-.5);float seam=min((.5-cut.x)*4.,(.5-cut.y)*2.);vec2 p=fract(tile)-.5;float dk=length(p); float d0=fwidth(tile.x)+fwidth(tile.y);float hit=1.-smoothstep(.18,1.,d0);float dots=smoothstep(.3,.5,fract(sin(dot(floor(tile/vec2(4.,2.)),vec2(93.,80.)))*5432.));float tip=1.-smoothstep(.26,.31,dk);diffuseColor.rgb*=1.+hit*(-.34*(1.-smoothstep(.0,.042,seam))+.07*dots+(.5+.5*dots)*(.14*tip+.27*(p.y-p.x)*tip-.39*(1.-smoothstep(.29,.37,length(p+vec2(-.036,.055))))*(1.-tip)));')};
 const land=new T.Mesh(tg,groundMat);land.receiveShadow=true;scene.add(land);
+// All terrain vertices and the original excavation index stay intact.
+// Only project the cells intersecting the view or shadow camera.
+const syncGroundIndices=(()=>{
+ const side=32, cells=[],stride=6*N,span=6*side;
+ let version=-1;
+ land.layers.disable(0);
+ for(let z=0;z<N;z+=side)for(let x=0;x<N;x+=side){
+  const geo=new T.BufferGeometry(),box=new T.Box3(),v=new V();
+  for(const key in tg.attributes)geo.setAttribute(key,tg.attributes[key]);
+  for(let j=0;j<=side;j++)for(let i=0;i<=side;i++)
+   box.expandByPoint(v.fromBufferAttribute(pos,(z+j)*(N+1)+x+i));
+  geo.boundingSphere=box.expandByScalar(2.1).getBoundingSphere(new T.Sphere());
+  const index=new T.BufferAttribute(new Uint32Array(side*span),1);
+  geo.setIndex(index);
+  const mesh=new T.Mesh(geo,groundMat);mesh.receiveShadow=true;land.add(mesh);
+  cells.push({index,offset:z*stride+6*x})
+ }
+ return ()=>{
+  const src=tg.index;
+  if(version===src.version)return;
+  for(const {index,offset} of cells){
+   for(let j=0;j<side;j++){
+    const at=offset+j*stride;
+    index.array.set(src.array.subarray(at,at+span),j*span)
+   }
+   index.needsUpdate=true
+  }
+  version=src.version
+ }
+})();
+
 function scar(x,z,r,color='#39221495'){
  ruts.fillStyle=color;ruts.beginPath();ruts.arc(3.2*(x+160),3.2*(z+190),Math.max(.54,r*3.2),0,7);ruts.fill();marks.needsUpdate=true
 }
@@ -6966,7 +7006,7 @@ function draw(dt){
  if(dt>0&&typeof trees==='function')trees(clock,dt);if(dt>0&&typeof wild==='function')wild(clock,dt,foot||driver);if(dt>0&&typeof mill==='function')mill(clock,dt);
  rings.forEach((o,k)=>{let a=(clock*.64+k*.47)%1;o.scale.setScalar(.07+a*.99);o.material.opacity=.35*(1-a)});
  shades.forEach(([o,a])=>{a.visible=o.visible&&o.parent===scene;if(!a.visible)return;let {x,z}=o.position;a.position.set(x,ground(x,z)+.046,z);if(o===runner.root)a.scale.setScalar(1/(1+Math.max(0,runner.alt-ground(x,z))*.43));a.rotation.set(-pi/2,o.rotation.y,0,'YXZ')});
- if(!studio.follow(dt||.04)){loadView.update(dt);moveCam(dt||.04);api.fingers?.pose(dt)}studs.update();api.mouseArm?.draw();api.burnBay?.draw();api.flame?.draw(dt);api.shot?.draw(dt);api.lane?.update(dt);api.field?.draw(dt);if(api.shot?.active)tether.guides(false);photo();updateSound();if(clock>noteEnd)$('note').style.opacity=0;
+ if(!studio.follow(dt||.04)){loadView.update(dt);moveCam(dt||.04);api.fingers?.pose(dt)}studs.update();api.mouseArm?.draw();api.burnBay?.draw();api.flame?.draw(dt);api.shot?.draw(dt);api.lane?.update(dt);api.field?.draw(dt);if(api.shot?.active)tether.guides(false);livePhoto();updateSound();if(clock>noteEnd)$('note').style.opacity=0;
 }
 const animal=()=>!!api.donkey?.ridden;
 function unride(){if(animal())api.donkey.dismount()}
@@ -7557,6 +7597,24 @@ setInterval(()=>{
  }
  lastHidden=at;api.coop.frame(at)
 },250);
+// Backpressure the GPU without waiting for it on the game thread.
+const gpu=renderer.getContext();
+let yardFence=null,skippedDraws=0,submittedAt=0,resumeAt=0;
+function livePhoto(){
+ if(!gpu.fenceSync||studio.live||still)return photo();
+ if(yardFence){
+   const status=gpu.clientWaitSync(yardFence,0,0);
+   if(status===gpu.TIMEOUT_EXPIRED){skippedDraws++;return}
+   gpu.deleteSync(yardFence);yardFence=null;
+   const now=performance.now();
+   // If the last draw alone consumed the age budget, let a waiting
+   // detector finish its readback. Normally this branch is never taken.
+   if(api.fingers?.active&&now-submittedAt>180)resumeAt=now+155
+ }
+ if(performance.now()<resumeAt&&api.fingers?.active)return;
+ submittedAt=performance.now();photo();yardFence=gpu.fenceSync(gpu.SYNC_GPU_COMMANDS_COMPLETE,0);gpu.flush()
+}
+view.addEventListener('webglcontextlost',()=>{yardFence=null});
 function loop(t){
  if(studio.on){studio.loop(t);last=t;requestAnimationFrame(loop);return}
  const delta=last?(t-last)/1e3:0;last=t;api.coop?.frame(t);
@@ -7573,7 +7631,7 @@ function loop(t){
   }
   if(!still&&!studio.live&&delta>.041)slow++;if(!still&&delta<.021)fast++;
   if(api.coop?.linked&&delta>.2&&dpr>.68&&cadence>2){dpr=.68;resize()}
-  if(++cadence%80===0&&!studio.live){let next=slow>35?Math.max(api.coop?.linked?.58:.78,dpr-.18):fast>70?Math.min(1.55,dpr+.1):dpr;if(next!==dpr){dpr=next;resize()}fast=0;slow=0}
+  if(++cadence%24===0&&!studio.live){let next=slow>10?Math.max(api.coop?.linked?.58:.78,dpr-.18):fast>21?Math.min(1.55,dpr+.1):dpr;if(next!==dpr){dpr=next;resize()}fast=0;slow=0}
   if(cadence%4===0||api.coop?.linked&&delta>.065)sync();else if(tether.held)hands.updateGrip();draw(still?0:dt)
  }
  requestAnimationFrame(loop);
@@ -15516,7 +15574,7 @@ const coop=api.coop=(()=>{
 // Camera frames go only to the local vision worker. No recorded video or network upload.
 
 const butter=api.fingers=(()=>{
- const workerText="\n// This worker owns the only detection queue. The renderer never waits on a model.\nconst base='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/';\nlet files,vision;\nconst models={};\nasync function prepare(k){\n if(models[k])return;\n vision??=await import(base+'vision_bundle.mjs');\n files??=await vision.FilesetResolver.forVisionTasks(base+'wasm');\n const head=k==='head';\n const Type=head?vision.FaceDetector:vision.HandLandmarker;\n const modelAssetPath=head?'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite':'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';\n const model=await Type.createFromOptions(files,{\n  baseOptions:{modelAssetPath,delegate:'CPU'},runningMode:'VIDEO',...(head?{minDetectionConfidence:.55}:{numHands:2})\n });\n models[k]=model\n}\nlet startup=Promise.resolve();\nonmessage=({data:m})=>{\n const {type,k,time}=m;\n if(type==='load'){\n  startup=startup.then(()=>prepare(k)).then(()=>postMessage({k,ready:true})).catch(err=>postMessage({k,error:err.message||String(err)}));\n  return\n }\n let frame;\n const out={seq:m.seq,time,head:null,hands:[],cost:{},fault:{}};\n try{\n   if(m.frame){\n     // Keep one bounded backing store. No RGBA readback on the game thread.\n     if(!surface){\n       surface=new OffscreenCanvas(m.width,m.height);\n       paint=surface.getContext('2d',{alpha:false});\n     }\n     if(surface.width!==m.width||surface.height!==m.height){\n       surface.width=m.width;surface.height=m.height\n     }\n     paint.drawImage(m.frame,0,0,m.width,m.height);\n     frame=surface\n   }else frame=new ImageData(new Uint8ClampedArray(m.pixels),m.width,m.height)\n }catch(e){out.captureFault=true}\n finally{m.frame?.close()}\n if(frame)for(const key of ['hands','head'])if(m[key]){\n   const start=performance.now();\n   try{\n     const x=models[key].detectForVideo(frame,time);\n     if(key==='head'){\n       const pts=x.detections?.[0]?.keypoints;\n       if(pts?.length>=2)out.head={l:pts[0],r:pts[1]}\n     }else{\n       out.hands=x.landmarks||[];\n       out.sides=(x.handednesses||x.handedness||[]).map(row=>row[0]?.score>.74?row[0].categoryName:null)\n     }\n   }catch(e){out.fault[key]=String(e)}\n   out.cost[key]=performance.now()-start\n }\n postMessage(out)\n};\nlet surface=null,paint=null;\n";
+ const workerText="\n// This worker owns the only detection queue. The renderer never waits on a model.\nconst base='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/';\nlet files,vision,pipe;\nconst models={};\nasync function prepare(k){\n if(models[k])return;\n vision??=await import(base+'vision_bundle.mjs');\n files??=await vision.FilesetResolver.forVisionTasks(base+'wasm');\n const head=k==='head';\n const Type=head?vision.FaceDetector:vision.HandLandmarker;\n const modelAssetPath=head?'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite':'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';\n const model=await Type.createFromOptions(files,{\n  baseOptions:{modelAssetPath,delegate:'CPU'},runningMode:'VIDEO',...(head?{minDetectionConfidence:.55}:{numHands:2})\n });\n models[k]=model\n}\nlet startup=Promise.resolve();\nonmessage=({data:m})=>{\n const {type,k,time}=m;\n if(type==='bind'){pipe=m.port;return}\n if(type==='load'){\n  startup=startup.then(()=>prepare(k)).then(()=>postMessage({k,ready:true})).catch(err=>postMessage({k,error:err.message||String(err)}));\n  return\n }\n let frame;\n const out={seq:m.seq,time,head:null,hands:[],cost:{},fault:{}};\n try{\n   if(m.frame){\n     // Keep one bounded backing store. No RGBA readback on the game thread.\n     if(!surface){\n       surface=new OffscreenCanvas(m.width,m.height);\n       paint=surface.getContext('2d',{alpha:false});\n     }\n     if(surface.width!==m.width||surface.height!==m.height){\n       surface.width=m.width;surface.height=m.height\n     }\n     paint.drawImage(m.frame,0,0,m.width,m.height);\n     frame=surface\n   }else frame=new ImageData(new Uint8ClampedArray(m.pixels),m.width,m.height)\n }catch(e){out.captureFault=true}\n finally{m.frame?.close()}\n if(frame)for(const key of ['hands','head'])if(m[key]){\n   const start=performance.now();\n   try{\n     const x=models[key].detectForVideo(frame,time);\n     if(key==='head'){\n       const pts=x.detections?.[0]?.keypoints;\n       if(pts?.length>=2)out.head={l:pts[0],r:pts[1]}\n     }else{\n       out.hands=x.landmarks||[];\n       out.sides=(x.handednesses||x.handedness||[]).map(row=>row[0]?.score>.74?row[0].categoryName:null)\n     }\n   }catch(e){out.fault[key]=String(e)}\n   out.cost[key]=performance.now()-start\n }\n pipe.postMessage({m:out,s:m.s})\n};\nlet surface=null,paint=null;\n";
  const bound=clamp,PI=Math.PI,C={z0:2.4,min:.55,max:7,hfov:58,cut:1.7,beta:.62};
  class OneEuro{
  constructor(cut=C.cut,beta=C.beta){this.cut=cut;this.beta=beta}
@@ -15608,6 +15666,63 @@ function estimate(m,ref,gain){
 
  function inspectionPoint(point){return {x:bound(.08+.84*((.85-point.x)/.70),.004,.996),y:bound(.08+.84*((point.y-.12)/.76),.004,.996)}}
 
+// A single temporal filter follows the matched wrist, even if the detector swaps sides.
+// No WebGL objects, camera pixels or scene references enter this worker.
+class Vec {
+ set(x,y,z){this.x=x;this.y=y;this.z=z;return this}
+ copy(a){return this.set(a.x,a.y,a.z)}
+ distanceTo(a){return Math.hypot(this.x-a.x,this.y-a.y,this.z-a.z)}
+ subVectors(a,b){return this.set(a.x-b.x,a.y-b.y,a.z-b.z)}
+ normalize(){const n=Math.hypot(this.x,this.y,this.z)||1;return this.set(this.x/n,this.y/n,this.z/n)}
+ dot(a){return this.x*a.x+this.y*a.y+this.z*a.z}
+ crossVectors(a,b){return this.set(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x)}
+ toArray(){return [this.x,this.y,this.z]}
+ lerp(a,k){return this.set(this.x+k*(a.x-this.x),this.y+k*(a.y-this.y),this.z+k*(a.z-this.z))}
+}
+function recognize(){
+let solve,generation=-1,previousSeq=0;
+function decide(m,s){
+ if(m.seq<=previousSeq)return;
+ previousSeq=m.seq;
+ const {aspect,hand,face,mass,load,build,track,token}=s;
+ if(face&&m.head&&pointOK(m.head.l)&&pointOK(m.head.r))m.look=measure(m.head,aspect);
+ if(!hand||m.captureFault||m.fault?.hands||!validHands(m.hands,aspect))return;
+ const now=m.time,dist=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)/aspect);
+ const hit=match(m.hands,m.sides,now,dist,track);
+ if(!hit)return;
+ if(token!==generation||!track){generation=token;solve=solver()}
+ const {f}=hit,digits=solve(f,aspect,now,mass),r=digits.ratios,t=track||{};
+ let j=r.indexOf(Math.min(...r));
+ if(load&&!build&&digits.pinky.touch&&digits.pinky.chord)j=4;
+ const g=m.gesture={i:m.hands.indexOf(f),digits,edge:'aim',j};
+ const other=m.hands[1-g.i];
+ if(other){
+   const span=Math.max(.03,dist(other[5],other[17]),.8*dist(other[0],other[9]));
+   g.off=dist(other[4],other[8])/span
+ }
+ if(t.closed){
+   g.edge=r[t.closed]<.66?'move':t.openCount?'release':'opening';
+   return
+ }
+ g.opens=r[j]>.62?(t.opens||0)+1:0;
+ g.armed=!!t.armed||g.opens>=2;
+ g.candidate=0;g.confirm=0;
+ if(!g.armed||r[j]>=(j===1?.455:.32))return;
+ g.candidate=j;g.stamp=t.candidate===j?t.stamp:now;
+ g.confirm=t.candidate===j?t.confirm+1:1;
+ let next=99;
+ for(let k=1;k<=4;k++)if(k!==j)next=Math.min(next,r[k]);
+ const hold=now-g.stamp;
+ if(j===1?g.confirm>=2&&hold>=14:hold>112&&(next>.43||j===4&&digits.pinky.chord))g.edge='take'
+}
+function processSignal({m,s}){
+ const start=performance.now();
+ decide(m,s);
+ (m.cost??={}).gesture=performance.now()-start;
+ return m
+}
+ return processSignal
+}
  const video=document.createElement('video'),capture=document.createElement('canvas'),pix=capture.getContext('2d',{willReadFrequently:true});
  // Pointer users operate the same stud picker, rotation and part tray.
  const turnButton=document.createElement('button');
@@ -15650,7 +15765,7 @@ function estimate(m,ref,gain){
  $('centerHead').onclick=center;$('stopMotion').onclick=stop;
  video.muted=true;video.playsInline=true;video.setAttribute('playsinline','');
  let mode='',session=0,worker,stream,pump=0,watchdog=0,lastVideo=-1,flight=0,ready={},base=null,filtered=euroPose(),eye=null,faceTime=0;
- let primary=null,wanted={},helpUntil=0,lastHint='';
+ let gestureWorker,token=0,primary=null,wanted={},helpUntil=0,lastHint='';
  let cursor=null;
  const blocked=()=>document.hidden||studio.on||studio.live||still&&!studs.active||api.shot?.active;
  function hint(s,ms=0){
@@ -15659,7 +15774,7 @@ function estimate(m,ref,gain){
    if(ms)helpUntil=now+ms;
    if(lastHint!==s){status.textContent=lastHint=s}
  }
- function interrupt(){epoch++;if(primary)clearGrip()}
+ function interrupt(){latestTime=0;epoch++;if(primary)clearGrip()}
  function center(){interrupt();base=eye=null;filtered=euroPose();api.scan?.reset();hint('Look straight ahead',640);dirtyFrame++}
  function pose(dt){
    if(!mode)return;
@@ -15670,6 +15785,7 @@ function estimate(m,ref,gain){
    api.scan.pose(weight?eye:null,weight,dt)
  }
  function clearGrip(){
+   token++;
    if(primary?.drive&&!api.firstTouch?.active&&!api.mouseArm?.active){api.mouseArm?.cancel();api.lane?.cancel()}
    primary=cursor=null;document.body.classList.remove('aimingHand');
    if(studs.active)studs.preview();dirtyFrame++
@@ -15678,7 +15794,7 @@ function estimate(m,ref,gain){
    ++session;clearTimeout(watchdog);clearInterval(pump);clearInterval(health);
    if(callback)video.cancelVideoFrameCallback?.(callback);
    callback=pump=health=flight=0;pending.load=pending.driver=null;capture.width=capture.height=1;
-   worker?.terminate();worker=null;
+   worker?.terminate();worker=null;gestureWorker?.terminate();gestureWorker=null;
    stream?.getTracks().forEach(track=>track.stop());stream=null;video.pause();video.srcObject=null;
    clearGrip();mode='';ready={};wanted={};lastVideo=-1;eye=base=null;filtered=euroPose();bar.hidden=true;api.scan?.reset();
    document.body.classList.remove('tracking','aimingHand');sync();
@@ -15686,8 +15802,15 @@ function estimate(m,ref,gain){
  }
  function fail(message){stop();notify(message)}
  // Fixed budgets. An outstanding job owns one frame. A missed frame is never queued.
- const AGE=180, GAP=225, STALL=3600, SIZE=384, FACE_PERIOD=90;
- let seq=0,callback=0,dueFace=0,fast=false,health=0,lastCapture=0,lastTime=0,frameAspect=1;
+ const AGE=180, GAP=225, STALL=3600, SIZE=384, FACE_PERIOD=75;
+ let firstReply=false;
+ function stateForFrame(msg){
+   const t=primary;
+   const track=t&&{pts:{0:t.pts[0],9:t.pts[9]},side:t.side,last:t.last,closed:t.closed,
+     openCount:t.openCount,opens:t.opens,armed:t.armed,candidate:t.candidate,stamp:t.stamp,confirm:t.confirm};
+   return {track,token,aspect:frameAspect,hand:msg.hands,face:msg.head,mass:tether.held?.mass||0,load:!!tether.held,build:studs.active}
+ }
+ let latestTime=0,seq=0,callback=0,dueFace=0,fast=false,health=0,lastCapture=0,lastTime=0,frameAspect=1;
  let submitted=0,accepted=0,busySkips=0,late=0,invalid=0,missed=0,fallbackBytes=0,ageMean=0,maxAge=0;
  const pending={time:0,face:false,hand:false,aspect:1,driver:null,press:false,build:false,load:null,epoch:0};
  let epoch=0;
@@ -15697,14 +15820,14 @@ function estimate(m,ref,gain){
  }
  function resetStats(){
    submitted=accepted=busySkips=late=invalid=missed=fallbackBytes=ageMean=maxAge=0;
-   dueFace=lastTime=0;frameAspect=1;
+   firstReply=false;latestTime=dueFace=lastTime=0;frameAspect=1;
    fast=typeof VideoFrame==='function'&&typeof OffscreenCanvas==='function';
  }
  function checkStream(tag){
    if(tag!==session)return;
    const now=performance.now();
    if(primary&&now-primary.seen>GAP)clearGrip();
-   if((ready.hands||ready.head)&&now-(flight?pending.time:lastCapture)>STALL)
+   if((ready.hands||ready.head)&&now-(flight?pending.time:lastCapture)>(firstReply?STALL:15000))
      fail('Tracking stalled · Tap Motion to reconnect')
  }
  function schedule(tag){
@@ -15720,16 +15843,18 @@ function estimate(m,ref,gain){
    else pump=setInterval(()=>{if(tag===session)sample(video.currentTime)},33)
  }
  function sample(stamp,source){
+   if((wanted.hands&&!ready.hands)||(wanted.head&&!ready.head))return;
    if(!mode||video.readyState<2||!Number.isFinite(stamp)||stamp===lastVideo||(!ready.head&&!ready.hands))return;
    const now=performance.now();
    lastVideo=stamp;lastCapture=now;
    if(blocked()){interrupt();eye=base=null;return}
    const time=Number.isFinite(source)&&source>0&&source<=now?source:now;
-   if(flight){busySkips++;return}
+   if(flight){busySkips++;latestTime=time;return}
    submit(now,time)
  }
  function submit(now,time){
    if(!mode||flight||video.readyState<2||blocked()||(!ready.hands&&!ready.head))return;
+   latestTime=0;
    if(time<=lastTime||now-time>AGE){late++;clearGrip();return}
    const vw=video.videoWidth,vh=video.videoHeight;
    if(!(vw>0&&vh>0))return;
@@ -15740,7 +15865,8 @@ function estimate(m,ref,gain){
    const face=!!ready.head&&(!ready.hands||now>=dueFace);
    if(face)dueFace=now+FACE_PERIOD;
    const msg={width:w,height:h,time,seq:++seq,head:face,hands:!!ready.hands};
-   Object.assign(pending,{time,face,hand:msg.hands,aspect:frameAspect,driver,press:api.smasher.operator,build:studs.active,load:tether.held,epoch});
+   msg.s=stateForFrame(msg);
+   Object.assign(pending,{token,time,face,hand:msg.hands,aspect:frameAspect,driver,press:api.smasher.operator,build:studs.active,load:tether.held,epoch});
    flight=seq;lastTime=time;submitted++;
    if(fast&&vw<=1280&&vh<=1280){
      try{
@@ -15787,11 +15913,11 @@ function estimate(m,ref,gain){
      return
    }
    if(!flight||m.seq!==flight||m.time!==pending.time){invalid++;return}
-   flight=0;
+   flight=0;firstReply=true;
    const age=performance.now()-pending.time;
    if(m.captureFault){fast=false;invalid++;clearGrip();return}
    if(age<0||age>AGE){late++;clearGrip();return}
-   if(blocked()||pending.epoch!==epoch||driver!==pending.driver||pending.press!==api.smasher.operator||
+   if(blocked()||token!==pending.token||pending.epoch!==epoch||driver!==pending.driver||pending.press!==api.smasher.operator||
       pending.build!==studs.active||pending.load!==tether.held){clearGrip();return}
    for(const k of ['hands','head'])if(m.fault?.[k])disable(k);
    if(!mode)return;
@@ -15819,7 +15945,23 @@ function estimate(m,ref,gain){
      hint('Loading tracking…');
      const url=URL.createObjectURL(new Blob([workerText],{type:'text/javascript'}));
      try{worker=new Worker(url,{name:'Up Back · Butter vision'})}finally{URL.revokeObjectURL(url)}
-     worker.onmessage=({data})=>{if(session===tag)receive(data)};
+     const code=[
+       'const clamp=(n,l=0,h=1)=>Math.min(h,Math.max(l,n)),bound=clamp,PI=Math.PI,C='+JSON.stringify(C)+';',
+       Vec.toString().replace('class Vec','class V'),OneEuro,euroPose,measure,inspectionPoint,solver,pointOK,validHands,match,recognize,
+       'const run=recognize();onmessage=({data})=>{data.port.onmessage=e=>postMessage(run(e.data))}'
+     ].join('\n');
+     const url2=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
+     try{gestureWorker=new Worker(url2,{name:'Up Back · Butter gestures'})}finally{URL.revokeObjectURL(url2)}
+     const {port1,port2}=new MessageChannel();
+     gestureWorker.onmessage=worker.onmessage=({data})=>{if(session===tag){
+       receive(data);
+       // A single timestamp can coalesce busy camera callbacks. No stale pixel queue.
+       const now=performance.now(),fresh=latestTime;
+       if(!flight&&fresh>lastTime&&now-fresh<42&&ready.hands&&(!wanted.head||ready.head))submit(now,fresh)
+     }};
+     gestureWorker.onerror=()=>{if(tag===session)fail('Gestures unavailable · Try again')};
+     gestureWorker.postMessage({type:'bind',port:port2},[port2]);
+     worker.postMessage({type:'bind',port:port1},[port1]);
      worker.onerror=e=>{if(tag===session)fail('Tracking unavailable · Check connection')};
      watchdog=setTimeout(()=>{
        if(tag!==session)return;
@@ -15834,7 +15976,7 @@ function estimate(m,ref,gain){
    }
  }
  // Retain the active wrist through detector order swaps and briefly lost hands.
- function match(list,sides,now,dist){
+ function match(list,sides,now,dist,primary){
    if(!list.length)return null;
    if(!primary)return {f:list[0],side:sides?.[0]};
    const p=primary,age=now-p.last;
@@ -15858,8 +16000,7 @@ function estimate(m,ref,gain){
    if(!o||now-o.last>GAP||dist(o.wrist,other[0])>.16||side&&o.side&&side!==o.side)
      o=t.other={side,open:0,closed:0,armed:false};
    o.last=now;o.wrist=other[0];
-   const span=Math.max(.03,dist(other[5],other[17]),.8*dist(other[0],other[9]));
-   const ratio=dist(other[4],other[8])/span;
+   const ratio=msg.gesture.off;
    if(ratio>.66){
      o.closed=0;
      if(++o.open>=3){o.armed=true;o.load=tether.held}
@@ -15982,7 +16123,7 @@ function estimate(m,ref,gain){
  }
  function read(msg,now,aspect,hand,face){
    if(face){
-     const m=msg.head&&measure(msg.head,aspect);
+     const m=msg.head&&msg.look;
      if(m){base??=m;faceTime=now;eye=filtered(estimate(m,base,1.32),now/1000);dirtyFrame++}
      else if(eye){dirtyFrame++;if(now-faceTime>510)eye=null}
      if(!wanted.hands)hint(m?'Lean to look':'Look at camera')
@@ -15990,8 +16131,8 @@ function estimate(m,ref,gain){
    if(!hand)return;
    if(api.firstTouch?.active||api.mouseArm?.active||fingers.size||sticks.size){if(primary)clearGrip();return}
    const dist=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)/aspect);
-   const candidate=match(msg.hands||[],msg.sides,now,dist);
-   if(!candidate){
+   const g=msg.gesture;
+   if(!g){
      missed++;
      if(primary){
        primary.armed=false;primary.opens=primary.candidate=primary.confirm=0;primary.other=null;
@@ -15999,35 +16140,29 @@ function estimate(m,ref,gain){
      }
      hint(tether.held?'Load held · Show open palm':'Show open palm');return
    }
-   const {f,side}=candidate;
-   const t=primary??={closed:0,armed:false,last:now,solve:solver()};
+   const f=msg.hands[g.i],side=msg.sides?.[g.i];
+   const t=primary??={closed:0,armed:false,last:now};
    if(now-t.last>GAP||t.drive&&(api.smasher?.operator||studs.active||t.drive.m!==driver||t.drive.held!==tether.held)){clearGrip();return}
    const w=view.getBoundingClientRect();
-   const digits=t.digits=t.solve(f,aspect,msg.time??now,tether.held?.mass||0),ratios=digits.ratios;
-   let j=ratios.indexOf(Math.min(...ratios));
-   if(tether.held&&!studs.active&&digits.pinky.touch&&digits.pinky.chord)j=4;
+   const digits=t.digits=g.digits,ratios=digits.ratios,j=g.j;
    t.point=digits.point;t.palm=digits.palm;t.pts=f;t.last=now;t.seen=performance.now();t.side=side||t.side;
    const px=w.left+t.point.x*w.width,py=w.top+t.point.y*w.height;
    if(t.closed){
-     if(ratios[t.closed]>=.66){if(t.closed===4)t.flick=t.flick||digits.pinky.flick;if(!t.openCount)t.openedAt=now;if(++t.openCount>=2)end(t,t.openedAt)}
-     else {t.openCount=0;steer(t,px,py,now)}
+     if(g.edge==='move'){t.openCount=0;steer(t,px,py,now)}
+     else {
+       if(t.closed===4)t.flick=t.flick||digits.pinky.flick;
+       if(g.edge==='release')end(t,t.openedAt);
+       else {t.openCount=1;t.openedAt=now}
+     }
    }else{
-     if(ratios[j]>.62){
-       t.opens=(t.opens||0)+1;
-       if(t.opens>=2)t.armed=true
-     }else t.opens=0;
+     t.opens=g.opens;t.armed=g.armed;t.candidate=g.candidate;t.confirm=g.confirm;t.stamp=g.stamp;
      let aim=false,target=null;
      if(studs.active){target=studs.target(px,py);aim=studs.previewAt(target);dirtyFrame++}
      else if(!api.smasher?.operator&&!tether.held&&isArm()) {target=tether.peek(px,py);aim=target?.name}
      else if(tether.held)aim=api.lane.hit(px,py);
      t.hit=!!aim;t.target=target;
      const locked=pinchTarget(t,aim?{x:px,y:py,target}:null,ratios[1]<.61?.49:ratios[1],now);
-     if(t.armed&&ratios[j]<(j===1?.455:.32)){
-       if(t.candidate!==j){t.candidate=j;t.stamp=now;t.confirm=0}
-       t.confirm++;
-       let other=99;for(let k=1;k<=4;k++)if(k!==j)other=Math.min(other,ratios[k]);
-       if((j===1&&t.confirm>=2&&now-t.stamp>=14)||(j!==1&&now-t.stamp>112&&(other>.43||j===4&&digits.pinky.chord)))begin(t,j,locked?.x??px,locked?.y??py,now,locked)
-     }else t.candidate=0;
+     if(g.edge==='take')begin(t,j,locked?.x??px,locked?.y??py,now,locked)
    }
    document.body.classList.add('aimingHand');
    const offhand=supportHand(t,msg,f,w,now,dist);

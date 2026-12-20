@@ -2,23 +2,33 @@
 
 The failure that matters is a machine acting on a movement the player has already abandoned. In the original build, a replay of two pinches captured **410 ms earlier** took iron panel 01. The worker had one outstanding frame, but the game used the arrival time to refresh the wrist. A limit on the number of frames did nothing to limit their age.
 
+## Combined tracking trial
+
+[Play the excavator](bucket-bet.html?rig=dig) · [Open the field reel](bucket-bet-reel/) · [Inspect the measurements](bucket-bet-reel/world-motion.json)
+
+One perception worker runs both models. A MessageChannel delivers landmarks to a second worker for wrist matching, filtering and gesture recognition. The game thread validates ownership and age before committing a command. It also runs the world and renders it. A nonblocking GPU fence limits outstanding draws. When a draw takes over 180 ms, the controller allows another 155 ms for tracking before submitting the next draw. The fallback trades frame rate for tracking time.
+
+**The 30 FPS target remains open.** In a 30-second Chromium 131 test at 640 × 400 with ANGLE SwiftShader, the full world submitted 53 frames (1.77 FPS). The game accepted 45 hand and 52 face updates. There were 37 replies with two hands visible. Recognition took 0.2 ms at p95 and total reply age reached 534.7 ms at p95, including rejected samples. These are software-rendered draw submissions. Phone presentation rate and intentional gesture accuracy remain unmeasured.
+
+Run `DURATION=30 python tests/world-motion.py` with FFmpeg. The test loops the first 20 seconds of [Fuzheado’s ASL demonstration with Travis Dougherty](https://commons.wikimedia.org/wiki/File:American_Sign_Language_demo_-_Travis_Dougherty.ogv) as a 24 Hz camera feed. It checks liveness only. The footage is [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) and is downloaded for local testing.
+
 ## What a camera frame can authorize
 
 A frame belongs to one session, one job, one camera calibration, one rig, one role, one build mode and one load. A reply must match its submission before the controller will use it. Recenter, manual release, rig changes and camera shutdown invalidate pending intent. Counters remain available through `yard.api.fingers.stats`. No debug overlay or camera image log is needed.
 
 | Input condition | Allowed outcome |
 | --- | --- |
-| Worker busy | Skip incoming captures. Keep one job in flight and zero waiting images. |
+| Worker busy | Keep one job in flight and zero waiting images. Remember only the newest skipped timestamp for up to 42 ms. |
 | Duplicate or out-of-order response | Ignore it. It cannot retire another job. |
 | Age over 180 ms at dispatch or receipt | Discard the gesture. Leave any held load on its rig. |
 | Truncated, nonfinite, degenerate or excessive hands | Reject the sample. Never run the pinch solver on those landmarks. |
 | Closed fingers on entry | Wait for two open observations before arming. |
 | Single brief index pinch | Require a second close observation at least 14 ms after the first. |
 | Tracking goes missing while aimed | Cancel the pending pass. Reacquire open. |
-| Camera or worker stalls after startup | Stop capture and release the worker after a 3.6 s watchdog interval, subject to browser scheduling. Touch and mouse remain available. |
+| Camera or worker stalls after startup | Stop capture and release both workers after a 3.6 s watchdog interval following the first reply (15 s before that reply), subject to browser scheduling. Touch and mouse remain available. |
 | One model fails to load | Continue with the model that loaded. Keep manual input available. |
 
-The age limit is a starting point for this game. It applies to the timestamps available to the browser. When the browser omits capture time, timing starts at presentation or sampling. It cannot account for latency hidden inside the camera. The threshold applies before gesture processing. The display can still show the result later.
+The age limit is a starting point for this game. It applies to the timestamps available to the browser. When the browser omits capture time, timing starts at presentation or sampling. It cannot account for latency hidden inside the camera. The controller checks the threshold at submission and after recognition. The display can still show the result later.
 
 ## What is bounded
 
