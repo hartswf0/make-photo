@@ -6858,7 +6858,7 @@ function simulate(dt){
  if(m===runner){
    if(!foot&&!watch&&!api.donkey?.ridden)trackRunner(m,dt,throttle,steer,brake)
  }else{
- if(!running&&!crush&&!m.stage)driveUtility(m,dt,throttle,steer,brake);
+ if(!running&&!crush&&!m.stage){if(api.sled?.active&&m===api.sled.rig)api.sled.drive(m,dt,throttle,brake);else driveUtility(m,dt,throttle,steer,brake)}
  else{
  let target=0;
  if(running)[target,steer]=guidance(m,dt);
@@ -7037,7 +7037,7 @@ function draw(dt){
  if(dt>0&&typeof trees==='function')trees(clock,dt);if(dt>0&&typeof wild==='function')wild(clock,dt,foot||driver);if(dt>0&&typeof mill==='function')mill(clock,dt);
  rings.forEach((o,k)=>{let a=(clock*.64+k*.47)%1;o.scale.setScalar(.07+a*.99);o.material.opacity=.35*(1-a)});
  shades.forEach(([o,a])=>{a.visible=o.visible&&o.parent===scene;if(!a.visible)return;let {x,z}=o.position;a.position.set(x,ground(x,z)+.046,z);if(o===runner.root)a.scale.setScalar(1/(1+Math.max(0,runner.alt-ground(x,z))*.43));a.rotation.set(-pi/2,o.rotation.y,0,'YXZ')});
- if(!studio.follow(dt||.04)){loadView.update(dt);moveCam(dt||.04)}studs.update();api.mouseArm?.draw();api.burnBay?.draw();api.flame?.draw(dt);api.shot?.draw(dt);if(api.shot?.active)tether.guides(false);api.bucket?.draw();api.fingers?.pose();photo();api.mountain?.frame();updateSound();if(clock>noteEnd)$('note').style.opacity=0;
+ if(!studio.follow(dt||.04)){loadView.update(dt);moveCam(dt||.04)}studs.update();api.mouseArm?.draw();api.burnBay?.draw();api.flame?.draw(dt);api.shot?.draw(dt);if(api.shot?.active)tether.guides(false);api.bucket?.draw();api.fingers?.pose();api.sled?.lens();photo();api.mountain?.frame();updateSound();if(clock>noteEnd)$('note').style.opacity=0;
 }
 const animal=()=>!!api.donkey?.ridden;
 function unride(){if(animal())api.donkey.dismount()}
@@ -17899,16 +17899,163 @@ api.tray=(()=>{
  return {open,close,choose,refresh}
 })();
 
+// ── Sled lab · opt-in only (?sled, ?sled=A, ?sled=B). Without the flag
+// api.sled stays undefined and every hook below is a no-op.
+// One rig pulls a sled along a flat lane. The only path from box position to
+// speed is: box position p → pan normal load N_pan → pan friction μ_pan·N_pan
+// → drawbar tension → rig ground speed (and drive-axle load via hitch moment).
+// There is no speed cap, multiplier or scripted slowdown anywhere in here.
+if(new URLSearchParams(location.search).has('sled'))api.sled=(()=>{
+ // All constants SI: kg, m, s, N, W. Frozen; start(opts) may override a
+ // known numeric key for ablation, and the overrides are stored in the trace.
+ const SLED=Object.freeze({
+  g:9.81,              // m/s²
+  // Pulling rig (refuse truck), longitudinal model only
+  rigMass:12000,       // kg
+  driveShare:.62,      // static fraction of rig weight on the rear (drive) axle
+  wheelbase:4.1,       // m
+  hitchHeight:.9,      // m, drawbar pin above ground
+  muTraction:.45,      // tyre–dirt friction coefficient at the drive axle
+  power:90e3,          // W at full throttle
+  forceMax:38e3,       // N, engine/gearing force cap at the tyre (low speed)
+  vMin:1,              // m/s, floor in P/v so the force stays finite at rest
+  wheelInertia:600,    // kg, driveline inertia as an equivalent mass at the tyre radius
+  rigRolling:.012,     // rolling-resistance coefficient, rig
+  // Sled
+  frameMass:1500,      // kg
+  framePanShare:.5,    // fraction of frame weight carried by the front pan
+  boxMass:6000,        // kg, identical in A and B
+  length:4,            // m, rear wheels (p=0) to pan (p=L)
+  muPan:.6,            // steel pan sliding on dirt
+  sledRolling:.02,     // rolling-resistance coefficient, sled rear wheels
+  ratio:.09,           // m of box travel per m of sled travel (B with transfer)
+  // Drawbar: tension-only spring-damper between rig hitch and sled pan
+  k:4e5,               // N/m
+  c:3e4,               // N·s/m
+  rest:1.5,            // m, unstretched hitch-to-pan length
+  // Lane (flat, ground height -4.65 for x in [-80,-12] at z=66)
+  laneX:-71,laneZ:66,laneYaw:pi/2
+ });
+ let K=SLED,on=false,mode='B',transfer=true,rig=null,thrFn=null,side=0,t=0,hitch=2.9,trace=[],s=null;
+ const mat=c=>new T.MeshLambertMaterial({color:c}),G=new T.Group(),bar=new T.Group();
+ const box3=(w,h,d,c,x,y,z,p=G)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),mat(c));o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o};
+ G.visible=false;G.add(bar);scene.add(G);
+ // Local frame: origin = pan contact point on the ground, +z = forward.
+ // ── VISUAL ONLY below this line to pose(): nothing here feeds back into drive() or the trace.
+ // Body pivots about the rear axle (hinge -> inner) so the pan end can sink under N_pan.
+ const hinge=new T.Group(),inner=new T.Group();hinge.add(inner);G.add(hinge);
+ const deck=box3(1.7,.14,1,0x6b5a43,0,.62,0,inner),post=box3(.5,.5,.3,0x4a3f33,0,.32,-.2,inner);
+ const pan=box3(2.1,.1,1.1,0xd8dde0,0,.05,-.2,inner),weight=box3(1.35,1.05,1.15,0xe0632a,0,1.22,0,inner);
+ const wheels=[-1,1].map(k=>{const w=new T.Mesh(new T.CylinderGeometry(.42,.42,.28,20),mat(0x1d1a17));w.rotation.z=pi/2;w.position.set(k*.98,.42,0);w.castShadow=true;G.add(w);return w});
+ // Drawbar drawn as 10 short links so it can sag (catenary-like) at low pull.
+ const LINKS=10,barMat=new T.MeshLambertMaterial({color:0x262626}),links=Array.from({length:LINKS},()=>{const o=new T.Mesh(new T.BoxGeometry(.16,.16,1),barMat);o.castShadow=true;bar.add(o);return o});
+ const cold=new T.Color(0x262626),hot=new T.Color(0xff3a12);
+ // Soil: a plough pile riding ahead of the pan (size = accumulated pan work) and
+ // a windrow left in the world along the pan track (height = F_pan at the time).
+ const soil=new T.MeshLambertMaterial({color:0x8a6a42}),unit=new T.BoxGeometry(1,1,1);
+ const pile=new T.Mesh(unit,soil);pile.castShadow=pile.receiveShadow=true;G.add(pile);
+ const trail=new T.Group();scene.add(trail);
+ const vis={work:0,drop:0,Npan:0,Fpan:0,Fd:0,Nfront:0};
+ function start(o={}){
+  mode=String(o.mode??mode).toUpperCase()==='A'?'A':'B';transfer=o.transfer??true;
+  const over={};for(const k of Object.keys(SLED))if(typeof o[k]==='number'&&Number.isFinite(o[k]))over[k]=o[k];
+  K=Object.freeze({...SLED,...over});
+  rig=o.rig??driver;hitch=(rig.l||5.8)*.5;
+  Object.assign(rig,{x:K.laneX,z:K.laneZ,yaw:K.laneYaw,v:0,side:0,angular:0,steer:0,grade:0});
+  s={xr:0,vr:0,vw:0,xs:-K.rest,vs:0,d:0,p:0,grip:true};t=0;trace=[];on=true;G.visible=true;
+  Object.assign(vis,{work:0,drop:0,Npan:g0Npan(),Fpan:K.muPan*g0Npan(),Fd:0,Nfront:(1-K.driveShare)*K.rigMass*K.g});trail.clear();trail.visible=true;pose();
+  return K
+ }
+ function stop(){on=false;G.visible=false;trail.visible=false;thrFn=null;side=0}
+ const g0Npan=()=>K.g*K.frameMass*K.framePanShare,maxNpan=()=>K.g*(K.frameMass*K.framePanShare+K.boxMass);
+ // World point on the lane, `a` metres ahead of the rig's start centre.
+ // Rig centre = lanePt(xr); hitch = lanePt(xr-hitch); sled pan = lanePt(xs-hitch).
+ const lanePt=a=>{const x=K.laneX+sin(K.laneYaw)*a,z=K.laneZ+cos(K.laneYaw)*a;return new V(x,ground(x,z),z)};
+ function pose(){
+  const f=lanePt(s.xs-hitch);G.position.copy(f);G.rotation.set(0,K.laneYaw,0);
+  const L=K.length,gap=s.xr-s.xs;
+  deck.scale.z=L+.3;deck.position.z=-L/2;wheels.forEach(w=>{w.position.z=-L;w.rotation.x=-s.d/.42});
+  weight.position.z=-L+.55+(L-.75)*s.p/L;
+  // Pan sink (VISUAL ONLY, exaggerated): up to 0.18 m at full N_pan, body hinges about the rear axle.
+  const load=clamp(vis.Npan/maxNpan()),sink=.18*load;
+  hinge.position.set(0,.42,-L);inner.position.set(0,-.42,L);hinge.rotation.x=Math.atan2(sink,L);
+  // Plough pile ahead of the pan (VISUAL ONLY): length/height grow with ∫F_pan·v dt.
+  const kJ=vis.work/1e3,pl=Math.min(3.2,.15+kJ/420),ph=Math.min(.55,.05+kJ/2600);
+  pile.scale.set(2.2,ph,pl);pile.position.set(0,ph/2,.35+pl/2);
+  // Drawbar (VISUAL ONLY): sag ~ 1/(tension) like a hanging rod, colour ~ F_draw/forceMax.
+  const y0=.62-sink,y1=K.hitchHeight,sag=.45/(1+(vis.Fd/6000)**2),heat=clamp(vis.Fd/(.85*K.forceMax));
+  barMat.color.copy(cold).lerp(hot,heat);barMat.emissive?.setRGB(.9*heat,.22*heat,0);
+  const pt=i=>{const f=i/LINKS;return [gap*f,y0+(y1-y0)*f-4*sag*f*(1-f)]};
+  links.forEach((o,i)=>{const [z0,a0]=pt(i),[z1,a1]=pt(i+1),thick=1;
+   o.position.set(0,(a0+a1)/2,(z0+z1)/2);o.rotation.set(-Math.atan2(a1-a0,z1-z0),0,0);o.scale.set(thick,thick,Math.hypot(z1-z0,a1-a0)+.02)});
+ }
+ // Windrow segment on the pan track (VISUAL ONLY), left in the world: its height
+ // along the lane is a record of F_pan, so A leaves a thin line and B a growing bank.
+ function ridge(){
+  const h=.02+.3*clamp(vis.Fpan/(K.muPan*maxNpan()||1)),c=lanePt(s.xs-hitch-.2);
+  const o=new T.Mesh(unit,soil);o.scale.set(.8,h,.42);o.position.set(c.x,c.y+h/2,c.z);o.rotation.y=K.laneYaw;o.castShadow=o.receiveShadow=true;trail.add(o)
+ }
+ function drive(m,dt,thr,brake){
+  t+=dt;const g=K.g,u=clamp(thrFn?thrFn(t):thr,0,1);
+  // 1. Box position. A: locked at the rear. B: travel follows measured sled travel.
+  s.p=mode==='B'&&transfer?Math.min(K.length,K.ratio*s.d):0;
+  // 2. Static load split on the sled.
+  const sledW=g*(K.frameMass+K.boxMass),Npan=g*(K.frameMass*K.framePanShare+K.boxMass*s.p/K.length),Nrear=sledW-Npan;
+  const Fpan=K.muPan*Npan,Frr=K.sledRolling*Nrear,resist=Fpan+Frr;
+  // 3. Drawbar (tension only).
+  const gap=s.xr-s.xs-K.rest,Fd=gap>0?Math.max(0,K.k*gap+K.c*(s.vr-s.vs)):0;
+  // 4. Sled: sliding friction opposes motion; at rest it holds up to μN (static = kinetic here).
+  const stuck=s.vs<=1e-6&&Fd<=resist;
+  s.vs=stuck?0:Math.max(0,s.vs+(Fd-resist)/(K.frameMass+K.boxMass)*dt);
+  // 5. Rig axle loads: drawbar pull at hitch height moves load front → rear.
+  const W=K.rigMass*g,shift=Fd*K.hitchHeight/K.wheelbase,Ndrive=K.driveShare*W+shift,Nfront=(1-K.driveShare)*W-shift;
+  const cap=K.muTraction*Math.max(0,Ndrive);
+  const Fe=brake?0:u*Math.min(K.forceMax,K.power/Math.max(abs(s.vw),K.vMin));
+  // 6. Tyre force: gripping wheels pass Fe; above the cap the tyre slides at the cap
+  //    and the surplus spins the driveline up (J·dvw/dt = Fe − cap).
+  let Ft;
+  if(brake){Ft=s.vr>1e-3?-cap:0;s.grip=true}
+  else if(s.grip&&Fe<=cap)Ft=Fe;
+  else{s.grip=false;Ft=cap;s.vw+=(Fe-Ft)/K.wheelInertia*dt}
+  const rr=K.rigRolling*W,net=Ft-Fd-(s.vr>1e-3?rr:Math.min(rr,Math.max(0,Ft-Fd)));
+  // No rollback: the in-gear rig is held at v=0 if the drawbar would drag it backwards.
+  s.vr=Math.max(0,s.vr+net/K.rigMass*dt);
+  if(s.grip||s.vw<=s.vr){s.vw=s.vr;s.grip=true}
+  const old=m.v;s.xr+=s.vr*dt;s.xs+=s.vs*dt;s.d+=s.vs*dt;
+  const slip=(s.vw-s.vr)/Math.max(s.vw,1e-3);
+  // 7. Place the rig; m.travel follows wheel speed so wheelspin shows on the tyres.
+  const a=lanePt(s.xr);
+  m.x=a.x;m.z=a.z;m.yaw=K.laneYaw;m.v=s.vr;m.side=m.angular=m.steer=0;m.travel+=s.vw*dt;m.slip=0;
+  // Rig pitch (VISUAL ONLY): game's accel squat plus nose-up as N_front drops under drawbar pull.
+  const unload=1-Nfront/((1-K.driveShare)*W);
+  m.loadPitch=mix(m.loadPitch||0,clamp(-(s.vr-old)/dt*.0048-.3*unload,-.09,.058),1-Math.exp(-14*dt));
+  Object.assign(vis,{Npan,Fpan,Fd,Nfront});vis.work+=Fpan*s.vs*dt;
+  while(s.d>=vis.drop){ridge();vis.drop+=.4}
+  pose();
+  trace.push({t,u,x:s.xr,xSled:s.d,v:s.vr,vSled:s.vs,p:s.p,Npan,Nrear,Fpan,Fdraw:Fd,Ndrive,Nfront,Fe,Ft,slip,vWheel:s.vw});
+ }
+ // Optional side lens for takes (?sled=B&side, or yard.sled.side(1|-1)).
+ function lens(){
+  if(!on||!side||!rig)return;
+  const mid=lanePt((s.xr+hitch+s.xs-hitch-K.length)/2),nx=cos(K.laneYaw)*side,nz=-sin(K.laneYaw)*side;
+  camera.position.set(mid.x+nx*13,mid.y+2.2,mid.z+nz*13);focus.copy(mid);focus.y+=1.1;
+  camera.fov=40;camera.updateProjectionMatrix();camera.lookAt(focus)
+ }
+ return {constants:SLED,start,stop,drive,lens,
+  get active(){return on},get mode(){return mode},get transfer(){return transfer},get K(){return K},get rig(){return rig},get trace(){return trace},get t(){return t},
+  state:()=>({...s,t}),step:sec=>advance(sec),throttleTrace(fn){thrFn=typeof fn==='function'?fn:null},side(v=1){side=v}}
+})();
+
 const options=new URLSearchParams(location.search);
 let chosen=['tow','trash','dig','runner'].indexOf(options.get('rig'));pick(chosen<0?1:chosen);
-if(![...options.keys()].some(k=>['room','join','coop','yard','park','walk','fire','press','rig','fine','bench','scrap','animal','ride','garage','bay','make','studs'].includes(k)))bucket.take.start();
+if(![...options.keys()].some(k=>['room','join','coop','yard','park','walk','fire','press','rig','fine','bench','scrap','animal','ride','garage','bay','make','studs','sled'].includes(k)))bucket.take.start();
 const roomId=options.get('room')||options.get('join');
 if(roomId)api.coop.join(roomId,options.get('seat'));
 else if(options.has('coop')){if(options.get('coop')==='drive')api.practice();api.coop.open();if(['drive','smash'].includes(options.get('coop')))api.coop.invite(options.get('coop'))}
 else if(options.has('park'))api.critter.enter(options.get('park')||'Donkey');
 if(!roomId&&!options.has('coop')){
 if(options.has('garage'))api.parts.garageRun(driver);
-if(!['fine','bench','scrap','press','fire','walk','animal','ride','rig','garage','bay','make'].some(k=>options.has(k)))api.practice();
+if(!['fine','bench','scrap','press','fire','walk','animal','ride','rig','garage','bay','make','sled'].some(k=>options.has(k)))api.practice();
 if(options.has('fine'))api.practice(true);
 if(options.has('bench'))api.parts.bench(driver);
 if(options.has('scrap'))api.parts.scrapyard(driver);
@@ -17921,6 +18068,7 @@ if(options.has('ride')&&api.donkey)ride();if(options.has('studs')){draw(.01);han
 }
 
 window.yard={bucket,federal,rigs:federal.rigs,coop,replica,net,shot,mutant,herd,salvage,tether,studs,hands,contact,recycle,loadView,dash,parts,fire,smasher,burnBay,flame,advance,draw,pick,reset,autoStart,gotoSpot,sites,api,machines,junk,renderer,scene,camera,photo,resize,simulate,earth,studio};
+if(api.sled){window.yard.sled=api.sled;api.sled.start({mode:options.get('sled')||'B'});if(options.has('side'))api.sled.side(+options.get('side')||1)}
 sync();resize();if(options.has('parts')&&studs.active)api.tray.open();if(options.has("make"))studio.start();requestAnimationFrame(loop);
 })();
 
