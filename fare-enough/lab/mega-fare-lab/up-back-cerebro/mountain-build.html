@@ -6210,7 +6210,7 @@ function makeDonkey(opt){
 };
 
 </script>
-
+<script src="./leonidas-yard.js"></script>
 <script>
 (async()=>{
 'use strict';
@@ -6851,6 +6851,7 @@ function simulate(dt){
  api.mouseArm?.step(dt);const m=driver;clock+=dt;impact*=Math.exp(-dt*6);if(api.coop?.viewer){api.replica.step(dt);api.bucket.step(dt);dustStep(dt);return}actionLock=Math.max(0,actionLock-dt);
  let [throttle,steer,brake]=api.bucket?.take.active?api.bucket.take.driving():api.smasher?.operator?[0,0,true]:pedal(m);
  if(api.experiment?.active){api.experiment.driveInput(throttle,steer,brake);throttle=0;steer=0;brake=true}
+ if(api.leonidas?.active){api.leonidas.driveInput(throttle,steer,brake);throttle=0;steer=0;brake=true}
  if(!foot&&m.z>39&&m.z<55&&abs(m.x+21)<5&&m.v*cos(m.yaw)>0&&m.v*m.v>Math.max(0,49-m.z)*9){brake=true;throttle=0}
  if(foot){walkStep(dt,throttle,steer);steer=0;throttle=0}
  if(api.donkey?.ridden){api.donkey.ride(throttle,steer,keys.shift||touchBrake);throttle=steer=0}
@@ -7038,7 +7039,7 @@ function draw(dt){
  if(dt>0&&typeof trees==='function')trees(clock,dt);if(dt>0&&typeof wild==='function')wild(clock,dt,foot||driver);if(dt>0&&typeof mill==='function')mill(clock,dt);
  rings.forEach((o,k)=>{let a=(clock*.64+k*.47)%1;o.scale.setScalar(.07+a*.99);o.material.opacity=.35*(1-a)});
  shades.forEach(([o,a])=>{a.visible=o.visible&&o.parent===scene;if(!a.visible)return;let {x,z}=o.position;a.position.set(x,ground(x,z)+.046,z);if(o===runner.root)a.scale.setScalar(1/(1+Math.max(0,runner.alt-ground(x,z))*.43));a.rotation.set(-pi/2,o.rotation.y,0,'YXZ')});
- if(!studio.follow(dt||.04)){if(!api.experiment?.camera(dt||.04)){loadView.update(dt);moveCam(dt||.04)}}studs.update();api.experiment?.draw?.(dt);api.mouseArm?.draw();api.burnBay?.draw();api.flame?.draw(dt);api.shot?.draw(dt);if(api.shot?.active)tether.guides(false);api.bucket?.draw();api.fingers?.pose();photo();api.mountain?.frame();updateSound();if(clock>noteEnd)$('note').style.opacity=0;
+ if(!studio.follow(dt||.04)){if(!(api.experiment?.camera(dt||.04)||api.leonidas?.camera(dt||.04))){loadView.update(dt);moveCam(dt||.04)}}studs.update();api.experiment?.draw?.(dt);api.leonidas?.draw?.(dt);api.mouseArm?.draw();api.burnBay?.draw();api.flame?.draw(dt);api.shot?.draw(dt);if(api.shot?.active)tether.guides(false);api.bucket?.draw();api.fingers?.pose();photo();api.mountain?.frame();updateSound();if(clock>noteEnd)$('note').style.opacity=0;
 }
 const animal=()=>!!api.donkey?.ridden;
 function unride(){if(animal())api.donkey.dismount()}
@@ -7398,23 +7399,25 @@ let parked=null,channel=0,tape=null,sink=null;
 function plant(){
  const m=driver;let x=m.x,z=m.z,az=m===digger?-1.62:m.yaw-.84;
  if(m===runner){z-=10;az=-1.81}
- if(api.experiment?.active){
-   const aim=api.experiment.focusPoint();x=aim.x;z=aim.z;az=-pi/2;
+ const activeExp=api.experiment?.active?api.experiment:api.leonidas?.active?api.leonidas:null;
+ if(activeExp){
+   const aim=activeExp.focusPoint();x=aim.x;z=aim.z;az=-pi/2;
    setup(0,x,z,az,12.2,0)
  }else if(api.bucket?.take.active){
    const aim=api.bucket.take.subject();x=aim.x;z=aim.z;az=-2.84;
    setup(0,x,z,az,8,0)
  }else setup(0,x,z,az,m===runner?15:12.8,0);
  let p=rigs[0].group.position;
- setup(1,p.x,p.z,api.experiment?.active?az+.95:api.bucket?.take.active?az-1.29:az+1.03,api.bucket?.take.active?10:13,0);
+ setup(1,p.x,p.z,activeExp?az+.95:api.bucket?.take.active?az-1.29:az+1.03,api.bucket?.take.active?10:13,0);
  parked={i:m.i,x,z,dx:0,az};
  channel=0;set.visible=true;
 }
 function follow(dt){
  if(!parked||on)return false;
  if(foot||watch||animal()||driver.i!==parked.i){wrapLive();return false}
- const exp=api.experiment?.active,crossing=!exp&&api.bucket?.take.active;
- const a=exp?api.experiment.focusPoint():crossing?api.bucket.take.subject():driver.root.position.clone();
+ const activeExp=api.experiment?.active?api.experiment:api.leonidas?.active?api.leonidas:null;
+ const exp=!!activeExp,crossing=!exp&&api.bucket?.take.active;
+ const a=exp?activeExp.focusPoint():crossing?api.bucket.take.subject():driver.root.position.clone();
  if(!exp&&!crossing)a.y+=driver===digger?2.13:1.36;
  if(!exp&&driver===digger)a.lerp(worldPt(driver.tip),.26);
  let goal=(cos(parked.az)*(a.x-parked.x)-sin(parked.az)*(a.z-parked.z))/scale;
@@ -7509,11 +7512,13 @@ function command(){
 }
 function toggle(){
  if(api.experiment?.active){api.experiment.toggleWheelbase();sync();return}
+ if(api.leonidas?.active){api.leonidas.toggleAction();sync();return}
  if(watch){if(watch.name){gotoSpot(api.animals[(api.animals.indexOf(watch)+1)%api.animals.length])}else pick(driver.i)}
  else if(isArm())hands.toggle()
 }
 function restart(){
  if(api.experiment?.active){api.experiment.resetTake();sync();return}
+ if(api.leonidas?.active){api.leonidas.resetContract();sync();return}
  if(driver===runner&&!foot&&!watch&&!animal()){
   api.parts?.repair(driver);resetRig(runner);pick(3);notify('Pickup ready')
  }else{reset();pick(driver.i);notify('Yard restored')}
@@ -7533,7 +7538,7 @@ $('exit').onclick=()=>$('panel').close();
 
 
 
-function cycleCamera(){if(studio.live){studio.cutLive();return}if(api.experiment?.active){api.experiment.cycleCamera();sync();return}if(foot||watch)pick(driver.i);else{angle=(angle+1)%lenses.length;resetOrbit();sync()}};
+function cycleCamera(){if(studio.live){studio.cutLive();return}if(api.experiment?.active){api.experiment.cycleCamera();sync();return}if(api.leonidas?.active){api.leonidas.cycleCamera();sync();return}if(foot||watch)pick(driver.i);else{angle=(angle+1)%lenses.length;resetOrbit();sync()}};
 
 
 
@@ -9534,7 +9539,7 @@ const tether=(()=>{
   }
   return out
  }
- const ready=()=>!api.experiment?.active&&!api.smasher?.operator&&driver.i<3&&!watch&&!foot&&!animal()&&!crush&&!running&&!driver.stage&&(driver!==garage||!garage.loaded)&&!studio.on;
+ const ready=()=>!api.experiment?.active&&!api.leonidas?.active&&!api.smasher?.operator&&driver.i<3&&!watch&&!foot&&!animal()&&!crush&&!running&&!driver.stage&&(driver!==garage||!garage.loaded)&&!studio.on;
  function blocked(t){
   if(t.disabled||t.removed||t.stored)return true;
   if(t.car)return t.car===driver||t.car.stage||t.car===garage&&garage.loaded;
@@ -17546,6 +17551,7 @@ const dash=api.dash=(()=>{
    const go=group('Proving yards');
    go('wings','Parts bench',()=>api.parts.bench(),'Doors, tires, cooling','primary');
    go('hook','Pulling sled',()=>{drawer.close();api.experiment.enter({take:'B',seed:1,useTrace:false})},'Weight box & pan');
+   go('home','Leonidas yard',()=>{drawer.close();api.leonidas?.enter({contract:'first-minute',seed:1})},'First minute & A–D');
    go('home','Garage',()=>api.parts.garageRun(driver),'Pull down the walls');
    go('fit','Scrap row',()=>api.parts.scrapyard(driver),'Swap wheels');
    go('wild','Animal park',()=>open('wild'),'Wings and springs');
@@ -17565,9 +17571,10 @@ const dash=api.dash=(()=>{
   if(!drawer.open)drawer.showModal()
  }
  function syncDash(){
-  const m=driver,held=tether.held,tar=held||tether.target,r=api.recycle,p=api.parts,op=press.operator,exp=api.experiment?.active?api.experiment:null;
+  const m=driver,held=tether.held,tar=held||tether.target,r=api.recycle,p=api.parts,op=press.operator,exp=api.experiment?.active?api.experiment:null,leo=api.leonidas?.active?api.leonidas:null;
   const snap=studs.active,active=!op&&!watch&&!foot&&!animal(),rig=active&&m!==runner,parked=still&&!snap;
   if(lastLoad!==held||op||snap||parked||shot.active){hideTray();lastLoad=held}
+  if(leo&&!snap){leo.syncDash({btn,parked,studio,sound,pair,setAction:f=>action=f,setJob:f=>job=f});return}
   if(exp&&!snap){
    const st=exp.state(),blind=exp.blind;
    btn('fleet','hook',blind?'Trial':'Puller',true,'','Switch vehicle or exit');
@@ -17718,9 +17725,9 @@ const dash=api.dash=(()=>{
  $('navCam').onclick=()=>{if(press.operator){angle=pair.viewer?[3,2,0,1][angle]:(angle+1)%4;resetOrbit();sync();return}loadView.manual();cycleCamera()};
  $('navSound').onclick=again(toggleSound);
  $('dockJob').onclick=again(()=>job?.());$('dockAction').onclick=again(()=>action?.());
- $('dockMode').onclick=toggle;$('dockBuild').onclick=()=>!api.experiment?.active&&!watch&&!foot&&!animal()?tab('rig'):hands.snap(true);
+ $('dockMode').onclick=toggle;$('dockBuild').onclick=()=>!api.experiment?.active&&!api.leonidas?.active&&!watch&&!foot&&!animal()?tab('rig'):hands.snap(true);
  $('dockWild').onclick=()=>open('wild');
- $('dockRide').onclick=()=>{if(api.experiment?.active){api.experiment.exit();sync();return}if(watch?.name==='Donkey')ride();else pick(driver.i)};
+ $('dockRide').onclick=()=>{if(api.experiment?.active){api.experiment.exit();sync();return}if(api.leonidas?.active){api.leonidas.exit();sync();return}if(watch?.name==='Donkey')ride();else pick(driver.i)};
 
  $('dockFlip').onclick=pause;
  $('playPass').onclick=()=>tether.held?.pail?shot.pass(null):tab('pass');$('playMount').onclick=()=>tab('mount');
@@ -17735,8 +17742,8 @@ const dash=api.dash=(()=>{
 
 
 Object.assign(api,{hands,salvage,studs,
- stepPlay(dt){api.experiment?.step?.(dt);api.shot?.step?.(dt);herd.step(dt);salvage.step(dt);tether.step(dt);contact.step(dt);recycle.step(dt);api.parts?.step(dt);api.smasher?.step(dt);api.fire?.step(dt);api.mutant?.step(dt);api.federal?.step()},
- resetPlay(){api.experiment?.exit?.(true);hands.leave();api.flame?.reset();api.fire?.reset();api.shot?.reset(true);api.smasher?.reset();api.mutant?.reset();tether.reset();studs.reset();herd.reset();salvage.reset();recycle.reset();api.burnBay?.reset();contact.reset();api.parts?.reset();api.federal?.reset()}
+ stepPlay(dt){api.experiment?.step?.(dt);api.leonidas?.step?.(dt);api.shot?.step?.(dt);herd.step(dt);salvage.step(dt);tether.step(dt);contact.step(dt);recycle.step(dt);api.parts?.step(dt);api.smasher?.step(dt);api.fire?.step(dt);api.mutant?.step(dt);api.federal?.step()},
+ resetPlay(){api.experiment?.exit?.(true);api.leonidas?.exit?.(true);hands.leave();api.flame?.reset();api.fire?.reset();api.shot?.reset(true);api.smasher?.reset();api.mutant?.reset();tether.reset();studs.reset();herd.reset();salvage.reset();recycle.reset();api.burnBay?.reset();contact.reset();api.parts?.reset();api.federal?.reset()}
 });
 // One stage, one camera pipeline, one programme recording. Camera pixels stay off the programme.
 api.mountain=(()=>{
@@ -18791,16 +18798,17 @@ const experiment=api.experiment=(()=>{
  }
 })();
 
+const leonidas=api.leonidas=window.createLeonidasYard?.({THREE:T,scene,camera,ground,api,studio,studs,sync,resetOrbit,notify,$,view})||null;
 const options=new URLSearchParams(location.search);
 let chosen=['tow','trash','dig','runner'].indexOf(options.get('rig'));pick(chosen<0?1:chosen);
-if(![...options.keys()].some(k=>['room','join','coop','yard','park','walk','fire','press','rig','fine','bench','scrap','animal','ride','garage','bay','make','studs','experiment','trial','seed'].includes(k)))bucket.take.start();
+if(![...options.keys()].some(k=>['room','join','coop','yard','park','walk','fire','press','rig','fine','bench','scrap','animal','ride','garage','bay','make','studs','experiment','trial','seed','contract'].includes(k)))bucket.take.start();
 const roomId=options.get('room')||options.get('join');
 if(roomId)api.coop.join(roomId,options.get('seat'));
 else if(options.has('coop')){if(options.get('coop')==='drive')api.practice();api.coop.open();if(['drive','smash'].includes(options.get('coop')))api.coop.invite(options.get('coop'))}
 else if(options.has('park'))api.critter.enter(options.get('park')||'Donkey');
 if(!roomId&&!options.has('coop')){
 if(options.has('garage'))api.parts.garageRun(driver);
-if(!['fine','bench','scrap','press','fire','walk','animal','ride','rig','garage','bay','make','experiment','trial'].some(k=>options.has(k)))api.practice();
+if(!['fine','bench','scrap','press','fire','walk','animal','ride','rig','garage','bay','make','experiment','trial','contract'].some(k=>options.has(k)))api.practice();
 if(options.has('fine'))api.practice(true);
 if(options.has('bench'))api.parts.bench(driver);
 if(options.has('scrap'))api.parts.scrapyard(driver);
@@ -18810,23 +18818,32 @@ if(options.has('walk')){gotoSpot(sites[0]);walk()}
 
 if(options.has('animal')){let a=api.animals.find(a=>a.name.toLowerCase()===options.get('animal').toLowerCase());if(a)gotoSpot(a)}
 if(options.has('ride')&&api.donkey)ride();if(options.has('studs')){draw(.01);hands.snap(true)}
-if(options.has('experiment')||options.has('trial')){
- const takeOpt=(options.get('take')||'B').toUpperCase();
- experiment.enter({
-  take:takeOpt,
-  seed:options.get('seed')||1,
-  wheelbaseM:options.get('wheelbase')||'std',
-  drawbarHeightM:options.has('hitch_h')?+options.get('hitch_h'):0.58,
-  boxStartM:options.has('box_u')?+options.get('box_u'):options.has('box_z')?+options.get('box_z'):0.0,
-  transfer:options.has('transfer')?options.get('transfer')!=='0'&&options.get('transfer')!=='false':takeOpt!=='A',
-  gearRate:options.has('gear_rate')?+options.get('gear_rate'):0.175,
-  blind:options.get('blind')==='1'||options.get('blind')==='true',
-  useTrace:options.get('autoplay')==='1'||options.get('trace')==='1'
- })
+if(options.has('experiment')||options.has('trial')||options.has('contract')){
+ const expKind=(options.get('experiment')||'').toLowerCase();
+ if(leonidas&&(expKind==='yard'||expKind==='leonidas'||options.has('contract'))){
+  leonidas.enter({
+   contract:options.get('contract')||'first-minute',
+   seed:options.get('seed')||1,
+   blind:options.get('blind')==='1'||options.get('blind')==='true'
+  })
+ }else{
+  const takeOpt=(options.get('take')||'B').toUpperCase();
+  experiment.enter({
+   take:takeOpt,
+   seed:options.get('seed')||1,
+   wheelbaseM:options.get('wheelbase')||'std',
+   drawbarHeightM:options.has('hitch_h')?+options.get('hitch_h'):0.58,
+   boxStartM:options.has('box_u')?+options.get('box_u'):options.has('box_z')?+options.get('box_z'):0.0,
+   transfer:options.has('transfer')?options.get('transfer')!=='0'&&options.get('transfer')!=='false':takeOpt!=='A',
+   gearRate:options.has('gear_rate')?+options.get('gear_rate'):0.175,
+   blind:options.get('blind')==='1'||options.get('blind')==='true',
+   useTrace:options.get('autoplay')==='1'||options.get('trace')==='1'
+  })
+ }
 }
 }
 
-window.yard={bucket,federal,rigs:federal.rigs,coop,replica,net,shot,mutant,herd,salvage,tether,studs,hands,contact,recycle,loadView,dash,parts,fire,smasher,burnBay,flame,advance,draw,pick,reset,autoStart,gotoSpot,sites,api,machines,junk,renderer,scene,camera,photo,resize,simulate,earth,studio,experiment,sled:experiment};
+window.yard={bucket,federal,rigs:federal.rigs,coop,replica,net,shot,mutant,herd,salvage,tether,studs,hands,contact,recycle,loadView,dash,parts,fire,smasher,burnBay,flame,advance,draw,pick,reset,autoStart,gotoSpot,sites,api,machines,junk,renderer,scene,camera,photo,resize,simulate,earth,studio,experiment,sled:experiment,leonidas};
 sync();resize();if(options.has('parts')&&studs.active)api.tray.open();if(options.has("make"))studio.start();requestAnimationFrame(loop);
 })();
 
