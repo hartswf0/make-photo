@@ -1,0 +1,65 @@
+[
+  {
+    "title": "Trace every hopper wall",
+    "url": "https://www.911metallurgist.com/wp-content/uploads/2016/02/SELECTION-AND-SIZING-OF-FEEDERS-BINS-AND-STOCKPILES.pdf#page=4",
+    "locator": "A. W. Jenike · Selection and Sizing of Feeders, Bins and Stockpiles · pp. 526–527 · Figs. 1, 3",
+    "observed": "Fig. 1 compares a cone, a transition to an elongated slot and a chisel outlet. Fig. 3 shades stagnant banks beside a full slot in a flat bottom and identifies inward valleys in a pyramid.",
+    "transfer": "Compare a smooth wedge with parallel end walls against a square funnel of equal usable volume. Evolve valley angle, slot width and length separately. Keep the whole outlet active.",
+    "test": "Mark balls by fill layer and corner. Track the last 10%, wall residence times and residual stock on repeated drain and refill runs. Check whether either end of the slot stays idle.",
+    "medium": "engineering handbook"
+  },
+  {
+    "title": "Send the load into the frame",
+    "url": "https://hcmuaf.edu.vn/giangvien/data/dangnh/file/DESIGN%20AND%20APPLICATION%20OF%20FEEDERS%20FOR.pdf#page=21",
+    "locator": "A. W. Roberts · Design and Application of Feeders · §4.1 · Fig. 27a–c · PDF pp. 20–21",
+    "observed": "The three sections change the hopper–belt interface. In the last one a sloping wall takes the vertical load. The text distinguishes freshly filled startup from flowing conditions.",
+    "transfer": "Support an inclined floor on both side frames. Let the stock roll sideways to a shallow pickup tray. Compare with direct withdrawal beneath the column. Measure lateral forces too.",
+    "test": "At 6, 40 and 300 balls, measure tray reaction, peak startup and running torque, motor mount deflection and misses. Repeat after a dwell and a refill. Reject relief that starves the pickup.",
+    "medium": "feeder load diagram"
+  },
+  {
+    "title": "Look under the outlet",
+    "url": "https://iypt.ru/wp-content/uploads/2020/02/Flow-dynamics-of-spherical-grains-through-conical-cardboard-hoppers.pdf#page=7",
+    "locator": "A. Parretta & P. Grillo · Flow dynamics of spherical grains through conical cardboard hoppers · Fig. 4a–h · p. 7",
+    "observed": "At an opening near three sphere diameters, mirror photographs show plugs above the lip, at the lip and protruding below it. Panels f–h include four-ball and three-ball arches.",
+    "transfer": "Reserve clearance below the opening. A slider sweeping the lip could strike a partially hanging ball. Inspect from the side and underneath.",
+    "test": "At the same opening compare free discharge, a parked tray, and a moving tray. Log the first blocked frame and identify any pinched ball before attempting reversal.",
+    "medium": "bench photographs"
+  },
+  {
+    "title": "Challenge the center post",
+    "url": "https://arxiv.org/pdf/2411.11264#page=9",
+    "locator": "A. Sinha et al. · Facilitating a 3D Granular Flow with an Obstruction · Figs. 4–5 · pp. 8–10",
+    "observed": "In the 3.2-diameter outlet experiment, raising a rod changes where the arch forms. At low clearance balls jam against the rod. At high clearance they jam below it. The simulated obstacle was spherical.",
+    "transfer": "Evolve minimum wall clearance alongside post diameter and height. Include no post. Keep this anti-bridge test separate from structural load relief.",
+    "test": "Compare equal numbers of independent pours at each clearance. Report balls discharged before first clog, incomplete trials and whether the obstruction touched the clog. Repeat for each surface.",
+    "medium": "bench photographs and simulation"
+  },
+  {
+    "title": "Inspect the individual blockage",
+    "url": "https://www.szfki.hu/~ellak/papers/torok-epjwebconf-2017.pdf#page=3",
+    "locator": "J. Török et al. · Arching in three-dimensional clogging · Fig. 3a–f · p. 3",
+    "observed": "An averaged sphere-density map looks dome-shaped. A single simulated clog shown in the remaining panels has gaps and a sparse contact-force network.",
+    "transfer": "Save a 3D contact graph and both orthogonal views at each timeout. Separate starvation, an outlet bridge, a motor stall and an occupied downstream chute.",
+    "test": "Call a bridge only with upstream stock, free downstream space and a persistent spanning contact network. Keep unsupported timeouts unclassified. Check the diagnosis by perturbing one supporting sphere.",
+    "medium": "simulation and tomography study"
+  },
+  {
+    "title": "Check both passages around an insert",
+    "url": "https://rdptech.com/wp-content/uploads/2014/06/solids-flow-bins-hoppers-feeders-marinelli.pdf#page=6",
+    "locator": "J. Marinelli & J. W. Carson · Solve Solids Flow Problems in Bins, Hoppers, and Feeders · Figs. 7–8 · PDF p. 6",
+    "observed": "Fig. 7 places a smaller hopper inside the main converging walls. Fig. 8 distinguishes an arch of interlocked particles from a cohesive arch. The authors flag insert support loads and trapped material.",
+    "transfer": "Treat a nested funnel as a competing geometry. Preserve access to clean the inner and outer passages. Give dry balls and tacky coatings separate trials.",
+    "test": "Compare no insert with centered and offset inserts. Measure stagnant stock on each side, support reactions and discharge after a loaded rest. Reject any design that strands a full lane.",
+    "medium": "engineering manual"
+  },
+  {
+    "title": "Change the outlet with the product",
+    "url": "https://arxiv.org/pdf/1206.7052#page=7",
+    "locator": "C. C. Thomas & D. J. Durian · Geometry dependence of the clogging transition in tilted hoppers · Fig. 8a–b · Table I",
+    "observed": "For glass spheres, sand, rice and lentils, the normalized tilt curves nearly coincide for round holes. With long slits, elongated grains separate from the sphere data. Each material has its own baseline aperture.",
+    "transfer": "Make the outlet and pickup a matched exchangeable set. Compare circular outlets with long slots at several inclinations. Calibrate each shape and surface independently.",
+    "test": "Cross-test sphere, flattened disc and elongated pieces on each insert. Track first clog and all misses separately per product. Do not treat fitted glass-bead transition widths as a guarantee for candy.",
+    "medium": "comparative discharge experiment"
+  }
+]

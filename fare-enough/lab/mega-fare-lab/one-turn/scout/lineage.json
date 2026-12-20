@@ -1,0 +1,7255 @@
+{
+ "training": [
+  {
+   "seed": 1201,
+   "d": 18.2,
+   "mu": 0.15,
+   "n": 3,
+   "mass": 3,
+   "turns": 3,
+   "hz": 360
+  },
+  {
+   "seed": 1202,
+   "d": 18.2,
+   "mu": 0.38,
+   "n": 3,
+   "mass": 3,
+   "turns": 3,
+   "hz": 360
+  },
+  {
+   "seed": 1214,
+   "d": 18.5,
+   "mu": 0.15,
+   "n": 3,
+   "mass": 3,
+   "turns": 3,
+   "hz": 360
+  },
+  {
+   "seed": 1215,
+   "d": 18.5,
+   "mu": 0.38,
+   "n": 3,
+   "mass": 3,
+   "turns": 3,
+   "hz": 360
+  },
+  {
+   "seed": 1227,
+   "d": 18.8,
+   "mu": 0.15,
+   "n": 3,
+   "mass": 3,
+   "turns": 3,
+   "hz": 360
+  },
+  {
+   "seed": 1228,
+   "d": 18.8,
+   "mu": 0.38,
+   "n": 3,
+   "mass": 3,
+   "turns": 3,
+   "hz": 360
+  }
+ ],
+ "pop": [
+  {
+   "P": "Design a two-stop escapement fed by a shallow isolated rail. Place the rear tip in the upper valley between the first two spheres. Draw both diameter extremes at maximum lateral stagger and check the projected corner clearance. Use the thinnest supported blade that retains the smallest follower without bearing on the lead sphere. Close the rear before lifting the front, then reseat the front before reloading. Verify three single exits, reload and peak force across friction, diameter and fill extremes.",
+   "M": "Replay the first failed contact. If the rear blade pinches the follower, narrow it or raise the tip by 0.2 mm while keeping it below the smallest diameter. If a follower escapes, lower the tip or increase the both-closed interval. If a clear lane reloads late, increase slope one step. Mutate one cause per trial. Keep a change only if the worst diameter still yields three singles without overlap, then minimize peak gate load.",
+   "source": "spheres.json · US2429891A Figs. 3–5 and US5360314A Figs. 1–2",
+   "spec": {
+    "angle": 8,
+    "pitch": 24,
+    "thin": true,
+    "gap": 17.2,
+    "lag": 0.08,
+    "width": 24
+   },
+   "id": 0,
+   "gen": 0,
+   "traces": [
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.2698,
+     "normalN": 0.6012,
+     "liftN": 0.5905,
+     "peakAt": 1.7444,
+     "events": [
+      {
+       "t": 2.0083,
+       "id": 0
+      },
+      {
+       "t": 3.9972,
+       "id": 1
+      },
+      {
+       "t": 6,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0927,
+     "normalN": 0.3918,
+     "liftN": 0.2223,
+     "peakAt": 3.7278,
+     "events": [
+      {
+       "t": 2,
+       "id": 0
+      },
+      {
+       "t": 3.9972,
+       "id": 1
+      },
+      {
+       "t": 6.0111,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.3219,
+     "normalN": 0.4361,
+     "liftN": 0.4205,
+     "peakAt": 3.7444,
+     "events": [
+      {
+       "t": 2.0139,
+       "id": 0
+      },
+      {
+       "t": 4.0083,
+       "id": 1
+      },
+      {
+       "t": 6.0139,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.3305,
+     "normalN": 0.7002,
+     "liftN": 0.7461,
+     "peakAt": 3.7472,
+     "events": [
+      {
+       "t": 2.0028,
+       "id": 0
+      },
+      {
+       "t": 4.0083,
+       "id": 1
+      },
+      {
+       "t": 6.0028,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.3388,
+     "normalN": 0.541,
+     "liftN": 0.5101,
+     "peakAt": 1.7472,
+     "events": [
+      {
+       "t": 2.0139,
+       "id": 0
+      },
+      {
+       "t": 4.0111,
+       "id": 1
+      },
+      {
+       "t": 6.0083,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.3641,
+     "normalN": 0.7393,
+     "liftN": 0.782,
+     "peakAt": 3.75,
+     "events": [
+      {
+       "t": 2.0111,
+       "id": 0
+      },
+      {
+       "t": 4.0111,
+       "id": 1
+      },
+      {
+       "t": 6.0056,
+       "id": 2
+      }
+     ]
+    }
+   ],
+   "pass": 6,
+   "good": 18,
+   "lift": 0.782,
+   "depth": 0.3641,
+   "latest": 0.8139,
+   "eligible": 1
+  },
+  {
+   "P": "Treat the rear stop as a full-thickness shutter that shields the outlet while one ball leaves. Support it on both sides and key the cassette so it cannot be reversed during service. Choose the closest stud pitch to one ball diameter plus half the shutter thickness. Keep two clearance increments of engagement below the smallest diameter. Allow the rear to seat before opening the front. Check three separate releases at both diameter limits, light and heavy fill, and record timing, peak load and interference.",
+   "M": "Keep the full-width shutter and label the first fault by phase. On a closing load spike, raise the rear tip one 0.2 mm increment unless doing so loses the last increment of engagement. On a double with a stationary rear stop, lower that tip one increment. On a double during switching, extend the both-closed dwell. For late reload on a free rail, steepen the slope one step. Rerun both size limits and reject changes that trade misses for doubles. Break ties on worst-case load and engagement margin.",
+   "source": "service.json · Panda TR618G p. 2 figs. 2–3 and Gumballs.com wheel adjustment step 4",
+   "spec": {
+    "angle": 8,
+    "pitch": 24,
+    "thin": false,
+    "gap": 17.8,
+    "lag": 0.08,
+    "width": 24
+   },
+   "id": 1,
+   "gen": 0,
+   "traces": [
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.2627,
+     "normalN": 0.6908,
+     "liftN": 0.6983,
+     "peakAt": 1.7417,
+     "events": [
+      {
+       "t": 2.0083,
+       "id": 0
+      },
+      {
+       "t": 4.0083,
+       "id": 1
+      },
+      {
+       "t": 6.0083,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1164,
+     "normalN": 0.3925,
+     "liftN": 0.3334,
+     "peakAt": 1.7333,
+     "events": [
+      {
+       "t": 2,
+       "id": 0
+      },
+      {
+       "t": 4,
+       "id": 1
+      },
+      {
+       "t": 6.0028,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.4729,
+     "normalN": 1.159,
+     "liftN": 1.171,
+     "peakAt": 3.7389,
+     "events": [
+      {
+       "t": 2.0139,
+       "id": 0
+      },
+      {
+       "t": 4.0056,
+       "id": 1
+      },
+      {
+       "t": 6.0139,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.4769,
+     "normalN": 1.1636,
+     "liftN": 1.2256,
+     "peakAt": 3.7417,
+     "events": [
+      {
+       "t": 2.0028,
+       "id": 0
+      },
+      {
+       "t": 4.0083,
+       "id": 1
+      },
+      {
+       "t": 6.0111,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.6413,
+     "normalN": 1.5031,
+     "liftN": 1.511,
+     "peakAt": 1.7444,
+     "events": [
+      {
+       "t": 2.0139,
+       "id": 0
+      },
+      {
+       "t": 4.0111,
+       "id": 1
+      },
+      {
+       "t": 6.0111,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.6356,
+     "normalN": 1.4871,
+     "liftN": 1.5823,
+     "peakAt": 3.7417,
+     "events": [
+      {
+       "t": 2.0111,
+       "id": 0
+      },
+      {
+       "t": 4.0111,
+       "id": 1
+      },
+      {
+       "t": 6.0111,
+       "id": 2
+      }
+     ]
+    }
+   ],
+   "pass": 6,
+   "good": 18,
+   "lift": 1.5823,
+   "depth": 0.6413,
+   "latest": 0.8139,
+   "eligible": 0
+  },
+  {
+   "P": "Treat the smallest finished sphere as a retention gauge and the largest as a clearance gauge. Isolate a short batch in a single-file lane. Index a thin rear stop near the seam between the first two balls. Leave 0.4 mm of retention on the smallest ball, hold both stops closed for 40 ms, and release the front ball. Check three successive orders for one exit each and correct reload at both stock levels. Rank passing designs by worst gate force.",
+   "M": "Compare each diameter at low and high fill. For a double, increase retention by 0.2 mm. For an overload at rear closure, reduce retention by 0.2 mm while preserving the smallest-ball gauge. If the queue still moves when the front opens, extend the hold one step. After single exits pass, reduce incline one step and retest reload before keeping the change.",
+   "source": "factory.json · Latini Candy Sorter, thickness adjustment · Multi-Vend P/N 4213604 p. 4 E4–E8 · Viking Masek, How to Package Gumballs",
+   "spec": {
+    "angle": 10,
+    "pitch": 24,
+    "thin": true,
+    "gap": 17.8,
+    "lag": 0.04,
+    "width": 24
+   },
+   "id": 2,
+   "gen": 0,
+   "traces": [
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1531,
+     "normalN": 0.4098,
+     "liftN": 0.2087,
+     "peakAt": 1.7111,
+     "events": [
+      {
+       "t": 1.9333,
+       "id": 0
+      },
+      {
+       "t": 3.9361,
+       "id": 1
+      },
+      {
+       "t": 5.9361,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0674,
+     "normalN": 0.4149,
+     "liftN": 0.1577,
+     "peakAt": 2.4889,
+     "events": [
+      {
+       "t": 1.9278,
+       "id": 0
+      },
+      {
+       "t": 3.9333,
+       "id": 1
+      },
+      {
+       "t": 5.9361,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0861,
+     "normalN": 0.4069,
+     "liftN": 0.1568,
+     "peakAt": 1.7194,
+     "events": [
+      {
+       "t": 1.9361,
+       "id": 0
+      },
+      {
+       "t": 3.9361,
+       "id": 1
+      },
+      {
+       "t": 5.9222,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.062,
+     "normalN": 0.4083,
+     "liftN": 0.1552,
+     "peakAt": 0.2417,
+     "events": [
+      {
+       "t": 1.9222,
+       "id": 0
+      },
+      {
+       "t": 3.9361,
+       "id": 1
+      },
+      {
+       "t": 5.9333,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1661,
+     "normalN": 0.3782,
+     "liftN": 0.1802,
+     "peakAt": 1.7083,
+     "events": [
+      {
+       "t": 1.9389,
+       "id": 0
+      },
+      {
+       "t": 3.9333,
+       "id": 1
+      },
+      {
+       "t": 5.9306,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.102,
+     "normalN": 0.3309,
+     "liftN": 0.1258,
+     "peakAt": 0.2333,
+     "events": [
+      {
+       "t": 1.9333,
+       "id": 0
+      },
+      {
+       "t": 3.9361,
+       "id": 1
+      },
+      {
+       "t": 5.9306,
+       "id": 2
+      }
+     ]
+    }
+   ],
+   "pass": 6,
+   "good": 18,
+   "lift": 0.2087,
+   "depth": 0.1661,
+   "latest": 0.7389,
+   "eligible": 1
+  },
+  {
+   "P": "Use the smallest ball as a retention gauge. Hold the thin rear blade 0.4 mm below its crown and verify corner clearance at maximum lateral stagger. Maintain a 40 ms overlap with both stops closed. Try a gentler rail and verify three single exits with reload counts 1, 1, 0.",
+   "M": "Freeze both stops and reduce tilt one step. Reject the first leak, late reload, miss or double. Stop lowering tilt at 6° or when worst peak load or penetration increases. Keep the best passing slope and challenge it with unseen fills.",
+   "source": "factory.json · Latini Candy Sorter, thickness adjustment and spheres.json · US2429891A Figs. 3–5",
+   "spec": {
+    "angle": 8,
+    "pitch": 24,
+    "thin": true,
+    "gap": 17.8,
+    "lag": 0.04,
+    "width": 24
+   },
+   "parent": 2,
+   "donor": 0,
+   "op": "tilt",
+   "why": "All founders passed 18 requests. C peaked at 0.2087 N versus A at 0.782 N and B at 1.5823 N. Retain C’s stops and isolate the effect of A’s shallower rail.",
+   "id": 3,
+   "gen": 1,
+   "traces": [
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1462,
+     "normalN": 0.2998,
+     "liftN": 0.1408,
+     "peakAt": 1.7194,
+     "events": [
+      {
+       "t": 1.9694,
+       "id": 0
+      },
+      {
+       "t": 3.9694,
+       "id": 1
+      },
+      {
+       "t": 5.9694,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.073,
+     "normalN": 0.2963,
+     "liftN": 0.1214,
+     "peakAt": 1.7278,
+     "events": [
+      {
+       "t": 1.9611,
+       "id": 0
+      },
+      {
+       "t": 3.9639,
+       "id": 1
+      },
+      {
+       "t": 5.9667,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.116,
+     "normalN": 0.3233,
+     "liftN": 0.1453,
+     "peakAt": 1.7306,
+     "events": [
+      {
+       "t": 1.9722,
+       "id": 0
+      },
+      {
+       "t": 3.9694,
+       "id": 1
+      },
+      {
+       "t": 5.9556,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.116,
+     "normalN": 0.3725,
+     "liftN": 0.1416,
+     "peakAt": 2.5111,
+     "events": [
+      {
+       "t": 1.9639,
+       "id": 0
+      },
+      {
+       "t": 3.9556,
+       "id": 1
+      },
+      {
+       "t": 5.9722,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1289,
+     "normalN": 0.3075,
+     "liftN": 0.1412,
+     "peakAt": 1.7167,
+     "events": [
+      {
+       "t": 1.9722,
+       "id": 0
+      },
+      {
+       "t": 3.9694,
+       "id": 1
+      },
+      {
+       "t": 5.9639,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1201,
+     "normalN": 0.3046,
+     "liftN": 0.1305,
+     "peakAt": 1.7222,
+     "events": [
+      {
+       "t": 1.9722,
+       "id": 0
+      },
+      {
+       "t": 3.9722,
+       "id": 1
+      },
+      {
+       "t": 5.9722,
+       "id": 2
+      }
+     ]
+    }
+   ],
+   "pass": 6,
+   "good": 18,
+   "lift": 0.1453,
+   "depth": 0.1462,
+   "latest": 0.7722,
+   "eligible": 1
+  },
+  {
+   "parent": 1,
+   "donor": 2,
+   "why": "Both founders delivered 18 singles. B peaked at 1.5823 N with 0.6413 mm penetration and C at 0.2087 N with 0.1661 mm. Their different slopes and dwell times confound the comparison. Copy only C’s thin rear stop into B and pair the runs by seed.",
+   "op": "tilt",
+   "P": "Keep B’s keyed dual-stop cassette, 8° lane, 24 mm pitch and 80 ms dwell. Replace the 8 mm rear shutter with C’s supported 3.2 mm blade at the same centerline. Retain the 17.8 mm tip elevation. Use the smallest sphere to check retention and the largest to check interference. Compare every request and reload against the thick shutter under identical starting conditions. Track both peak load and contact penetration.",
+   "M": "Require all 18 singles with correct reloads before comparing loads. Keep the thinner stop only if it reduces both worst penetration and worst lift force. Then decrease incline one step and replay the same cases. Stop at the lowest allowed slope or at the first lost single, bad reload, increased penetration or failure to reduce peak load by at least 5 percent. Retain the last accepted variant and challenge it on fresh seeds.",
+   "source": "service.json · Panda TR618G p. 2 figs. 2–3 and factory.json · Latini Candy Sorter thickness adjustment",
+   "spec": {
+    "angle": 8,
+    "pitch": 24,
+    "thin": true,
+    "gap": 17.8,
+    "lag": 0.08,
+    "width": 24
+   },
+   "id": 4,
+   "gen": 1,
+   "traces": [
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1462,
+     "normalN": 0.2998,
+     "liftN": 0.1408,
+     "peakAt": 1.7583,
+     "events": [
+      {
+       "t": 2.0083,
+       "id": 0
+      },
+      {
+       "t": 4.0083,
+       "id": 1
+      },
+      {
+       "t": 5.9944,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.073,
+     "normalN": 0.2963,
+     "liftN": 0.1214,
+     "peakAt": 1.7667,
+     "events": [
+      {
+       "t": 2,
+       "id": 0
+      },
+      {
+       "t": 4.0056,
+       "id": 1
+      },
+      {
+       "t": 6.0083,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1161,
+     "normalN": 0.3236,
+     "liftN": 0.1452,
+     "peakAt": 1.7722,
+     "events": [
+      {
+       "t": 2.0139,
+       "id": 0
+      },
+      {
+       "t": 4.0083,
+       "id": 1
+      },
+      {
+       "t": 5.9944,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.116,
+     "normalN": 0.3735,
+     "liftN": 0.1419,
+     "peakAt": 2.5111,
+     "events": [
+      {
+       "t": 2.0056,
+       "id": 0
+      },
+      {
+       "t": 3.9944,
+       "id": 1
+      },
+      {
+       "t": 6.0111,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1279,
+     "normalN": 0.3075,
+     "liftN": 0.1412,
+     "peakAt": 1.7583,
+     "events": [
+      {
+       "t": 2.0139,
+       "id": 0
+      },
+      {
+       "t": 4.0083,
+       "id": 1
+      },
+      {
+       "t": 6.0056,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1201,
+     "normalN": 0.3046,
+     "liftN": 0.1306,
+     "peakAt": 1.7611,
+     "events": [
+      {
+       "t": 2.0111,
+       "id": 0
+      },
+      {
+       "t": 4.0111,
+       "id": 1
+      },
+      {
+       "t": 6.0111,
+       "id": 2
+      }
+     ]
+    }
+   ],
+   "pass": 6,
+   "good": 18,
+   "lift": 0.1452,
+   "depth": 0.1462,
+   "latest": 0.8139,
+   "eligible": 1
+  },
+  {
+   "P": "Isolate feed slope as a cause of gate load. Keep the thin rear stop, 0.4 mm minimum retention, three-stud pitch and 40 ms interlock. Lower the rail to 6 degrees and replay each diameter and friction pair. Demand exactly one exit per command and immediate staging at cycle end while stock remains. Reject any exit later than 0.83 s after the command, preserving 40 ms before front closure begins. Compare the worst force and the slowest exit together.",
+   "M": "Compute the minimum time from exit to the start of front closure. If any trial leaves less than 40 ms or fails to stage the next ball, steepen by two degrees. If all timing checks pass, replay the same seeds with the rail tilted one step steeper as a control. Keep the shallower angle only if it lowers the worst gate force without a missed, extra or late exit. Freeze gap and lag until that comparison is complete.",
+   "source": "factory.json · Food Factory 04:30–04:45 batch handoff · Multi-Vend P/N 4213604 p. 4 E4–E8 · spheres.json US2429891A Figs. 3–5",
+   "spec": {
+    "angle": 6,
+    "pitch": 24,
+    "thin": true,
+    "gap": 17.8,
+    "lag": 0.04,
+    "width": 24
+   },
+   "parent": 2,
+   "donor": 0,
+   "why": "All three founders delivered 18 singles. Founder 2 had the lowest peak load at 0.2087 N and its last exit within any cycle was at 0.7389 s. Use founder 0’s one-factor slope test to spend some of that timing margin on a gentler feed. Hold other variables fixed so the comparison isolates slope.",
+   "op": "tilt",
+   "id": 5,
+   "gen": 1,
+   "traces": [
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.115,
+     "normalN": 0.2719,
+     "liftN": 0.1259,
+     "peakAt": 3.7306,
+     "events": [
+      {
+       "t": 2.0139,
+       "id": 0
+      },
+      {
+       "t": 4.0194,
+       "id": 1
+      },
+      {
+       "t": 6.0056,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0934,
+     "normalN": 0.2579,
+     "liftN": 0.1128,
+     "peakAt": 1.7417,
+     "events": [
+      {
+       "t": 2.0111,
+       "id": 0
+      },
+      {
+       "t": 4.0139,
+       "id": 1
+      },
+      {
+       "t": 6.0194,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1145,
+     "normalN": 0.3887,
+     "liftN": 0.1305,
+     "peakAt": 1.7444,
+     "events": [
+      {
+       "t": 2.0222,
+       "id": 0
+      },
+      {
+       "t": 4.0194,
+       "id": 1
+      },
+      {
+       "t": 6.0056,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0877,
+     "normalN": 0.3173,
+     "liftN": 0.1206,
+     "peakAt": 2.5389,
+     "events": [
+      {
+       "t": 2.0167,
+       "id": 0
+      },
+      {
+       "t": 4.0194,
+       "id": 1
+      },
+      {
+       "t": 6.0194,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0867,
+     "normalN": 0.2584,
+     "liftN": 0.1445,
+     "peakAt": 1.7278,
+     "events": [
+      {
+       "t": 2.0194,
+       "id": 0
+      },
+      {
+       "t": 4.0194,
+       "id": 1
+      },
+      {
+       "t": 6.0139,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0601,
+     "normalN": 0.2582,
+     "liftN": 0.1065,
+     "peakAt": 1.7306,
+     "events": [
+      {
+       "t": 2.0167,
+       "id": 0
+      },
+      {
+       "t": 4.0194,
+       "id": 1
+      },
+      {
+       "t": 6.0222,
+       "id": 2
+      }
+     ]
+    }
+   ],
+   "pass": 6,
+   "good": 18,
+   "lift": 0.1445,
+   "depth": 0.115,
+   "latest": 0.8222,
+   "eligible": 1
+  },
+  {
+   "spec": {
+    "angle": 6,
+    "pitch": 24,
+    "thin": true,
+    "gap": 17.8,
+    "lag": 0.08,
+    "width": 24
+   },
+   "parent": 4,
+   "duel": [
+    4,
+    1
+   ],
+   "donor": null,
+   "mutation": "tilt",
+   "op": "cross",
+   "P": "Hold the follower before release. Test one exit and reload on each request. 24/6/17.8/1/0.08",
+   "M": "Transfer a stop or timing setting from a different parent.",
+   "why": "Paired tournament. Vary inclination by two degrees and challenge cold reload.",
+   "id": 6,
+   "gen": 2,
+   "traces": [
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1149,
+     "normalN": 0.2719,
+     "liftN": 0.1263,
+     "peakAt": 3.7694,
+     "events": [
+      {
+       "t": 2.0556,
+       "id": 0
+      },
+      {
+       "t": 4.0583,
+       "id": 1
+      },
+      {
+       "t": 6.0444,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0934,
+     "normalN": 0.2579,
+     "liftN": 0.1128,
+     "peakAt": 1.7806,
+     "events": [
+      {
+       "t": 2.05,
+       "id": 0
+      },
+      {
+       "t": 4.0528,
+       "id": 1
+      },
+      {
+       "t": 6.0583,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1142,
+     "normalN": 0.3887,
+     "liftN": 0.1812,
+     "peakAt": 1.7833,
+     "events": [
+      {
+       "t": 2.0639,
+       "id": 0
+      },
+      {
+       "t": 4.0583,
+       "id": 1
+      },
+      {
+       "t": 6.0444,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0877,
+     "normalN": 0.317,
+     "liftN": 0.1205,
+     "peakAt": 2.5389,
+     "events": [
+      {
+       "t": 2.0583,
+       "id": 0
+      },
+      {
+       "t": 4.0583,
+       "id": 1
+      },
+      {
+       "t": 6.0583,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1253,
+     "normalN": 0.2584,
+     "liftN": 0.1446,
+     "peakAt": 1.7694,
+     "events": [
+      {
+       "t": 2.0611,
+       "id": 0
+      },
+      {
+       "t": 4.0583,
+       "id": 1
+      },
+      {
+       "t": 6.0611,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0602,
+     "normalN": 0.2582,
+     "liftN": 0.1065,
+     "peakAt": 1.7722,
+     "events": [
+      {
+       "t": 2.0583,
+       "id": 0
+      },
+      {
+       "t": 4.0611,
+       "id": 1
+      },
+      {
+       "t": 6.0639,
+       "id": 2
+      }
+     ]
+    }
+   ],
+   "pass": 6,
+   "good": 18,
+   "lift": 0.1812,
+   "depth": 0.1253,
+   "latest": 0.8639,
+   "eligible": 0
+  },
+  {
+   "spec": {
+    "angle": 10,
+    "pitch": 24,
+    "thin": true,
+    "gap": 17.8,
+    "lag": 0.08,
+    "width": 24
+   },
+   "parent": 2,
+   "duel": [
+    2,
+    4
+   ],
+   "donor": null,
+   "mutation": "timing",
+   "op": "tilt",
+   "P": "Hold the follower before release. Test one exit and reload on each request. 24/10/17.8/1/0.08",
+   "M": "Vary inclination by two degrees and challenge cold reload.",
+   "why": "Paired tournament. Vary the interval with both stops engaged, then test follower leakage.",
+   "id": 7,
+   "gen": 2,
+   "traces": [
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1532,
+     "normalN": 0.4098,
+     "liftN": 0.2087,
+     "peakAt": 1.7528,
+     "events": [
+      {
+       "t": 1.975,
+       "id": 0
+      },
+      {
+       "t": 3.975,
+       "id": 1
+      },
+      {
+       "t": 5.975,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0674,
+     "normalN": 0.4149,
+     "liftN": 0.1576,
+     "peakAt": 2.4889,
+     "events": [
+      {
+       "t": 1.9667,
+       "id": 0
+      },
+      {
+       "t": 3.9722,
+       "id": 1
+      },
+      {
+       "t": 5.975,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.086,
+     "normalN": 0.4069,
+     "liftN": 0.1567,
+     "peakAt": 1.7611,
+     "events": [
+      {
+       "t": 1.9778,
+       "id": 0
+      },
+      {
+       "t": 3.9778,
+       "id": 1
+      },
+      {
+       "t": 5.9639,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.064,
+     "normalN": 0.4083,
+     "liftN": 0.1552,
+     "peakAt": 0.2417,
+     "events": [
+      {
+       "t": 1.9639,
+       "id": 0
+      },
+      {
+       "t": 3.975,
+       "id": 1
+      },
+      {
+       "t": 5.975,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1665,
+     "normalN": 0.3782,
+     "liftN": 0.1802,
+     "peakAt": 1.75,
+     "events": [
+      {
+       "t": 1.9806,
+       "id": 0
+      },
+      {
+       "t": 3.975,
+       "id": 1
+      },
+      {
+       "t": 5.9722,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.102,
+     "normalN": 0.3309,
+     "liftN": 0.1258,
+     "peakAt": 0.2333,
+     "events": [
+      {
+       "t": 1.975,
+       "id": 0
+      },
+      {
+       "t": 3.975,
+       "id": 1
+      },
+      {
+       "t": 5.9722,
+       "id": 2
+      }
+     ]
+    }
+   ],
+   "pass": 6,
+   "good": 18,
+   "lift": 0.2087,
+   "depth": 0.1665,
+   "latest": 0.7806,
+   "eligible": 1
+  },
+  {
+   "spec": {
+    "angle": 8,
+    "pitch": 24,
+    "thin": true,
+    "gap": 17.8,
+    "lag": 0.12,
+    "width": 24
+   },
+   "parent": 4,
+   "duel": [
+    4,
+    0
+   ],
+   "donor": null,
+   "mutation": "timing",
+   "op": "tilt",
+   "P": "Hold the follower before release. Test one exit and reload on each request. 24/8/17.8/1/0.12",
+   "M": "Vary inclination by two degrees and challenge cold reload.",
+   "why": "Paired tournament. Vary the interval with both stops engaged, then test follower leakage.",
+   "id": 8,
+   "gen": 2,
+   "traces": [
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1462,
+     "normalN": 0.2998,
+     "liftN": 0.1408,
+     "peakAt": 1.8,
+     "events": [
+      {
+       "t": 2.05,
+       "id": 0
+      },
+      {
+       "t": 4.05,
+       "id": 1
+      },
+      {
+       "t": 6.0444,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0729,
+     "normalN": 0.2963,
+     "liftN": 0.1214,
+     "peakAt": 1.8083,
+     "events": [
+      {
+       "t": 2.0417,
+       "id": 0
+      },
+      {
+       "t": 4.0444,
+       "id": 1
+      },
+      {
+       "t": 6.0472,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1161,
+     "normalN": 0.3243,
+     "liftN": 0.1452,
+     "peakAt": 1.8111,
+     "events": [
+      {
+       "t": 2.0528,
+       "id": 0
+      },
+      {
+       "t": 4.05,
+       "id": 1
+      },
+      {
+       "t": 6.0361,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1161,
+     "normalN": 0.3725,
+     "liftN": 0.1416,
+     "peakAt": 2.5111,
+     "events": [
+      {
+       "t": 2.0444,
+       "id": 0
+      },
+      {
+       "t": 4.0361,
+       "id": 1
+      },
+      {
+       "t": 6.0528,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1257,
+     "normalN": 0.3075,
+     "liftN": 0.1412,
+     "peakAt": 1.7972,
+     "events": [
+      {
+       "t": 2.0528,
+       "id": 0
+      },
+      {
+       "t": 4.05,
+       "id": 1
+      },
+      {
+       "t": 6.0444,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1201,
+     "normalN": 0.3046,
+     "liftN": 0.1305,
+     "peakAt": 1.8028,
+     "events": [
+      {
+       "t": 2.0528,
+       "id": 0
+      },
+      {
+       "t": 4.0528,
+       "id": 1
+      },
+      {
+       "t": 6.0528,
+       "id": 2
+      }
+     ]
+    }
+   ],
+   "pass": 6,
+   "good": 18,
+   "lift": 0.1452,
+   "depth": 0.1462,
+   "latest": 0.8528,
+   "eligible": 0
+  },
+  {
+   "spec": {
+    "angle": 12,
+    "pitch": 24,
+    "thin": true,
+    "gap": 17.8,
+    "lag": 0.04,
+    "width": 24
+   },
+   "parent": 2,
+   "duel": [
+    2,
+    0
+   ],
+   "donor": null,
+   "mutation": "tilt",
+   "op": "timing",
+   "P": "Hold the follower before release. Test one exit and reload on each request. 24/12/17.8/1/0.04",
+   "M": "Vary the interval with both stops engaged, then test follower leakage.",
+   "why": "Paired tournament. Vary inclination by two degrees and challenge cold reload.",
+   "id": 9,
+   "gen": 2,
+   "traces": [
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1662,
+     "normalN": 0.4852,
+     "liftN": 0.1645,
+     "peakAt": 1.7,
+     "events": [
+      {
+       "t": 1.9056,
+       "id": 0
+      },
+      {
+       "t": 3.9111,
+       "id": 1
+      },
+      {
+       "t": 5.9111,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1007,
+     "normalN": 0.4334,
+     "liftN": 0.1862,
+     "peakAt": 1.7056,
+     "events": [
+      {
+       "t": 1.9028,
+       "id": 0
+      },
+      {
+       "t": 3.9111,
+       "id": 1
+      },
+      {
+       "t": 5.9028,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1551,
+     "normalN": 0.4626,
+     "liftN": 0.2369,
+     "peakAt": 1.7139,
+     "events": [
+      {
+       "t": 1.9111,
+       "id": 0
+      },
+      {
+       "t": 3.9111,
+       "id": 1
+      },
+      {
+       "t": 5.9111,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0618,
+     "normalN": 0.4942,
+     "liftN": 0.1878,
+     "peakAt": 0.2222,
+     "events": [
+      {
+       "t": 1.9111,
+       "id": 0
+      },
+      {
+       "t": 3.9028,
+       "id": 1
+      },
+      {
+       "t": 5.9111,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1394,
+     "normalN": 0.4636,
+     "liftN": 0.1827,
+     "peakAt": 1.7111,
+     "events": [
+      {
+       "t": 1.9194,
+       "id": 0
+      },
+      {
+       "t": 3.9139,
+       "id": 1
+      },
+      {
+       "t": 5.9194,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0884,
+     "normalN": 0.4043,
+     "liftN": 0.1726,
+     "peakAt": 1.7111,
+     "events": [
+      {
+       "t": 1.9167,
+       "id": 0
+      },
+      {
+       "t": 3.9056,
+       "id": 1
+      },
+      {
+       "t": 5.9111,
+       "id": 2
+      }
+     ]
+    }
+   ],
+   "pass": 6,
+   "good": 18,
+   "lift": 0.2369,
+   "depth": 0.1662,
+   "latest": 0.7194,
+   "eligible": 1
+  },
+  {
+   "spec": {
+    "angle": 10,
+    "pitch": 24,
+    "thin": true,
+    "gap": 17.2,
+    "lag": 0.08,
+    "width": 24
+   },
+   "parent": 0,
+   "duel": [
+    0,
+    1
+   ],
+   "donor": null,
+   "mutation": "tilt",
+   "op": "timing",
+   "P": "Hold the follower before release. Test one exit and reload on each request. 24/10/17.2/1/0.08",
+   "M": "Vary the interval with both stops engaged, then test follower leakage.",
+   "why": "Paired tournament. Vary inclination by two degrees and challenge cold reload.",
+   "id": 10,
+   "gen": 2,
+   "traces": [
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.2557,
+     "normalN": 0.5567,
+     "liftN": 0.5461,
+     "peakAt": 1.7389,
+     "events": [
+      {
+       "t": 1.9722,
+       "id": 0
+      },
+      {
+       "t": 3.975,
+       "id": 1
+      },
+      {
+       "t": 5.9806,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.2531,
+     "normalN": 0.5532,
+     "liftN": 0.5915,
+     "peakAt": 3.7333,
+     "events": [
+      {
+       "t": 1.9667,
+       "id": 0
+      },
+      {
+       "t": 3.9667,
+       "id": 1
+      },
+      {
+       "t": 5.9694,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.3054,
+     "normalN": 0.4439,
+     "liftN": 0.4164,
+     "peakAt": 3.7278,
+     "events": [
+      {
+       "t": 1.9778,
+       "id": 0
+      },
+      {
+       "t": 3.9667,
+       "id": 1
+      },
+      {
+       "t": 5.975,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.304,
+     "normalN": 0.6408,
+     "liftN": 0.6824,
+     "peakAt": 3.7333,
+     "events": [
+      {
+       "t": 1.9639,
+       "id": 0
+      },
+      {
+       "t": 3.9694,
+       "id": 1
+      },
+      {
+       "t": 5.9778,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.347,
+     "normalN": 0.5689,
+     "liftN": 0.5368,
+     "peakAt": 1.7444,
+     "events": [
+      {
+       "t": 1.9806,
+       "id": 0
+      },
+      {
+       "t": 3.9778,
+       "id": 1
+      },
+      {
+       "t": 5.9806,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.3291,
+     "normalN": 0.6641,
+     "liftN": 0.7017,
+     "peakAt": 3.7444,
+     "events": [
+      {
+       "t": 1.975,
+       "id": 0
+      },
+      {
+       "t": 3.9806,
+       "id": 1
+      },
+      {
+       "t": 5.975,
+       "id": 2
+      }
+     ]
+    }
+   ],
+   "pass": 6,
+   "good": 18,
+   "lift": 0.7017,
+   "depth": 0.347,
+   "latest": 0.7806,
+   "eligible": 1
+  },
+  {
+   "spec": {
+    "angle": 8,
+    "pitch": 24,
+    "thin": true,
+    "gap": 17.2,
+    "lag": 0.12,
+    "width": 24
+   },
+   "parent": 0,
+   "duel": [
+    0,
+    1
+   ],
+   "donor": null,
+   "mutation": "timing",
+   "op": "tilt",
+   "P": "Hold the follower before release. Test one exit and reload on each request. 24/8/17.2/1/0.12",
+   "M": "Vary inclination by two degrees and challenge cold reload.",
+   "why": "Paired tournament. Vary the interval with both stops engaged, then test follower leakage.",
+   "id": 11,
+   "gen": 2,
+   "traces": [
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.2704,
+     "normalN": 0.602,
+     "liftN": 0.5913,
+     "peakAt": 1.7861,
+     "events": [
+      {
+       "t": 2.05,
+       "id": 0
+      },
+      {
+       "t": 4.0361,
+       "id": 1
+      },
+      {
+       "t": 6.0389,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0958,
+     "normalN": 0.3913,
+     "liftN": 0.2281,
+     "peakAt": 3.7694,
+     "events": [
+      {
+       "t": 2.0417,
+       "id": 0
+      },
+      {
+       "t": 4.0389,
+       "id": 1
+      },
+      {
+       "t": 6.05,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.3224,
+     "normalN": 0.4362,
+     "liftN": 0.4207,
+     "peakAt": 3.7861,
+     "events": [
+      {
+       "t": 2.0528,
+       "id": 0
+      },
+      {
+       "t": 4.05,
+       "id": 1
+      },
+      {
+       "t": 6.0528,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.3315,
+     "normalN": 0.7023,
+     "liftN": 0.7483,
+     "peakAt": 3.7861,
+     "events": [
+      {
+       "t": 2.0444,
+       "id": 0
+      },
+      {
+       "t": 4.0472,
+       "id": 1
+      },
+      {
+       "t": 6.0444,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.3395,
+     "normalN": 0.5416,
+     "liftN": 0.5107,
+     "peakAt": 1.7861,
+     "events": [
+      {
+       "t": 2.0528,
+       "id": 0
+      },
+      {
+       "t": 4.0528,
+       "id": 1
+      },
+      {
+       "t": 6.0472,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.3645,
+     "normalN": 0.7399,
+     "liftN": 0.7826,
+     "peakAt": 3.7889,
+     "events": [
+      {
+       "t": 2.0528,
+       "id": 0
+      },
+      {
+       "t": 4.05,
+       "id": 1
+      },
+      {
+       "t": 6.0444,
+       "id": 2
+      }
+     ]
+    }
+   ],
+   "pass": 6,
+   "good": 18,
+   "lift": 0.7826,
+   "depth": 0.3645,
+   "latest": 0.8528,
+   "eligible": 0
+  },
+  {
+   "spec": {
+    "angle": 12,
+    "pitch": 24,
+    "thin": true,
+    "gap": 17.8,
+    "lag": 0,
+    "width": 24
+   },
+   "parent": 9,
+   "duel": [
+    9,
+    8
+   ],
+   "donor": null,
+   "mutation": "timing",
+   "op": "cross",
+   "P": "Hold the follower before release. Test one exit and reload on each request. 24/12/17.8/1/0",
+   "M": "Transfer a stop or timing setting from a different parent.",
+   "why": "Paired tournament. Vary the interval with both stops engaged, then test follower leakage.",
+   "id": 12,
+   "gen": 3,
+   "traces": [
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1658,
+     "normalN": 0.4852,
+     "liftN": 0.1646,
+     "peakAt": 1.6611,
+     "events": [
+      {
+       "t": 1.8667,
+       "id": 0
+      },
+      {
+       "t": 3.8694,
+       "id": 1
+      },
+      {
+       "t": 5.8694,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1006,
+     "normalN": 0.4334,
+     "liftN": 0.1862,
+     "peakAt": 1.6667,
+     "events": [
+      {
+       "t": 1.8639,
+       "id": 0
+      },
+      {
+       "t": 3.8722,
+       "id": 1
+      },
+      {
+       "t": 5.8639,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1714,
+     "normalN": 0.4626,
+     "liftN": 0.2372,
+     "peakAt": 1.675,
+     "events": [
+      {
+       "t": 1.8722,
+       "id": 0
+      },
+      {
+       "t": 3.8694,
+       "id": 1
+      },
+      {
+       "t": 5.8694,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0617,
+     "normalN": 0.4942,
+     "liftN": 0.1878,
+     "peakAt": 0.2222,
+     "events": [
+      {
+       "t": 1.8722,
+       "id": 0
+      },
+      {
+       "t": 3.8611,
+       "id": 1
+      },
+      {
+       "t": 5.8722,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1394,
+     "normalN": 0.4636,
+     "liftN": 0.1828,
+     "peakAt": 1.6694,
+     "events": [
+      {
+       "t": 1.8778,
+       "id": 0
+      },
+      {
+       "t": 3.8722,
+       "id": 1
+      },
+      {
+       "t": 5.875,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0884,
+     "normalN": 0.4043,
+     "liftN": 0.1721,
+     "peakAt": 1.6722,
+     "events": [
+      {
+       "t": 1.8778,
+       "id": 0
+      },
+      {
+       "t": 3.8639,
+       "id": 1
+      },
+      {
+       "t": 5.8722,
+       "id": 2
+      }
+     ]
+    }
+   ],
+   "pass": 6,
+   "good": 18,
+   "lift": 0.2372,
+   "depth": 0.1714,
+   "latest": 0.6778,
+   "eligible": 0
+  },
+  {
+   "spec": {
+    "angle": 10,
+    "pitch": 24,
+    "thin": true,
+    "gap": 17.6,
+    "lag": 0.04,
+    "width": 24
+   },
+   "parent": 2,
+   "duel": [
+    2,
+    6
+   ],
+   "donor": null,
+   "mutation": "gap",
+   "op": "cross",
+   "P": "Hold the follower before release. Test one exit and reload on each request. 24/10/17.6/1/0.04",
+   "M": "Transfer a stop or timing setting from a different parent.",
+   "why": "Paired tournament. Change the rear tip height by 0.2 mm to trade retention against pinch.",
+   "id": 13,
+   "gen": 3,
+   "traces": [
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1591,
+     "normalN": 0.3929,
+     "liftN": 0.149,
+     "peakAt": 1.7083,
+     "events": [
+      {
+       "t": 1.9333,
+       "id": 0
+      },
+      {
+       "t": 3.9361,
+       "id": 1
+      },
+      {
+       "t": 5.9361,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0881,
+     "normalN": 0.3359,
+     "liftN": 0.1277,
+     "peakAt": 0.2361,
+     "events": [
+      {
+       "t": 1.9278,
+       "id": 0
+      },
+      {
+       "t": 3.9361,
+       "id": 1
+      },
+      {
+       "t": 5.9306,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0828,
+     "normalN": 0.4069,
+     "liftN": 0.1749,
+     "peakAt": 1.7139,
+     "events": [
+      {
+       "t": 1.9361,
+       "id": 0
+      },
+      {
+       "t": 3.9361,
+       "id": 1
+      },
+      {
+       "t": 5.9333,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0823,
+     "normalN": 0.4083,
+     "liftN": 0.1552,
+     "peakAt": 0.2417,
+     "events": [
+      {
+       "t": 1.9222,
+       "id": 0
+      },
+      {
+       "t": 3.9222,
+       "id": 1
+      },
+      {
+       "t": 5.9361,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1241,
+     "normalN": 0.4206,
+     "liftN": 0.1399,
+     "peakAt": 1.7028,
+     "events": [
+      {
+       "t": 1.9389,
+       "id": 0
+      },
+      {
+       "t": 3.9361,
+       "id": 1
+      },
+      {
+       "t": 5.9389,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.102,
+     "normalN": 0.3957,
+     "liftN": 0.1503,
+     "peakAt": 2.4972,
+     "events": [
+      {
+       "t": 1.9333,
+       "id": 0
+      },
+      {
+       "t": 3.9389,
+       "id": 1
+      },
+      {
+       "t": 5.9389,
+       "id": 2
+      }
+     ]
+    }
+   ],
+   "pass": 6,
+   "good": 18,
+   "lift": 0.1749,
+   "depth": 0.1591,
+   "latest": 0.7389,
+   "eligible": 1
+  },
+  {
+   "spec": {
+    "angle": 12,
+    "pitch": 24,
+    "thin": true,
+    "gap": 17.8,
+    "lag": 0.08,
+    "width": 24
+   },
+   "parent": 9,
+   "duel": [
+    9,
+    4
+   ],
+   "donor": null,
+   "mutation": "timing",
+   "op": "tilt",
+   "P": "Hold the follower before release. Test one exit and reload on each request. 24/12/17.8/1/0.08",
+   "M": "Vary inclination by two degrees and challenge cold reload.",
+   "why": "Paired tournament. Vary the interval with both stops engaged, then test follower leakage.",
+   "id": 14,
+   "gen": 3,
+   "traces": [
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1663,
+     "normalN": 0.4852,
+     "liftN": 0.1645,
+     "peakAt": 1.7389,
+     "events": [
+      {
+       "t": 1.9444,
+       "id": 0
+      },
+      {
+       "t": 3.95,
+       "id": 1
+      },
+      {
+       "t": 5.95,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1009,
+     "normalN": 0.4334,
+     "liftN": 0.1881,
+     "peakAt": 1.7444,
+     "events": [
+      {
+       "t": 1.9389,
+       "id": 0
+      },
+      {
+       "t": 3.9528,
+       "id": 1
+      },
+      {
+       "t": 5.9444,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1552,
+     "normalN": 0.4626,
+     "liftN": 0.237,
+     "peakAt": 1.7528,
+     "events": [
+      {
+       "t": 1.95,
+       "id": 0
+      },
+      {
+       "t": 3.95,
+       "id": 1
+      },
+      {
+       "t": 5.95,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0617,
+     "normalN": 0.4942,
+     "liftN": 0.1878,
+     "peakAt": 0.2222,
+     "events": [
+      {
+       "t": 1.9528,
+       "id": 0
+      },
+      {
+       "t": 3.9417,
+       "id": 1
+      },
+      {
+       "t": 5.9528,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1394,
+     "normalN": 0.4636,
+     "liftN": 0.1827,
+     "peakAt": 1.75,
+     "events": [
+      {
+       "t": 1.9583,
+       "id": 0
+      },
+      {
+       "t": 3.9528,
+       "id": 1
+      },
+      {
+       "t": 5.9528,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0883,
+     "normalN": 0.4043,
+     "liftN": 0.1536,
+     "peakAt": 0.2222,
+     "events": [
+      {
+       "t": 1.9556,
+       "id": 0
+      },
+      {
+       "t": 3.9444,
+       "id": 1
+      },
+      {
+       "t": 5.95,
+       "id": 2
+      }
+     ]
+    }
+   ],
+   "pass": 6,
+   "good": 18,
+   "lift": 0.237,
+   "depth": 0.1663,
+   "latest": 0.7583,
+   "eligible": 1
+  },
+  {
+   "spec": {
+    "angle": 10,
+    "pitch": 24,
+    "thin": true,
+    "gap": 17.2,
+    "lag": 0.04,
+    "width": 24
+   },
+   "parent": 10,
+   "duel": [
+    10,
+    8
+   ],
+   "donor": null,
+   "mutation": "timing",
+   "op": "cross",
+   "P": "Hold the follower before release. Test one exit and reload on each request. 24/10/17.2/1/0.04",
+   "M": "Transfer a stop or timing setting from a different parent.",
+   "why": "Paired tournament. Vary the interval with both stops engaged, then test follower leakage.",
+   "id": 15,
+   "gen": 3,
+   "traces": [
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.2545,
+     "normalN": 0.5542,
+     "liftN": 0.5437,
+     "peakAt": 1.6972,
+     "events": [
+      {
+       "t": 1.9306,
+       "id": 0
+      },
+      {
+       "t": 3.9361,
+       "id": 1
+      },
+      {
+       "t": 5.9361,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.2522,
+     "normalN": 0.5522,
+     "liftN": 0.5905,
+     "peakAt": 3.6944,
+     "events": [
+      {
+       "t": 1.9278,
+       "id": 0
+      },
+      {
+       "t": 3.9278,
+       "id": 1
+      },
+      {
+       "t": 5.9306,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.3194,
+     "normalN": 0.4607,
+     "liftN": 0.4443,
+     "peakAt": 3.6861,
+     "events": [
+      {
+       "t": 1.9361,
+       "id": 0
+      },
+      {
+       "t": 3.9222,
+       "id": 1
+      },
+      {
+       "t": 5.9361,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.3059,
+     "normalN": 0.6445,
+     "liftN": 0.6863,
+     "peakAt": 3.7028,
+     "events": [
+      {
+       "t": 1.9222,
+       "id": 0
+      },
+      {
+       "t": 3.9361,
+       "id": 1
+      },
+      {
+       "t": 5.9389,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.3459,
+     "normalN": 0.5681,
+     "liftN": 0.536,
+     "peakAt": 1.7056,
+     "events": [
+      {
+       "t": 1.9417,
+       "id": 0
+      },
+      {
+       "t": 3.9389,
+       "id": 1
+      },
+      {
+       "t": 5.9389,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.3283,
+     "normalN": 0.6628,
+     "liftN": 0.7004,
+     "peakAt": 3.7028,
+     "events": [
+      {
+       "t": 1.9333,
+       "id": 0
+      },
+      {
+       "t": 3.9389,
+       "id": 1
+      },
+      {
+       "t": 5.9444,
+       "id": 2
+      }
+     ]
+    }
+   ],
+   "pass": 6,
+   "good": 18,
+   "lift": 0.7004,
+   "depth": 0.3459,
+   "latest": 0.7444,
+   "eligible": 1
+  },
+  {
+   "spec": {
+    "angle": 10,
+    "pitch": 24,
+    "thin": true,
+    "gap": 17.8,
+    "lag": 0.12,
+    "width": 24
+   },
+   "parent": 7,
+   "duel": [
+    7,
+    8
+   ],
+   "donor": null,
+   "mutation": "timing",
+   "op": "tilt",
+   "P": "Hold the follower before release. Test one exit and reload on each request. 24/10/17.8/1/0.12",
+   "M": "Vary inclination by two degrees and challenge cold reload.",
+   "why": "Paired tournament. Vary the interval with both stops engaged, then test follower leakage.",
+   "id": 16,
+   "gen": 3,
+   "traces": [
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1532,
+     "normalN": 0.4098,
+     "liftN": 0.2087,
+     "peakAt": 1.7917,
+     "events": [
+      {
+       "t": 2.0139,
+       "id": 0
+      },
+      {
+       "t": 4.0167,
+       "id": 1
+      },
+      {
+       "t": 6.0167,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0674,
+     "normalN": 0.4149,
+     "liftN": 0.1577,
+     "peakAt": 2.4889,
+     "events": [
+      {
+       "t": 2.0083,
+       "id": 0
+      },
+      {
+       "t": 4.0139,
+       "id": 1
+      },
+      {
+       "t": 6.0167,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.086,
+     "normalN": 0.4069,
+     "liftN": 0.1567,
+     "peakAt": 1.8,
+     "events": [
+      {
+       "t": 2.0167,
+       "id": 0
+      },
+      {
+       "t": 4.0167,
+       "id": 1
+      },
+      {
+       "t": 6.0028,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0651,
+     "normalN": 0.4083,
+     "liftN": 0.1552,
+     "peakAt": 0.2417,
+     "events": [
+      {
+       "t": 2.0028,
+       "id": 0
+      },
+      {
+       "t": 4.0167,
+       "id": 1
+      },
+      {
+       "t": 6.0139,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1665,
+     "normalN": 0.3782,
+     "liftN": 0.1802,
+     "peakAt": 1.7889,
+     "events": [
+      {
+       "t": 2.0194,
+       "id": 0
+      },
+      {
+       "t": 4.0139,
+       "id": 1
+      },
+      {
+       "t": 6.0111,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.102,
+     "normalN": 0.3309,
+     "liftN": 0.1258,
+     "peakAt": 0.2333,
+     "events": [
+      {
+       "t": 2.0139,
+       "id": 0
+      },
+      {
+       "t": 4.0167,
+       "id": 1
+      },
+      {
+       "t": 6.0111,
+       "id": 2
+      }
+     ]
+    }
+   ],
+   "pass": 6,
+   "good": 18,
+   "lift": 0.2087,
+   "depth": 0.1665,
+   "latest": 0.8194,
+   "eligible": 1
+  },
+  {
+   "spec": {
+    "angle": 10,
+    "pitch": 24,
+    "thin": true,
+    "gap": 17.2,
+    "lag": 0.12,
+    "width": 24
+   },
+   "parent": 10,
+   "duel": [
+    10,
+    1
+   ],
+   "donor": null,
+   "mutation": "timing",
+   "op": "tilt",
+   "P": "Hold the follower before release. Test one exit and reload on each request. 24/10/17.2/1/0.12",
+   "M": "Vary inclination by two degrees and challenge cold reload.",
+   "why": "Paired tournament. Vary the interval with both stops engaged, then test follower leakage.",
+   "id": 17,
+   "gen": 3,
+   "traces": [
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.2563,
+     "normalN": 0.5579,
+     "liftN": 0.5473,
+     "peakAt": 1.7778,
+     "events": [
+      {
+       "t": 2.0111,
+       "id": 0
+      },
+      {
+       "t": 4.0139,
+       "id": 1
+      },
+      {
+       "t": 6.0194,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.2546,
+     "normalN": 0.556,
+     "liftN": 0.5946,
+     "peakAt": 3.7722,
+     "events": [
+      {
+       "t": 2.0083,
+       "id": 0
+      },
+      {
+       "t": 4.0056,
+       "id": 1
+      },
+      {
+       "t": 6.0083,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.3217,
+     "normalN": 0.4622,
+     "liftN": 0.4458,
+     "peakAt": 3.7667,
+     "events": [
+      {
+       "t": 2.0167,
+       "id": 0
+      },
+      {
+       "t": 4.0028,
+       "id": 1
+      },
+      {
+       "t": 6.0167,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.3078,
+     "normalN": 0.6486,
+     "liftN": 0.6907,
+     "peakAt": 3.7694,
+     "events": [
+      {
+       "t": 2.0028,
+       "id": 0
+      },
+      {
+       "t": 4.0028,
+       "id": 1
+      },
+      {
+       "t": 6.0194,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.3476,
+     "normalN": 0.5694,
+     "liftN": 0.5372,
+     "peakAt": 1.7833,
+     "events": [
+      {
+       "t": 2.0194,
+       "id": 0
+      },
+      {
+       "t": 4.0194,
+       "id": 1
+      },
+      {
+       "t": 6.0194,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.3295,
+     "normalN": 0.6646,
+     "liftN": 0.7022,
+     "peakAt": 3.7833,
+     "events": [
+      {
+       "t": 2.0139,
+       "id": 0
+      },
+      {
+       "t": 4.0194,
+       "id": 1
+      },
+      {
+       "t": 6.0222,
+       "id": 2
+      }
+     ]
+    }
+   ],
+   "pass": 6,
+   "good": 18,
+   "lift": 0.7022,
+   "depth": 0.3476,
+   "latest": 0.8222,
+   "eligible": 1
+  },
+  {
+   "spec": {
+    "angle": 14,
+    "pitch": 24,
+    "thin": true,
+    "gap": 17.8,
+    "lag": 0.08,
+    "width": 24
+   },
+   "parent": 14,
+   "duel": [
+    14,
+    15
+   ],
+   "donor": null,
+   "mutation": "tilt",
+   "op": "tilt",
+   "P": "Hold the follower before release. Test one exit and reload on each request. 24/14/17.8/1/0.08",
+   "M": "Vary inclination by two degrees and challenge cold reload.",
+   "why": "Paired tournament. Vary inclination by two degrees and challenge cold reload.",
+   "id": 18,
+   "gen": 4,
+   "traces": [
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.171,
+     "normalN": 0.4046,
+     "liftN": 0.2945,
+     "peakAt": 1.7417,
+     "events": [
+      {
+       "t": 1.9306,
+       "id": 0
+      },
+      {
+       "t": 3.9306,
+       "id": 1
+      },
+      {
+       "t": 5.9306,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.095,
+     "normalN": 0.5868,
+     "liftN": 0.223,
+     "peakAt": 0.2,
+     "events": [
+      {
+       "t": 1.9194,
+       "id": 0
+      },
+      {
+       "t": 3.925,
+       "id": 1
+      },
+      {
+       "t": 5.9278,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0972,
+     "normalN": 0.5838,
+     "liftN": 0.194,
+     "peakAt": 1.75,
+     "events": [
+      {
+       "t": 1.9333,
+       "id": 0
+      },
+      {
+       "t": 3.9306,
+       "id": 1
+      },
+      {
+       "t": 5.925,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1379,
+     "normalN": 0.3973,
+     "liftN": 0.151,
+     "peakAt": 0.2,
+     "events": [
+      {
+       "t": 1.9278,
+       "id": 0
+      },
+      {
+       "t": 3.9333,
+       "id": 1
+      },
+      {
+       "t": 5.9333,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1372,
+     "normalN": 0.5169,
+     "liftN": 0.179,
+     "peakAt": 1.7444,
+     "events": [
+      {
+       "t": 1.9361,
+       "id": 0
+      },
+      {
+       "t": 3.9333,
+       "id": 1
+      },
+      {
+       "t": 5.9278,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0571,
+     "normalN": 0.5304,
+     "liftN": 0.2016,
+     "peakAt": 2.4722,
+     "events": [
+      {
+       "t": 1.9333,
+       "id": 0
+      },
+      {
+       "t": 3.9333,
+       "id": 1
+      },
+      {
+       "t": 5.9278,
+       "id": 2
+      }
+     ]
+    }
+   ],
+   "pass": 6,
+   "good": 18,
+   "lift": 0.2945,
+   "depth": 0.171,
+   "latest": 0.7361,
+   "eligible": 1
+  },
+  {
+   "spec": {
+    "angle": 14,
+    "pitch": 24,
+    "thin": true,
+    "gap": 17.8,
+    "lag": 0.04,
+    "width": 24
+   },
+   "parent": 9,
+   "duel": [
+    9,
+    2
+   ],
+   "donor": null,
+   "mutation": "tilt",
+   "op": "timing",
+   "P": "Hold the follower before release. Test one exit and reload on each request. 24/14/17.8/1/0.04",
+   "M": "Vary the interval with both stops engaged, then test follower leakage.",
+   "why": "Paired tournament. Vary inclination by two degrees and challenge cold reload.",
+   "id": 19,
+   "gen": 4,
+   "traces": [
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1711,
+     "normalN": 0.4046,
+     "liftN": 0.2945,
+     "peakAt": 1.7028,
+     "events": [
+      {
+       "t": 1.8917,
+       "id": 0
+      },
+      {
+       "t": 3.8917,
+       "id": 1
+      },
+      {
+       "t": 5.8917,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0951,
+     "normalN": 0.5868,
+     "liftN": 0.223,
+     "peakAt": 0.2,
+     "events": [
+      {
+       "t": 1.8778,
+       "id": 0
+      },
+      {
+       "t": 3.8778,
+       "id": 1
+      },
+      {
+       "t": 5.8889,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0972,
+     "normalN": 0.5838,
+     "liftN": 0.1939,
+     "peakAt": 1.7111,
+     "events": [
+      {
+       "t": 1.8944,
+       "id": 0
+      },
+      {
+       "t": 3.8917,
+       "id": 1
+      },
+      {
+       "t": 5.8861,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1374,
+     "normalN": 0.3973,
+     "liftN": 0.151,
+     "peakAt": 0.2,
+     "events": [
+      {
+       "t": 1.8861,
+       "id": 0
+      },
+      {
+       "t": 3.8917,
+       "id": 1
+      },
+      {
+       "t": 5.8917,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1374,
+     "normalN": 0.5169,
+     "liftN": 0.179,
+     "peakAt": 1.7028,
+     "events": [
+      {
+       "t": 1.8944,
+       "id": 0
+      },
+      {
+       "t": 3.8944,
+       "id": 1
+      },
+      {
+       "t": 5.8889,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0571,
+     "normalN": 0.5305,
+     "liftN": 0.2016,
+     "peakAt": 2.4722,
+     "events": [
+      {
+       "t": 1.8944,
+       "id": 0
+      },
+      {
+       "t": 3.8944,
+       "id": 1
+      },
+      {
+       "t": 5.8861,
+       "id": 2
+      }
+     ]
+    }
+   ],
+   "pass": 6,
+   "good": 18,
+   "lift": 0.2945,
+   "depth": 0.1711,
+   "latest": 0.6944,
+   "eligible": 1
+  },
+  {
+   "spec": {
+    "angle": 12,
+    "pitch": 24,
+    "thin": true,
+    "gap": 17.8,
+    "lag": 0.12,
+    "width": 24
+   },
+   "parent": 9,
+   "duel": [
+    9,
+    16
+   ],
+   "donor": 16,
+   "mutation": "cross",
+   "op": "timing",
+   "P": "Hold the follower before release. Test one exit and reload on each request. 24/12/17.8/1/0.12",
+   "M": "Vary the interval with both stops engaged, then test follower leakage.",
+   "why": "Paired tournament. Transfer a stop or timing setting from a different parent.",
+   "id": 20,
+   "gen": 4,
+   "traces": [
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1663,
+     "normalN": 0.4852,
+     "liftN": 0.1645,
+     "peakAt": 1.7806,
+     "events": [
+      {
+       "t": 1.9861,
+       "id": 0
+      },
+      {
+       "t": 3.9917,
+       "id": 1
+      },
+      {
+       "t": 5.9917,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1006,
+     "normalN": 0.4334,
+     "liftN": 0.1864,
+     "peakAt": 1.7861,
+     "events": [
+      {
+       "t": 1.9833,
+       "id": 0
+      },
+      {
+       "t": 3.9917,
+       "id": 1
+      },
+      {
+       "t": 5.9833,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1568,
+     "normalN": 0.4626,
+     "liftN": 0.237,
+     "peakAt": 1.7944,
+     "events": [
+      {
+       "t": 1.9917,
+       "id": 0
+      },
+      {
+       "t": 3.9889,
+       "id": 1
+      },
+      {
+       "t": 5.9917,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0616,
+     "normalN": 0.4942,
+     "liftN": 0.1878,
+     "peakAt": 0.2222,
+     "events": [
+      {
+       "t": 1.9917,
+       "id": 0
+      },
+      {
+       "t": 3.9833,
+       "id": 1
+      },
+      {
+       "t": 5.9917,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1394,
+     "normalN": 0.4636,
+     "liftN": 0.1827,
+     "peakAt": 1.7889,
+     "events": [
+      {
+       "t": 1.9972,
+       "id": 0
+      },
+      {
+       "t": 3.9944,
+       "id": 1
+      },
+      {
+       "t": 5.9972,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0884,
+     "normalN": 0.4043,
+     "liftN": 0.1721,
+     "peakAt": 1.7917,
+     "events": [
+      {
+       "t": 1.9972,
+       "id": 0
+      },
+      {
+       "t": 3.9833,
+       "id": 1
+      },
+      {
+       "t": 5.9917,
+       "id": 2
+      }
+     ]
+    }
+   ],
+   "pass": 6,
+   "good": 18,
+   "lift": 0.237,
+   "depth": 0.1663,
+   "latest": 0.7972,
+   "eligible": 1
+  },
+  {
+   "spec": {
+    "angle": 10,
+    "pitch": 24,
+    "thin": true,
+    "gap": 17.4,
+    "lag": 0.04,
+    "width": 24
+   },
+   "parent": 13,
+   "duel": [
+    13,
+    3
+   ],
+   "donor": null,
+   "mutation": "gap",
+   "op": "cross",
+   "P": "Hold the follower before release. Test one exit and reload on each request. 24/10/17.4/1/0.04",
+   "M": "Transfer a stop or timing setting from a different parent.",
+   "why": "Paired tournament. Change the rear tip height by 0.2 mm to trade retention against pinch.",
+   "id": 21,
+   "gen": 4,
+   "traces": [
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1749,
+     "normalN": 0.3425,
+     "liftN": 0.2421,
+     "peakAt": 3.7,
+     "events": [
+      {
+       "t": 1.9306,
+       "id": 0
+      },
+      {
+       "t": 3.9361,
+       "id": 1
+      },
+      {
+       "t": 5.9389,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0975,
+     "normalN": 0.3359,
+     "liftN": 0.2003,
+     "peakAt": 3.7,
+     "events": [
+      {
+       "t": 1.9278,
+       "id": 0
+      },
+      {
+       "t": 3.9361,
+       "id": 1
+      },
+      {
+       "t": 5.9361,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1405,
+     "normalN": 0.4366,
+     "liftN": 0.284,
+     "peakAt": 3.7,
+     "events": [
+      {
+       "t": 1.9361,
+       "id": 0
+      },
+      {
+       "t": 3.9361,
+       "id": 1
+      },
+      {
+       "t": 5.9361,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1389,
+     "normalN": 0.4083,
+     "liftN": 0.3212,
+     "peakAt": 3.6972,
+     "events": [
+      {
+       "t": 1.9222,
+       "id": 0
+      },
+      {
+       "t": 3.9333,
+       "id": 1
+      },
+      {
+       "t": 5.9361,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1784,
+     "normalN": 0.3877,
+     "liftN": 0.3673,
+     "peakAt": 1.7056,
+     "events": [
+      {
+       "t": 1.9417,
+       "id": 0
+      },
+      {
+       "t": 3.9361,
+       "id": 1
+      },
+      {
+       "t": 5.9389,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1557,
+     "normalN": 0.4253,
+     "liftN": 0.333,
+     "peakAt": 3.7,
+     "events": [
+      {
+       "t": 1.9333,
+       "id": 0
+      },
+      {
+       "t": 3.9389,
+       "id": 1
+      },
+      {
+       "t": 5.9389,
+       "id": 2
+      }
+     ]
+    }
+   ],
+   "pass": 6,
+   "good": 18,
+   "lift": 0.3673,
+   "depth": 0.1784,
+   "latest": 0.7417,
+   "eligible": 1
+  },
+  {
+   "spec": {
+    "angle": 12,
+    "pitch": 24,
+    "thin": true,
+    "gap": 17.6,
+    "lag": 0.04,
+    "width": 24
+   },
+   "parent": 13,
+   "duel": [
+    13,
+    10
+   ],
+   "donor": null,
+   "mutation": "tilt",
+   "op": "timing",
+   "P": "Hold the follower before release. Test one exit and reload on each request. 24/12/17.6/1/0.04",
+   "M": "Vary the interval with both stops engaged, then test follower leakage.",
+   "why": "Paired tournament. Vary inclination by two degrees and challenge cold reload.",
+   "id": 22,
+   "gen": 4,
+   "traces": [
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1544,
+     "normalN": 0.4852,
+     "liftN": 0.1831,
+     "peakAt": 1.6972,
+     "events": [
+      {
+       "t": 1.9056,
+       "id": 0
+      },
+      {
+       "t": 3.9111,
+       "id": 1
+      },
+      {
+       "t": 5.9111,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0819,
+     "normalN": 0.4334,
+     "liftN": 0.1647,
+     "peakAt": 0.2222,
+     "events": [
+      {
+       "t": 1.9028,
+       "id": 0
+      },
+      {
+       "t": 3.9083,
+       "id": 1
+      },
+      {
+       "t": 5.9083,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1561,
+     "normalN": 0.4626,
+     "liftN": 0.2333,
+     "peakAt": 1.7083,
+     "events": [
+      {
+       "t": 1.9111,
+       "id": 0
+      },
+      {
+       "t": 3.9111,
+       "id": 1
+      },
+      {
+       "t": 5.9111,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0879,
+     "normalN": 0.4942,
+     "liftN": 0.1878,
+     "peakAt": 0.2222,
+     "events": [
+      {
+       "t": 1.9111,
+       "id": 0
+      },
+      {
+       "t": 3.9,
+       "id": 1
+      },
+      {
+       "t": 5.9111,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1301,
+     "normalN": 0.4636,
+     "liftN": 0.1003,
+     "peakAt": 1.7,
+     "events": [
+      {
+       "t": 1.9194,
+       "id": 0
+      },
+      {
+       "t": 3.9139,
+       "id": 1
+      },
+      {
+       "t": 5.9194,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0884,
+     "normalN": 0.4821,
+     "liftN": 0.1832,
+     "peakAt": 2.4833,
+     "events": [
+      {
+       "t": 1.9167,
+       "id": 0
+      },
+      {
+       "t": 3.9056,
+       "id": 1
+      },
+      {
+       "t": 5.9111,
+       "id": 2
+      }
+     ]
+    }
+   ],
+   "pass": 6,
+   "good": 18,
+   "lift": 0.2333,
+   "depth": 0.1561,
+   "latest": 0.7194,
+   "eligible": 1
+  },
+  {
+   "spec": {
+    "angle": 12,
+    "pitch": 24,
+    "thin": true,
+    "gap": 17.2,
+    "lag": 0.08,
+    "width": 24
+   },
+   "parent": 10,
+   "duel": [
+    10,
+    17
+   ],
+   "donor": null,
+   "mutation": "tilt",
+   "op": "timing",
+   "P": "Hold the follower before release. Test one exit and reload on each request. 24/12/17.2/1/0.08",
+   "M": "Vary the interval with both stops engaged, then test follower leakage.",
+   "why": "Paired tournament. Vary inclination by two degrees and challenge cold reload.",
+   "id": 23,
+   "gen": 4,
+   "traces": [
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.3192,
+     "normalN": 0.7276,
+     "liftN": 0.717,
+     "peakAt": 1.7306,
+     "events": [
+      {
+       "t": 1.9444,
+       "id": 0
+      },
+      {
+       "t": 3.9472,
+       "id": 1
+      },
+      {
+       "t": 5.95,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.2191,
+     "normalN": 0.4902,
+     "liftN": 0.5095,
+     "peakAt": 3.7306,
+     "events": [
+      {
+       "t": 1.9417,
+       "id": 0
+      },
+      {
+       "t": 3.9472,
+       "id": 1
+      },
+      {
+       "t": 5.9556,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.3457,
+     "normalN": 0.5169,
+     "liftN": 0.4993,
+     "peakAt": 3.7361,
+     "events": [
+      {
+       "t": 1.95,
+       "id": 0
+      },
+      {
+       "t": 3.95,
+       "id": 1
+      },
+      {
+       "t": 5.95,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.3702,
+     "normalN": 0.786,
+     "liftN": 0.8381,
+     "peakAt": 3.7417,
+     "events": [
+      {
+       "t": 1.9528,
+       "id": 0
+      },
+      {
+       "t": 3.9528,
+       "id": 1
+      },
+      {
+       "t": 5.95,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.3902,
+     "normalN": 0.6746,
+     "liftN": 0.6386,
+     "peakAt": 1.7417,
+     "events": [
+      {
+       "t": 1.9583,
+       "id": 0
+      },
+      {
+       "t": 3.9528,
+       "id": 1
+      },
+      {
+       "t": 5.9528,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.3098,
+     "normalN": 0.6209,
+     "liftN": 0.6556,
+     "peakAt": 3.7361,
+     "events": [
+      {
+       "t": 1.9556,
+       "id": 0
+      },
+      {
+       "t": 3.9528,
+       "id": 1
+      },
+      {
+       "t": 5.95,
+       "id": 2
+      }
+     ]
+    }
+   ],
+   "pass": 6,
+   "good": 18,
+   "lift": 0.8381,
+   "depth": 0.3902,
+   "latest": 0.7583,
+   "eligible": 1
+  },
+  {
+   "spec": {
+    "angle": 12,
+    "pitch": 24,
+    "thin": true,
+    "gap": 17.6,
+    "lag": 0.08,
+    "width": 24
+   },
+   "parent": 22,
+   "duel": [
+    22,
+    4
+   ],
+   "donor": null,
+   "mutation": "timing",
+   "op": "tilt",
+   "P": "Hold the follower before release. Test one exit and reload on each request. 24/12/17.6/1/0.08",
+   "M": "Vary inclination by two degrees and challenge cold reload.",
+   "why": "Paired tournament. Vary the interval with both stops engaged, then test follower leakage.",
+   "id": 24,
+   "gen": 5,
+   "traces": [
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1544,
+     "normalN": 0.4852,
+     "liftN": 0.1831,
+     "peakAt": 1.7361,
+     "events": [
+      {
+       "t": 1.9444,
+       "id": 0
+      },
+      {
+       "t": 3.95,
+       "id": 1
+      },
+      {
+       "t": 5.95,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0819,
+     "normalN": 0.4334,
+     "liftN": 0.1647,
+     "peakAt": 0.2222,
+     "events": [
+      {
+       "t": 1.9389,
+       "id": 0
+      },
+      {
+       "t": 3.9472,
+       "id": 1
+      },
+      {
+       "t": 5.95,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1562,
+     "normalN": 0.4626,
+     "liftN": 0.2332,
+     "peakAt": 1.7472,
+     "events": [
+      {
+       "t": 1.95,
+       "id": 0
+      },
+      {
+       "t": 3.95,
+       "id": 1
+      },
+      {
+       "t": 5.95,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0879,
+     "normalN": 0.4942,
+     "liftN": 0.1878,
+     "peakAt": 0.2222,
+     "events": [
+      {
+       "t": 1.9528,
+       "id": 0
+      },
+      {
+       "t": 3.9417,
+       "id": 1
+      },
+      {
+       "t": 5.9528,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1301,
+     "normalN": 0.4636,
+     "liftN": 0.1002,
+     "peakAt": 1.7389,
+     "events": [
+      {
+       "t": 1.9583,
+       "id": 0
+      },
+      {
+       "t": 3.9528,
+       "id": 1
+      },
+      {
+       "t": 5.9528,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0883,
+     "normalN": 0.4809,
+     "liftN": 0.1827,
+     "peakAt": 2.4833,
+     "events": [
+      {
+       "t": 1.9556,
+       "id": 0
+      },
+      {
+       "t": 3.9444,
+       "id": 1
+      },
+      {
+       "t": 5.9528,
+       "id": 2
+      }
+     ]
+    }
+   ],
+   "pass": 6,
+   "good": 18,
+   "lift": 0.2332,
+   "depth": 0.1562,
+   "latest": 0.7583,
+   "eligible": 1
+  },
+  {
+   "spec": {
+    "angle": 6,
+    "pitch": 24,
+    "thin": true,
+    "gap": 17.6,
+    "lag": 0.04,
+    "width": 24
+   },
+   "parent": 13,
+   "duel": [
+    13,
+    5
+   ],
+   "donor": 5,
+   "mutation": "cross",
+   "op": "timing",
+   "P": "Hold the follower before release. Test one exit and reload on each request. 24/6/17.6/1/0.04",
+   "M": "Vary the interval with both stops engaged, then test follower leakage.",
+   "why": "Paired tournament. Transfer a stop or timing setting from a different parent.",
+   "id": 25,
+   "gen": 5,
+   "traces": [
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1013,
+     "normalN": 0.3287,
+     "liftN": 0.1066,
+     "peakAt": 1.7167,
+     "events": [
+      {
+       "t": 2.0139,
+       "id": 0
+      },
+      {
+       "t": 4.0139,
+       "id": 1
+      },
+      {
+       "t": 6.0056,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0964,
+     "normalN": 0.3209,
+     "liftN": 0.1219,
+     "peakAt": 2.5389,
+     "events": [
+      {
+       "t": 2.0111,
+       "id": 0
+      },
+      {
+       "t": 4.0111,
+       "id": 1
+      },
+      {
+       "t": 6.0194,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0979,
+     "normalN": 0.3887,
+     "liftN": 0.1055,
+     "peakAt": 1.7333,
+     "events": [
+      {
+       "t": 2.0222,
+       "id": 0
+      },
+      {
+       "t": 4.0167,
+       "id": 1
+      },
+      {
+       "t": 6.0056,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0902,
+     "normalN": 0.2579,
+     "liftN": 0.098,
+     "peakAt": 0.3028,
+     "events": [
+      {
+       "t": 2.0167,
+       "id": 0
+      },
+      {
+       "t": 4.0194,
+       "id": 1
+      },
+      {
+       "t": 6.0194,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1445,
+     "normalN": 0.2584,
+     "liftN": 0.0877,
+     "peakAt": 1.7139,
+     "events": [
+      {
+       "t": 2.0194,
+       "id": 0
+      },
+      {
+       "t": 4.0194,
+       "id": 1
+      },
+      {
+       "t": 6.0278,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0775,
+     "normalN": 0.2582,
+     "liftN": 0.0981,
+     "peakAt": 0.3028,
+     "events": [
+      {
+       "t": 2.0167,
+       "id": 0
+      },
+      {
+       "t": 4.0056,
+       "id": 1
+      },
+      {
+       "t": 6.0222,
+       "id": 2
+      }
+     ]
+    }
+   ],
+   "pass": 6,
+   "good": 18,
+   "lift": 0.1219,
+   "depth": 0.1445,
+   "latest": 0.8278,
+   "eligible": 1
+  },
+  {
+   "spec": {
+    "angle": 14,
+    "pitch": 24,
+    "thin": true,
+    "gap": 17.8,
+    "lag": 0.12,
+    "width": 24
+   },
+   "parent": 20,
+   "duel": [
+    20,
+    5
+   ],
+   "donor": null,
+   "mutation": "tilt",
+   "op": "timing",
+   "P": "Hold the follower before release. Test one exit and reload on each request. 24/14/17.8/1/0.12",
+   "M": "Vary the interval with both stops engaged, then test follower leakage.",
+   "why": "Paired tournament. Vary inclination by two degrees and challenge cold reload.",
+   "id": 26,
+   "gen": 5,
+   "traces": [
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1711,
+     "normalN": 0.4046,
+     "liftN": 0.2945,
+     "peakAt": 1.7833,
+     "events": [
+      {
+       "t": 1.9722,
+       "id": 0
+      },
+      {
+       "t": 3.9722,
+       "id": 1
+      },
+      {
+       "t": 5.9722,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0951,
+     "normalN": 0.5868,
+     "liftN": 0.223,
+     "peakAt": 0.2,
+     "events": [
+      {
+       "t": 1.9583,
+       "id": 0
+      },
+      {
+       "t": 3.9583,
+       "id": 1
+      },
+      {
+       "t": 5.9694,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0972,
+     "normalN": 0.5838,
+     "liftN": 0.194,
+     "peakAt": 1.7889,
+     "events": [
+      {
+       "t": 1.9722,
+       "id": 0
+      },
+      {
+       "t": 3.9722,
+       "id": 1
+      },
+      {
+       "t": 5.9639,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1384,
+     "normalN": 0.3973,
+     "liftN": 0.151,
+     "peakAt": 0.2,
+     "events": [
+      {
+       "t": 1.9667,
+       "id": 0
+      },
+      {
+       "t": 3.975,
+       "id": 1
+      },
+      {
+       "t": 5.9722,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1378,
+     "normalN": 0.5169,
+     "liftN": 0.179,
+     "peakAt": 1.7833,
+     "events": [
+      {
+       "t": 1.975,
+       "id": 0
+      },
+      {
+       "t": 3.975,
+       "id": 1
+      },
+      {
+       "t": 5.9667,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0572,
+     "normalN": 0.5306,
+     "liftN": 0.2016,
+     "peakAt": 2.4722,
+     "events": [
+      {
+       "t": 1.975,
+       "id": 0
+      },
+      {
+       "t": 3.975,
+       "id": 1
+      },
+      {
+       "t": 5.9667,
+       "id": 2
+      }
+     ]
+    }
+   ],
+   "pass": 6,
+   "good": 18,
+   "lift": 0.2945,
+   "depth": 0.1711,
+   "latest": 0.775,
+   "eligible": 1
+  },
+  {
+   "spec": {
+    "angle": 12,
+    "pitch": 24,
+    "thin": true,
+    "gap": 17.6,
+    "lag": 0,
+    "width": 24
+   },
+   "parent": 22,
+   "duel": [
+    22,
+    13
+   ],
+   "donor": null,
+   "mutation": "timing",
+   "op": "gap",
+   "P": "Hold the follower before release. Test one exit and reload on each request. 24/12/17.6/1/0",
+   "M": "Change the rear tip height by 0.2 mm to trade retention against pinch.",
+   "why": "Paired tournament. Vary the interval with both stops engaged, then test follower leakage.",
+   "id": 27,
+   "gen": 5,
+   "traces": [
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1544,
+     "normalN": 0.4852,
+     "liftN": 0.1831,
+     "peakAt": 1.6583,
+     "events": [
+      {
+       "t": 1.8667,
+       "id": 0
+      },
+      {
+       "t": 3.8694,
+       "id": 1
+      },
+      {
+       "t": 5.8694,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0819,
+     "normalN": 0.4334,
+     "liftN": 0.1647,
+     "peakAt": 0.2222,
+     "events": [
+      {
+       "t": 1.8639,
+       "id": 0
+      },
+      {
+       "t": 3.8667,
+       "id": 1
+      },
+      {
+       "t": 5.8694,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1562,
+     "normalN": 0.4626,
+     "liftN": 0.2332,
+     "peakAt": 1.6694,
+     "events": [
+      {
+       "t": 1.8722,
+       "id": 0
+      },
+      {
+       "t": 3.8722,
+       "id": 1
+      },
+      {
+       "t": 5.8694,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0879,
+     "normalN": 0.4942,
+     "liftN": 0.1878,
+     "peakAt": 0.2222,
+     "events": [
+      {
+       "t": 1.8722,
+       "id": 0
+      },
+      {
+       "t": 3.8611,
+       "id": 1
+      },
+      {
+       "t": 5.8722,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1301,
+     "normalN": 0.4636,
+     "liftN": 0.1003,
+     "peakAt": 1.6583,
+     "events": [
+      {
+       "t": 1.8778,
+       "id": 0
+      },
+      {
+       "t": 3.8722,
+       "id": 1
+      },
+      {
+       "t": 5.875,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0884,
+     "normalN": 0.4803,
+     "liftN": 0.1825,
+     "peakAt": 2.4833,
+     "events": [
+      {
+       "t": 1.8778,
+       "id": 0
+      },
+      {
+       "t": 3.8639,
+       "id": 1
+      },
+      {
+       "t": 5.8722,
+       "id": 2
+      }
+     ]
+    }
+   ],
+   "pass": 6,
+   "good": 18,
+   "lift": 0.2332,
+   "depth": 0.1562,
+   "latest": 0.6778,
+   "eligible": 0
+  },
+  {
+   "spec": {
+    "angle": 14,
+    "pitch": 24,
+    "thin": true,
+    "gap": 17.6,
+    "lag": 0.04,
+    "width": 24
+   },
+   "parent": 22,
+   "duel": [
+    22,
+    13
+   ],
+   "donor": null,
+   "mutation": "tilt",
+   "op": "timing",
+   "P": "Hold the follower before release. Test one exit and reload on each request. 24/14/17.6/1/0.04",
+   "M": "Vary the interval with both stops engaged, then test follower leakage.",
+   "why": "Paired tournament. Vary inclination by two degrees and challenge cold reload.",
+   "id": 28,
+   "gen": 5,
+   "traces": [
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1191,
+     "normalN": 0.4046,
+     "liftN": 0.1569,
+     "peakAt": 1.6944,
+     "events": [
+      {
+       "t": 1.8917,
+       "id": 0
+      },
+      {
+       "t": 3.8917,
+       "id": 1
+      },
+      {
+       "t": 5.8861,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0993,
+     "normalN": 0.5868,
+     "liftN": 0.223,
+     "peakAt": 0.2,
+     "events": [
+      {
+       "t": 1.8778,
+       "id": 0
+      },
+      {
+       "t": 3.8778,
+       "id": 1
+      },
+      {
+       "t": 5.8889,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1339,
+     "normalN": 0.5838,
+     "liftN": 0.1738,
+     "peakAt": 1.7056,
+     "events": [
+      {
+       "t": 1.8944,
+       "id": 0
+      },
+      {
+       "t": 3.8944,
+       "id": 1
+      },
+      {
+       "t": 5.8889,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1018,
+     "normalN": 0.3973,
+     "liftN": 0.151,
+     "peakAt": 0.2,
+     "events": [
+      {
+       "t": 1.8861,
+       "id": 0
+      },
+      {
+       "t": 3.8944,
+       "id": 1
+      },
+      {
+       "t": 5.8917,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1234,
+     "normalN": 0.3908,
+     "liftN": 0.1127,
+     "peakAt": 1.6917,
+     "events": [
+      {
+       "t": 1.8944,
+       "id": 0
+      },
+      {
+       "t": 3.8917,
+       "id": 1
+      },
+      {
+       "t": 5.8889,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1032,
+     "normalN": 0.4273,
+     "liftN": 0.1731,
+     "peakAt": 1.7,
+     "events": [
+      {
+       "t": 1.8944,
+       "id": 0
+      },
+      {
+       "t": 3.8944,
+       "id": 1
+      },
+      {
+       "t": 5.8889,
+       "id": 2
+      }
+     ]
+    }
+   ],
+   "pass": 6,
+   "good": 18,
+   "lift": 0.223,
+   "depth": 0.1339,
+   "latest": 0.6944,
+   "eligible": 1
+  },
+  {
+   "spec": {
+    "angle": 10,
+    "pitch": 24,
+    "thin": true,
+    "gap": 17.6,
+    "lag": 0.12,
+    "width": 24
+   },
+   "parent": 13,
+   "duel": [
+    13,
+    16
+   ],
+   "donor": 16,
+   "mutation": "cross",
+   "op": "timing",
+   "P": "Hold the follower before release. Test one exit and reload on each request. 24/10/17.6/1/0.12",
+   "M": "Vary the interval with both stops engaged, then test follower leakage.",
+   "why": "Paired tournament. Transfer a stop or timing setting from a different parent.",
+   "id": 29,
+   "gen": 5,
+   "traces": [
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1734,
+     "normalN": 0.3929,
+     "liftN": 0.1489,
+     "peakAt": 1.7889,
+     "events": [
+      {
+       "t": 2.0139,
+       "id": 0
+      },
+      {
+       "t": 4.0194,
+       "id": 1
+      },
+      {
+       "t": 6.0194,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0885,
+     "normalN": 0.3359,
+     "liftN": 0.1277,
+     "peakAt": 0.2361,
+     "events": [
+      {
+       "t": 2.0083,
+       "id": 0
+      },
+      {
+       "t": 4.0194,
+       "id": 1
+      },
+      {
+       "t": 6.0083,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0828,
+     "normalN": 0.4069,
+     "liftN": 0.1749,
+     "peakAt": 1.7944,
+     "events": [
+      {
+       "t": 2.0167,
+       "id": 0
+      },
+      {
+       "t": 4.0167,
+       "id": 1
+      },
+      {
+       "t": 6.0139,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.0829,
+     "normalN": 0.4083,
+     "liftN": 0.1552,
+     "peakAt": 0.2417,
+     "events": [
+      {
+       "t": 2.0028,
+       "id": 0
+      },
+      {
+       "t": 4.0194,
+       "id": 1
+      },
+      {
+       "t": 6.0139,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.1241,
+     "normalN": 0.4205,
+     "liftN": 0.1399,
+     "peakAt": 1.7833,
+     "events": [
+      {
+       "t": 2.0194,
+       "id": 0
+      },
+      {
+       "t": 4.0167,
+       "id": 1
+      },
+      {
+       "t": 6.0167,
+       "id": 2
+      }
+     ]
+    },
+    {
+     "pass": true,
+     "fail": null,
+     "out": [
+      1,
+      1,
+      1
+     ],
+     "reload": [
+      1,
+      1,
+      0
+     ],
+     "first": 1,
+     "good": 3,
+     "attempts": 3,
+     "maxDepth": 0.102,
+     "normalN": 0.3959,
+     "liftN": 0.1504,
+     "peakAt": 2.4972,
+     "events": [
+      {
+       "t": 2.0139,
+       "id": 0
+      },
+      {
+       "t": 4.0194,
+       "id": 1
+      },
+      {
+       "t": 6.0167,
+       "id": 2
+      }
+     ]
+    }
+   ],
+   "pass": 6,
+   "good": 18,
+   "lift": 0.1749,
+   "depth": 0.1734,
+   "latest": 0.8194,
+   "eligible": 1
+  }
+ ],
+ "leader": 28
+}

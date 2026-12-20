@@ -1,0 +1,74 @@
+[
+  {
+    "title": "Lift out of bulk, then meter",
+    "url": "https://patentimages.storage.googleapis.com/40/45/c1/f841f5c34ca45e/US5360314.pdf#page=2",
+    "locator": "US5360314A · Figs. 1–2 · hopper 20, elevator 26, tubes 36, sensors 92 and 94, escapement 108",
+    "observed": "Flights slightly wider and farther apart than a golf ball lift stock into a separate tube. High and low sensors cycle the elevator. Fingers isolate a single ball from a three-ball moving stage.",
+    "transfer": "Use the lift as a pressure break. Limit the entire downstream rail to three balls and reserve space for a late arrival.",
+    "test": "Start with an empty rail and 300 in bulk. Measure stalls and trapped stock at pickup separately from missed releases below.",
+    "medium": "patent diagram"
+  },
+  {
+    "title": "Route surplus home",
+    "url": "https://patentimages.storage.googleapis.com/18/57/7b/c97d6b1fc2e280/GB2285752A.pdf#page=33",
+    "locator": "GB2285752A · Figs. 7–8 · balls 63 and 64, counter 26e, oscillating cam 65 · claims 5 and 11",
+    "observed": "The rocking cam frees the lead golf ball while restraining its follower. Supply gates replenish buffers. Unneeded balls travel back to the reservoir on a separate return path described in the text.",
+    "transfer": "Give excess arrivals a passive return before the rail. Distinguish sensing a ready ball from detecting its arrival in the cup.",
+    "test": "Block every supply gate while the elevator coasts. Check that each excess ball returns, and no vend is recorded.",
+    "medium": "patent diagram"
+  },
+  {
+    "title": "Unload the golf-ball outlet",
+    "url": "https://patentimages.storage.googleapis.com/3a/67/77/2162c3c1254a6d/US5624325.pdf#page=5",
+    "locator": "US5624325A · Figs. 7, 9–11 · wall 72, deflector 88, rods 90 · claims 2, 7, 13",
+    "observed": "A stationary projection above the exit shields the lead ball from some stock weight. Paired sliding rods disturb both sides of a sloped channel. A pivoting wall restrains the next ball.",
+    "transfer": "Anchor the roof to the frame. Link gentle agitation to pickup only if the static roof starves.",
+    "test": "Run roof only, rods only, both and neither on identical packs. Record pickup force, missed fills and shell marks.",
+    "medium": "patent diagram"
+  },
+  {
+    "title": "Alternate the support surfaces",
+    "url": "https://patentimages.storage.googleapis.com/cd/8d/44/a048b9a4b3a79e/US2429891.pdf#page=3",
+    "locator": "US2429891A · Figs. 3–5 · bearing-ball tube 5, arm 33, plunger 43, spring 44, passage 54",
+    "observed": "A rotating tube drives a ported arm. As the port opens, the extended plunger supports the column. Closing the port isolates one ball as the plunger retracts.",
+    "transfer": "Mechanically couple the two stops and preserve a phase with both closed. Limit force before a steel-ball mechanism damages softer shells.",
+    "test": "Pause at each phase with minimum and maximum diameters. Reject any continuous path through both stops or a trapped follower.",
+    "medium": "patent diagram"
+  },
+  {
+    "title": "Make the upstream pin yield",
+    "url": "https://patentimages.storage.googleapis.com/55/24/4d/73002f384f4156/US4034456.pdf#page=7",
+    "locator": "US4034456A · Figs. 8–9 · tube 222, escapement 240, pins 249 and 252, spring 253",
+    "observed": "One actuator withdraws the lower support and advances a spring-loaded upper pin in a stack of annular musical-string fittings. The fittings have flat faces and axial holes.",
+    "transfer": "Transfer compliance and sequencing only. Recalculate pin height for sphere contact instead of copying the annular-part pitch.",
+    "test": "Offset the follower laterally. Measure pin deflection and require a stop before shell damage or a second release.",
+    "medium": "patent diagram"
+  },
+  {
+    "title": "Regulate groups before singulation",
+    "url": "https://patentimages.storage.googleapis.com/13/19/87/5447ff725821bd/US8833602.pdf#page=7",
+    "locator": "US8833602B1 · Fig. 5 · gate 105, transport tube 107, vibrating plate 109 · flow-control description",
+    "observed": "An adjustable inlet and a rotating spiral supply a downstream vibratory stage. Counts per spiral turn inform feed adjustment as the hopper empties.",
+    "transfer": "Meter the replenishment rate against the downstream queue. Permit a bounded jog after a dry pickup, never an automatic second vend.",
+    "test": "Change the bulk fill from full to nearly empty. Track arrivals still in transit, plate overrun and empty pickups.",
+    "medium": "patent diagram"
+  },
+  {
+    "title": "Create spacing before the detector",
+    "url": "https://patentimages.storage.googleapis.com/a8/a4/74/b4d5ab330d9624/US5638417.pdf#page=3",
+    "locator": "US5638417A · Figs. 1–1a · stepped trough 6, metering device 7, supports 11 and 12",
+    "observed": "A stiffer inlet support and softer discharge support give one trough different vibration amplitudes along its length. The disclosure uses the resulting speed difference to spread items.",
+    "transfer": "Compare a shallow stepped rail with a smooth one. Give the counter enough clear time between successive items.",
+    "test": "Present touching pairs and check optical pulse widths against individually observed exits, including bounce.",
+    "medium": "patent diagram"
+  },
+  {
+    "title": "Strip doubles before handoff",
+    "url": "https://patentimages.storage.googleapis.com/95/d7/7a/edfe83499f3268/US20080236462A1.pdf#page=5",
+    "locator": "US20080236462A1 · Figs. 5–7 · aperture row 508, rail 906, upper lobes 908–912, lower lobes 914 and 916, wire 926",
+    "observed": "Spring-biased members follow a vacuum seed disc. Lobes approach the hole row from both sides to remove extra seeds.",
+    "transfer": "Use a compliant stripper and return path above the pickup. Do not assume that vacuum retention or seed clearances carry over to candy.",
+    "test": "Deliberately double-load a cup, vary disc runout and test for both a retained pair and a stripped-empty cup.",
+    "medium": "patent diagram"
+  }
+]

@@ -1,0 +1,101 @@
+[
+  {
+    "title": "Panda TR618G • candy and gumball assemblies",
+    "url": "https://www.pandavending.com/MANUALS/TR618G_GUMBALL%26CANDY_MACHINE_MANUAL.pdf#page=2",
+    "locator": "PDF p. 2, figs. 2–3, setup D–E",
+    "observed": "Fig. 2 shows a five-position candy adjuster. Fig. 3 shows a four-pocket toothed wheel, adjustment plate, spring brush and ported riser. The instructions align a pocket over the outlet and orient the springs toward the front.",
+    "transfer": "Key the wheel, depth spacer and wiper together as one insert. Make the home position visible.",
+    "test": "Attempt reversed assembly and index each pocket with the smallest and largest sample balls.",
+    "medium": "OEM manual • drawing inspected"
+  },
+  {
+    "title": "VEVOR AK203-02 and AK201-01 • dispensing wheel",
+    "url": "https://images.thdstatic.com/catalog/pdfImages/11/11263582-1c9a-5faa-acaa-8de48b538f8a.pdf#page=6",
+    "locator": "PDF pp. 5–6, printed pp. 4–5, figs. 2–3",
+    "observed": "The exploded view shows a screw-set plate above four pockets, with springs above and a riser below. The drawing closely resembles the Panda assembly and provides no independent reliability measurements.",
+    "transfer": "Log pocket identity. A local clearance defect could recur once per revolution.",
+    "test": "Change one pocket clearance, mark the index angle and check whether missed feeds and torque peaks cluster at that pocket.",
+    "medium": "OEM manual • drawing inspected"
+  },
+  {
+    "title": "Round Beaver and Southern Beaver • exploded service head",
+    "url": "https://beavervending.com/round-beaver-parts",
+    "locator": "RB16, RB18, RB23, SB16, SB18 and SB23 • unnumbered exploded drawing, center left",
+    "observed": "The exploded drawing separates the toothed wheel, insert and brush assembly from the globe, hopper, coin unit and chute.",
+    "transfer": "Design a removable head with an indexed coupling and a separate access route for clearing the chute.",
+    "test": "Remove and reseat the head repeatedly. Verify outlet registration and first-cycle delivery after each change.",
+    "medium": "OEM parts drawing • inspected"
+  },
+  {
+    "title": "Beaver • hopper hub and refill service",
+    "url": "https://beavervending.com/product-maintenance",
+    "locator": "Dispensing Conversions and Before Each Fill",
+    "observed": "Beaver identifies the central hopper hub as the wheel bearing, describes removing the brush housing and flags stale product in square bin corners.",
+    "transfer": "Keep wheel support independent of the motor shaft. Include retained stock in the funnel score.",
+    "test": "Measure breakaway torque empty, partially loaded and full before and after service. Count residual balls and map their locations.",
+    "medium": "OEM maintenance guide"
+  },
+  {
+    "title": "Gumballs.com • spring coverage at the outlet",
+    "url": "https://www.gumballs.com/how-to-adjust-gumball-machine-dispensing-wheel.html",
+    "locator": "Step 4 and wheel assembly illustration",
+    "observed": "Two springs on the brush plate cover the wheel opening above the delivery chute. The illustration differentiates candy and gumball wheels.",
+    "transfer": "Control follow-through at discharge with a compliant barrier above the pocket.",
+    "test": "Compare compliant, rigid and absent barriers under low and high fill. Count double feeds and trapped objects separately.",
+    "medium": "Service guide • drawing inspected"
+  },
+  {
+    "title": "Oak Astro • multiple deliveries after restoration",
+    "url": "https://vendiscuss.net/topic/35527-vintage-oak-astro-gumball-machine-issues/",
+    "locator": "VENDiscuss, July 9–13, 2021, opening report and replies",
+    "observed": "The owner reported occasional multiple deliveries with roughly 150 balls loaded despite adjustment. Respondents suspected reversed brush orientation and a mismatched candy wheel. The cause was unconfirmed.",
+    "transfer": "Make incompatible cartridges and backward wiper installation physically difficult.",
+    "test": "Try a 180° wiper reversal and an incorrect insert on the bench. Check that the mechanism refuses to engage.",
+    "medium": "Operator report • unverified cause"
+  },
+  {
+    "title": "Magic Disc Man • downstream ball trap",
+    "url": "https://www.reddit.com/r/vending/comments/1eekuax/need_help_with_gumball_machine/",
+    "locator": "r/vending, opening report and replies",
+    "observed": "An owner described a ball wedging between a disc and the wall and dropping after a tap. A second report mentions the last disc. No repair is verified.",
+    "transfer": "Confirm delivery at the cup and track the meter exit separately. A missing cup event must inhibit a second vend.",
+    "test": "Trap a ball downstream, let the delivery timer expire and release it late. Check that no replacement ball has been issued.",
+    "medium": "Operator report • unverified cause"
+  },
+  {
+    "title": "Gumball.com • size and stock condition",
+    "url": "https://www.gumball.com/blogs/news/how-to-fix-a-gumball-machine",
+    "locator": "Gumballs Not Dropping or Getting Stuck",
+    "observed": "The guide identifies oversize balls, multiple small balls fitting the same pocket and sticky old stock as distinct feed problems.",
+    "transfer": "Specify allowable size spread and surface condition for each insert.",
+    "test": "Challenge the insert with an undersize pair, one oversize sphere and tacky inert samples. Record misses, doubles and peak torque.",
+    "medium": "Supplier troubleshooting guide"
+  },
+  {
+    "title": "Rhino 501P, 501M, 504P and 505M • capsule conversion",
+    "url": "https://www.gumball-machine.com/blogs/articles/how-to-make-your-gumball-machine-dispense-1-1-capsules",
+    "locator": "Steps 3–8, linked video D_waul2EDfA at 1 min 46 s to 2 min 34 s",
+    "observed": "The supplier specifies removing the riser for 1.1-inch acorn capsules and retaining the original arrangement for 1-inch round stock. The demo shows extraction of the brush, three-pocket wheel and spacer before refitting the wheel.",
+    "transfer": "Treat aspect ratio, seams and pocket depth as independent design inputs.",
+    "test": "Feed capsules seam-first, dome-first and sideways. Repeat with the wrong spacer to test the cartridge lockout.",
+    "medium": "Supplier instructions • video frames inspected every 2 seconds"
+  },
+  {
+    "title": "Carousel King and Junior • wheel service videos",
+    "url": "https://www.gumball.com/pages/video-instructions-for-the-carousel-gumball-machine",
+    "locator": "Candy wheel 0jIJB3mtzbk at 17–92 s and gear replacement g0FwKGDBcGo at 8–42 s",
+    "observed": "One demonstrator adjusts a detached wheel, points inside the body and operates the refilled machine. In the second demonstration the gear is accessible on a detached drive unit.",
+    "transfer": "Provide separate diagnostics for metering clearance and drive transmission.",
+    "test": "Simulate lost drive engagement and a blocked wheel independently. Compare motor rotation, wheel index and cup events.",
+    "medium": "Video demonstrations • frames inspected every second"
+  },
+  {
+    "title": "Carousel 1985 • coin drive teardown",
+    "url": "https://www.youtube.com/watch?v=rgxXNrD6ces&t=84s",
+    "locator": "Drive removed at 60–82 s, gear and internal pawl visible at 84–138 s, reassembly at 146–198 s",
+    "observed": "The repair sequence shows a small plastic gear on the back of the coin mechanism and a toothed metal disc beside a pawl underneath. The sequence does not isolate the root cause of the fault.",
+    "transfer": "Allow independent access to the actuator train. Preserve wheel position and pending-delivery state when removing the drive.",
+    "test": "Stop the actuator midway through a request. Restore power, verify gate position and check downstream sensors before permitting another release.",
+    "medium": "Repair video • frames inspected every 2 seconds"
+  }
+]

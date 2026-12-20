@@ -1,0 +1,10 @@
+{
+ "parent":1,
+ "donor":2,
+ "why":"Both founders delivered 18 singles. B peaked at 1.5823 N with 0.6413 mm penetration and C at 0.2087 N with 0.1661 mm. Their different slopes and dwell times confound the comparison. Copy only C’s thin rear stop into B and pair the runs by seed.",
+ "op":"tilt",
+ "P":"Keep B’s keyed dual-stop cassette, 8° lane, 24 mm pitch and 80 ms dwell. Replace the 8 mm rear shutter with C’s supported 3.2 mm blade at the same centerline. Retain the 17.8 mm tip elevation. Use the smallest sphere to check retention and the largest to check interference. Compare every request and reload against the thick shutter under identical starting conditions. Track both peak load and contact penetration.",
+ "M":"Require all 18 singles with correct reloads before comparing loads. Keep the thinner stop only if it reduces both worst penetration and worst lift force. Then decrease incline one step and replay the same cases. Stop at the lowest allowed slope or at the first lost single, bad reload, increased penetration or failure to reduce peak load by at least 5 percent. Retain the last accepted variant and challenge it on fresh seeds.",
+ "source":"service.json · Panda TR618G p. 2 figs. 2–3 and factory.json · Latini Candy Sorter thickness adjustment",
+ "spec":{"angle":8,"pitch":24,"thin":true,"gap":17.8,"lag":0.08}
+}

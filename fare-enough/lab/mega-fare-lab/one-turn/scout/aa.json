@@ -1,0 +1,8 @@
+{
+ "P":"Use the smallest ball as a retention gauge. Hold the thin rear blade 0.4 mm below its crown and verify corner clearance at maximum lateral stagger. Maintain a 40 ms overlap with both stops closed. Try a gentler rail and verify three single exits with reload counts 1, 1, 0.",
+ "M":"Freeze both stops and reduce tilt one step. Reject the first leak, late reload, miss or double. Stop lowering tilt at 6° or when worst peak load or penetration increases. Keep the best passing slope and challenge it with unseen fills.",
+ "source":"factory.json · Latini Candy Sorter, thickness adjustment and spheres.json · US2429891A Figs. 3–5",
+ "spec":{"angle":8,"pitch":24,"thin":true,"gap":17.8,"lag":0.04},
+ "parent":2,"donor":0,"op":"tilt",
+ "why":"All founders passed 18 requests. C peaked at 0.2087 N versus A at 0.782 N and B at 1.5823 N. Retain C’s stops and isolate the effect of A’s shallower rail."
+}

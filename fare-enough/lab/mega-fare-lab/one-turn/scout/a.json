@@ -1,0 +1,6 @@
+{
+  "P":"Design a two-stop escapement fed by a shallow isolated rail. Place the rear tip in the upper valley between the first two spheres. Draw both diameter extremes at maximum lateral stagger and check the projected corner clearance. Use the thinnest supported blade that retains the smallest follower without bearing on the lead sphere. Close the rear before lifting the front, then reseat the front before reloading. Verify three single exits, reload and peak force across friction, diameter and fill extremes.",
+  "M":"Replay the first failed contact. If the rear blade pinches the follower, narrow it or raise the tip by 0.2 mm while keeping it below the smallest diameter. If a follower escapes, lower the tip or increase the both-closed interval. If a clear lane reloads late, increase slope one step. Mutate one cause per trial. Keep a change only if the worst diameter still yields three singles without overlap, then minimize peak gate load.",
+  "source":"spheres.json · US2429891A Figs. 3–5 and US5360314A Figs. 1–2",
+  "spec":{"angle":8,"pitch":24,"thin":true,"gap":17.2,"lag":0.08}
+}

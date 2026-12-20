@@ -1,0 +1,10 @@
+{
+  "P": "Isolate feed slope as a cause of gate load. Keep the thin rear stop, 0.4 mm minimum retention, three-stud pitch and 40 ms interlock. Lower the rail to 6 degrees and replay each diameter and friction pair. Demand exactly one exit per command and immediate staging at cycle end while stock remains. Reject any exit later than 0.83 s after the command, preserving 40 ms before front closure begins. Compare the worst force and the slowest exit together.",
+  "M": "Compute the minimum time from exit to the start of front closure. If any trial leaves less than 40 ms or fails to stage the next ball, steepen by two degrees. If all timing checks pass, replay the same seeds with the rail tilted one step steeper as a control. Keep the shallower angle only if it lowers the worst gate force without a missed, extra or late exit. Freeze gap and lag until that comparison is complete.",
+  "source": "factory.json · Food Factory 04:30–04:45 batch handoff · Multi-Vend P/N 4213604 p. 4 E4–E8 · spheres.json US2429891A Figs. 3–5",
+  "spec": {"angle": 6, "pitch": 24, "thin": true, "gap": 17.8, "lag": 0.04},
+  "parent": 2,
+  "donor": 0,
+  "why": "All three founders delivered 18 singles. Founder 2 had the lowest peak load at 0.2087 N and its last exit within any cycle was at 0.7389 s. Use founder 0’s one-factor slope test to spend some of that timing margin on a gentler feed. Hold other variables fixed so the comparison isolates slope.",
+  "op": "tilt"
+}

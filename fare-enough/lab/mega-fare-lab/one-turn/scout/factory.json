@@ -1,0 +1,83 @@
+[
+  {
+    "title": "Spread the batch before metering",
+    "url": "https://img.yfisher.com/m43247/1764925684wqy.mp4#t=57,101",
+    "locator": "YINRICH · Hollow Type Bubble Gum Production Line · 00:57, 01:12, 01:26–01:39",
+    "observed": "Gum rope passes between rollers. Paired grooved shafts appear next. Groups of balls travel over a broad metal tray with converging sides. Several arrive together.",
+    "transfer": "Feed a shallow spreading tray in pulses. Give the final gate its own sensor. The factory tray alone provides no count guarantee.",
+    "test": "Replay bursts of 1, 3 and 8 balls with the exit closed. Measure maximum queue depth, side-by-side arrivals and leakage.",
+    "medium": "OEM video · frames inspected"
+  },
+  {
+    "title": "Index an empty pocket over the drop",
+    "url": "https://www.vendingworld.com/Manuals/USI/Multi-Vend.pdf#page=4",
+    "locator": "Multi-Vend manual · P/N 4213604 · p. 4, E4–E8 and exploded view",
+    "observed": "The diagram separates the spring brush plate, five-cavity wheel, aperture adjuster and base hole. Assembly requires an empty pocket centered on the exit and the two long springs toward the front.",
+    "transfer": "Use indexed positions referenced to the exit. Allow the upper wiper to yield while sweeping a second ball away from the occupied pocket.",
+    "test": "Simulate home errors of ±2° and ±5° with a second ball at the lip. Log missed drops, doubles, peak torque and trapped shells.",
+    "medium": "service manual · diagram inspected"
+  },
+  {
+    "title": "Reject off-size pieces before wrapping",
+    "url": "https://www.latiniusa.com/system-candy-sorter",
+    "locator": "Latini-Hohberger Dhimantec · Candy Sorter · thickness adjustment",
+    "observed": "The supplier describes adjustable thickness sorting for confectionery including gum. Oversize pieces fall into a separate bin and accepted pieces can continue by conveyor to a wrapper.",
+    "transfer": "Grade stock before it reaches the dispenser. Use a lower and upper gauge for each cassette. A single thickness reading may miss oblong pieces.",
+    "test": "Blind-test round, flattened, fused and chipped samples in several orientations. Count wrong rejections and oversized escapes into the metering path.",
+    "medium": "OEM sorting equipment specification"
+  },
+  {
+    "title": "Change tooling with ball size",
+    "url": "https://www.dhimanindia.com/gumball-making-plant",
+    "locator": "Dhiman · DBG-1000 forming machine and DVCT cooling tunnel",
+    "observed": "Interchangeable cutting rolls form gum rope into different shapes. Vibrating stainless trays carry the freshly formed balls through fan cooling.",
+    "transfer": "Keep a common drive. Swap the lane, pocket and retaining lip together when changing diameter.",
+    "test": "Gauge each cartridge with the smallest and largest finished samples. Reject any setting that admits two small balls or traps one large ball.",
+    "medium": "OEM equipment description"
+  },
+  {
+    "title": "Measure after the shell is finished",
+    "url": "https://www.btpm.org/local/2018-06-18/the-last-gumball-maker-in-america-has-a-long-history-in-wny",
+    "locator": "Buffalo Toronto Public Media · Ford Gum factory tour · Mark Wagner",
+    "observed": "The formed centers cure before tumbling in cylinders where the plant builds up the flavor, color and polished finish. Center consistency affects whether a ball holds its shape.",
+    "transfer": "Characterize the finished stock by diameter on three axes, mass and the incline at which it starts to roll.",
+    "test": "Compare two lots at equal fill, then rerun with the largest out-of-round samples. Record chips, sticking and exit latency.",
+    "medium": "reported plant visit"
+  },
+  {
+    "title": "Split transport from dosing",
+    "url": "https://www.packvantage.com/packaging-machine-resources/packaging-machine-videos/how-package-gumballs/",
+    "locator": "Viking Masek · How to Package Gumballs · application summary",
+    "observed": "A bucket elevator supplies a multihead scale that drops weighed batches into 14 oz zipper pouches at a reported 35–40 bags per minute. This is batch weighing.",
+    "transfer": "Lift small lots out of the reservoir. Pause replenishment once a shallow buffer is occupied. Meter one item downstream.",
+    "test": "Hold the buffer fill constant across reservoir heights. Compare peak gate torque and empty cycles with direct gravity feed.",
+    "medium": "OEM case study · indexed text only, live link intermittent"
+  },
+  {
+    "title": "Check the real payload",
+    "url": "https://smartvending.com/Item/dubble-bubble-assorted-gumballs-850ct-91008",
+    "locator": "Lakeshore Merchandisers · Dubble Bubble assortment #91008 · net weight and count",
+    "observed": "The case lists 850 balls, 14.66 lb net and nominal 1 inch (25 mm). That averages 7.82 g each. A 300-ball load weighs about 23 N before the hopper.",
+    "transfer": "Carry the bulk load on the frame. Compute motor load from measured contact forces at the gate. A 24 mm clear opening fails even the nominal diameter check.",
+    "test": "Measure the actual smallest passage under frame deflection. Weigh the stock and compare full, partly full and nearly empty torque traces.",
+    "medium": "commercial product specification"
+  },
+  {
+    "title": "Match the vending wheel to the lot",
+    "url": "https://www.gumball.com/pages/faqs",
+    "locator": "Gumball.com · What size gumballs do I need?",
+    "observed": "The supplier links compatibility to the wheel opening. It recommends 0.62 inch or smaller for Carousel machines and describes 1 inch as a common commercial size.",
+    "transfer": "Use a keyed size cassette with go and no-go gauges. Separate incompatible assortments before filling.",
+    "test": "Try both stock classes in the wrong cassette while disconnected. Require a visible rejection before any powered stroke.",
+    "medium": "supplier guidance"
+  },
+  {
+    "title": "Follow the roller, drum and jar filler",
+    "url": "https://www.youtube.com/watch?v=PjLzlXPcj0Q&t=130s",
+    "locator": "Food Factory · 02:10–02:55 forming and drum, 03:25 panning, 04:30–04:45 jars",
+    "observed": "White balls appear beneath paired grooved rollers, then inside a drum with a spiral rib. In the packing sequence, many colored balls travel together, drop from a belt into a funnel and fill jars on a conveyor.",
+    "transfer": "Separate the burst-fed buffer from the one-ball release. The jar filler handles groups. It gives no evidence of single-ball accuracy.",
+    "test": "Send six balls together into the buffer with the gate closed. Then issue three requests. Reject flow between commands, a second exit or a blocked refill.",
+    "medium": "YouTube storyboard · 5 s samples inspected"
+  }
+]

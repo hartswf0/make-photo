@@ -1,0 +1,58 @@
+[
+  {
+    "product": "Rigid spheres",
+    "feed": "Share the request controller and frame. Keep most stock weight on a supported shelf above a shallow feed layer.",
+    "insert": "Fit a roller pocket and wiper to the measured diameter range. Change the insert when two small pieces can occupy the same pocket.",
+    "sense": "Require home position, one exit and an occupied next pocket while stock remains. Independently count the catch.",
+    "reject": "Reject a miss, double, pinch or rising drive demand at full fill. Compare the first and last ten releases.",
+    "evidence": "https://patentimages.storage.googleapis.com/10/77/75/84db41495e4287/US1109134.pdf#page=1"
+  },
+  {
+    "product": "Cylinders and short rollers",
+    "feed": "Reuse the command and fault states. Guide identical cylinders sideways in a single-depth magazine with end constraints.",
+    "insert": "Use paired upper stops and a separate escrow cradle. Set side clearance, depth and gate spacing to diameter and length.",
+    "sense": "Confirm the upstream stop holds the next part before opening the lower gate. Check the cradle empties.",
+    "reject": "Reject skew, two parts end to end, an unsupported column or simultaneous open gates.",
+    "evidence": "https://patentimages.storage.googleapis.com/9e/d4/56/fd39be9b7f36ea/US3883038.pdf#page=10"
+  },
+  {
+    "product": "Irregular pieces with stems",
+    "feed": "Keep the request log and delivery sensor. Sweep a height-following pickup over the surface.",
+    "insert": "Exchange the round scoop for an open claw with a stem clearance slot. Limit head pressure and sweep travel.",
+    "sense": "Sense one captured body and its release. Check that a trailing stem cannot register as a second item.",
+    "reject": "Reject entangled stems, damaging drag, duplicate capture and unreachable corner pieces at low fill.",
+    "evidence": "https://patentimages.storage.googleapis.com/c4/78/0a/4900dee9b1273a/US7213723.pdf#page=11"
+  },
+  {
+    "product": "Wrapped packs",
+    "feed": "Reuse the controller and collection bay if the pack clears it. Load one package per position in a dedicated lane.",
+    "insert": "Select coil pitch and lane width for the full wrapper envelope, including seams. Keep seal tails clear of the coil.",
+    "sense": "Compare the commanded index with an independent delivery signal and a cleared lane end.",
+    "reject": "Reject a hanging wrapper, puncture, two falling packs or an index without delivery. Never retry blindly.",
+    "evidence": "https://vendnetusa.com/blogs/news/loading-your-snack-machine"
+  },
+  {
+    "product": "Loose irregular solids by portion",
+    "feed": "Share the user interface and dose record. Define the requested quantity by mass or volume before selecting hardware.",
+    "insert": "Use a removable screw, flexible flight or adjustable baffle feeding a separate measuring cup. Select tooling for each product.",
+    "sense": "Measure the settled dose and verify emptying after release. A beam crossing cannot weigh a portion.",
+    "reject": "Reject out-of-tolerance mass, fragments, residual carryover and flow after shutoff.",
+    "evidence": "https://patentimages.storage.googleapis.com/df/ed/72/158e91310098af/US4790457.pdf#page=3"
+  },
+  {
+    "product": "Powders · out of scope",
+    "feed": "Only the job record could transfer. Exclude powders from the open LEGO transport path.",
+    "insert": "A separate enclosed dosing head would require powder-specific auger, agitation, containment and cleaning validation.",
+    "sense": "A dedicated dosing system would need calibrated mass checks and a defined containment test.",
+    "reject": "Reject this product class at configuration time. Piece-count qualification never qualifies powder duty.",
+    "evidence": "https://img.sigmaequipment.com/equipment-docs/8535/Per%20Fil%20Micro%20Filler%20Model%20MF-S.pdf#page=1"
+  },
+  {
+    "product": "Liquids · out of scope",
+    "feed": "Only the request and fault protocol could transfer. Exclude liquids from all dry cartridges.",
+    "insert": "A separate pump with a compatible wetted path would require its own tubing, calibration and containment.",
+    "sense": "A separate system would need dose verification and leak or drip detection.",
+    "reject": "Reject liquid requests on every dry module. A dry motion cycle provides no liquid dose evidence.",
+    "evidence": "https://www.wmfts.com/siteassets/catalog/products/corporate/flexicon/table-top-filling-machines/7512/literature/m-620di-user-manual-en.pdf"
+  }
+]

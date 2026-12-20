@@ -1,0 +1,92 @@
+[
+  {
+    "title": "Baker’s Dozen GBC • John Tooker",
+    "url": "https://jtooker.com/files/BakersDozenGBC.mp4",
+    "locator": "01:53–02:05, 02:21–02:29, 03:08–03:24",
+    "observed": "Red flights carry individual balls up a vertical track to elevated lanes. The builder’s on-screen reliability note reports occasional batches of 12 or 14 against a target of 13.",
+    "transfer": "Use the lift for supply. Meter independently at the outlet.",
+    "test": "Send empty and paired flights through a loaded rig. Compare independent exit counts to commands.",
+    "medium": "Video frames inspected"
+  },
+  {
+    "title": "Stuck-ball trigger • John Tooker",
+    "url": "https://jtooker.com/lego/gbcBakersDozen/stuckBall.mp4",
+    "locator": "00:00.5–00:03.0",
+    "observed": "A white ball appears in a separate channel at 1.0 s. The adjacent yellow-floor compartment still holds balls at 2.5 s and is empty at 3.0 s.",
+    "transfer": "Separate presence sensing from discharge. A full compartment can clear in less than one control cycle.",
+    "test": "Hold the trigger active across two cycles. Reject repeat opening and count every exit.",
+    "medium": "Video frames inspected"
+  },
+  {
+    "title": "Baker’s Dozen • builder’s field notes",
+    "url": "https://lego.jtooker.com/gbcBakersDozen/",
+    "locator": "Conveyor, Binary split path, Stuck Ball Mechanism",
+    "observed": "Tooker reports pickup misses with a full input. A cam shakes the input floor, three of 16 balls return to the input and a single trapped ball can actuate the gate twice.",
+    "transfer": "Try a cam only under the pickup zone. Give surplus balls a passive return path.",
+    "test": "Compare with the cam removed at equal hopper fills. Log consecutive misses, peak drive load and duplicate releases.",
+    "medium": "Builder report"
+  },
+  {
+    "title": "Lift Triggered by a Stuck Ball • Akiyuki, The ReBricker and Blakbird",
+    "url": "https://bricksafe.com/files/blakbird/Renders/MOCs/lift-triggered-by-a-stuck-ball/Akiyuki%20Lift%20Triggered%20by%20a%20Stuck%20Ball.pdf",
+    "locator": "PDF p. 45 step 42, p. 75 steps 27–28, p. 95 step 70, p. 105 inventory",
+    "observed": "Repeated moving links sit between parallel Technic beams. The upper platform is built separately with a geared pivot. The final inventory includes axle lengths.",
+    "transfer": "Build the drive and moving platform as separately inspectable assemblies. Support the axle on both sides.",
+    "test": "Check pin and axle retention, clearance over a complete cycle and frame deflection under a stalled platform.",
+    "medium": "Assembly diagrams inspected"
+  },
+  {
+    "title": "LEGO Gumball Machine Tutorial • BrickUltra",
+    "url": "https://www.youtube.com/watch?v=b_PgztwWj5o",
+    "locator": "YouTube stills hq1–hq3, no timestamps available. Description under UNJAMMING.",
+    "observed": "The red housing is open in two stills. The second shows a gray toothed rack beneath a small gear. The description recommends shaking or opening the machine to remove a coin after a jam.",
+    "transfer": "Keep payment hardware clear of the product path and provide access to the jam site.",
+    "test": "Count every shake, hand clear or disassembly as a failed unattended vend.",
+    "medium": "Three public stills and builder description"
+  },
+  {
+    "title": "I Made a Fully Functional LEGO GUMBALL MACHINE! • SunPro Bricks",
+    "url": "https://www.youtube.com/watch?v=b7XMAmuPsmc",
+    "locator": "00:55–01:20, 01:45–02:10, 02:20–02:30, 07:00–07:15",
+    "observed": "An orange ball sits in a blue disc’s single open notch. Later samples show the front outlet, perpendicular geared shafts and the builder using calipers before loading orange balls.",
+    "transfer": "Build an interchangeable notched disc for each measured lot. Sense home and ball passage separately.",
+    "test": "Interrupt power at quarter turns. Reject a restart that permits another release under the same command.",
+    "medium": "YouTube storyboard sampled every 5 s in cited windows"
+  },
+  {
+    "title": "Great ball contraption • BrickWiki",
+    "url": "https://brickwiki.org/wiki/Great_ball_contraption",
+    "locator": "Builder advice on jams and testing",
+    "observed": "The guide cautions about narrowing funnels, discusses clutch gears and recommends raising a table edge by one or two plates to test sensitivity.",
+    "transfer": "Keep a wide pickup zone and narrow only after individual capture.",
+    "test": "Raise each edge by one and two plates at full and low fill. Record base span, missed feeds and clutch slip.",
+    "medium": "Builder guide"
+  },
+  {
+    "title": "How does a Gumball Machine work? • Jared Owen",
+    "url": "https://www.youtube.com/watch?v=Q3ZeUNDg4fQ",
+    "locator": "03:25–03:45, 04:05–04:25",
+    "observed": "An exploded view separates the horizontal wheel from a fixed base with an outlet. A green ball occupies successive angular positions in a pocket, then appears at the red chute.",
+    "transfer": "Change pocket size while retaining the fixed discharge chute. Check the moving edge where a second ball can intrude.",
+    "test": "Sweep the pocket over the outlet with two touching balls and record pinches, misses and doubles.",
+    "medium": "Animation storyboard sampled every 5 s in cited windows"
+  },
+  {
+    "title": "How a Gumball Machine Works • Gumball Machine Warehouse",
+    "url": "https://www.youtube.com/watch?v=MGEKBiBduV0",
+    "locator": "00:36–00:52, 01:24–01:30, 01:38–01:46",
+    "observed": "The demonstrator holds a detached metal coin unit with a star wheel. A separate globe has round openings in its floor. A sloping metal chute remains inside the base.",
+    "transfer": "Make the drive, product cartridge and chute removable separately so a blockage can be reached without disturbing the drive.",
+    "test": "Block the exit, remove and reseat the cartridge, then check alignment and confirm no uncommanded discharge.",
+    "medium": "Teardown storyboard sampled every 2 s in cited windows"
+  },
+  {
+    "title": "LEGO GBC module • Lifter triggered by a stuck ball • Akiyuki",
+    "url": "https://www.youtube.com/watch?v=4JeHGJJORrI",
+    "locator": "00:54–01:10, 01:48–02:04",
+    "observed": "Multiple adjacent pickup fingers sit at different heights. An orange ball appears in a raised fork at 00:56 while several balls remain on the lower deck. The later view exposes parallel links.",
+    "transfer": "Compare several shallow pickups feeding a separate metering lane with one deep funnel. Keep overlapping lift strokes away from the final gate.",
+    "test": "Load adjacent pickup positions simultaneously. Count merged arrivals, backflows and pinches before the one-ball gate.",
+    "medium": "YouTube storyboard sampled every 2 s in cited windows"
+  }
+]

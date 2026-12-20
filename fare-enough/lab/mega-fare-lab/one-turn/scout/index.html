@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Relay · Leonidas</title>
+<style>
+*{box-sizing:border-box}body{--bg:#f1f0e9;--card:white;--ink:#0b2134;--muted:#435564;--edge:#16314826;--hot:#bc4219;--link:#0958a8;margin:0;font:15px/1.4 system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+body.x{--bg:#071b2c;--card:#112b40;--ink:#f4f8fd;--edge:#89b1d439;--muted:#a9c5d7;--hot:#ffba5b;--link:#67d9ed}
+a{color:var(--link);font-weight:650;text-underline-offset:3px}h1,h2,p{margin:0}
+button,select,input,.btn{font:inherit;color:inherit;background:var(--card);border:1px solid var(--edge);padding:10px 14px;border-radius:10px;cursor:pointer;text-decoration:none;font-weight:600;font-size:14px}button:hover,.btn:hover{border-color:var(--link)}.active{background:var(--ink);color:var(--bg)}
+nav,.row,.tabs,.pair{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.pair,.tabs{gap:6px;justify-content:flex-start}
+nav{padding:18px 3vw;border-bottom:1px solid var(--edge);position:relative;z-index:2}
+nav>a,nav .pair a{color:var(--ink);text-decoration:none}.word{font-weight:800;font-size:23px;letter-spacing:-.06em}.word:before{display:inline-block;content:"";width:12px;height:12px;border-radius:50%;background:#fd6248;margin-right:14px;box-shadow:6px -5px #ffbf35}
+small,.mono,label,summary{font:650 11px/1.45 ui-monospace,monospace;letter-spacing:.045em}
+h1,h2{letter-spacing:-.055em;line-height:1.05}h1{font-size:clamp(32px,4vw,54px)}h2{font-size:clamp(22px,3vw,32px)}
+#view{height:calc(100dvh - 81px);min-height:450px;position:relative;overflow:hidden;background:radial-gradient(ellipse at center,#d6dfe544,transparent 65%)}
+.x #view{background:radial-gradient(ellipse at 55% 37%,#113851,transparent 68%)}
+#scene{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#scene:active{cursor:grabbing}#overlay{position:absolute;inset:20px 3vw auto;pointer-events:none;align-items:flex-start}
+#overlay .pair,#overlay a{pointer-events:auto}
+#headline{font-size:clamp(22px,3vw,35px);letter-spacing:-.04em;line-height:1.1;margin:5px 0}
+small{color:var(--muted)}#phase{color:var(--hot)}#controls{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);width:min(760px,94%);display:grid;gap:10px}
+#tracks{display:flex;gap:5px}#tracks button{flex:auto}#play{display:flex;align-items:center;gap:8px}#time{min-width:0;flex:1;accent-color:var(--link);padding:0;height:5px}#status{color:var(--muted);font-size:13px}#out{font-weight:800;font-size:24px}
+#controls a{text-decoration:none}
+main,article{scroll-margin-top:180px}#loadRig label{display:grid;gap:4px}#loadRig input{width:100%;min-width:0;cursor:text}article{max-width:1120px;padding:26px 4vw 60px;margin:auto}
+[hidden]{display:none!important}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
+.card,section{padding:18px;border:1px solid var(--edge);border-radius:16px;background:var(--card);min-width:0;overflow-wrap:anywhere}section{margin:13px 0}
+.card h2{font-size:21px;margin:10px 0}.tag{color:var(--hot)}.card p,section p{margin:10px 0}
+p{line-height:1.52}section h2{margin-bottom:14px}
+summary{color:var(--link);cursor:pointer;padding:8px 0}
+table{border-collapse:collapse;width:100%;font-size:14px;text-align:left;font-variant-numeric:tabular-nums}td,th{border-bottom:1px solid var(--edge);padding:9px 4px}
+#prompt{white-space:pre-wrap;line-height:1.55;font:14px/1.55 ui-monospace,monospace;overflow-wrap:anywhere}
+#filters{margin-top:18px}#search{width:100%;margin-top:16px;cursor:text}#sourceCount{display:block;margin-top:10px}
+.viz{width:100%;display:block;margin:8px auto;max-height:254px}
+@media(max-width:700px){nav{padding:9px 3vw;gap:6px}nav>.pair>a:first-child{display:none}.tabs{width:100%;flex-wrap:nowrap;gap:4px}.tabs button{flex:1;padding:9px 6px}button,.btn,select{font-size:12px;padding:9px}.grid{grid-template-columns:1fr}
+#view{height:calc(100dvh - 96px);min-height:475px}#tracks button{font-size:11px;padding:10px 4px}#status{font-size:12px}#overlay{top:14px}#controls{gap:6px;bottom:14px}#out{font-size:19px}#info{max-width:100%}#overlay .pair{gap:3px}#overlay .pair button{padding:8px}small,.mono{font-size:10px}.card,section{padding:14px}article{padding-top:18px}th,td{font-size:12px}}
+</style>
+<body class=x>
+<nav><a class=word href="../">Relay</a>
+<div class=pair><a href="../?flow&xray">← Hopper trials</a><a class=btn href="rail.mpd" id=mpd download>MPD ↓</a><a class=btn href="Leonidas-Relay.md" download>Prompt ↓</a></div>
+<div class=tabs><button data-tab=view>Watch</button><button data-tab=tests>Trials</button><button data-tab=sources>Evidence</button><button data-tab=orders>Swarm</button></div></nav>
+<main id=view>
+<canvas id=scene aria-label="Orbit the LDraw rail. The red front and yellow rear gates separate test spheres."></canvas>
+<div id=overlay class=row><div><small>LDRAW / SIMULATION</small><h1 id=headline>Loading…</h1><small id=info></small></div><div class=pair><button id=mode>X-ray</button><button id=home>Fit rail</button></div></div>
+<div id=controls>
+<div class=row><b id=phase></b><span id=out></span></div>
+<div id=play><button id=pause>Pause</button><input id=time type=range min=0 max=7200 step=1 value=0 aria-label="Cycle time"><button id=speed>½×</button><button id=replay>Replay</button></div>
+<div id=tracks><button data-key=rail>18.5 mm</button><button data-key=wrong>16 mm</button><button data-key=big>25 mm</button><button data-key=pinch>Pinch</button><button data-key=slow>Late</button></div>
+<div class=row><span id=status>Simulated gate loads</span><a href="#tests">Scores ↗</a></div>
+</div></main>
+<article id=tests hidden></article>
+<article id=sources hidden>
+<h1>Evidence desk</h1><input type=search id=search placeholder="Find a mechanism, part or fault" aria-label="Search sources">
+<div id=filters class=pair></div><small id=sourceCount></small><div id=cards class=grid></div></article>
+<article id=orders hidden>
+<div class=row><h1>Leonidas / Relay</h1><button id=copy>Copy prompt</button></div>
+<section id=prompt></section></article>
+<script type=module src="desk.mjs"></script>
+<script type=module src="show.mjs"></script>
+</body></html>

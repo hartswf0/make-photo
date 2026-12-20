@@ -1,0 +1,6 @@
+{
+  "P": "Treat the smallest finished sphere as a retention gauge and the largest as a clearance gauge. Isolate a short batch in a single-file lane. Index a thin rear stop near the seam between the first two balls. Leave 0.4 mm of retention on the smallest ball, hold both stops closed for 40 ms, and release the front ball. Check three successive orders for one exit each and correct reload at both stock levels. Rank passing designs by worst gate force.",
+  "M": "Compare each diameter at low and high fill. For a double, increase retention by 0.2 mm. For an overload at rear closure, reduce retention by 0.2 mm while preserving the smallest-ball gauge. If the queue still moves when the front opens, extend the hold one step. After single exits pass, reduce incline one step and retest reload before keeping the change.",
+  "source": "factory.json · Latini Candy Sorter, thickness adjustment · Multi-Vend P/N 4213604 p. 4 E4–E8 · Viking Masek, How to Package Gumballs",
+  "spec": {"angle": 10, "pitch": 24, "thin": true, "gap": 17.8, "lag": 0.04}
+}

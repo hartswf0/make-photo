@@ -1,5 +1,9 @@
 # One Turn
 
+[Relay · Watch the two-stop lane](scout/) · [Pressure and flow](scout/#tests) · [Drawings and film](scout/#sources) · [Swarm prompt](scout/Leonidas-Relay.md) · [Reproduce the tests](scout/README.md)
+
+The Relay bench tests a separate outlet and controlled arrivals. Upstream pickup, actuator, sensing and physical delivery remain open.
+
 **A prompt is a design hypothesis. Count what comes out.**
 
 [Watch the LDraw machines](index.html) · [Open the earlier arena](trials.html) · [Give the order](Leonidas.md) · [Inspect the prompt comparison](Replication.md) · [Phone](motor/phone.html)

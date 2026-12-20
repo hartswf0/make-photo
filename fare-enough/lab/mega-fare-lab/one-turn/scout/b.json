@@ -1,0 +1,6 @@
+{
+  "P":"Treat the rear stop as a full-thickness shutter that shields the outlet while one ball leaves. Support it on both sides and key the cassette so it cannot be reversed during service. Choose the closest stud pitch to one ball diameter plus half the shutter thickness. Keep two clearance increments of engagement below the smallest diameter. Allow the rear to seat before opening the front. Check three separate releases at both diameter limits, light and heavy fill, and record timing, peak load and interference.",
+  "M":"Keep the full-width shutter and label the first fault by phase. On a closing load spike, raise the rear tip one 0.2 mm increment unless doing so loses the last increment of engagement. On a double with a stationary rear stop, lower that tip one increment. On a double during switching, extend the both-closed dwell. For late reload on a free rail, steepen the slope one step. Rerun both size limits and reject changes that trade misses for doubles. Break ties on worst-case load and engagement margin.",
+  "source":"service.json · Panda TR618G p. 2 figs. 2–3 and Gumballs.com wheel adjustment step 4",
+  "spec":{"angle":8,"pitch":24,"thin":false,"gap":17.8,"lag":0.08}
+}
