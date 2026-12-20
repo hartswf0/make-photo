@@ -1,0 +1,678 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Leonidas 300 / Second Impact — The Last Axle · Flooded Spur Pilot</title>
+  <style>
+    :root {
+      --bg: #0b0d10;
+      --panel: #12161c;
+      --panel-2: #171c24;
+      --border: #252c38;
+      --border-hi: #3a4659;
+      --text: #e6ebf2;
+      --muted: #93a0b4;
+      --accent: #f59e0b;
+      --accent-2: #fbbf24;
+      --clear: #22c55e;
+      --foul: #ef4444;
+      --cyan: #38bdf8;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 20px;
+      background: rgba(11, 13, 16, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--clear);
+      box-shadow: 0 0 10px var(--clear);
+    }
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .nav-links a {
+      padding: 5px 10px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--muted);
+      transition: border-color .15s, color .15s, background .15s;
+    }
+    .nav-links a:hover {
+      border-color: var(--accent);
+      color: var(--text);
+      background: var(--panel);
+    }
+    .wrap {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+    .hero {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 24px;
+      padding: 28px;
+      background:
+        radial-gradient(circle at 88% 12%, rgba(245, 158, 11, 0.14), transparent 46%),
+        linear-gradient(180deg, #131820 0%, #0f1319 100%);
+      border: 1px solid var(--border-hi);
+      border-radius: 10px;
+      margin-bottom: 32px;
+    }
+    @media (max-width: 860px) {
+      .hero { grid-template-columns: 1fr; padding: 20px; }
+    }
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent-2);
+      margin-bottom: 8px;
+    }
+    h1 {
+      margin: 0 0 12px;
+      font-size: clamp(26px, 4vw, 40px);
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+    }
+    .lead {
+      margin: 0 0 20px;
+      color: var(--muted);
+      font-size: 15px;
+      max-width: 62ch;
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 13px 22px;
+      background: var(--accent);
+      color: #0b0d10;
+      font-weight: 800;
+      font-size: 15px;
+      border-radius: 6px;
+      letter-spacing: 0.01em;
+      box-shadow: 0 6px 24px rgba(245, 158, 11, 0.25);
+      transition: transform .12s, background .15s;
+    }
+    .btn-primary:hover {
+      background: var(--accent-2);
+      transform: translateY(-1px);
+    }
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 16px;
+      border: 1px solid var(--border-hi);
+      border-radius: 6px;
+      background: rgba(255,255,255,0.02);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 12px;
+      transition: border-color .15s, background .15s;
+    }
+    .btn-ghost:hover {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.08);
+    }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      align-content: start;
+    }
+    .metric {
+      padding: 14px;
+      background: rgba(11, 13, 16, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: var(--mono);
+    }
+    .metric .k {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .metric .v {
+      margin-top: 4px;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .metric .v.ok { color: var(--clear); }
+    .metric .v.warn { color: var(--accent-2); }
+    .metric .sub {
+      margin-top: 3px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    section { margin-bottom: 40px; }
+    .sec-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+    .sec-head h2 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      font-family: var(--mono);
+    }
+    .sec-head span {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .film-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+    @media (max-width: 780px) {
+      .film-grid { grid-template-columns: 1fr; }
+    }
+    .film-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .film-card video {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #050709;
+      display: block;
+    }
+    .film-meta {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .film-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .film-title {
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--border-hi);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .tag.clear { border-color: rgba(34,197,94,.45); color: #86efac; background: rgba(34,197,94,.08); }
+    .tag.foul { border-color: rgba(239,68,68,.5); color: #fca5a5; background: rgba(239,68,68,.09); }
+    .tag.trial { border-color: rgba(56,189,248,.4); color: #7dd3fc; background: rgba(56,189,248,.08); }
+    .film-desc {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .trial-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 12px;
+    }
+    .trial-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 15px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      transition: border-color .15s, transform .12s, background .15s;
+    }
+    .trial-card:hover {
+      border-color: var(--accent);
+      background: var(--panel-2);
+      transform: translateY(-2px);
+    }
+    .trial-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--accent-2);
+    }
+    .trial-name {
+      font-weight: 700;
+      font-size: 15px;
+      margin: 2px 0 4px;
+    }
+    .trial-note {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin: 0;
+    }
+    .trial-cta {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--cyan);
+    }
+    .ledger-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 18px;
+    }
+    .ledger-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 12px 0 18px;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+    .chip {
+      padding: 4px 8px;
+      border-radius: 4px;
+      background: rgba(34, 197, 94, 0.1);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      color: #86efac;
+    }
+    .artifact-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+    .artifact-links a {
+      padding: 6px 10px;
+      background: #0d1117;
+      border: 1px solid var(--border-hi);
+      border-radius: 5px;
+      color: var(--text);
+    }
+    .artifact-links a:hover {
+      border-color: var(--accent);
+      color: var(--accent-2);
+    }
+    footer {
+      border-top: 1px solid var(--border);
+      padding-top: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    footer a { color: var(--cyan); }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot" aria-hidden="true"></span>
+      <span>Leonidas 300 / Second Impact · Pilot</span>
+    </div>
+    <nav class="nav-links" aria-label="Up Back Cerebro Links">
+      <a href="./pilot.html">Play Pilot</a>
+      <a href="#film">Game Film</a>
+      <a href="#trials">10 Trials</a>
+      <a href="#ledger">30/30 Ledger</a>
+      <a href="../breakaway-v2.html?practice">Breakaway v2</a>
+      <a href="../mountain-build.html?animal=Raccoon&amp;studs&amp;parts">Mountain Build</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <div class="eyebrow">Stage S3-PILOT · Deterministic 60 Hz Flooded Spur</div>
+        <h1>The Last Axle · 60s Flooded Spur</h1>
+        <p class="lead">
+          Strip, graft, or bale the bent rear axle from the donor pickup before the smelter train reaches the spur.
+          Every mass (27,210 kg), cable tension spike, shear scar, and rail clearance envelope runs deterministically
+          with bit-exact 60 Hz &harr; 20 Hz replay parity and zero HUD overlays on the stage.
+        </p>
+        <div class="cta-row">
+          <a class="btn-primary" href="./pilot.html">&#9654; Play The Last Axle · 60s Flooded Spur</a>
+          <a class="btn-ghost" href="../breakaway-v2.html?practice">Breakaway v2 (Practice)</a>
+          <a class="btn-ghost" href="../mountain-build.html?animal=Raccoon&amp;studs&amp;parts">Mountain Build (Raccoon)</a>
+        </div>
+      </div>
+
+      <div class="metrics" aria-label="Pilot Verification Telemetry">
+        <div class="metric">
+          <div class="k">Critic Verdict</div>
+          <div class="v ok">PASS</div>
+          <div class="sub">Blind visual + audio-only verified</div>
+        </div>
+        <div class="metric">
+          <div class="k">Acceptance Ledger</div>
+          <div class="v ok">30 / 30</div>
+          <div class="sub">10 Pilot trial fixtures accepted</div>
+        </div>
+        <div class="metric">
+          <div class="k">Mass Conservation</div>
+          <div class="v">27,210 kg</div>
+          <div class="sub">0 kg error &middot; 0 duplicate owners</div>
+        </div>
+        <div class="metric">
+          <div class="k">Replay Parity</div>
+          <div class="v warn">60 Hz = 20 Hz</div>
+          <div class="sub">Uncut 60s hash <code>02e75a72</code></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="film">
+      <div class="sec-head">
+        <h2>Game-Film Reel</h2>
+        <span>Recorded headless Chromium WebM captures &middot; Click play on any take</span>
+      </div>
+
+      <div class="film-grid">
+        <article class="film-card">
+          <video controls playsinline preload="metadata" poster="./film/pilot_spur_approach_A_clear_end.png">
+            <source src="./film/pilot_spur_approach_A_clear.webm" type="video/webm" />
+          </video>
+          <div class="film-meta">
+            <div class="film-title-row">
+              <span class="film-title">Flooded Spur · Approach A (Clear)</span>
+              <span class="tag clear">CLEAR &middot; +0.20 m &middot; 34ce90cd</span>
+            </div>
+            <p class="film-desc">
+              Slack cut at tick 117 (peak 37,465 N). Shed roof drops flat inside the yard-side chalk line;
+              advancing smelter train passes cleanly with zero strike events.
+            </p>
+          </div>
+        </article>
+
+        <article class="film-card">
+          <video controls playsinline preload="metadata" poster="./film/pilot_spur_approach_B_overpull_foul_end.png">
+            <source src="./film/pilot_spur_approach_B_overpull_foul.webm" type="video/webm" />
+          </video>
+          <div class="film-meta">
+            <div class="film-title-row">
+              <span class="film-title">Flooded Spur · Approach B (Over-Pull Foul)</span>
+              <span class="tag foul">FOUL &middot; -2.55 m &middot; fe597e76</span>
+            </div>
+            <p class="film-desc">
+              Over-pull hits 58,000 N at tick 138; roof pitches backward across the rail envelope and arrests
+              the smelter train on impact at tick 886.
+            </p>
+          </div>
+        </article>
+
+        <article class="film-card">
+          <video controls playsinline preload="metadata" poster="./film/065_moving_ballast_take_alpha_end.png">
+            <source src="./film/065_moving_ballast_take_alpha.webm" type="video/webm" />
+          </video>
+          <div class="film-meta">
+            <div class="film-title-row">
+              <span class="film-title">Trial 065 · Moving Ballast (Take Alpha)</span>
+              <span class="tag trial">L-194</span>
+            </div>
+            <p class="film-desc">
+              Dynamic load-transfer and moving ballast response under lateral pull on the flooded spur.
+            </p>
+          </div>
+        </article>
+
+        <article class="film-card">
+          <video controls playsinline preload="metadata" poster="./film/065_moving_ballast_take_beta_end.png">
+            <source src="./film/065_moving_ballast_take_beta.webm" type="video/webm" />
+          </video>
+          <div class="film-meta">
+            <div class="film-title-row">
+              <span class="film-title">Trial 065 · Moving Ballast (Take Beta)</span>
+              <span class="tag trial">L-194</span>
+            </div>
+            <p class="film-desc">
+              Counter-take comparison showing shifted ballast center-of-mass and recovery geometry.
+            </p>
+          </div>
+        </article>
+
+        <article class="film-card">
+          <video controls playsinline preload="metadata" poster="./film/091_last_intact_moment_end.png">
+            <source src="./film/091_last_intact_moment.webm" type="video/webm" />
+          </video>
+          <div class="film-meta">
+            <div class="film-title-row">
+              <span class="film-title">Trial 091 · Last Intact Moment (Jawbreaker Chute)</span>
+              <span class="tag trial">L-272</span>
+            </div>
+            <p class="film-desc">
+              Structural yield threshold and last-intact moment inside the jawbreaker chute fixture.
+            </p>
+          </div>
+        </article>
+
+        <article class="film-card">
+          <video controls playsinline preload="metadata" poster="./film/001_support_maps_end.png">
+            <source src="./film/001_support_maps.webm" type="video/webm" />
+          </video>
+          <div class="film-meta">
+            <div class="film-title-row">
+              <span class="film-title">Trial 001 · Support Maps (Flooded Spur)</span>
+              <span class="tag trial">L-002</span>
+            </div>
+            <p class="film-desc">
+              Contact footprint and support-map verification across the flooded spur footing.
+            </p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="trials">
+      <div class="sec-head">
+        <h2>Playable Trial Fixtures (10 Accepted)</h2>
+        <span>Self-contained HTML5 simulations &middot; Launch directly in browser</span>
+      </div>
+
+      <div class="trial-grid">
+        <a class="trial-card" href="./trials/001.html">
+          <div>
+            <div class="trial-top"><span>TRIAL 001</span><span>L-001..003</span></div>
+            <div class="trial-name">Support Maps</div>
+            <p class="trial-note">Flooded spur footing, contact support envelope, and base stability.</p>
+          </div>
+          <div class="trial-cta">Launch ./trials/001.html &rarr;</div>
+        </a>
+
+        <a class="trial-card" href="./trials/019.html">
+          <div>
+            <div class="trial-top"><span>TRIAL 019</span><span>L-055..057</span></div>
+            <div class="trial-name">Slack · Wrecker Hoist</div>
+            <p class="trial-note">Cable slack take-up, winch impulse, and hoist geometry on the spur.</p>
+          </div>
+          <div class="trial-cta">Launch ./trials/019.html &rarr;</div>
+        </a>
+
+        <a class="trial-card" href="./trials/033.html">
+          <div>
+            <div class="trial-top"><span>TRIAL 033</span><span>L-097..099</span></div>
+            <div class="trial-name">Load Transfer</div>
+            <p class="trial-note">Axle-to-rig load transfer and coupling mechanics under pull.</p>
+          </div>
+          <div class="trial-cta">Launch ./trials/033.html &rarr;</div>
+        </a>
+
+        <a class="trial-card" href="./trials/041.html">
+          <div>
+            <div class="trial-top"><span>TRIAL 041</span><span>L-121..123</span></div>
+            <div class="trial-name">Safe Path</div>
+            <p class="trial-note">Clearance corridor and yard-side recovery trajectory validation.</p>
+          </div>
+          <div class="trial-cta">Launch ./trials/041.html &rarr;</div>
+        </a>
+
+        <a class="trial-card" href="./trials/053.html">
+          <div>
+            <div class="trial-top"><span>TRIAL 053</span><span>L-157..159</span></div>
+            <div class="trial-name">Platen Fixture</div>
+            <p class="trial-note">Baler platen pressure cycle and power-kill hydraulic relief.</p>
+          </div>
+          <div class="trial-cta">Launch ./trials/053.html &rarr;</div>
+        </a>
+
+        <a class="trial-card" href="./trials/065.html">
+          <div>
+            <div class="trial-top"><span>TRIAL 065</span><span>L-193..195</span></div>
+            <div class="trial-name">Moving Ballast</div>
+            <p class="trial-note">Shifting ballast mass distribution paired with load_transfer_model.js.</p>
+          </div>
+          <div class="trial-cta">Launch ./trials/065.html &rarr;</div>
+        </a>
+
+        <a class="trial-card" href="./trials/067.html">
+          <div>
+            <div class="trial-top"><span>TRIAL 067</span><span>L-199..201</span></div>
+            <div class="trial-name">Slack Shock</div>
+            <p class="trial-note">Peak tension snap and receiver shear notch under slack shock.</p>
+          </div>
+          <div class="trial-cta">Launch ./trials/067.html &rarr;</div>
+        </a>
+
+        <a class="trial-card" href="./trials/076.html">
+          <div>
+            <div class="trial-top"><span>TRIAL 076</span><span>L-226..228</span></div>
+            <div class="trial-name">Company VIII Payload</div>
+            <p class="trial-note">Heavy payload mass conservation and coupled transport dynamics.</p>
+          </div>
+          <div class="trial-cta">Launch ./trials/076.html &rarr;</div>
+        </a>
+
+        <a class="trial-card" href="./trials/081.html">
+          <div>
+            <div class="trial-top"><span>TRIAL 081</span><span>L-241..243</span></div>
+            <div class="trial-name">Timed Route</div>
+            <p class="trial-note">Independent smelter train schedule vs. player commit window.</p>
+          </div>
+          <div class="trial-cta">Launch ./trials/081.html &rarr;</div>
+        </a>
+
+        <a class="trial-card" href="./trials/091.html">
+          <div>
+            <div class="trial-top"><span>TRIAL 091</span><span>L-271..273</span></div>
+            <div class="trial-name">Jawbreaker Chute</div>
+            <p class="trial-note">Last intact moment and fracture propagation through the chute.</p>
+          </div>
+          <div class="trial-cta">Launch ./trials/091.html &rarr;</div>
+        </a>
+      </div>
+    </section>
+
+    <section id="ledger">
+      <div class="sec-head">
+        <h2>30 / 30 Acceptance Ledger &amp; Artifacts</h2>
+        <span>All 30 orders verified &middot; Raw JSON &amp; contracts bundled</span>
+      </div>
+
+      <div class="ledger-box">
+        <div style="font-family:var(--mono);font-size:12px;color:var(--muted);">
+          Accepted Orders (<code>accepted.json</code> &mdash; 30/30 PASS):
+        </div>
+        <div class="ledger-chips">
+          <span class="chip">L-001</span><span class="chip">L-002</span><span class="chip">L-003</span>
+          <span class="chip">L-055</span><span class="chip">L-056</span><span class="chip">L-057</span>
+          <span class="chip">L-097</span><span class="chip">L-098</span><span class="chip">L-099</span>
+          <span class="chip">L-121</span><span class="chip">L-122</span><span class="chip">L-123</span>
+          <span class="chip">L-157</span><span class="chip">L-158</span><span class="chip">L-159</span>
+          <span class="chip">L-193</span><span class="chip">L-194</span><span class="chip">L-195</span>
+          <span class="chip">L-199</span><span class="chip">L-200</span><span class="chip">L-201</span>
+          <span class="chip">L-226</span><span class="chip">L-227</span><span class="chip">L-228</span>
+          <span class="chip">L-241</span><span class="chip">L-242</span><span class="chip">L-243</span>
+          <span class="chip">L-271</span><span class="chip">L-272</span><span class="chip">L-273</span>
+        </div>
+
+        <div class="artifact-links">
+          <a href="./verdict.json">verdict.json</a>
+          <a href="./accepted.json">accepted.json</a>
+          <a href="./manifest.json">manifest.json</a>
+          <a href="./legos_graph.json">legos_graph.json</a>
+          <a href="./restore_point.json">restore_point.json</a>
+          <a href="./phone_and_perf_report.json">phone_and_perf_report.json</a>
+          <a href="./ADAPTER_CONTRACT.md">ADAPTER_CONTRACT.md</a>
+          <a href="./trials/load_transfer_model.js">trials/load_transfer_model.js</a>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div>
+        Leonidas 300 / Second Impact &middot; <code>hartswf0/make-photo</code> &middot; Up Back Cerebro
+      </div>
+      <div>
+        <a href="../breakaway-v2.html?practice">Breakaway v2</a> &middot;
+        <a href="../mountain-build.html?animal=Raccoon&amp;studs&amp;parts">Mountain Build</a> &middot;
+        <a href="../index.html">Up Back Cerebro</a>
+      </div>
+    </footer>
+  </main>
+</body>
+</html>

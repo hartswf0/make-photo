@@ -1,0 +1,2342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>L-056 · Trial 019 · Slack — Flooded Spur Wrecker Hoist</title>
+<style>
+  :root {
+    --bg: #111518;
+    --bar-bg: #181e22;
+    --bar-border: #2b353c;
+    --btn-bg: #232c33;
+    --btn-hover: #2e3a43;
+    --btn-active: #c86428;
+    --text: #e4e9ec;
+    --muted: #93a1ab;
+    --accent: #e07a38;
+    --ok: #4ea868;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+  }
+  /* Strictly outside #stage: top control shelf */
+  #top-bar {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    background: var(--bar-bg);
+    border-bottom: 1px solid var(--bar-border);
+    z-index: 10;
+    font-size: 12px;
+  }
+  .brand {
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--accent);
+    margin-right: 4px;
+    white-space: nowrap;
+  }
+  .sep {
+    width: 1px;
+    height: 18px;
+    background: var(--bar-border);
+    margin: 0 2px;
+  }
+  button, select {
+    background: var(--btn-bg);
+    color: var(--text);
+    border: 1px solid var(--bar-border);
+    border-radius: 4px;
+    padding: 4px 8px;
+    font-size: 12px;
+    line-height: 1.2;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  button:hover, select:hover { background: var(--btn-hover); }
+  button.active {
+    background: var(--btn-active);
+    border-color: #e38246;
+    color: #fff;
+    font-weight: 600;
+  }
+  .chip {
+    padding: 3px 7px;
+    border-radius: 4px;
+    background: #13181c;
+    border: 1px solid var(--bar-border);
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  @media (max-width: 440px) {
+    #top-bar { padding: 4px 6px; gap: 4px; font-size: 11px; }
+    button, select { padding: 3px 6px; font-size: 11px; }
+    .sep { display: none; }
+  }
+  /* Play surface: ZERO HUD overlays inside #stage */
+  #stage {
+    flex: 1 1 auto;
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #141a1e;
+  }
+  #stage-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+</style>
+</head>
+<body>
+  <header id="top-bar" role="toolbar" aria-label="Fixture Controls">
+    <span class="brand" id="bar-title">UP BACK · 019 SLACK</span>
+    <button id="btn-play" type="button" class="active">Play</button>
+    <button id="btn-reset" type="button">Reset</button>
+    <span class="sep"></span>
+    <button id="btn-reeve-1" type="button">1-Strand (A)</button>
+    <button id="btn-reeve-2" type="button">2-Strand (B)</button>
+    <span class="sep"></span>
+    <select id="sel-lens" aria-label="Camera Lens">
+      <option value="Track">Lens: Track 37°</option>
+      <option value="Orbit">Lens: Orbit 39°</option>
+      <option value="Chase">Lens: Chase 52°</option>
+      <option value="Tilt">Lens: Tilt 36°</option>
+      <option value="Bumper">Lens: Bumper 73°</option>
+    </select>
+    <button id="btn-sound" type="button">Audio: Off</button>
+    <button id="btn-blind-pic" type="button">Picture: On</button>
+    <button id="btn-butter" type="button">Butter: Off</button>
+    <span class="chip" id="bar-status">t=0.00s</span>
+  </header>
+  <main id="stage">
+    <canvas id="stage-canvas"></canvas>
+  </main>
+
+<script>
+(function () {
+  "use strict";
+
+  const coldStartBegin = performance.now();
+
+  /* =========================================================================
+   * 1. DETERMINISTIC SEEDED PRNG & HASHING (mulberry32 only; unseeded RNG banned)
+   * ========================================================================= */
+  function mulberry32(seed) {
+    let a = (seed >>> 0) || 1;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function fnv1aHex(str) {
+    let h = 0x811c9dc5 >>> 0;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 0x01000193) >>> 0;
+    }
+    return ("00000000" + h.toString(16)).slice(-8);
+  }
+
+  /* =========================================================================
+   * 2. CONSTANTS & BASELINE INVARIANTS
+   * ========================================================================= */
+  const FIXED_HZ = 60;
+  const DT = 1 / FIXED_HZ;
+  const SUBSTEPS = 8;
+  const DT_SUB = DT / SUBSTEPS;
+  const GRAVITY = 9.81;
+  const LDU_TO_M = 0.01375; // 0.275 m / 20 LDU (Up Back yard scale)
+  const BASELINE_REV = "e6cca93db2eeccca758bb968e30eed98897f7b4b";
+  const DEFAULT_SEED = 2026019056;
+
+  const BLIND_MAP = {
+    take_alpha: { strands: 2, label: "TAKE ALPHA" },
+    take_beta:  { strands: 1, label: "TAKE BETA" }
+  };
+
+  // Fixed baseline masses (kg) — strictly conserved across all takes & transitions
+  const PART_SPECS = [
+    { id: "rig",             ldraw: "32525.dat", owner: "rig:0", mass_kg: 3580.0, shape: "compound_chassis_boom", basePos: [-1.85, 0.92, 0.0] },
+    { id: "winch_drum",      ldraw: "4185.dat",  owner: "rig:0", mass_kg: 48.0,   shape: "cylinder_spool",        basePos: [-0.95, 1.38, 0.0] },
+    { id: "ratchet_pawl",    ldraw: "32063.dat", owner: "rig:0", mass_kg: 4.5,    shape: "convex_lever",          basePos: [-1.14, 1.52, 0.08] },
+    { id: "boom_sheave",     ldraw: "3736.dat",  owner: "rig:0", mass_kg: 18.5,   shape: "grooved_cylinder",      basePos: [0.00, 3.48, 0.0] },
+    { id: "dead_end_anchor", ldraw: "32184.dat", owner: "rig:0", mass_kg: 6.0,    shape: "clevis_pin_pair",       basePos: [0.22, 3.48, 0.0] },
+    { id: "snatch_block",    ldraw: "4185.dat",  owner: "rig:0", mass_kg: 40.0,   shape: "compound_sheave_hook",  basePos: [0.11, 0.86, 0.0] },
+    { id: "axle",            ldraw: "3706.dat",  owner: "rig:0", mass_kg: 380.0,  shape: "compound_capsule_box",  basePos: [0.11, 0.58, 0.0] },
+    { id: "crib_pad",        ldraw: "3001.dat",  owner: "world", mass_kg: 125.0,  shape: "box",                   basePos: [0.11, 0.29, 0.0] },
+    { id: "shed",            ldraw: "30237.dat", owner: "world", mass_kg: 1850.0, shape: "truss_frame_3bay",      basePos: [2.35, 1.65, -1.35] },
+    { id: "brace",           ldraw: "3708.dat",  owner: "world", mass_kg: 68.0,   shape: "beam_diagonal",         basePos: [1.35, 1.55, -0.65] },
+    { id: "train",           ldraw: "6584.dat",  owner: "world", mass_kg: 14000.0,shape: "swept_box_consist",     basePos: [5.40, 1.45, -4.80] }
+  ];
+  const TOTAL_INITIAL_MASS_KG = PART_SPECS.reduce((acc, p) => acc + p.mass_kg, 0); // 20120.0 kg
+
+  const DEFAULT_CONTROLS = {
+    supportingStrands: 1,
+    drumTurns: 3.0,
+    spoolRadius_m: 0.06,
+    gearRatio: 1.0,
+    initialSlack_m: 0.18,
+    axleMass_kg: 380.0,
+    snatchBlockMass_kg: 40.0,
+    cableEA_N: 260000.0,
+    cableDamping_Ns_m: 3400.0,
+    sheaveLossRatio: 0.012,
+    yieldTension_N: 11500.0,
+    snapTension_N: 16500.0,
+    torqueCap_Nm: 0,           // 0 = uncapped position-servo drum; >0 = torque-limited test
+    glancingHit: false,
+    glancingImpulse_Ns: 680.0,
+    autoSchedule: true
+  };
+
+  /* =========================================================================
+   * 3. READ-ONLY 3D SCENE, CAMERA & OFF-AXIS HEAD BUTTER FRUSTUM (S2 INVARIANT)
+   * ========================================================================= */
+  const LENS_PRESETS = {
+    Track:  { fov: 37, pos: [-2.65, 2.35, 6.45], lookAt: [-0.35, 1.72, -0.25] },
+    Orbit:  { fov: 39, pos: [-1.15, 1.95, 5.95], lookAt: [0.05,  1.68, -0.15] },
+    Chase:  { fov: 52, pos: [-4.85, 2.75, 4.10], lookAt: [0.25,  1.60, -0.40] },
+    Tilt:   { fov: 36, pos: [-1.80, 4.85, 6.80], lookAt: [0.10,  1.50, -0.60] },
+    Bumper: { fov: 73, pos: [-0.82, 1.65, 2.75], lookAt: [0.12,  1.72,  0.00] }
+  };
+
+  const camera = {
+    lens: "Track",
+    fov: 37,
+    aspect: 16 / 9,
+    near: 0.1,
+    far: 120.0,
+    position: { x: -2.65, y: 2.35, z: 6.45 },
+    target:   { x: -0.35, y: 1.72, z: -0.25 },
+    orbitYaw: 0.0,
+    orbitPitch: 0.0,
+    zoom: 1.0,
+    headOffset: [0, 0, 0],
+    headFiltered: [0, 0, 0],
+    projectionMatrix: { elements: new Float32Array(16) },
+    viewMatrix: { elements: new Float32Array(16) },
+    translateX(dx) { this.headOffset[0] += dx; },
+    translateY(dy) { this.headOffset[1] += dy; },
+    translateZ(dz) { this.headOffset[2] += dz; },
+    updateMatrices() {
+      const preset = LENS_PRESETS[this.lens] || LENS_PRESETS.Track;
+      // Smooth OneEuro-style low-pass filter on Head Butter offset (strictly read-only!)
+      const alpha = 0.35;
+      for (let i = 0; i < 3; i++) {
+        this.headFiltered[i] += alpha * (this.headOffset[i] - this.headFiltered[i]);
+      }
+      const baseDx = preset.pos[0] - preset.lookAt[0];
+      const baseDy = preset.pos[1] - preset.lookAt[1];
+      const baseDz = preset.pos[2] - preset.lookAt[2];
+      const radius = Math.hypot(baseDx, baseDz) / Math.max(0.32, Math.min(2.8, this.zoom));
+      const baseAngle = Math.atan2(baseDx, baseDz) + this.orbitYaw;
+
+      this.target.x = preset.lookAt[0];
+      this.target.y = preset.lookAt[1];
+      this.target.z = preset.lookAt[2];
+
+      this.position.x = this.target.x + Math.sin(baseAngle) * radius + this.headFiltered[0];
+      this.position.y = Math.max(0.35, this.target.y + (baseDy / Math.max(0.32, Math.min(2.8, this.zoom))) + this.orbitPitch * 1.8 + this.headFiltered[1]);
+      this.position.z = this.target.z + Math.cos(baseAngle) * radius + this.headFiltered[2];
+      this.fov = preset.fov;
+
+      // Perspective projection matrix with off-axis Head Butter frustum shear in elements[8], [9]
+      const f = 1.0 / Math.tan((this.fov * Math.PI / 180) * 0.5);
+      const nf = 1.0 / (this.near - this.far);
+      const pe = this.projectionMatrix.elements;
+      pe.fill(0);
+      pe[0] = f / Math.max(0.2, this.aspect);
+      pe[5] = f;
+      const focusDist = Math.max(1.5, Math.hypot(
+        this.position.x - this.target.x,
+        this.position.y - this.target.y,
+        this.position.z - this.target.z
+      ));
+      // Off-axis frustum shear around focus target
+      pe[8] = -this.headFiltered[0] / focusDist;
+      pe[9] = -this.headFiltered[1] / focusDist;
+      pe[10] = (this.far + this.near) * nf;
+      pe[11] = -1.0;
+      pe[14] = (2.0 * this.far * this.near) * nf;
+
+      // LookAt view matrix
+      let zx = this.position.x - this.target.x;
+      let zy = this.position.y - this.target.y;
+      let zz = this.position.z - this.target.z;
+      let zLen = Math.hypot(zx, zy, zz) || 1;
+      zx /= zLen; zy /= zLen; zz /= zLen;
+
+      // up = (0, 1, 0)
+      let xx = zz;
+      let xy = 0;
+      let xz = -zx;
+      let xLen = Math.hypot(xx, xy, xz) || 1;
+      xx /= xLen; xz /= xLen;
+
+      const yx = zy * xz - zz * xy;
+      const yy = zz * xx - zx * xz;
+      const yz = zx * xy - zy * xx;
+
+      const ve = this.viewMatrix.elements;
+      ve[0] = xx; ve[4] = xy; ve[8]  = xz; ve[12] = -(xx * this.position.x + xy * this.position.y + xz * this.position.z);
+      ve[1] = yx; ve[5] = yy; ve[9]  = yz; ve[13] = -(yx * this.position.x + yy * this.position.y + yz * this.position.z);
+      ve[2] = zx; ve[6] = zy; ve[10] = zz; ve[14] = -(zx * this.position.x + zy * this.position.y + zz * this.position.z);
+      ve[3] = 0;  ve[7] = 0;  ve[11] = 0;  ve[15] = 1;
+    }
+  };
+
+  const canvas = document.getElementById("stage-canvas");
+  const ctx = canvas.getContext("2d", { alpha: false });
+
+  const scene = {
+    name: "flooded_spur_l056",
+    children: PART_SPECS.map((p) => ({ id: p.id, ldrawPart: p.ldraw, visible: true }))
+  };
+
+  const renderer = {
+    domElement: canvas,
+    type: "Canvas3DPainter",
+    info: { render: { calls: 0, triangles: 0 } }
+  };
+
+  function projectPoint(wx, wy, wz, width, height) {
+    const ve = camera.viewMatrix.elements;
+    const pe = camera.projectionMatrix.elements;
+    const vx = ve[0] * wx + ve[4] * wy + ve[8]  * wz + ve[12];
+    const vy = ve[1] * wx + ve[5] * wy + ve[9]  * wz + ve[13];
+    const vz = ve[2] * wx + ve[6] * wy + ve[10] * wz + ve[14];
+    if (vz > -0.15) return null;
+    const cw = -vz;
+    const cx = pe[0] * vx + pe[8] * vz;
+    const cy = pe[5] * vy + pe[9] * vz;
+    const ndcX = cx / cw;
+    const ndcY = cy / cw;
+    return {
+      x: (ndcX * 0.5 + 0.5) * width,
+      y: (0.5 - ndcY * 0.5) * height,
+      depth: cw,
+      scale: (pe[5] * height * 0.5) / cw
+    };
+  }
+
+  /* =========================================================================
+   * 4. PROCEDURAL WEBAUDIO SYNTHESIZER (Zero external assets)
+   * ========================================================================= */
+  const soundEngine = {
+    enabled: false,
+    ctx: null,
+    motorOsc: null,
+    motorGain: null,
+    riverGain: null,
+    ensureContext() {
+      if (this.ctx) return this.ctx;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      try {
+        this.ctx = new AC();
+        // Continuous motor hum
+        this.motorOsc = this.ctx.createOscillator();
+        this.motorOsc.type = "sawtooth";
+        this.motorOsc.frequency.value = 68;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.value = 240;
+        this.motorGain = this.ctx.createGain();
+        this.motorGain.gain.value = 0.0;
+        this.motorOsc.connect(filter);
+        filter.connect(this.motorGain);
+        this.motorGain.connect(this.ctx.destination);
+        this.motorOsc.start();
+      } catch (_e) {
+        this.ctx = null;
+      }
+      return this.ctx;
+    },
+    setEnabled(flag) {
+      this.enabled = !!flag;
+      if (this.enabled) {
+        const c = this.ensureContext();
+        if (c && c.state === "suspended") c.resume().catch(() => {});
+      } else if (this.motorGain && this.ctx) {
+        this.motorGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.03);
+      }
+    },
+    trigger(event, freq, gain) {
+      if (!this.enabled) return;
+      const c = this.ensureContext();
+      if (!c || c.state !== "running") return;
+      const now = c.currentTime;
+      const osc = c.createOscillator();
+      const g = c.createGain();
+      osc.type = event === "pawl_click" ? "triangle" : (event === "cable_snap" ? "sawtooth" : "sine");
+      osc.frequency.setValueAtTime(Math.max(40, freq), now);
+      if (event === "slack_leaves_line") {
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.45, now + 0.11);
+      } else if (event === "pawl_click") {
+        osc.frequency.exponentialRampToValueAtTime(210, now + 0.025);
+      }
+      const dur = event === "pawl_click" ? 0.03 : 0.16;
+      g.gain.setValueAtTime(Math.min(0.35, gain), now);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+      osc.connect(g);
+      g.connect(c.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.01);
+    },
+    updateMotor(omega, torqueNm) {
+      if (!this.enabled || !this.ctx || !this.motorGain || this.ctx.state !== "running") return;
+      const active = Math.abs(omega) > 0.02 ? 1 : 0;
+      const droop = Math.min(26, torqueNm * 0.032);
+      const freq = Math.max(42, 62 + Math.abs(omega) * 9.5 - droop);
+      this.motorOsc.frequency.setTargetAtTime(freq, this.ctx.currentTime, 0.04);
+      this.motorGain.gain.setTargetAtTime(active * 0.06, this.ctx.currentTime, 0.04);
+    }
+  };
+
+  /* =========================================================================
+   * 5. FEDERAL OWNERSHIP & HAND/HEAD BUTTER SHIMS (window.yard.api)
+   * ========================================================================= */
+  const federalState = new Map();
+  function resetFederal() {
+    federalState.clear();
+    PART_SPECS.forEach((p, idx) => {
+      federalState.set(p.id, { serial: idx + 1, id: p.id, owner: p.owner, version: 1 });
+    });
+  }
+
+  const federalShim = {
+    id(entityId) {
+      const rec = federalState.get(typeof entityId === "string" ? entityId : entityId?.id);
+      return rec ? rec.serial : 0;
+    },
+    lease(entityId) {
+      const key = typeof entityId === "string" ? entityId : entityId?.id;
+      const rec = federalState.get(key);
+      return rec ? { id: rec.id, serial: rec.serial, owner: rec.owner, version: rec.version } : null;
+    },
+    move(entityId, newOwner, expectedVersion) {
+      const key = typeof entityId === "string" ? entityId : entityId?.id;
+      const rec = federalState.get(key);
+      if (!rec) return false;
+      if (!/^(?:world|press|rack|flight|rig:[0-3]|animal:[1-9]\d*)$/.test(newOwner)) return false;
+      if (typeof expectedVersion === "number" && rec.version !== expectedVersion) return false;
+      const prevVer = rec.version;
+      rec.owner = newOwner;
+      rec.version += 1;
+      sim.stateTransitions.push({
+        tick: sim.tick,
+        entityId: key,
+        actor: newOwner,
+        cause: "federal_lease_move",
+        fromState: sim.partStates[key] || "mounted",
+        toState: sim.partStates[key] || "mounted",
+        revBefore: prevVer,
+        revAfter: rec.version
+      });
+      return true;
+    },
+    changes() {
+      const out = [];
+      federalState.forEach((r) => out.push([r.serial, r.version, r.owner]));
+      return out;
+    }
+  };
+
+  const fingersShim = {
+    active: false, // MUST start OFF per ADAPTER_CONTRACT.md §2.6
+    mode: "off",
+    lastSampleMs: 0,
+    maxSampleAgeMs: 180,
+    solver() { return { active: this.active, latched: sim.grip.latched, gripActive: sim.grip.active }; },
+    ringStep(holdMs) {
+      const deg = (holdMs || 0) >= 400 ? 90 : 45;
+      return adapter.injectInput({ source: "hand_butter", action: "rotate", targetId: "axle", value: deg });
+    },
+    pinkyVerb(chord) {
+      if (chord === "mount") return adapter.injectInput({ source: "hand_butter", action: "hitch" });
+      if (chord === "drop")  return adapter.injectInput({ source: "hand_butter", action: "release" });
+      return false;
+    },
+    pose(eyeVec) {
+      if (!eyeVec) return camera.headFiltered.slice();
+      return adapter.injectInput({ source: "head_butter", action: "sight_line", value: eyeVec });
+    }
+  };
+
+  /* =========================================================================
+   * 6. PHYSICS SIMULATION STATE & 60Hz + 8x CABLE SUBSTEP SOLVER
+   * ========================================================================= */
+  const sim = {
+    seed: DEFAULT_SEED,
+    baseSeed: DEFAULT_SEED,
+    variant: "control",
+    blindLabel: null,
+    controls: Object.assign({}, DEFAULT_CONTROLS),
+    rng: mulberry32(DEFAULT_SEED),
+    tick: 0,
+    carrySec: 0,
+    playing: true,
+    hidePicture: false,
+    cameraWritesPhysics: 0, // Hard S2 invariant: always 0
+
+    // Mechanical DOFs
+    drumAngle_rad: 0,
+    drumOmega_rad_s: 0,
+    drumDriveEnabled: false,
+    motorKilled: false,
+    pawlToothIndex: 0,
+    pawlAngle_rad: 0,
+
+    yCrownBase_m: 3.48,
+    yPadTop_m: 0.58,
+    yHookEq_m: 0.58,
+    yHook_m: 0.58,
+    vHook_m_s: 0,
+    xSwing_m: 0,
+    vSwing_m_s: 0,
+    axleYaw_rad: 0,
+
+    rigPitch_rad: 0,
+    rigPitchVel_rad_s: 0,
+    peakRigPitch_rad: 0,
+    braceDeflection_m: 0,
+    trainZ_m: -4.80,
+
+    // Cable & contact observables
+    deckLead_m: 1.35,
+    initialFreeCable_m: 0,
+    plasticExtension_m: 0,
+    cableSnapped: false,
+    slackLength_m: 0.36,
+    cableExtension_m: 0,
+    cableTension_N: 0,
+    deadStrandTension_N: 0,
+    peakCableTension_N: 0,
+    inputTorque_Nm: 0,
+    peakInputTorque_Nm: 0,
+    steadyTorqueSum_Nm: 0,
+    steadyTorqueCount: 0,
+    steadyTensionSum_N: 0,
+    padNormalForce_N: 0,
+    maxIntrusion_m: 0,
+    padContactTicks: 0,
+    rejectedInvalidAttachments: 0,
+
+    tensionOnsetTick: -1,
+    takeUpTick: -1,
+    liftoffDrumTurns: 0,
+    liftoffHookY_m: 0,
+
+    // Unified Touch / Hand Butter mid-pull latch state
+    grip: {
+      active: false,
+      latched: false,
+      source: "none",
+      targetId: null,
+      manualThrottle: null
+    },
+
+    // Part states & Cerebro flight recorder ledgers
+    partStates: {},
+    scheduledInputs: [],
+    inputTicks: [],
+    stateTransitions: [],
+    contactLedger: [],
+    cameras: [],
+    audioEvents: [],
+    tickSamples: [],
+    initialSnapshot: null
+  };
+
+  // Frame-time telemetry
+  const perfStats = {
+    coldStart_ms: 0,
+    frameTimes: [],
+    worstStall_ms: 0,
+    lastFrameStamp: 0
+  };
+
+  function resolveVariantConfig(variantInput, overrideControls) {
+    let vName = variantInput || "control";
+    let strands = 1;
+    let blindLabel = null;
+    if (BLIND_MAP[vName]) {
+      strands = BLIND_MAP[vName].strands;
+      blindLabel = BLIND_MAP[vName].label;
+    } else if (vName === "variant" || vName === "B" || vName === "2") {
+      vName = "variant";
+      strands = 2;
+    } else {
+      vName = "control";
+      strands = 1;
+    }
+    const merged = Object.assign({}, DEFAULT_CONTROLS, { supportingStrands: strands }, overrideControls || {});
+    if (overrideControls && typeof overrideControls.supportingStrands === "number") {
+      merged.supportingStrands = overrideControls.supportingStrands >= 2 ? 2 : 1;
+      if (!blindLabel) {
+        vName = merged.supportingStrands === 2 ? "variant" : "control";
+      }
+    }
+    return { vName, blindLabel, controls: merged };
+  }
+
+  function bumpRevision(entityId, actor, cause, fromState, toState) {
+    const rec = federalState.get(entityId);
+    const revBefore = rec ? rec.version : 1;
+    if (rec) rec.version += 1;
+    const revAfter = rec ? rec.version : 2;
+    sim.partStates[entityId] = toState;
+    sim.stateTransitions.push({
+      tick: sim.tick,
+      entityId,
+      actor,
+      cause,
+      fromState,
+      toState,
+      revBefore,
+      revAfter
+    });
+  }
+
+  function setupSimulation(cfg) {
+    const seed = (cfg && typeof cfg.seed === "number") ? (cfg.seed >>> 0) : sim.seed;
+    sim.seed = seed;
+    sim.rng = mulberry32(seed);
+
+    const resolved = resolveVariantConfig(
+      (cfg && cfg.variant) !== undefined ? cfg.variant : sim.variant,
+      (cfg && cfg.controls) ? cfg.controls : null
+    );
+    sim.variant = resolved.vName;
+    sim.blindLabel = resolved.blindLabel;
+    sim.controls = resolved.controls;
+
+    resetFederal();
+    perfStats.frameTimes = [];
+    perfStats.worstStall_ms = 0;
+
+    sim.tick = 0;
+    sim.carrySec = 0;
+    sim.motorKilled = false;
+    sim.drumAngle_rad = 0;
+    sim.drumOmega_rad_s = 0;
+    sim.drumDriveEnabled = false;
+    sim.pawlToothIndex = 0;
+    sim.pawlAngle_rad = 0;
+
+    // Seed-derived deterministic sub-millimeter ambient slack tolerance (±0.4 mm),
+    // identical across control & variant for equal seed, sensitive to seedOffset!
+    const seedSlackJitter_m = (sim.rng() - 0.5) * 0.0008;
+    const effectiveInitialSlack_m = Math.max(0.0, sim.controls.initialSlack_m + seedSlackJitter_m);
+
+    const loadMass = sim.controls.axleMass_kg + sim.controls.snatchBlockMass_kg;
+    const kPad = 4.2e6; // N/m timber-steel crib stiffness (< 1 mm static settle)
+    const staticPadSettle_m = (loadMass * GRAVITY) / kPad;
+
+    sim.yPadTop_m = 0.580;
+    sim.yHookEq_m = sim.yPadTop_m - staticPadSettle_m;
+    sim.yHook_m = sim.yHookEq_m;
+    sim.vHook_m_s = 0;
+    sim.xSwing_m = 0;
+    sim.vSwing_m_s = 0;
+    sim.axleYaw_rad = 0;
+
+    sim.rigPitch_rad = 0;
+    sim.rigPitchVel_rad_s = 0;
+    sim.peakRigPitch_rad = 0;
+    sim.braceDeflection_m = 0;
+    sim.trainZ_m = -4.80;
+
+    const N = sim.controls.supportingStrands;
+    const span0 = sim.yCrownBase_m - sim.yHookEq_m;
+    const geomPath0 = sim.deckLead_m + N * span0;
+    sim.initialFreeCable_m = geomPath0 + effectiveInitialSlack_m;
+    sim.plasticExtension_m = 0;
+    sim.cableSnapped = false;
+    sim.slackLength_m = effectiveInitialSlack_m;
+    sim.cableExtension_m = 0;
+    sim.cableTension_N = 0;
+    sim.deadStrandTension_N = 0;
+    sim.peakCableTension_N = 0;
+    sim.inputTorque_Nm = 0;
+    sim.peakInputTorque_Nm = 0;
+    sim.steadyTorqueSum_Nm = 0;
+    sim.steadyTorqueCount = 0;
+    sim.steadyTensionSum_N = 0;
+    sim.padNormalForce_N = loadMass * GRAVITY;
+    sim.maxIntrusion_m = staticPadSettle_m;
+    sim.padContactTicks = 1;
+    sim.rejectedInvalidAttachments = 0;
+
+    sim.tensionOnsetTick = -1;
+    sim.takeUpTick = -1;
+    sim.liftoffDrumTurns = 0;
+    sim.liftoffHookY_m = sim.yHookEq_m;
+
+    sim.grip = { active: false, latched: false, source: "none", targetId: null, manualThrottle: null };
+
+    sim.partStates = {
+      rig: "planted",
+      winch_drum: "slack",
+      ratchet_pawl: "engaged",
+      boom_sheave: "mounted",
+      dead_end_anchor: N === 2 ? "reeved_2strand" : "unpinned_1strand",
+      snatch_block: N === 2 ? "reeved_2strand" : "direct_1strand",
+      axle: "mounted",
+      crib_pad: "supporting",
+      shed: "braced",
+      brace: "loaded_tie",
+      train: "advancing"
+    };
+
+    sim.scheduledInputs = [];
+    sim.inputTicks = [];
+    sim.stateTransitions = [];
+    sim.contactLedger = [];
+    sim.cameras = [];
+    sim.audioEvents = [];
+    sim.tickSamples = [];
+
+    if (sim.controls.autoSchedule) {
+      sim.scheduledInputs.push(
+        { tick: 18,  source: "rig_control", action: "throttle", targetId: "winch_drum", value: 1.0 },
+        { tick: 210, source: "rig_control", action: "throttle", targetId: "winch_drum", value: 0.0 }
+      );
+      if (sim.controls.glancingHit) {
+        sim.scheduledInputs.push(
+          { tick: 120, source: "rig_control", action: "steer", targetId: "axle", value: sim.controls.glancingImpulse_Ns }
+        );
+      }
+    }
+
+    camera.updateMatrices();
+    sim.cameras.push({
+      tick: 0,
+      lens: camera.lens,
+      pos: [+camera.position.x.toFixed(3), +camera.position.y.toFixed(3), +camera.position.z.toFixed(3)],
+      lookAt: [+camera.target.x.toFixed(3), +camera.target.y.toFixed(3), +camera.target.z.toFixed(3)],
+      fov: camera.fov,
+      headOffset: camera.headOffset.map((v) => +v.toFixed(4))
+    });
+
+    sim.initialSnapshot = {
+      legos: buildLegosGraph(),
+      manifest: buildManifest(),
+      controls: Object.assign({}, sim.controls)
+    };
+
+    recordTickSample();
+    syncToolbarUI();
+  }
+
+  // Deterministic raised-cosine velocity schedule reaching exact targetDrumTurns over ticks [18..210]
+  function scheduledDrumOmega(tick) {
+    const startTick = 18;
+    const endTick = 210;
+    const rampTicks = 24;
+    if (tick < startTick || tick >= endTick) return 0;
+    const totalWindowSec = (endTick - startTick) * DT; // 3.20 s
+    const rampSec = rampTicks * DT;                     // 0.40 s
+    const effSec = totalWindowSec - rampSec;            // 2.80 s
+    const targetRad = sim.controls.drumTurns * 2 * Math.PI * sim.controls.gearRatio;
+    const omegaCruise = targetRad / effSec;
+    const rel = tick - startTick;
+    const totalTicks = endTick - startTick;
+    if (rel < rampTicks) {
+      const u = (rel + 0.5) / rampTicks;
+      return omegaCruise * 0.5 * (1 - Math.cos(Math.PI * u));
+    }
+    if (rel >= totalTicks - rampTicks) {
+      const rem = totalTicks - (rel + 0.5);
+      const u = Math.max(0, rem / rampTicks);
+      return omegaCruise * 0.5 * (1 - Math.cos(Math.PI * u));
+    }
+    return omegaCruise;
+  }
+
+  function applyInputEventNow(ev) {
+    const rec = {
+      tick: sim.tick,
+      source: ev.source || "rig_control",
+      action: ev.action,
+      targetId: ev.targetId || undefined,
+      value: ev.value !== undefined ? ev.value : undefined
+    };
+    sim.inputTicks.push(rec);
+
+    switch (ev.action) {
+      case "select":
+      case "second_grip": {
+        sim.grip.active = true;
+        sim.grip.latched = false;
+        sim.grip.source = rec.source;
+        sim.grip.targetId = ev.targetId || "winch_drum";
+        if (ev.action === "second_grip") {
+          // Middle-finger cradle steadies loose-end lateral swing
+          sim.vSwing_m_s *= 0.25;
+        }
+        return true;
+      }
+      case "tracking_drop": {
+        // CRITICAL SECOND IMPACT RULE: Dropping tracking mid-pull preserves last safe grip/tension until explicit release!
+        if (sim.grip.active) {
+          sim.grip.latched = true;
+          sim.grip.manualThrottle = 0; // Hold safely on ratchet pawl; NEVER drop or release load!
+        }
+        return true;
+      }
+      case "release": {
+        sim.grip.active = false;
+        sim.grip.latched = false;
+        sim.grip.source = "none";
+        sim.grip.targetId = null;
+        sim.grip.manualThrottle = null;
+        return true;
+      }
+      case "throttle": {
+        const val = typeof ev.value === "number" ? Math.max(-1, Math.min(1, ev.value)) : 0;
+        if (rec.source === "hand_butter" || rec.source === "touch" || rec.source === "pointer") {
+          sim.grip.active = true;
+          sim.grip.manualThrottle = val;
+        } else {
+          sim.drumDriveEnabled = val > 0;
+        }
+        if (val > 0 && sim.tick <= 20) {
+          sim.audioEvents.push({ tick: sim.tick, source: "motor", event: "motor_engage", freq_Hz: 94, gain: 0.14 });
+        }
+        return true;
+      }
+      case "power_kill":
+      case "brake": {
+        sim.motorKilled = true;
+        sim.drumDriveEnabled = false;
+        sim.grip.manualThrottle = 0;
+        bumpRevision("ratchet_pawl", "rig:0", ev.action, sim.partStates.ratchet_pawl, "locked_arrest");
+        return true;
+      }
+      case "hitch": {
+        const nextStrands = sim.controls.supportingStrands === 1 ? 2 : 1;
+        // Reversible salvage reeving toggle at dead-end anchor (only safe when near rest or resets path cleanly)
+        const span = sim.yCrownBase_m - sim.lengthBoomDrop() - sim.yHook_m;
+        const wound = sim.controls.spoolRadius_m * sim.drumAngle_rad;
+        sim.controls.supportingStrands = nextStrands;
+        sim.initialFreeCable_m = sim.deckLead_m + nextStrands * span + sim.slackLength_m + wound - sim.plasticExtension_m;
+        const toSt = nextStrands === 2 ? "reeved_2strand" : "unpinned_1strand";
+        bumpRevision("dead_end_anchor", "rig:0", "reversible_reeve_toggle", sim.partStates.dead_end_anchor, toSt);
+        return true;
+      }
+      case "slack": {
+        const delta = typeof ev.value === "number" ? Math.max(-0.5, Math.min(0.8, ev.value)) : 0.1;
+        sim.initialFreeCable_m = Math.max(sim.deckLead_m + 0.5, sim.initialFreeCable_m + delta);
+        return true;
+      }
+      case "rotate": {
+        const deg = (ev.value === 90 || ev.value === -90) ? ev.value : 45;
+        sim.axleYaw_rad += (deg * Math.PI) / 180;
+        bumpRevision("axle", "rig:0", "ring_rotate", sim.partStates.axle, sim.partStates.axle);
+        return true;
+      }
+      case "seat": {
+        if (ev.value && typeof ev.value === "object" && ev.value.invalidSweep) {
+          sim.rejectedInvalidAttachments += 1;
+          return false;
+        }
+        bumpRevision("dead_end_anchor", "rig:0", "pin_seat_verified", sim.partStates.dead_end_anchor, sim.partStates.dead_end_anchor);
+        return true;
+      }
+      case "steer": {
+        // Lateral glancing impulse test on suspended load toward shed brace clearance envelope
+        const imp = typeof ev.value === "number" ? ev.value : 680.0;
+        const loadMass = sim.controls.axleMass_kg + sim.controls.snatchBlockMass_kg;
+        sim.vSwing_m_s += imp / loadMass;
+        return true;
+      }
+      case "sight_line": {
+        // Head Butter read-only off-axis frustum shift — NEVER mutates physics state!
+        if (ev.value && typeof ev.value === "object") {
+          const ex = Number(ev.value.x ?? ev.value[0] ?? 0) || 0;
+          const ey = Number(ev.value.y ?? ev.value[1] ?? 0) || 0;
+          const ez = Number(ev.value.z ?? ev.value[2] ?? 0) || 0;
+          camera.headOffset = [
+            Math.max(-1.2, Math.min(1.2, ex)),
+            Math.max(-0.8, Math.min(0.8, ey)),
+            Math.max(-1.0, Math.min(1.0, ez))
+          ];
+          camera.updateMatrices();
+          sim.cameras.push({
+            tick: sim.tick,
+            lens: camera.lens,
+            pos: [+camera.position.x.toFixed(3), +camera.position.y.toFixed(3), +camera.position.z.toFixed(3)],
+            lookAt: [+camera.target.x.toFixed(3), +camera.target.y.toFixed(3), +camera.target.z.toFixed(3)],
+            fov: camera.fov,
+            headOffset: camera.headOffset.map((v) => +v.toFixed(4))
+          });
+        }
+        return true;
+      }
+      default:
+        return false;
+    }
+  }
+
+  sim.lengthBoomDrop = function () {
+    return 1.45 * Math.sin(sim.rigPitch_rad);
+  };
+
+  function stepOneTick() {
+    // 1. Consume any scheduled inputs at current tick
+    for (let i = 0; i < sim.scheduledInputs.length; i++) {
+      const s = sim.scheduledInputs[i];
+      if (!s._done && s.tick === sim.tick) {
+        s._done = true;
+        applyInputEventNow(s);
+      }
+    }
+
+    const ctrl = sim.controls;
+    const N = ctrl.supportingStrands;
+    const rDrum = ctrl.spoolRadius_m;
+    const loadMass = ctrl.axleMass_kg + ctrl.snatchBlockMass_kg;
+    const targetRad = ctrl.drumTurns * 2 * Math.PI * ctrl.gearRatio;
+
+    // Determine commanded drum angular rate prior to torque-cap check
+    let desiredOmega = 0;
+    if (!sim.motorKilled) {
+      if (sim.grip.latched) {
+        // Latched mid-pull tracking dropout: hold steady on ratchet pawl
+        desiredOmega = 0;
+      } else if (sim.grip.active && sim.grip.manualThrottle !== null) {
+        desiredOmega = sim.grip.manualThrottle * 6.73198426;
+      } else if (sim.drumDriveEnabled) {
+        desiredOmega = scheduledDrumOmega(sim.tick);
+      }
+    }
+
+    // 8x Selective Substeps for compliant tension-only cable, yield, snap, contact & swept CCD
+    const kPad = 4.2e6;
+    const cPad = 5.4e4;
+    const boomOverhang = 1.45;
+    const iPitch = 4800.0;
+    const kPitch = 3.6e5;
+    const cPitch = 2.8e4;
+    const kBrace = 1.1e5;
+
+    let padContactThisTick = false;
+    let maxPadImpulseSub = 0;
+
+    for (let sub = 0; sub < SUBSTEPS; sub++) {
+      // Torque-cap check (discriminating rival-explanation test when torqueCap_Nm > 0)
+      let subOmega = desiredOmega;
+      if (ctrl.torqueCap_Nm > 0 && subOmega > 0) {
+        const reqTorque = rDrum * sim.cableTension_N;
+        if (reqTorque >= ctrl.torqueCap_Nm) {
+          subOmega = 0; // Actuator stalls against load torque; ratchet pawl prevents back-drive
+        } else {
+          subOmega *= Math.max(0.05, 1.0 - 0.35 * (reqTorque / ctrl.torqueCap_Nm));
+        }
+      }
+
+      // Clamp exact target drum rotation at completion of scheduled run
+      if (sim.grip.manualThrottle === null && sim.drumAngle_rad + subOmega * DT_SUB >= targetRad) {
+        subOmega = Math.max(0, (targetRad - sim.drumAngle_rad) / DT_SUB);
+      }
+      sim.drumOmega_rad_s = subOmega;
+      sim.drumAngle_rad += subOmega * DT_SUB;
+
+      // Crown sheave height accounting for wrecker boom pitch
+      const yCrown = sim.yCrownBase_m - boomOverhang * Math.sin(sim.rigPitch_rad);
+      const vCrown = -boomOverhang * Math.cos(sim.rigPitch_rad) * sim.rigPitchVel_rad_s;
+
+      const woundArc_m = rDrum * sim.drumAngle_rad;
+      const restCable_m = sim.initialFreeCable_m - woundArc_m + sim.plasticExtension_m;
+      const span_m = Math.max(0.15, Math.hypot(yCrown - sim.yHook_m, sim.xSwing_m));
+      const geomPath_m = sim.deckLead_m + N * span_m;
+
+      if (sim.cableSnapped) {
+        sim.slackLength_m = 0;
+        sim.cableExtension_m = 0;
+        sim.cableTension_N = 0;
+        sim.deadStrandTension_N = 0;
+      } else {
+        sim.slackLength_m = Math.max(0, restCable_m - geomPath_m);
+        const ext = Math.max(0, geomPath_m - restCable_m);
+        sim.cableExtension_m = ext;
+
+        if (ext > 0) {
+          const kCable = ctrl.cableEA_N / Math.max(1.0, restCable_m);
+          const dPathDt = N * (vCrown - sim.vHook_m_s) + rDrum * subOmega;
+          const dampRamp = Math.min(1.0, ext / 0.014);
+          const tRaw = kCable * ext + ctrl.cableDamping_Ns_m * dampRamp * dPathDt;
+          let T = Math.max(0, tRaw); // Strictly tension-only!
+
+          // Permanent plastic rest-length yield beyond yieldTension_N
+          if (T > ctrl.yieldTension_N) {
+            const over = T - ctrl.yieldTension_N;
+            const dPlastic = (over / (kCable * 2.5)) * (1 - Math.exp(-DT_SUB / 0.008));
+            const prevYield = sim.plasticExtension_m;
+            sim.plasticExtension_m += dPlastic;
+            if (prevYield === 0 && sim.plasticExtension_m > 0) {
+              bumpRevision("winch_drum", "rig:0", "cable_plastic_yield", sim.partStates.winch_drum, "yielded");
+              sim.audioEvents.push({ tick: sim.tick, source: "cable", event: "cable_yield", freq_Hz: 520, gain: 0.24 });
+            }
+            T = Math.max(0, kCable * Math.max(0, geomPath_m - (restCable_m + dPlastic)));
+          }
+
+          // Explicit cable rupture beyond snapTension_N
+          if (T >= ctrl.snapTension_N) {
+            sim.cableSnapped = true;
+            T = 0;
+            sim.deadStrandTension_N = 0;
+            bumpRevision("winch_drum", "rig:0", "cable_explicit_snap", sim.partStates.winch_drum, "snapped");
+            bumpRevision("axle", "world", "cable_parted_freefall", sim.partStates.axle, "freefall");
+            sim.audioEvents.push({ tick: sim.tick, source: "cable", event: "cable_snap", freq_Hz: 880, gain: 0.35 });
+            soundEngine.trigger("cable_snap", 880, 0.32);
+          } else {
+            sim.cableTension_N = T;
+            if (N === 2) {
+              const dirSign = (sim.vHook_m_s >= 0 && subOmega >= 0) ? 1 : -0.5;
+              sim.deadStrandTension_N = T / (1 + ctrl.sheaveLossRatio * dirSign);
+            } else {
+              sim.deadStrandTension_N = 0;
+            }
+          }
+        } else {
+          sim.cableTension_N = 0;
+          sim.deadStrandTension_N = 0;
+        }
+      }
+
+      // Vertical & lateral forces on suspended load (axle + snatch_block)
+      const cosFleet = (yCrown - sim.yHook_m) / span_m;
+      const sinFleet = sim.xSwing_m / span_m;
+      const totalStrandForce = sim.cableTension_N + sim.deadStrandTension_N;
+      const fCableUp = totalStrandForce * cosFleet;
+      const fCableHoriz = -totalStrandForce * sinFleet;
+
+      // Unilateral compliant rest-pad contact (crib_pad)
+      const intrusion = Math.max(0, sim.yPadTop_m - sim.yHook_m);
+      let fPad = 0;
+      if (intrusion > 0) {
+        padContactThisTick = true;
+        const dampScale = Math.min(1.0, intrusion / 0.0008);
+        fPad = Math.max(0, kPad * intrusion - cPad * sim.vHook_m_s * dampScale);
+        if (intrusion > sim.maxIntrusion_m) sim.maxIntrusion_m = intrusion;
+        if (fPad * DT_SUB > maxPadImpulseSub) maxPadImpulseSub = fPad * DT_SUB;
+      }
+      sim.padNormalForce_N = fPad;
+
+      // Semi-implicit Euler integration for vertical hook & lateral pendulum swing
+      const aHook = (fCableUp + fPad - loadMass * GRAVITY) / loadMass;
+      sim.vHook_m_s += aHook * DT_SUB;
+      // Gentle air/guide damping
+      sim.vHook_m_s *= (1 - 0.12 * DT_SUB);
+      sim.yHook_m += sim.vHook_m_s * DT_SUB;
+
+      // Lateral swing + swept TOI continuous collision check against shed brace clearance (x = +0.42 m)
+      const braceClearanceX = 0.42;
+      const aSwing = fCableHoriz / loadMass - 1.8 * sim.vSwing_m_s;
+      const nextVSwing = sim.vSwing_m_s + aSwing * DT_SUB;
+      const prevX = sim.xSwing_m;
+      const nextX = prevX + nextVSwing * DT_SUB;
+
+      if (prevX < braceClearanceX && nextX >= braceClearanceX) {
+        // Swept TOI advancement to earliest contact
+        const dx = nextX - prevX;
+        const toi = dx > 1e-9 ? Math.max(0, Math.min(1, (braceClearanceX - prevX) / dx)) : 0;
+        const impactVel = nextVSwing;
+        const restitution = 0.42;
+        const postVel = -Math.abs(impactVel) * restitution;
+        const impulseNs = loadMass * Math.abs(postVel - impactVel);
+        const pen = Math.min(0.0014, Math.abs(impactVel) * DT_SUB * 0.25);
+        if (pen > sim.maxIntrusion_m) sim.maxIntrusion_m = pen;
+        sim.xSwing_m = braceClearanceX + postVel * (1 - toi) * DT_SUB;
+        sim.vSwing_m_s = postVel;
+        sim.braceDeflection_m = Math.max(sim.braceDeflection_m, impulseNs * 0.000045);
+        sim.contactLedger.push({
+          tick: sim.tick,
+          substep: sub,
+          bodyA: "axle",
+          bodyB: "brace",
+          toi: +toi.toFixed(4),
+          impulse_Ns: +impulseNs.toFixed(2),
+          maxIntrusion_m: +pen.toFixed(5),
+          duration_ticks: 1
+        });
+        sim.audioEvents.push({ tick: sim.tick, source: "fracture", event: "glancing_brace_strike", freq_Hz: 310, gain: 0.26 });
+        soundEngine.trigger("glancing_brace_strike", 310, 0.24);
+      } else {
+        sim.xSwing_m = nextX;
+        sim.vSwing_m_s = nextVSwing;
+      }
+
+      // Wrecker chassis/boom pitch dynamics & shed guy-brace lateral reaction
+      const fBoomDown = totalStrandForce * cosFleet;
+      const pitchMoment = boomOverhang * fBoomDown - kPitch * sim.rigPitch_rad - cPitch * sim.rigPitchVel_rad_s;
+      sim.rigPitchVel_rad_s += (pitchMoment / iPitch) * DT_SUB;
+      sim.rigPitch_rad += sim.rigPitchVel_rad_s * DT_SUB;
+      if (sim.rigPitch_rad > sim.peakRigPitch_rad) sim.peakRigPitch_rad = sim.rigPitch_rad;
+
+      // Shed diagonal brace guy reaction (pure horizontal gantry back-stay reaction, zero vertical load confounding)
+      const targetBraceDefl = (0.18 * fBoomDown) / kBrace;
+      sim.braceDeflection_m += (targetBraceDefl - sim.braceDeflection_m) * Math.min(1, DT_SUB * 38);
+
+      // Drum shaft input torque & running peaks
+      const shaftDragNm = Math.abs(subOmega) > 0.01 ? 1.8 : 0.0;
+      sim.inputTorque_Nm = rDrum * sim.cableTension_N + shaftDragNm;
+      if (sim.cableTension_N > sim.peakCableTension_N) sim.peakCableTension_N = sim.cableTension_N;
+      if (sim.inputTorque_Nm > sim.peakInputTorque_Nm) sim.peakInputTorque_Nm = sim.inputTorque_Nm;
+    }
+
+    // Advance background smelter train independently along flooded spur track
+    sim.trainZ_m += 0.55 * DT;
+
+    // Ratchet pawl tooth click (12 teeth per drum revolution -> 36 clicks over 3.0 turns)
+    const toothIndex = Math.floor((sim.drumAngle_rad / (2 * Math.PI)) * 12 + 1e-6);
+    if (toothIndex > sim.pawlToothIndex) {
+      sim.pawlToothIndex = toothIndex;
+      sim.pawlAngle_rad = 0.34;
+      sim.audioEvents.push({ tick: sim.tick, source: "cable", event: "pawl_click", freq_Hz: 640, gain: 0.09 });
+      soundEngine.trigger("pawl_click", 640, 0.08);
+    } else {
+      sim.pawlAngle_rad *= 0.72;
+    }
+
+    // Detect tension onset (slack first leaves line)
+    if (sim.tensionOnsetTick < 0 && sim.slackLength_m === 0 && sim.cableTension_N > 5.0) {
+      sim.tensionOnsetTick = sim.tick + 1;
+      bumpRevision("winch_drum", "rig:0", "slack_leaves_line", "slack", "tensioned");
+      const thrumHz = Math.round(115 + Math.sqrt(sim.cableTension_N) * 1.2);
+      sim.audioEvents.push({ tick: sim.tick + 1, source: "cable", event: "slack_leaves_line", freq_Hz: thrumHz, gain: 0.32 });
+      soundEngine.trigger("slack_leaves_line", thrumHz, 0.25);
+    }
+
+    // Detect takeUpTick: exact instant load first follows line (pad unloads & hook lifts above static rest)
+    const currentLift = Math.max(0, sim.yHook_m - sim.yHookEq_m);
+    if (sim.takeUpTick < 0 && !padContactThisTick && currentLift > 0.0002 && sim.vHook_m_s > 0) {
+      sim.takeUpTick = sim.tick + 1;
+      sim.liftoffDrumTurns = sim.drumAngle_rad / (2 * Math.PI);
+      sim.liftoffHookY_m = sim.yHook_m;
+      bumpRevision("axle", "rig:0", "hook_tension", "mounted", "tensioned");
+      sim.contactLedger.push({
+        tick: sim.tick + 1,
+        substep: 0,
+        bodyA: "axle",
+        bodyB: "crib_pad",
+        toi: 0.0,
+        impulse_Ns: +(loadMass * GRAVITY * sim.padContactTicks * DT).toFixed(2),
+        maxIntrusion_m: +sim.maxIntrusion_m.toFixed(5),
+        duration_ticks: sim.padContactTicks
+      });
+      sim.audioEvents.push({ tick: sim.tick + 1, source: "cable", event: "load_liftoff", freq_Hz: 148, gain: 0.28 });
+      soundEngine.trigger("load_liftoff", 148, 0.22);
+    } else if (padContactThisTick) {
+      sim.padContactTicks += 1;
+    }
+
+    // Steady post-liftoff cruise torque accumulation (ticks 85..185)
+    if (sim.takeUpTick > 0 && sim.tick >= sim.takeUpTick + 15 && sim.drumOmega_rad_s > 1.0 && !sim.cableSnapped) {
+      sim.steadyTorqueSum_Nm += sim.inputTorque_Nm;
+      sim.steadyTensionSum_N += sim.cableTension_N;
+      sim.steadyTorqueCount += 1;
+    }
+
+    // Pawl lock transition when target drum rotation finishes
+    if (sim.tick === 210 && Math.abs(sim.drumOmega_rad_s) < 0.01) {
+      bumpRevision("ratchet_pawl", "rig:0", "drum_target_turns_reached", sim.partStates.ratchet_pawl, "locked_hold");
+    }
+
+    soundEngine.updateMotor(sim.drumOmega_rad_s, sim.inputTorque_Nm);
+
+    sim.tick += 1;
+
+    // Record Flight Recorder tick samples every 5 ticks + key event ticks
+    if (
+      sim.tick % 5 === 0 ||
+      sim.tick === sim.tensionOnsetTick ||
+      sim.tick === sim.takeUpTick ||
+      sim.tick === 210 ||
+      sim.tick === 300
+    ) {
+      recordTickSample();
+    }
+  }
+
+  /* =========================================================================
+   * 7. QUANTIZED STATE, HASHING, MANIFEST & LEGOS GRAPH
+   * ========================================================================= */
+  function getBodyPoses() {
+    const pitch = sim.rigPitch_rad;
+    const yCrown = sim.yCrownBase_m - 1.45 * Math.sin(pitch);
+    const yAxle = sim.yHook_m;
+    const ySnatch = sim.yHook_m + 0.28;
+    const xLoad = 0.11 + sim.xSwing_m;
+
+    return PART_SPECS.map((p) => {
+      let x = p.basePos[0];
+      let y = p.basePos[1];
+      let z = p.basePos[2];
+      let vx = 0, vy = 0, vz = 0;
+      let qx = 0, qy = 0, qz = 0, qw = 1;
+
+      if (p.id === "rig") {
+        y = p.basePos[1] - 0.35 * Math.sin(pitch);
+        qz = -Math.sin(pitch * 0.5);
+        qw = Math.cos(pitch * 0.5);
+      } else if (p.id === "winch_drum") {
+        y = p.basePos[1] - 0.65 * Math.sin(pitch);
+        qz = Math.sin((sim.drumAngle_rad % (2 * Math.PI)) * 0.5);
+        qw = Math.cos((sim.drumAngle_rad % (2 * Math.PI)) * 0.5);
+      } else if (p.id === "ratchet_pawl") {
+        y = p.basePos[1] - 0.60 * Math.sin(pitch);
+        qz = Math.sin(sim.pawlAngle_rad * 0.5);
+        qw = Math.cos(sim.pawlAngle_rad * 0.5);
+      } else if (p.id === "boom_sheave") {
+        y = yCrown;
+      } else if (p.id === "dead_end_anchor") {
+        y = yCrown;
+      } else if (p.id === "snatch_block") {
+        x = xLoad;
+        y = ySnatch;
+        vx = sim.vSwing_m_s;
+        vy = sim.vHook_m_s;
+      } else if (p.id === "axle") {
+        x = xLoad;
+        y = yAxle;
+        vx = sim.vSwing_m_s;
+        vy = sim.vHook_m_s;
+        qy = Math.sin(sim.axleYaw_rad * 0.5);
+        qw = Math.cos(sim.axleYaw_rad * 0.5);
+      } else if (p.id === "brace") {
+        x = p.basePos[0] - sim.braceDeflection_m;
+      } else if (p.id === "train") {
+        z = sim.trainZ_m;
+        vz = 0.55;
+      }
+
+      const mass_kg = p.id === "axle" ? sim.controls.axleMass_kg
+                    : (p.id === "snatch_block" ? sim.controls.snatchBlockMass_kg : p.mass_kg);
+
+      const scars = [];
+      if (p.id === "axle") {
+        scars.push("bent_left:0.19rad:4holes");
+      }
+      if (p.id === "winch_drum") {
+        if (sim.plasticExtension_m > 0) scars.push("cable_yield:" + sim.plasticExtension_m.toFixed(4) + "m");
+        if (sim.cableSnapped) scars.push("cable_snapped");
+      }
+
+      const lease = federalState.get(p.id) || { owner: p.owner, version: 1 };
+      return {
+        spec: p,
+        id: p.id,
+        owner: lease.owner,
+        rev: lease.version,
+        pos: [x, y, z],
+        vel: [vx, vy, vz],
+        quat: [qx, qy, qz, qw],
+        mass_kg,
+        scars
+      };
+    });
+  }
+
+  function computeMetrics() {
+    const drumTurns = sim.drumAngle_rad / (2 * Math.PI);
+    const hookLift_m = Math.max(0, sim.yHook_m - sim.yHookEq_m);
+    const postLiftTurns = (sim.takeUpTick > 0 && drumTurns > sim.liftoffDrumTurns + 0.05)
+      ? (drumTurns - sim.liftoffDrumTurns)
+      : 0;
+    const hookTravelPerTurn_m = postLiftTurns > 0
+      ? Math.max(0, sim.yHook_m - sim.liftoffHookY_m) / postLiftTurns
+      : 0;
+    const steadyTorque = sim.steadyTorqueCount > 0
+      ? sim.steadyTorqueSum_Nm / sim.steadyTorqueCount
+      : sim.inputTorque_Nm;
+    const steadyTension = sim.steadyTorqueCount > 0
+      ? sim.steadyTensionSum_N / sim.steadyTorqueCount
+      : sim.cableTension_N;
+
+    return {
+      supportingStrands: sim.controls.supportingStrands,
+      drumTurns: +drumTurns.toFixed(6),
+      drumAngle_rad: +sim.drumAngle_rad.toFixed(6),
+      spoolRadius_m: +sim.controls.spoolRadius_m.toFixed(4),
+      slackLength_m: +sim.slackLength_m.toFixed(6),
+      tensionOnsetTick: sim.tensionOnsetTick,
+      takeUpTick: sim.takeUpTick,
+      hookLift_m: +hookLift_m.toFixed(6),
+      hookTravelPerTurn_m: +hookTravelPerTurn_m.toFixed(6),
+      inputTorque_Nm: +sim.inputTorque_Nm.toFixed(4),
+      peakInputTorque_Nm: +sim.peakInputTorque_Nm.toFixed(4),
+      steadyInputTorque_Nm: +steadyTorque.toFixed(4),
+      cableTension_N: +sim.cableTension_N.toFixed(4),
+      peakCableTension_N: +sim.peakCableTension_N.toFixed(4),
+      steadyCableTension_N: +steadyTension.toFixed(4),
+      rigPitch_rad: +sim.rigPitch_rad.toFixed(6),
+      peakRigPitch_rad: +sim.peakRigPitch_rad.toFixed(6),
+      braceDeflection_m: +sim.braceDeflection_m.toFixed(6),
+      padNormalForce_N: +sim.padNormalForce_N.toFixed(3),
+      plasticExtension_m: +sim.plasticExtension_m.toFixed(6),
+      cableSnapped: sim.cableSnapped ? 1 : 0,
+      gripActive: sim.grip.active ? 1 : 0,
+      gripLatched: sim.grip.latched ? 1 : 0,
+      rejectedInvalidAttachments: sim.rejectedInvalidAttachments,
+      cameraWritesPhysics: sim.cameraWritesPhysics,
+      totalMass_kg: +(TOTAL_INITIAL_MASS_KG - 420.0 + sim.controls.axleMass_kg + sim.controls.snatchBlockMass_kg).toFixed(3)
+    };
+  }
+
+  function getQuantizedState() {
+    const poses = getBodyPoses();
+    const bodies = poses.map((b) => ({
+      id: b.id,
+      owner: b.owner,
+      rev: b.rev,
+      pos_cm: [Math.round(b.pos[0] * 100), Math.round(b.pos[1] * 100), Math.round(b.pos[2] * 100)],
+      quat_mrad: [
+        Math.round(b.quat[0] * 1000),
+        Math.round(b.quat[1] * 1000),
+        Math.round(b.quat[2] * 1000),
+        Math.round(b.quat[3] * 1000)
+      ],
+      linVel_cms: [Math.round(b.vel[0] * 100), Math.round(b.vel[1] * 100), Math.round(b.vel[2] * 100)],
+      mass_g: Math.round(b.mass_kg * 1000),
+      scars: b.scars
+    }));
+    const metrics = computeMetrics();
+    const canonical = JSON.stringify({
+      tick: sim.tick,
+      seed: sim.seed,
+      bodies,
+      m: [
+        metrics.supportingStrands,
+        Math.round(metrics.drumAngle_rad * 10000),
+        Math.round(metrics.slackLength_m * 10000),
+        metrics.takeUpTick,
+        Math.round(metrics.hookLift_m * 10000),
+        Math.round(metrics.inputTorque_Nm * 100),
+        Math.round(metrics.cableTension_N * 100),
+        Math.round(metrics.rigPitch_rad * 100000),
+        metrics.cableSnapped,
+        metrics.gripActive,
+        metrics.gripLatched
+      ]
+    });
+    return {
+      tick: sim.tick,
+      seed: sim.seed,
+      stateHash: fnv1aHex(canonical),
+      bodies,
+      metrics
+    };
+  }
+
+  function recordTickSample() {
+    const q = getQuantizedState();
+    const last = sim.tickSamples[sim.tickSamples.length - 1];
+    if (last && last.tick === q.tick) {
+      sim.tickSamples[sim.tickSamples.length - 1] = { tick: q.tick, stateHash: q.stateHash, metrics: q.metrics };
+    } else {
+      sim.tickSamples.push({ tick: q.tick, stateHash: q.stateHash, metrics: q.metrics });
+    }
+  }
+
+  function buildManifest() {
+    const poses = getBodyPoses();
+    const N = sim.controls.supportingStrands;
+    return poses.map((b) => {
+      const [x, y, z] = b.pos;
+      const transform_m = [
+        1, 0, 0, 0,
+        0, 1, 0, 0,
+        0, 0, 1, 0,
+        +x.toFixed(5), +y.toFixed(5), +z.toFixed(5), 1
+      ];
+      const connections = [];
+      if (b.id === "winch_drum") {
+        connections.push({
+          pinId: "drum_cross_axle_0",
+          axis: [0, 0, 1],
+          insertionDepth_m: 0.16,
+          clearanceRadius_m: 0.022,
+          strength_N: 28000,
+          matedTo: "rig:winch_cradle_0",
+          excludedSurfaces: ["rig:winch_bore_0"]
+        });
+      } else if (b.id === "dead_end_anchor") {
+        connections.push({
+          pinId: "gantry_clevis_pin_pair",
+          axis: [0, 0, 1],
+          insertionDepth_m: N === 2 ? 0.085 : 0.0,
+          clearanceRadius_m: 0.024,
+          strength_N: 22000,
+          matedTo: N === 2 ? "snatch_block:standing_strand" : "unpinned",
+          excludedSurfaces: ["rig:gantry_clevis_bore"]
+        });
+      } else if (b.id === "axle") {
+        connections.push({
+          pinId: "hook_shackle_pin_0",
+          axis: [1, 0, 0],
+          insertionDepth_m: 0.11,
+          clearanceRadius_m: 0.028,
+          strength_N: 24000,
+          matedTo: "snatch_block:lower_clevis",
+          excludedSurfaces: ["snatch_block:clevis_cheek"]
+        });
+      }
+
+      const structuredScars = [];
+      if (b.id === "axle") {
+        structuredScars.push({
+          kind: "bent_left",
+          deflection_rad: 0.19,
+          plasticSet_m: 0.038,
+          emptyMountingHoles: 4
+        });
+      }
+      if (b.id === "winch_drum" && sim.plasticExtension_m > 0) {
+        structuredScars.push({
+          kind: "cable_plastic_yield",
+          deflection_rad: 0.0,
+          plasticSet_m: +sim.plasticExtension_m.toFixed(6),
+          emptyMountingHoles: 0
+        });
+      }
+      if (b.id === "winch_drum" && sim.cableSnapped) {
+        structuredScars.push({
+          kind: "cable_parted",
+          deflection_rad: 0.0,
+          plasticSet_m: +sim.plasticExtension_m.toFixed(6),
+          emptyMountingHoles: 0
+        });
+      }
+
+      return {
+        entityId: b.id,
+        ldrawPart: b.spec.ldraw,
+        owner: b.owner,
+        revision: b.rev,
+        mass_kg: b.mass_kg,
+        transform_m,
+        collider: {
+          shape: b.spec.shape,
+          mask: 7,
+          contactTolerance_m: 0.002
+        },
+        connections,
+        state: sim.partStates[b.id] || "mounted",
+        parentIds: b.id === "axle" ? ["donor_pickup_rear_axle"] : [],
+        residueIds: [],
+        scars: structuredScars
+      };
+    });
+  }
+
+  function buildLegosGraph() {
+    const N = sim.controls.supportingStrands;
+    const isTensioned = sim.takeUpTick > 0 && !sim.cableSnapped;
+    return {
+      title: "The last axle",
+      location: "spur",
+      trial: "019",
+      order: "L-056",
+      company: "II",
+      case: "Slack",
+      entities: [
+        { id: "rig", type: "vehicle", name: "Recovery truck", traits: ["empty_receiver", "rear_hoist_gantry"], location: "spur", state: sim.partStates.rig },
+        { id: "axle", type: "part", name: "Bent axle", traits: ["bent_left", "four_empty_holes"], location: "spur", state: sim.partStates.axle },
+        { id: "shed", type: "structure", name: "Tin shed", traits: ["braced", "three_bay"], location: "spur", state: sim.partStates.shed },
+        { id: "train", type: "vehicle", name: "Smelter train", traits: ["advancing"], location: "spur", state: sim.partStates.train },
+        { id: "winch_drum", type: "mechanism", name: "Constant-radius grooved hoist drum", traits: ["ratchet_pawl", "radius_0_06m"], location: "spur", state: sim.partStates.winch_drum },
+        { id: "snatch_block", type: "mechanism", name: "Traveling lower pulley block", traits: [N === 2 ? "supporting_strands_2" : "supporting_strands_1"], location: "spur", state: sim.partStates.snatch_block },
+        { id: "dead_end_anchor", type: "pin", name: "Gantry crosshead standing-end clevis", traits: [N === 2 ? "pinned" : "unpinned"], location: "spur", state: sim.partStates.dead_end_anchor }
+      ],
+      goals: [
+        { id: "clear", name: "Clear the rail envelope", owner: "rig" }
+      ],
+      obstacles: [
+        { id: "brace", name: "Loaded diagonal", affects: "clear", deflection_m: +sim.braceDeflection_m.toFixed(6) }
+      ],
+      shifts: [
+        {
+          id: "catch",
+          name: "Hook takes load",
+          from: "mounted",
+          to: "tensioned",
+          causes: ["brace"],
+          results_in: "axle_loaded",
+          triggered: isTensioned,
+          tick: sim.takeUpTick
+        },
+        {
+          id: "reeve",
+          name: "Salvage snatch-block reeving choice",
+          from: "supporting_strands_1",
+          to: "supporting_strands_2",
+          activeStrands: N,
+          results_in: N === 2 ? "half_travel_half_torque" : "full_travel_full_torque"
+        }
+      ],
+      relations: [
+        { morphism: "carries", from: "rig", to: "axle" },
+        { morphism: "catches", from: "axle", to: "shed" },
+        { morphism: "approaches", from: "train", to: "shed" },
+        { morphism: "reeves", from: "winch_drum", to: "snatch_block", supportingStrands: N }
+      ],
+      timeline: [
+        {
+          id: "approach",
+          description: "Before clearance is measured",
+          scenes: [
+            {
+              id: "pull",
+              description: "Slack straightens and tension rises at the hoist strands",
+              entities: ["rig", "axle", "shed", "train", "winch_drum", "snatch_block"],
+              shifts: ["reeve", "catch"]
+            }
+          ]
+        }
+      ]
+    };
+  }
+
+  /* =========================================================================
+   * 8. DIEGETIC 3D WORLD RENDERER (NO HUD OVERLAY ON #stage!)
+   * ========================================================================= */
+  function resizeCanvasIfNeeded() {
+    const stage = document.getElementById("stage");
+    const rect = stage.getBoundingClientRect();
+    const rawDpr = window.devicePixelRatio || 1;
+    const dpr = fingersShim.active ? Math.min(1.0, rawDpr) : Math.max(0.78, Math.min(1.55, rawDpr));
+    let w = Math.max(1, Math.floor(rect.width * dpr));
+    let h = Math.max(1, Math.floor(rect.height * dpr));
+    // Enforce 1.8 MP framebuffer cap per ADAPTER_CONTRACT.md §2.7
+    if (w * h > 1800000) {
+      const s = Math.sqrt(1800000 / (w * h));
+      w = Math.max(1, Math.floor(w * s));
+      h = Math.max(1, Math.floor(h * s));
+    }
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    camera.aspect = w / h;
+    return { w, h };
+  }
+
+  function drawLine3D(a, b, color, widthPx, dash) {
+    const pa = projectPoint(a[0], a[1], a[2], canvas.width, canvas.height);
+    const pb = projectPoint(b[0], b[1], b[2], canvas.width, canvas.height);
+    if (!pa || !pb) return;
+    ctx.save();
+    if (dash) ctx.setLineDash(dash);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = widthPx;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(pa.x, pa.y);
+    ctx.lineTo(pb.x, pb.y);
+    ctx.stroke();
+    ctx.restore();
+    renderer.info.render.calls += 1;
+    renderer.info.render.triangles += 2;
+  }
+
+  function drawQuad3D(pts, fill, stroke, lineW) {
+    const proj = [];
+    for (let i = 0; i < pts.length; i++) {
+      const p = projectPoint(pts[i][0], pts[i][1], pts[i][2], canvas.width, canvas.height);
+      if (!p) return;
+      proj.push(p);
+    }
+    ctx.beginPath();
+    ctx.moveTo(proj[0].x, proj[0].y);
+    for (let i = 1; i < proj.length; i++) ctx.lineTo(proj[i].x, proj[i].y);
+    ctx.closePath();
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = lineW || 1.2;
+      ctx.stroke();
+    }
+    renderer.info.render.calls += 1;
+    renderer.info.render.triangles += Math.max(1, pts.length - 2);
+  }
+
+  function drawDisc3D(center, radiusM, fill, stroke, spokeAngleRad, spokeColor) {
+    const p = projectPoint(center[0], center[1], center[2], canvas.width, canvas.height);
+    if (!p) return p;
+    const rPx = Math.max(2, radiusM * p.scale);
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, rPx, 0, Math.PI * 2);
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = Math.max(1.2, rPx * 0.12);
+      ctx.stroke();
+    }
+    if (typeof spokeAngleRad === "number") {
+      ctx.strokeStyle = spokeColor || "#f5c242";
+      ctx.lineWidth = Math.max(2.0, rPx * 0.18);
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(p.x + Math.cos(spokeAngleRad) * rPx * 0.92, p.y + Math.sin(spokeAngleRad) * rPx * 0.92);
+      ctx.stroke();
+    }
+    renderer.info.render.calls += 1;
+    renderer.info.render.triangles += 16;
+    return p;
+  }
+
+  function renderWorld() {
+    const t0 = performance.now();
+    const { w, h } = resizeCanvasIfNeeded();
+    camera.updateMatrices();
+
+    renderer.info.render.calls = 0;
+    renderer.info.render.triangles = 0;
+
+    // Audio-only blind critic mode option ("listen with the picture hidden" per S3*)
+    if (sim.hidePicture) {
+      ctx.fillStyle = "#0a0d0f";
+      ctx.fillRect(0, 0, w, h);
+      return;
+    }
+
+    // Sky & flooded East Tennessee spur backdrop gradient
+    const sky = ctx.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0.0, "#19232b");
+    sky.addColorStop(0.54, "#26343d");
+    sky.addColorStop(0.56, "#1b2320");
+    sky.addColorStop(1.0, "#121716");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, h);
+
+    // Flooded spur water ditch & gravel yard floor
+    drawQuad3D(
+      [[-8, 0.0, -10], [10, 0.0, -10], [10, 0.0, 5], [-8, 0.0, 5]],
+      "#1d2422", "#28322f", 1
+    );
+    // Flooded ditch water shimmer beside rail bed
+    drawQuad3D(
+      [[2.8, 0.02, -12], [7.8, 0.02, -12], [7.8, 0.02, 4], [2.8, 0.02, 4]],
+      "#192d38", "#244352", 1
+    );
+
+    // Spur rail ties, steel rails, and diegetic white CHALK CLEARANCE LINE
+    for (let rz = -10; rz <= 3; rz += 0.85) {
+      drawLine3D([4.3, 0.04, rz], [6.2, 0.04, rz], "#3b3129", 2.5);
+    }
+    drawLine3D([4.65, 0.07, -11], [4.65, 0.07, 3.5], "#6f7c85", 2.2);
+    drawLine3D([5.85, 0.07, -11], [5.85, 0.07, 3.5], "#6f7c85", 2.2);
+    // White chalk rail envelope clearance line (diegetic world cue)
+    drawLine3D([3.55, 0.05, -10.5], [3.55, 0.05, 3.2], "#d9dfd4", 2.0, [9, 7]);
+
+    // Advancing smelter train in background along spur track
+    const tz = sim.trainZ_m;
+    drawQuad3D(
+      [[4.35, 0.18, tz], [6.15, 0.18, tz], [6.15, 2.75, tz], [4.35, 2.75, tz]],
+      "#2b2523", "#4f423c", 1.8
+    );
+    drawQuad3D(
+      [[4.35, 0.18, tz - 3.6], [4.35, 0.18, tz], [4.35, 2.75, tz], [4.35, 2.75, tz - 3.6]],
+      "#231e1d", "#443934", 1.4
+    );
+    // Smelter locomotive headlamp glow
+    drawDisc3D([5.25, 2.25, tz + 0.02], 0.16, "#f4d58d", "#e09f3e");
+
+    // Three-bay braced tin shed beside the spur (shed + loaded diagonal brace)
+    const bx = -sim.braceDeflection_m;
+    const shedX0 = 1.25, shedX1 = 3.35, shedZ = -0.85;
+    for (let bay = 0; bay <= 3; bay++) {
+      const postX = shedX0 + (bay / 3) * (shedX1 - shedX0);
+      drawLine3D([postX, 0.0, shedZ], [postX, 2.95, shedZ], "#555e63", 3.2);
+    }
+    // Corrugated tin roof plane
+    drawQuad3D(
+      [[shedX0 - 0.15, 2.95, shedZ + 0.45], [shedX1 + 0.15, 2.75, shedZ + 0.45],
+       [shedX1 + 0.15, 2.75, shedZ - 1.55], [shedX0 - 0.15, 2.95, shedZ - 1.55]],
+      "#3f484d", "#626f75", 1.6
+    );
+    // Loaded diagonal shed brace (deflects visibly under horizontal tie reaction)
+    drawLine3D([shedX0 + bx * 4.0, 2.90, shedZ], [shedX0 + 0.95, 0.05, shedZ], "#b56935", 3.8);
+
+    // Timber & steel salvage rest crib pad (crib_pad, top surface at y = 0.58 m)
+    drawQuad3D(
+      [[-0.36, 0.0, 0.24], [0.58, 0.0, 0.24], [0.58, 0.58, 0.24], [-0.36, 0.58, 0.24]],
+      "#4f3d2d", "#7a6048", 2.0
+    );
+    // Horizontal crisp pad contact datum ledge
+    drawLine3D([-0.42, 0.58, 0.25], [0.64, 0.58, 0.25], "#c9a66b", 2.4);
+
+    // Recovery truck chassis & planted rear A-frame gantry (rig)
+    const pitch = sim.rigPitch_rad;
+    const cosP = Math.cos(pitch), sinP = Math.sin(pitch);
+    function rigPt(lx, ly, lz) {
+      // Pivot around rear axle (-1.45, 0.53, 0)
+      const px = lx - (-1.45);
+      const py = ly - 0.53;
+      return [
+        -1.45 + px * cosP + py * sinP,
+        0.53 - px * sinP + py * cosP,
+        lz
+      ];
+    }
+
+    // Truck bed & cab silhouette
+    drawQuad3D(
+      [rigPt(-3.85, 0.55, 0.55), rigPt(-0.85, 0.55, 0.55), rigPt(-0.85, 1.18, 0.55), rigPt(-3.85, 1.18, 0.55)],
+      "#8c2d25", "#c0463c", 2.0
+    );
+    drawQuad3D(
+      [rigPt(-3.75, 1.18, 0.52), rigPt(-2.55, 1.18, 0.52), rigPt(-2.35, 2.05, 0.52), rigPt(-3.65, 2.05, 0.52)],
+      "#9e352c", "#cc5146", 1.8
+    );
+    // Front & rear tires + visible rear suspension coil compression
+    drawDisc3D([-3.35, 0.52, 0.62], 0.50, "#191c1e", "#464e54", 0, "#76828a");
+    drawDisc3D([-1.45, 0.52, 0.62], 0.52, "#191c1e", "#464e54", 0, "#76828a");
+    // Rear outrigger stabilizer spade planted onto yard ground
+    drawLine3D(rigPt(-0.92, 0.62, 0.35), [-0.72, 0.02, 0.35], "#6e7a82", 4.5);
+
+    // Diegetic vertical story-pole mast with painted 0.25 m / 0.50 m gauge notches (world geometry, not HUD!)
+    const mastX = -0.52;
+    drawLine3D([mastX, 0.58, 0.15], [mastX, 3.38, 0.15], "#39444c", 5.0);
+    for (let k = 0; k <= 10; k++) {
+      const my = 0.58 + k * 0.25;
+      const major = (k % 2 === 0);
+      const tickLen = major ? 0.13 : 0.07;
+      const col = k === 4 ? "#59c47a" : (k === 8 ? "#f0a548" : (major ? "#cfd8dc" : "#7c8b94"));
+      drawLine3D([mastX, my, 0.16], [mastX + tickLen, my, 0.16], col, major ? 2.6 : 1.5);
+    }
+
+    // Rear A-frame hoist boom legs & top crosshead beam (red Technic-inspired steel bridge)
+    const crownPos = [0.00, sim.yCrownBase_m - 1.45 * Math.sin(pitch), 0.0];
+    const anchorPos = [0.22, sim.yCrownBase_m - 1.45 * Math.sin(pitch), 0.0];
+    drawLine3D(rigPt(-1.55, 1.15, 0.32), [crownPos[0] - 0.12, crownPos[1] + 0.10, 0.12], "#b8332a", 6.0);
+    drawLine3D(rigPt(-0.92, 1.15, -0.28), [anchorPos[0] + 0.10, anchorPos[1] + 0.10, -0.12], "#912720", 5.0);
+    // Horizontal red crosshead bridge beam carrying crown sheave & dead-end anchor clevis
+    drawLine3D([-0.22, crownPos[1] + 0.10, 0.0], [0.42, anchorPos[1] + 0.10, 0.0], "#d63e33", 8.5);
+    // Back-stay tie rod from gantry to shed brace
+    drawLine3D([0.38, anchorPos[1] + 0.08, -0.05], [shedX0 + bx * 4.0, 2.85, shedZ], "#526069", 1.6, [4, 4]);
+
+    // Winch drum cradle + diegetic torsion torque-arm spring indicator
+    const drumPos = rigPt(-0.98, 1.42, 0.18);
+    // Torque arm deflects proportionally to inputTorque_Nm (visibly ~2x deflection on 1-strand vs 2-strand!)
+    const torqueFlexRad = Math.min(0.68, sim.inputTorque_Nm / 450.0);
+    const armTip = [
+      drumPos[0] - 0.42 * Math.cos(0.35 + torqueFlexRad),
+      drumPos[1] + 0.42 * Math.sin(0.35 + torqueFlexRad),
+      drumPos[2] + 0.06
+    ];
+    drawLine3D(drumPos, armTip, "#e08e3c", 3.6);
+    // Constant-radius grooved winch drum with high-contrast rotating spoke & 12 ratchet teeth
+    const drumProj = drawDisc3D(drumPos, 0.24, "#2d373e", "#9aa8b2", -sim.drumAngle_rad, "#ffd15c");
+    if (drumProj) {
+      // Draw ratchet teeth ring & oscillating anti-reverse pawl lever
+      const rTeeth = Math.max(4, 0.27 * drumProj.scale);
+      ctx.strokeStyle = "#7a8891";
+      ctx.lineWidth = 1.4;
+      for (let t = 0; t < 12; t++) {
+        const ang = -sim.drumAngle_rad + (t * Math.PI * 2) / 12;
+        ctx.beginPath();
+        ctx.moveTo(drumProj.x + Math.cos(ang) * rTeeth * 0.86, drumProj.y + Math.sin(ang) * rTeeth * 0.86);
+        ctx.lineTo(drumProj.x + Math.cos(ang) * rTeeth * 1.04, drumProj.y + Math.sin(ang) * rTeeth * 1.04);
+        ctx.stroke();
+      }
+    }
+    const pawlPivot = [drumPos[0] - 0.24, drumPos[1] + 0.24, drumPos[2] + 0.05];
+    const pawlTip = [
+      drumPos[0] - 0.06,
+      drumPos[1] + 0.21 + Math.sin(sim.pawlAngle_rad) * 0.08,
+      drumPos[2] + 0.05
+    ];
+    drawLine3D(pawlPivot, pawlTip, "#f2b84b", 3.4);
+
+    // Upper crown sheave wheel (boom_sheave) & standing-end clevis anchor (dead_end_anchor)
+    const liveSheaveSpin = -sim.drumAngle_rad * (sim.controls.spoolRadius_m / 0.11);
+    drawDisc3D(crownPos, 0.13, "#7f8c94", "#cfd8de", liveSheaveSpin, "#20272b");
+
+    const N = sim.controls.supportingStrands;
+    // Standing-end anchor clevis with two blue Technic-style axle-pins when 2-strand reeved
+    drawDisc3D(anchorPos, 0.065, N === 2 ? "#2d7dd2" : "#3a434a", N === 2 ? "#8ecae6" : "#6c7880");
+
+    // Traveling lower snatch-block sheave & hook housing (snatch_block)
+    const xLoad = 0.11 + sim.xSwing_m;
+    const snatchCenter = [xLoad, sim.yHook_m + 0.30, 0.0];
+    const lowerSheaveSpin = N === 2 ? liveSheaveSpin * 0.5 : 0;
+    drawDisc3D(snatchCenter, 0.125, "#b83a2e", "#e86f61", lowerSheaveSpin, "#f3d37a");
+
+    // Cable strands: diegetic catenary sag when slackLength_m > 0, snapping taut under tension!
+    const tensionRatio = Math.min(1, sim.cableTension_N / 5200.0);
+    const cableColor = sim.cableSnapped
+      ? "#c94a4a"
+      : (sim.slackLength_m > 0.002 ? "#8d99a1" : (tensionRatio > 0.65 ? "#f4e285" : "#dce4e8"));
+    const cableWidth = sim.slackLength_m > 0.002 ? 2.4 : (2.6 + tensionRatio * 1.1);
+
+    function drawCableSegmentWithSag(p0, p1, sagM) {
+      const steps = 14;
+      let prev = null;
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps;
+        const sagProfile = 4 * u * (1 - u);
+        const wx = p0[0] + (p1[0] - p0[0]) * u + sagProfile * sagM * 0.42;
+        const wy = p0[1] + (p1[1] - p0[1]) * u - sagProfile * sagM * 0.85;
+        const wz = p0[2] + (p1[2] - p0[2]) * u;
+        const cur = projectPoint(wx, wy, wz, w, h);
+        if (prev && cur) {
+          ctx.strokeStyle = cableColor;
+          ctx.lineWidth = cableWidth;
+          ctx.beginPath();
+          ctx.moveTo(prev.x, prev.y);
+          ctx.lineTo(cur.x, cur.y);
+          ctx.stroke();
+          renderer.info.render.calls += 1;
+          renderer.info.render.triangles += 2;
+        }
+        prev = cur;
+      }
+    }
+
+    if (!sim.cableSnapped) {
+      const visSag = Math.min(0.46, sim.slackLength_m * 2.25);
+      // Deck lead from winch drum to upper crown sheave
+      drawCableSegmentWithSag([drumPos[0] + 0.06, drumPos[1] + 0.16, drumPos[2]], [crownPos[0] - 0.08, crownPos[1] + 0.06, 0], visSag * 0.35);
+
+      if (N === 1) {
+        // 1 supporting strand: direct vertical haul line from crown sheave to snatch-block clevis
+        drawCableSegmentWithSag([crownPos[0], crownPos[1] - 0.09, 0], [snatchCenter[0], snatchCenter[1] + 0.10, 0], visSag);
+      } else {
+        // 2 supporting strands: live strand down left groove of snatch sheave + return strand up right groove to blue anchor pins!
+        drawCableSegmentWithSag([crownPos[0], crownPos[1] - 0.09, 0], [snatchCenter[0] - 0.10, snatchCenter[1], 0], visSag * 0.72);
+        drawCableSegmentWithSag([snatchCenter[0] + 0.10, snatchCenter[1], 0], [anchorPos[0], anchorPos[1] - 0.05, 0], visSag * 0.72);
+      }
+    } else {
+      // Parted cable ends after explicit snap
+      drawLine3D([crownPos[0], crownPos[1] - 0.09, 0], [crownPos[0] - 0.18, crownPos[1] - 0.85, 0.1], "#d9534f", 2.4);
+    }
+
+    // Hook shackle linking snatch_block to bent donor pickup axle
+    const axlePos = [xLoad, sim.yHook_m, 0.0];
+    drawLine3D([snatchCenter[0], snatchCenter[1] - 0.11, 0], [axlePos[0], axlePos[1] + 0.08, 0], "#cfd8de", 3.4);
+
+    // Bent donor pickup rear axle (bent_left scar: 0.19 rad left bend + 4 visible empty mounting holes!)
+    const yawC = Math.cos(sim.axleYaw_rad) * 0.62;
+    const yawS = Math.sin(sim.axleYaw_rad) * 0.62;
+    // Left half-shaft bent down/back by 0.19 rad (persistent scar!)
+    const leftEnd = [axlePos[0] - yawC, axlePos[1] - 0.12, axlePos[2] - yawS];
+    const rightEnd = [axlePos[0] + yawC, axlePos[1] + 0.01, axlePos[2] + yawS];
+    drawLine3D(leftEnd, axlePos, "#d48c46", 6.5);
+    drawLine3D(axlePos, rightEnd, "#c27d38", 6.5);
+    // Differential pumpkin housing + 4 empty mounting holes
+    const diffProj = drawDisc3D(axlePos, 0.13, "#6d4c32", "#e09f5a");
+    if (diffProj) {
+      const holeOff = Math.max(3, 0.065 * diffProj.scale);
+      const holeR = Math.max(1.5, 0.022 * diffProj.scale);
+      const offsets = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
+      ctx.fillStyle = "#111518";
+      ctx.strokeStyle = "#f0c987";
+      ctx.lineWidth = 1.0;
+      for (let i = 0; i < 4; i++) {
+        ctx.beginPath();
+        ctx.arc(diffProj.x + offsets[i][0] * holeOff, diffProj.y + offsets[i][1] * holeOff, holeR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+    // Brake drum flanges at axle ends
+    drawDisc3D(leftEnd, 0.11, "#45382e", "#9e826b");
+    drawDisc3D(rightEnd, 0.11, "#45382e", "#9e826b");
+
+    // Record frame duration for p50/p95 telemetry
+    const dtMs = performance.now() - t0;
+    perfStats.frameTimes.push(dtMs);
+    if (perfStats.frameTimes.length > 600) perfStats.frameTimes.shift();
+    if (dtMs > perfStats.worstStall_ms) perfStats.worstStall_ms = dtMs;
+  }
+
+  /* =========================================================================
+   * 9. UNIFIED TOUCH / POINTER INPUT PIPELINE ON #stage
+   * ========================================================================= */
+  const activePointers = new Map();
+  let pointerDownInfo = null;
+  let longPressTimer = null;
+  let prevPinchDist = null;
+
+  canvas.addEventListener("pointerdown", (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const src = e.pointerType === "touch" ? "touch" : "pointer";
+    if (activePointers.size === 1) {
+      pointerDownInfo = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: false, src };
+      clearTimeout(longPressTimer);
+      longPressTimer = setTimeout(() => {
+        if (pointerDownInfo && !pointerDownInfo.moved && activePointers.size === 1) {
+          // Long-press (> 400 ms) toggles dead-end anchor reeving pin
+          adapter.injectInput({ source: src, action: "hitch", targetId: "dead_end_anchor" });
+          syncToolbarUI();
+        }
+      }, 410);
+    } else if (activePointers.size === 2) {
+      clearTimeout(longPressTimer);
+      const pts = Array.from(activePointers.values());
+      prevPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    }
+  });
+
+  canvas.addEventListener("pointermove", (e) => {
+    if (!activePointers.has(e.pointerId)) return;
+    const prev = activePointers.get(e.pointerId);
+    const dx = e.clientX - prev.x;
+    const dy = e.clientY - prev.y;
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (pointerDownInfo && Math.hypot(e.clientX - pointerDownInfo.x, e.clientY - pointerDownInfo.y) > 8) {
+      pointerDownInfo.moved = true;
+      clearTimeout(longPressTimer);
+    }
+
+    if (activePointers.size === 1) {
+      // Read-only camera orbit (S2 invariant: never mutates physics!)
+      camera.orbitYaw = Math.max(-1.35, Math.min(1.35, camera.orbitYaw - dx * 0.006));
+      camera.orbitPitch = Math.max(-0.55, Math.min(0.75, camera.orbitPitch + dy * 0.004));
+    } else if (activePointers.size === 2) {
+      const pts = Array.from(activePointers.values());
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      if (prevPinchDist && prevPinchDist > 10) {
+        camera.zoom = Math.max(0.32, Math.min(2.8, camera.zoom * (dist / prevPinchDist)));
+      }
+      prevPinchDist = dist;
+    }
+  });
+
+  function onPointerEnd(e) {
+    clearTimeout(longPressTimer);
+    if (pointerDownInfo && pointerDownInfo.id === e.pointerId) {
+      const elapsed = performance.now() - pointerDownInfo.t;
+      if (!pointerDownInfo.moved && elapsed < 280) {
+        adapter.injectInput({ source: pointerDownInfo.src, action: "select", targetId: "axle" });
+      }
+      pointerDownInfo = null;
+    }
+    activePointers.delete(e.pointerId);
+    if (activePointers.size < 2) prevPinchDist = null;
+  }
+  canvas.addEventListener("pointerup", onPointerEnd);
+  canvas.addEventListener("pointercancel", onPointerEnd);
+  canvas.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    camera.zoom = Math.max(0.32, Math.min(2.8, camera.zoom * (e.deltaY < 0 ? 1.08 : 0.92)));
+  }, { passive: false });
+
+  /* =========================================================================
+   * 10. TOP-BAR UI WIRING (Strictly outside #stage; supports blind mode)
+   * ========================================================================= */
+  const btnPlay = document.getElementById("btn-play");
+  const btnReset = document.getElementById("btn-reset");
+  const btnReeve1 = document.getElementById("btn-reeve-1");
+  const btnReeve2 = document.getElementById("btn-reeve-2");
+  const selLens = document.getElementById("sel-lens");
+  const btnSound = document.getElementById("btn-sound");
+  const btnBlindPic = document.getElementById("btn-blind-pic");
+  const btnButter = document.getElementById("btn-butter");
+  const barTitle = document.getElementById("bar-title");
+  const barStatus = document.getElementById("bar-status");
+
+  function syncToolbarUI() {
+    btnPlay.textContent = sim.playing ? "Pause" : "Play";
+    btnPlay.classList.toggle("active", sim.playing);
+    if (sim.blindLabel) {
+      // Blind Critic mode: conceal control/variant strand labels in toolbar!
+      barTitle.textContent = "L-057 · " + sim.blindLabel;
+      btnReeve1.style.display = "none";
+      btnReeve2.style.display = "none";
+    } else {
+      barTitle.textContent = "UP BACK · 019 SLACK";
+      btnReeve1.style.display = "";
+      btnReeve2.style.display = "";
+      btnReeve1.classList.toggle("active", sim.controls.supportingStrands === 1);
+      btnReeve2.classList.toggle("active", sim.controls.supportingStrands === 2);
+    }
+    selLens.value = camera.lens;
+    btnSound.textContent = soundEngine.enabled ? "Audio: On" : "Audio: Off";
+    btnSound.classList.toggle("active", soundEngine.enabled);
+    btnBlindPic.textContent = sim.hidePicture ? "Picture: Hidden" : "Picture: On";
+    btnButter.textContent = fingersShim.active ? "Butter: On" : "Butter: Off";
+    btnButter.classList.toggle("active", fingersShim.active);
+    barStatus.textContent = "t=" + (sim.tick * DT).toFixed(2) + "s";
+  }
+
+  btnPlay.addEventListener("click", () => { sim.playing = !sim.playing; syncToolbarUI(); });
+  btnReset.addEventListener("click", () => { adapter.reset(); });
+  btnReeve1.addEventListener("click", () => { adapter.reset({ variant: "control" }); });
+  btnReeve2.addEventListener("click", () => { adapter.reset({ variant: "variant" }); });
+  selLens.addEventListener("change", () => {
+    camera.lens = selLens.value;
+    camera.orbitYaw = 0;
+    camera.orbitPitch = 0;
+    camera.updateMatrices();
+    sim.cameras.push({
+      tick: sim.tick,
+      lens: camera.lens,
+      pos: [+camera.position.x.toFixed(3), +camera.position.y.toFixed(3), +camera.position.z.toFixed(3)],
+      lookAt: [+camera.target.x.toFixed(3), +camera.target.y.toFixed(3), +camera.target.z.toFixed(3)],
+      fov: camera.fov,
+      headOffset: camera.headOffset.map((v) => +v.toFixed(4))
+    });
+  });
+  btnSound.addEventListener("click", () => {
+    soundEngine.setEnabled(!soundEngine.enabled);
+    syncToolbarUI();
+  });
+  btnBlindPic.addEventListener("click", () => {
+    sim.hidePicture = !sim.hidePicture;
+    syncToolbarUI();
+    renderWorld();
+  });
+  btnButter.addEventListener("click", () => {
+    fingersShim.active = !fingersShim.active;
+    fingersShim.mode = fingersShim.active ? "both" : "off";
+    syncToolbarUI();
+  });
+
+  /* =========================================================================
+   * 11. PUBLIC CONTRACT: window.leonidasAdapter & window.yard SHIM
+   * ========================================================================= */
+  const adapter = {
+    contractVersion: "leonidas-second-impact/v1",
+    meta: Object.freeze({
+      trial: "019",
+      order: "L-056",
+      company: "II",
+      baselineRevision: BASELINE_REV,
+      units: Object.freeze({
+        length: "m",
+        mass: "kg",
+        time: "s",
+        force: "N",
+        lduToMeter: LDU_TO_M
+      }),
+      fixedStepHz: FIXED_HZ,
+      maxSubsteps: SUBSTEPS
+    }),
+
+    init(config) {
+      const tracking = (config && config.tracking) ? config.tracking : "off";
+      fingersShim.active = tracking !== "off";
+      fingersShim.mode = tracking;
+      if (config && typeof config.seed === "number") {
+        sim.baseSeed = config.seed >>> 0;
+      }
+      setupSimulation(config || {});
+      renderWorld();
+    },
+
+    reset(config) {
+      if (config && typeof config.seed === "number") {
+        sim.baseSeed = config.seed >>> 0;
+      }
+      setupSimulation(config || {});
+      renderWorld();
+    },
+
+    stepTicks(ticks) {
+      const count = (typeof ticks === "number" && ticks >= 0) ? Math.floor(ticks) : 1;
+      for (let i = 0; i < count; i++) {
+        stepOneTick();
+      }
+      barStatus.textContent = "t=" + (sim.tick * DT).toFixed(2) + "s";
+      const q = getQuantizedState();
+      return {
+        tick: q.tick,
+        time_s: +(q.tick * DT).toFixed(6),
+        stateHash: q.stateHash,
+        metrics: q.metrics
+      };
+    },
+
+    advance(dtSeconds) {
+      const dt = Math.max(0, Math.min(0.25, Number(dtSeconds) || 0));
+      sim.carrySec += dt;
+      let executed = 0;
+      while (sim.carrySec + 1e-9 >= DT) {
+        stepOneTick();
+        sim.carrySec = Math.max(0, sim.carrySec - DT);
+        executed += 1;
+      }
+      if (executed > 0) {
+        barStatus.textContent = "t=" + (sim.tick * DT).toFixed(2) + "s";
+      }
+      return executed;
+    },
+
+    draw(_dtSeconds) {
+      renderWorld();
+    },
+
+    getExperimentSpec() {
+      return {
+        independentVariable: {
+          name: "supportingStrands",
+          units: "strands",
+          control: 1,
+          variant: 2
+        },
+        heldControls: {
+          drumTurns: { value: 3.0, units: "rev" },
+          drumRotation_rad: { value: +(6 * Math.PI).toFixed(6), units: "rad" },
+          spoolRadius_m: { value: 0.06, units: "m" },
+          gearRatio: { value: 1.0, units: "ratio" },
+          initialSlack_m: { value: 0.18, units: "m" },
+          suspendedLoadMass_kg: { value: 420.0, units: "kg" },
+          totalSystemMass_kg: { value: TOTAL_INITIAL_MASS_KG, units: "kg" },
+          gravity_mps2: { value: GRAVITY, units: "m/s^2" },
+          fixedStepHz: { value: FIXED_HZ, units: "Hz" },
+          cableSubsteps: { value: SUBSTEPS, units: "substeps/tick" }
+        },
+        predictedSign: {
+          metric: "hookLift_m",
+          direction: "decrease",
+          units: "m",
+          expectedRatioVariantOverControl: 0.5,
+          secondaryMetric: "peakInputTorque_Nm",
+          secondaryDirection: "decrease",
+          secondaryUnits: "N*m",
+          secondaryExpectedRatioVariantOverControl: 0.5
+        },
+        glancingHitConfig: {
+          overrideControls: {
+            glancingHit: true,
+            glancingImpulse_Ns: 680.0
+          }
+        }
+      };
+    },
+
+    applyPerturbation(op) {
+      if (!op || typeof op !== "object") return;
+      let nextVariant = sim.variant;
+      if (op.reverseControl) {
+        if (sim.controls.supportingStrands === 1) {
+          nextVariant = sim.blindLabel ? "take_alpha" : "variant";
+        } else {
+          nextVariant = sim.blindLabel ? "take_beta" : "control";
+        }
+      }
+      let nextSeed = sim.seed;
+      if (typeof op.seedOffset === "number") {
+        nextSeed = (sim.baseSeed + op.seedOffset) >>> 0;
+      }
+      const nextControls = Object.assign({}, sim.controls);
+      if (op.reverseControl) {
+        nextControls.supportingStrands = sim.controls.supportingStrands === 1 ? 2 : 1;
+      }
+      if (op.overrideControls && typeof op.overrideControls === "object") {
+        Object.assign(nextControls, op.overrideControls);
+      }
+      setupSimulation({
+        seed: nextSeed,
+        variant: nextVariant,
+        controls: nextControls
+      });
+      renderWorld();
+    },
+
+    injectInput(event) {
+      if (!event || typeof event !== "object" || !event.action) return false;
+      if (typeof event.tick === "number" && event.tick > sim.tick) {
+        sim.scheduledInputs.push(Object.assign({}, event));
+        return true;
+      }
+      return applyInputEventNow(event);
+    },
+
+    getManifest() {
+      return buildManifest();
+    },
+
+    getLegosGraph() {
+      return buildLegosGraph();
+    },
+
+    verifyConservation() {
+      const manifest = buildManifest();
+      const expectedInitial = +(TOTAL_INITIAL_MASS_KG - 420.0 + sim.controls.axleMass_kg + sim.controls.snatchBlockMass_kg).toFixed(6);
+      const currentMass = +manifest.reduce((acc, item) => acc + item.mass_kg, 0).toFixed(6);
+      const massError = +Math.abs(currentMass - expectedInitial).toFixed(9);
+      const seenIds = new Set();
+      const duplicateOwners = [];
+      for (let i = 0; i < manifest.length; i++) {
+        const m = manifest[i];
+        if (seenIds.has(m.entityId)) {
+          duplicateOwners.push(m.entityId);
+        }
+        seenIds.add(m.entityId);
+        if (!/^(?:world|press|rack|flight|rig:[0-3]|animal:[1-9]\d*)$/.test(m.owner)) {
+          duplicateOwners.push(m.entityId + ":invalid_owner:" + m.owner);
+        }
+      }
+      return {
+        valid: massError < 1e-6 && duplicateOwners.length === 0 && sim.maxIntrusion_m <= 0.005,
+        initialMass: expectedInitial,
+        currentMass,
+        massError,
+        duplicateOwners,
+        maxIntrusion_m: +sim.maxIntrusion_m.toFixed(6)
+      };
+    },
+
+    cerebro: {
+      getTrace() {
+        recordTickSample();
+        const q = getQuantizedState();
+        return {
+          schema: "leonidas-cerebro-trace/v1",
+          trial: "019",
+          order: "L-056",
+          company: "II",
+          case: "Slack",
+          baselineRevision: BASELINE_REV,
+          variant: sim.variant,
+          seed: sim.seed,
+          fixedStepHz: FIXED_HZ,
+          cableSubsteps: SUBSTEPS,
+          experimentSpec: adapter.getExperimentSpec(),
+          initialSnapshot: sim.initialSnapshot,
+          inputTicks: sim.inputTicks.slice(),
+          stateTransitions: sim.stateTransitions.slice(),
+          contactLedger: sim.contactLedger.slice(),
+          cameras: sim.cameras.slice(),
+          audioEvents: sim.audioEvents.slice(),
+          tickSamples: sim.tickSamples.slice(),
+          finalState: q,
+          conservation: adapter.verifyConservation(),
+          perfReport: adapter.getPerfReport()
+        };
+      },
+
+      loadReplay(trace, _options) {
+        if (!trace || typeof trace !== "object") return;
+        const replayControls = Object.assign(
+          {},
+          (trace.initialSnapshot && trace.initialSnapshot.controls) || DEFAULT_CONTROLS,
+          { autoSchedule: false }
+        );
+        setupSimulation({
+          seed: trace.seed >>> 0,
+          variant: trace.variant || "control",
+          controls: replayControls
+        });
+        // Queue exact recorded inputTicks from trace
+        sim.scheduledInputs = (trace.inputTicks || []).map((ev) => Object.assign({}, ev, { _done: false }));
+        renderWorld();
+      },
+
+      getQuantizedState() {
+        return getQuantizedState();
+      }
+    },
+
+    getPerfReport() {
+      const sorted = perfStats.frameTimes.slice().sort((a, b) => a - b);
+      const pick = (p) => sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))] : 0;
+      const ua = navigator.userAgent || "unknown";
+      const mem = (performance && performance.memory && performance.memory.usedJSHeapSize)
+        ? performance.memory.usedJSHeapSize
+        : null;
+      return {
+        environment: {
+          userAgent: ua,
+          renderer: renderer.type,
+          viewport: [window.innerWidth, window.innerHeight],
+          isPhysicalPhone: false
+        },
+        coldStart_ms: +perfStats.coldStart_ms.toFixed(2),
+        p50Frame_ms: +pick(0.50).toFixed(3),
+        p95Frame_ms: +pick(0.95).toFixed(3),
+        worstStall_ms: +perfStats.worstStall_ms.toFixed(3),
+        peakMemory_bytes: mem,
+        activeContacts: sim.padNormalForce_N > 0 ? 1 : 0,
+        drawCalls: renderer.info.render.calls,
+        triangles: renderer.info.render.triangles
+      };
+    }
+  };
+
+  window.leonidasAdapter = adapter;
+  window.yard = window.yard || {
+    advance: (dt) => window.leonidasAdapter.advance(dt),
+    draw: (dt) => window.leonidasAdapter.draw(dt),
+    reset: (cfg) => window.leonidasAdapter.reset(cfg),
+    scene,
+    camera,
+    renderer,
+    api: {
+      adapter: window.leonidasAdapter,
+      federal: federalShim,
+      fingers: fingersShim,
+      cerebro: window.leonidasAdapter.cerebro
+    }
+  };
+
+  /* =========================================================================
+   * 12. COLD START BOOT & ADDITIVE URL ROUTE PARSING
+   * ========================================================================= */
+  const params = new URLSearchParams(window.location.search);
+  const urlTake = params.get("take") || params.get("variant") || "control";
+  const urlSeed = params.has("seed") ? (parseInt(params.get("seed"), 10) >>> 0) : DEFAULT_SEED;
+  const isHeadless = params.get("headless") === "1";
+
+  sim.baseSeed = urlSeed;
+  if (isHeadless) sim.playing = false;
+
+  adapter.init({ seed: urlSeed, variant: urlTake, tracking: "off" });
+  perfStats.coldStart_ms = performance.now() - coldStartBegin;
+
+  // Real-time interactive animation loop (paused automatically in ?headless=1 so deterministic stepTicks owns stepping)
+  let lastRaf = performance.now();
+  function frameLoop(now) {
+    const dt = Math.min(0.05, Math.max(0, (now - lastRaf) / 1000));
+    lastRaf = now;
+    if (sim.playing && sim.tick < 300) {
+      adapter.advance(dt);
+    }
+    adapter.draw(dt);
+    requestAnimationFrame(frameLoop);
+  }
+  if (!isHeadless) {
+    requestAnimationFrame(frameLoop);
+  }
+})();
+</script>
+</body>
+</html>

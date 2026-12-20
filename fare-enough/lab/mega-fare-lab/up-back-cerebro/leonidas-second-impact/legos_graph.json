@@ -1,0 +1,188 @@
+{
+  "title": "The last axle",
+  "location": "spur",
+  "entities": [
+    {
+      "id": "rig",
+      "type": "vehicle",
+      "name": "Recovery truck",
+      "traits": [
+        "empty_receiver"
+      ],
+      "location": "spur"
+    },
+    {
+      "id": "axle",
+      "type": "part",
+      "name": "Bent axle",
+      "traits": [
+        "bent_left",
+        "sheared",
+        "recovered_1"
+      ],
+      "location": "spur"
+    },
+    {
+      "id": "donor_pickup",
+      "type": "vehicle",
+      "name": "Half-stripped pickup",
+      "traits": [
+        "four_empty_mounting_holes"
+      ],
+      "location": "spur"
+    },
+    {
+      "id": "shed",
+      "type": "structure",
+      "name": "Tin shed",
+      "traits": [
+        "settled_clear",
+        "rail_clear"
+      ],
+      "location": "spur"
+    },
+    {
+      "id": "baler",
+      "type": "machine",
+      "name": "Hydraulic baler press",
+      "traits": [
+        "cycling_empty"
+      ],
+      "location": "spur"
+    },
+    {
+      "id": "train",
+      "type": "vehicle",
+      "name": "Smelter train",
+      "traits": [
+        "advancing"
+      ],
+      "location": "spur"
+    }
+  ],
+  "goals": [
+    {
+      "id": "clear",
+      "name": "Clear the rail envelope",
+      "owner": "rig"
+    }
+  ],
+  "obstacles": [
+    {
+      "id": "brace",
+      "name": "Loaded diagonal",
+      "affects": "clear"
+    }
+  ],
+  "shifts": [
+    {
+      "id": "choose",
+      "name": "Detach axle from donor pickup",
+      "from": "donor_mounted",
+      "to": "mounted",
+      "causes": [
+        "player_choice"
+      ],
+      "results_in": "empty_mounting_holes"
+    },
+    {
+      "id": "catch",
+      "name": "Hook takes load",
+      "from": "mounted",
+      "to": "tensioned",
+      "causes": [
+        "brace"
+      ],
+      "results_in": "axle_loaded"
+    },
+    {
+      "id": "shear",
+      "name": "Diagonal brace yields and axle shears",
+      "from": "tensioned",
+      "to": "sheared",
+      "causes": [
+        "overload"
+      ],
+      "results_in": "shed_unloaded"
+    },
+    {
+      "id": "return",
+      "name": "Recover sheared bent axle",
+      "from": "sheared",
+      "to": "salvaged",
+      "causes": [
+        "recovery"
+      ],
+      "results_in": "piece_preserved"
+    }
+  ],
+  "relations": [
+    {
+      "morphism": "carries",
+      "from": "donor_pickup",
+      "to": "axle"
+    },
+    {
+      "morphism": "catches",
+      "from": "axle",
+      "to": "shed"
+    },
+    {
+      "morphism": "approaches",
+      "from": "train",
+      "to": "shed"
+    },
+    {
+      "morphism": "cycles_across",
+      "from": "baler",
+      "to": "train"
+    }
+  ],
+  "timeline": [
+    {
+      "id": "approach",
+      "description": "Before clearance is measured",
+      "scenes": [
+        {
+          "id": "choose",
+          "description": "Strip, graft, or bale the bent rear axle",
+          "entities": [
+            "donor_pickup",
+            "rig",
+            "axle",
+            "baler"
+          ],
+          "shifts": [
+            "choose"
+          ]
+        },
+        {
+          "id": "pull",
+          "description": "Tension rises at the diagonal",
+          "entities": [
+            "rig",
+            "axle",
+            "shed",
+            "train"
+          ],
+          "shifts": [
+            "catch",
+            "shear"
+          ]
+        },
+        {
+          "id": "return",
+          "description": "Recover sheared piece for next attempt",
+          "entities": [
+            "rig",
+            "axle",
+            "shed"
+          ],
+          "shifts": [
+            "return"
+          ]
+        }
+      ]
+    }
+  ]
+}
