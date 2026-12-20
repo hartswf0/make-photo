@@ -1,0 +1,1052 @@
+{
+ "log": [
+  {
+   "step": "load",
+   "t": 0,
+   "x": -10.4,
+   "z": 13.4,
+   "v": 0,
+   "yaw": -1.5707963267948966,
+   "held": null,
+   "anch": true,
+   "pinned": [],
+   "fb": "1 Pull · Tap the axle on the truck",
+   "fits": true,
+   "n": 1,
+   "cam": "Track",
+   "specs": true
+  },
+  {
+   "step": "grab",
+   "t": 0.6111111111111109,
+   "x": -10.399999999977354,
+   "z": 13.399990633960295,
+   "v": 0.0000024514291375880917,
+   "yaw": -1.5708013220160708,
+   "held": "Last axle",
+   "anch": true,
+   "pinned": [],
+   "fb": "1 Pull · Drive away to tear it off",
+   "fits": true,
+   "n": 1,
+   "cam": "Tilt",
+   "specs": true
+  },
+  {
+   "step": "pull pulse",
+   "t": 1.4444444444444413,
+   "x": -12.565333366094059,
+   "z": 13.399974500445735,
+   "v": 5.143340833180902,
+   "yaw": -1.5708026755191862,
+   "held": "Last axle",
+   "anch": true,
+   "pinned": [],
+   "fb": "1 Pull · Drive away to tear it off",
+   "fits": true,
+   "n": 1,
+   "cam": "Tilt",
+   "specs": true
+  },
+  {
+   "step": "pull pulse",
+   "t": 2.3333333333333273,
+   "x": -18.24067250115866,
+   "z": 13.360171242557799,
+   "v": 7.989668068966221,
+   "yaw": -1.5809347620304994,
+   "held": "Last axle",
+   "anch": false,
+   "pinned": [],
+   "fb": "2 Pin · Mount → Left or Right wing",
+   "fits": true,
+   "n": 2,
+   "cam": "Tilt",
+   "specs": true
+  },
+  {
+   "step": "pulled",
+   "t": 3.5888888888888784,
+   "x": -26.082241519471587,
+   "z": 13.297156828871852,
+   "v": 4.1879397409648105,
+   "yaw": -1.5792025114627397,
+   "held": "Last axle",
+   "anch": false,
+   "pinned": [],
+   "fb": "2 Pin · Mount → Left or Right wing",
+   "fits": true,
+   "n": 2,
+   "cam": "Tilt",
+   "specs": true
+  },
+  {
+   "step": "pinned",
+   "t": 4.255555555555543,
+   "x": -28.116771053844488,
+   "z": 13.286643824375902,
+   "v": 1.8330732451886766,
+   "yaw": -1.5765919561601138,
+   "held": null,
+   "anch": false,
+   "pinned": [
+    "left"
+   ],
+   "fb": "3 Catch · Straight end out · drive past a brace",
+   "fits": true,
+   "n": 3,
+   "cam": "Track",
+   "specs": true,
+   "learned": [
+    56.546875,
+    768.046875
+   ]
+  },
+  {
+   "step": "R3-1 forward 40 px",
+   "t": 5.288888888888873,
+   "x": -32.97569107469427,
+   "z": 13.293332453497012,
+   "v": 7.498337409008269,
+   "yaw": -1.568419737154557,
+   "held": null,
+   "anch": false,
+   "pinned": [
+    "left"
+   ],
+   "fb": "3 Catch · Straight end out · drive past a brace",
+   "fits": true,
+   "n": 3,
+   "cam": "Track",
+   "specs": true
+  },
+  {
+   "step": "R3-1 back 40 px",
+   "t": 7.8777777777777525,
+   "x": -32.170757914147444,
+   "z": 13.425665077845778,
+   "v": -6.280679252891069,
+   "yaw": -1.5454103949764302,
+   "held": null,
+   "anch": false,
+   "pinned": [
+    "left"
+   ],
+   "fb": "3 Catch · Straight end out · drive past a brace",
+   "fits": true,
+   "n": 3,
+   "cam": "Track",
+   "specs": true
+  },
+  {
+   "step": "aim pulse",
+   "t": 9.866666666666635,
+   "x": -25.71470975948254,
+   "z": 13.278947104908106,
+   "v": -3.2412148984355658,
+   "yaw": -1.5586679103508818,
+   "held": null,
+   "anch": false,
+   "pinned": [
+    "left"
+   ],
+   "fb": "3 Catch · Straight end out · drive past a brace",
+   "fits": true,
+   "n": 3,
+   "cam": "Track",
+   "specs": true
+  },
+  {
+   "step": "aim pulse",
+   "t": 10.355555555555522,
+   "x": -23.761828833968714,
+   "z": 13.252316682739961,
+   "v": -5.338277160098748,
+   "yaw": -1.561870981443797,
+   "held": null,
+   "anch": false,
+   "pinned": [
+    "left"
+   ],
+   "fb": "3 Catch · Straight end out · drive past a brace",
+   "fits": true,
+   "n": 3,
+   "cam": "Track",
+   "specs": true
+  },
+  {
+   "step": "aim pulse",
+   "t": 10.84444444444441,
+   "x": -20.838417366499865,
+   "z": 13.223966266335479,
+   "v": -7.092083726045236,
+   "yaw": -1.5670073800736635,
+   "held": null,
+   "anch": false,
+   "pinned": [
+    "left"
+   ],
+   "fb": "3 Catch · Straight end out · drive past a brace",
+   "fits": true,
+   "n": 3,
+   "cam": "Track",
+   "specs": true
+  },
+  {
+   "step": "aim pulse",
+   "t": 11.333333333333297,
+   "x": -17.394011826269985,
+   "z": 13.209610785436874,
+   "v": -7.09208319099795,
+   "yaw": -1.5734513555889815,
+   "held": null,
+   "anch": false,
+   "pinned": [
+    "left"
+   ],
+   "fb": "3 Catch · Reaches press brace +1.31 m · drive on",
+   "fits": true,
+   "n": 3,
+   "cam": "Track",
+   "specs": true
+  },
+  {
+   "step": "aim pulse",
+   "t": 11.822222222222184,
+   "x": -13.94943570901463,
+   "z": 13.234379901644601,
+   "v": -7.081765832803671,
+   "yaw": -1.5642992419955104,
+   "held": null,
+   "anch": false,
+   "pinned": [
+    "left"
+   ],
+   "fb": "4 Drag · Press brace broke · roof dragged east",
+   "fits": true,
+   "n": 4,
+   "cam": "Track",
+   "specs": true
+  },
+  {
+   "step": "after break pulse",
+   "t": 12.311111111111071,
+   "x": -10.51555330892769,
+   "z": 13.205204189133944,
+   "v": -7.092086984546169,
+   "yaw": -1.5449847138926147,
+   "held": null,
+   "anch": false,
+   "pinned": [
+    "left"
+   ],
+   "fb": "5 Unhook · One brace per minute · Build→Detach",
+   "fits": true,
+   "n": 5,
+   "cam": "Track",
+   "specs": true
+  },
+  {
+   "step": "after break pulse",
+   "t": 12.799999999999958,
+   "x": -7.070545071313689,
+   "z": 13.11402528360591,
+   "v": -7.092083381098218,
+   "yaw": -1.5500076549255106,
+   "held": null,
+   "anch": false,
+   "pinned": [
+    "left"
+   ],
+   "fb": "5 Unhook · One brace per minute · Build→Detach",
+   "fits": true,
+   "n": 5,
+   "cam": "Track",
+   "specs": true
+  },
+  {
+   "step": "after break pulse",
+   "t": 13.288888888888845,
+   "x": -3.626268971399433,
+   "z": 13.04116339111543,
+   "v": -7.092083179535372,
+   "yaw": -1.5565354537887641,
+   "held": null,
+   "anch": false,
+   "pinned": [
+    "left"
+   ],
+   "fb": "5 Unhook · Press roof landed clear of both",
+   "fits": true,
+   "n": 5,
+   "cam": "Track",
+   "specs": true
+  },
+  {
+   "step": "after break pulse",
+   "t": 13.777777777777732,
+   "x": -0.1840289792423267,
+   "z": 12.990848328656973,
+   "v": -7.092083174096481,
+   "yaw": -1.563106334115637,
+   "held": null,
+   "anch": false,
+   "pinned": [
+    "left"
+   ],
+   "fb": "5 Unhook · Press roof landed clear of both",
+   "fits": true,
+   "n": 5,
+   "cam": "Track",
+   "specs": true
+  },
+  {
+   "step": "after break pulse",
+   "t": 14.26666666666662,
+   "x": 3.2543281702494107,
+   "z": 12.963179804152025,
+   "v": -7.092083175362391,
+   "yaw": -1.5696727024585404,
+   "held": null,
+   "anch": false,
+   "pinned": [
+    "left"
+   ],
+   "fb": "5 Unhook · Press roof landed clear of both",
+   "fits": true,
+   "n": 5,
+   "cam": "Track",
+   "specs": true
+  },
+  {
+   "step": "after break pulse",
+   "t": 14.755555555555507,
+   "x": 6.693237895642432,
+   "z": 12.95808925128852,
+   "v": -7.092083175162034,
+   "yaw": -1.576239567537477,
+   "held": null,
+   "anch": false,
+   "pinned": [
+    "left"
+   ],
+   "fb": "5 Unhook · Press roof landed clear of both",
+   "fits": true,
+   "n": 5,
+   "cam": "Track",
+   "specs": true
+  },
+  {
+   "step": "roof down",
+   "t": 18.811111111111497,
+   "x": 9.972283977688106,
+   "z": 12.97075245446673,
+   "v": 2.1819892638413187e-27,
+   "yaw": -1.5850764790390333,
+   "held": null,
+   "anch": false,
+   "pinned": [
+    "left"
+   ],
+   "fb": "5 Unhook · Press roof clear of both · Build→Detach",
+   "fits": true,
+   "n": 5,
+   "cam": "Track",
+   "specs": true
+  },
+  {
+   "step": "forward pulse",
+   "t": 19.2444444444449,
+   "x": 9.384219017256193,
+   "z": 12.963685412415977,
+   "v": 2.820586749941035,
+   "yaw": -1.584449277413693,
+   "held": null,
+   "anch": false,
+   "pinned": [
+    "left"
+   ],
+   "fb": "5 Unhook · Press roof clear of both · Build→Detach",
+   "fits": true,
+   "n": 5,
+   "cam": "Track",
+   "specs": true
+  },
+  {
+   "step": "forward pulse",
+   "t": 19.733333333333864,
+   "x": 7.629466302563231,
+   "z": 12.947355599605341,
+   "v": 4.9671000093850575,
+   "yaw": -1.5816541354575533,
+   "held": null,
+   "anch": false,
+   "pinned": [
+    "left"
+   ],
+   "fb": "5 Unhook · Press roof clear of both · Build→Detach",
+   "fits": true,
+   "n": 5,
+   "cam": "Track",
+   "specs": true
+  },
+  {
+   "step": "forward pulse",
+   "t": 20.22222222222283,
+   "x": 4.869515339461899,
+   "z": 12.932894176357994,
+   "v": 6.887594576675381,
+   "yaw": -1.5768541925442732,
+   "held": null,
+   "anch": false,
+   "pinned": [
+    "left"
+   ],
+   "fb": "5 Unhook · Press roof clear of both · Build→Detach",
+   "fits": true,
+   "n": 5,
+   "cam": "Track",
+   "specs": true
+  },
+  {
+   "step": "forward pulse",
+   "t": 20.711111111111794,
+   "x": 1.2141278401045525,
+   "z": 12.934237636471204,
+   "v": 8.580221429301977,
+   "yaw": -1.570531335575174,
+   "held": null,
+   "anch": false,
+   "pinned": [
+    "left"
+   ],
+   "fb": "5 Unhook · Press roof clear of both · Build→Detach",
+   "fits": true,
+   "n": 5,
+   "cam": "Track",
+   "specs": true
+  },
+  {
+   "step": "forward pulse",
+   "t": 21.20000000000076,
+   "x": -3.1778127678965635,
+   "z": 12.962361625977582,
+   "v": 9.932241331332355,
+   "yaw": -1.5639445523855457,
+   "held": null,
+   "anch": false,
+   "pinned": [
+    "left"
+   ],
+   "fb": "5 Unhook · Press roof clear of both · Build→Detach",
+   "fits": true,
+   "n": 5,
+   "cam": "Track",
+   "specs": true
+  },
+  {
+   "step": "forward pulse",
+   "t": 21.688888888889725,
+   "x": -8.191083352868635,
+   "z": 13.025674529869548,
+   "v": 11.122807422851663,
+   "yaw": -1.5573480696087472,
+   "held": null,
+   "anch": false,
+   "pinned": [
+    "left"
+   ],
+   "fb": "5 Unhook · Press roof clear of both · Build→Detach",
+   "fits": true,
+   "n": 5,
+   "cam": "Track",
+   "specs": true
+  },
+  {
+   "step": "forward pulse",
+   "t": 22.17777777777869,
+   "x": -13.761390594292214,
+   "z": 13.131294139029748,
+   "v": 12.125900724441866,
+   "yaw": -1.5507512853447707,
+   "held": null,
+   "anch": false,
+   "pinned": [
+    "left"
+   ],
+   "fb": "5 Unhook · Press roof clear of both · Build→Detach",
+   "fits": true,
+   "n": 5,
+   "cam": "Track",
+   "specs": true
+  },
+  {
+   "step": "forward pulse",
+   "t": 22.666666666667656,
+   "x": -19.792300407758532,
+   "z": 13.284385908549787,
+   "v": 13.079261818036434,
+   "yaw": -1.544154491709826,
+   "held": null,
+   "anch": false,
+   "pinned": [
+    "left"
+   ],
+   "fb": "5 Unhook · Press roof clear of both · Build→Detach",
+   "fits": true,
+   "n": 5,
+   "cam": "Track",
+   "specs": true
+  },
+  {
+   "step": "at press",
+   "t": 24.222222222223454,
+   "x": -35.409726585293456,
+   "z": 13.886959630471749,
+   "v": 7.231530412167939,
+   "yaw": -1.5231646928335927,
+   "held": null,
+   "anch": false,
+   "pinned": [
+    "left"
+   ],
+   "fb": "5 Unhook · Press roof clear of both · Build→Detach",
+   "fits": true,
+   "n": 5,
+   "cam": "Track",
+   "specs": true
+  },
+  {
+   "step": "detached",
+   "t": 25.88888888889038,
+   "x": -35.24474674710632,
+   "z": 13.800811212905248,
+   "v": 1.1032613806074261e-14,
+   "yaw": -1.5354755352677172,
+   "held": null,
+   "anch": false,
+   "pinned": [],
+   "fb": "5 Deliver · Axle down beside the rig · tap it",
+   "fits": true,
+   "n": 5,
+   "cam": "Track",
+   "specs": true,
+   "onScreen": true
+  },
+  {
+   "step": "slow tap",
+   "t": 26.688888888890506,
+   "x": -35.24470374151917,
+   "z": 13.802017776239556,
+   "v": 0.0045357602782243175,
+   "yaw": -1.5348316261816595,
+   "held": "Last axle",
+   "anch": false,
+   "pinned": [],
+   "fb": "Axle · ID 449 · 310 kg · 7 scratches · bend 13°",
+   "fits": true,
+   "n": 5,
+   "cam": "Tilt",
+   "specs": true,
+   "at": [
+    85.25500625561774,
+    392.5623734473217
+   ],
+   "ms": 611
+  },
+  {
+   "step": "held for pass",
+   "t": 26.688888888890506,
+   "x": -35.24470374151917,
+   "z": 13.802017776239556,
+   "v": 0.0045357602782243175,
+   "yaw": -1.5348316261816595,
+   "held": "Last axle",
+   "anch": false,
+   "pinned": [],
+   "fb": "Axle · ID 449 · 310 kg · 7 scratches · bend 13°",
+   "fits": true,
+   "n": 5,
+   "cam": "Tilt",
+   "specs": true
+  },
+  {
+   "step": "pressed",
+   "t": 38.80000000000351,
+   "x": -35.24461857874035,
+   "z": 13.804345641414073,
+   "v": 0,
+   "yaw": -1.5335892674569767,
+   "held": null,
+   "anch": false,
+   "pinned": [],
+   "fb": "Done · Pressed · ID 449 · 310 kg · bend 13°",
+   "fits": true,
+   "n": 6,
+   "cam": "Track",
+   "specs": true
+  }
+ ],
+ "events": [
+  {
+   "t": 0,
+   "type": "newTide"
+  },
+  {
+   "t": 0.6111,
+   "type": "pad",
+   "pad": "left",
+   "centre": [
+    56.5,
+    768
+   ],
+   "width": 97.5,
+   "hasLoad": true,
+   "pinned": false
+  },
+  {
+   "t": 1.5,
+   "type": "pad",
+   "pad": "left",
+   "centre": [
+    56.5,
+    768
+   ],
+   "width": 97.5,
+   "hasLoad": true,
+   "pinned": false
+  },
+  {
+   "t": 2.0222,
+   "type": "pull",
+   "by": "tether",
+   "force": 45.071931089814704
+  },
+  {
+   "t": 3.7111,
+   "type": "pin",
+   "rig": "Wrecker",
+   "slot": "left"
+  },
+  {
+   "t": 4.2556,
+   "type": "pad",
+   "pad": "left",
+   "centre": [
+    68.2,
+    730.4
+   ],
+   "width": 105.3,
+   "hasLoad": false,
+   "pinned": true
+  },
+  {
+   "t": 6.8444,
+   "type": "pad",
+   "pad": "left",
+   "centre": [
+    68.2,
+    730.4
+   ],
+   "width": 105.3,
+   "hasLoad": false,
+   "pinned": true
+  },
+  {
+   "t": 9.4333,
+   "type": "pad",
+   "pad": "left",
+   "centre": [
+    68.2,
+    730.4
+   ],
+   "width": 105.3,
+   "hasLoad": false,
+   "pinned": true
+  },
+  {
+   "t": 9.9222,
+   "type": "pad",
+   "pad": "left",
+   "centre": [
+    68.2,
+    730.4
+   ],
+   "width": 105.3,
+   "hasLoad": false,
+   "pinned": true
+  },
+  {
+   "t": 10.4111,
+   "type": "pad",
+   "pad": "left",
+   "centre": [
+    68.2,
+    730.4
+   ],
+   "width": 105.3,
+   "hasLoad": false,
+   "pinned": true
+  },
+  {
+   "t": 10.9,
+   "type": "pad",
+   "pad": "left",
+   "centre": [
+    68.2,
+    730.4
+   ],
+   "width": 105.3,
+   "hasLoad": false,
+   "pinned": true
+  },
+  {
+   "t": 11.3889,
+   "type": "pad",
+   "pad": "left",
+   "centre": [
+    68.2,
+    730.4
+   ],
+   "width": 105.3,
+   "hasLoad": false,
+   "pinned": true
+  },
+  {
+   "t": 11.4889,
+   "type": "catch",
+   "bay": "press",
+   "rig": "Wrecker",
+   "slot": "left",
+   "reach": 2.3104,
+   "gap": 0.9934,
+   "overlap": 1.317,
+   "bentEndOutboard": false,
+   "dir": 1,
+   "rigV": -7.0921,
+   "rigYaw": -1.5755
+  },
+  {
+   "t": 11.7111,
+   "type": "break",
+   "bay": "press",
+   "dir": 1,
+   "toward": "lane",
+   "Fx": 8086.8,
+   "F": 8091.9,
+   "tBreak": 0.2222,
+   "vRigAtCatch": -7.0921,
+   "vRigNow": -7.0689,
+   "yawAtCatch": -1.5755,
+   "yawNow": -1.5707
+  },
+  {
+   "t": 11.7111,
+   "type": "roofRelease",
+   "bay": "press",
+   "pivotX": -15,
+   "hookU": -0.6306,
+   "restLength": 1.7726
+  },
+  {
+   "t": 11.8778,
+   "type": "pad",
+   "pad": "left",
+   "centre": [
+    68.2,
+    730.4
+   ],
+   "width": 105.3,
+   "hasLoad": false,
+   "pinned": true
+  },
+  {
+   "t": 12.0111,
+   "type": "slip",
+   "bay": "press",
+   "why": "roof tilt 30.7°",
+   "tHold": 0.3,
+   "Jx": 1334.08,
+   "Jy": -228.18,
+   "roofVx": 2.4753,
+   "roofVy": -4.0729,
+   "rigV": -7.0726,
+   "Fmax": 8091.9
+  },
+  {
+   "t": 12.0556,
+   "type": "passAfterBreak",
+   "bay": "lane"
+  },
+  {
+   "t": 12.3556,
+   "type": "down",
+   "piece": "Press bay brace"
+  },
+  {
+   "t": 12.3667,
+   "type": "pad",
+   "pad": "left",
+   "centre": [
+    68.2,
+    730.4
+   ],
+   "width": 105.3,
+   "hasLoad": false,
+   "pinned": true
+  },
+  {
+   "t": 12.8556,
+   "type": "roofLanded",
+   "bay": "press",
+   "dir": 1,
+   "centroid": [
+    -15.3905,
+    2.0043,
+    9
+   ],
+   "angleDeg": 76.96,
+   "where": "neither",
+   "landedAfter": 1.1444,
+   "timedOut": false
+  },
+  {
+   "t": 12.8556,
+   "type": "pad",
+   "pad": "left",
+   "centre": [
+    68.2,
+    730.4
+   ],
+   "width": 105.3,
+   "hasLoad": false,
+   "pinned": true
+  },
+  {
+   "t": 13.3444,
+   "type": "pad",
+   "pad": "left",
+   "centre": [
+    68.2,
+    730.4
+   ],
+   "width": 105.3,
+   "hasLoad": false,
+   "pinned": true
+  },
+  {
+   "t": 13.8333,
+   "type": "pad",
+   "pad": "left",
+   "centre": [
+    68.2,
+    730.4
+   ],
+   "width": 105.3,
+   "hasLoad": false,
+   "pinned": true
+  },
+  {
+   "t": 13.8556,
+   "type": "down",
+   "piece": "Press bay eave outer",
+   "x": -15.0914
+  },
+  {
+   "t": 14.3222,
+   "type": "pad",
+   "pad": "left",
+   "centre": [
+    68.2,
+    730.4
+   ],
+   "width": 105.3,
+   "hasLoad": false,
+   "pinned": true
+  },
+  {
+   "t": 18.8111,
+   "type": "pad",
+   "pad": "left",
+   "centre": [
+    68.2,
+    730.4
+   ],
+   "width": 105.3,
+   "hasLoad": false,
+   "pinned": true
+  },
+  {
+   "t": 19.3,
+   "type": "pad",
+   "pad": "left",
+   "centre": [
+    68.2,
+    730.4
+   ],
+   "width": 105.3,
+   "hasLoad": false,
+   "pinned": true
+  },
+  {
+   "t": 19.7889,
+   "type": "pad",
+   "pad": "left",
+   "centre": [
+    68.2,
+    730.4
+   ],
+   "width": 105.3,
+   "hasLoad": false,
+   "pinned": true
+  },
+  {
+   "t": 20.2778,
+   "type": "pad",
+   "pad": "left",
+   "centre": [
+    68.2,
+    730.4
+   ],
+   "width": 105.3,
+   "hasLoad": false,
+   "pinned": true
+  },
+  {
+   "t": 20.7667,
+   "type": "pad",
+   "pad": "left",
+   "centre": [
+    68.2,
+    730.4
+   ],
+   "width": 105.3,
+   "hasLoad": false,
+   "pinned": true
+  },
+  {
+   "t": 21.2556,
+   "type": "pad",
+   "pad": "left",
+   "centre": [
+    68.2,
+    730.4
+   ],
+   "width": 105.3,
+   "hasLoad": false,
+   "pinned": true
+  },
+  {
+   "t": 21.7444,
+   "type": "pad",
+   "pad": "left",
+   "centre": [
+    68.2,
+    730.4
+   ],
+   "width": 105.3,
+   "hasLoad": false,
+   "pinned": true
+  },
+  {
+   "t": 22.0667,
+   "type": "passAfterBreak",
+   "bay": "lane"
+  },
+  {
+   "t": 22.2333,
+   "type": "pad",
+   "pad": "left",
+   "centre": [
+    68.2,
+    730.4
+   ],
+   "width": 105.3,
+   "hasLoad": false,
+   "pinned": true
+  },
+  {
+   "t": 24.3444,
+   "type": "unhook",
+   "rig": "Wrecker"
+  },
+  {
+   "t": 24.3444,
+   "type": "drop",
+   "x": -35.3198,
+   "z": 15.9043,
+   "inPress": false,
+   "rigX": -35.3198,
+   "rigZ": 13.8151
+  },
+  {
+   "t": 26.3889,
+   "type": "inspect",
+   "name": "Last axle",
+   "text": "Last axle · ID 449 · 310 kg · 7 scratches · bend 13° · straight hub out catches a brace, bent hub out slides off"
+  },
+  {
+   "t": 26.8111,
+   "type": "axleFed"
+  },
+  {
+   "t": 29.7778,
+   "type": "press",
+   "source": "Last axle",
+   "brickId": 449,
+   "sourceId": 449,
+   "massRule": "press keeps mass, changes shape",
+   "sourceKg": 310,
+   "brickKg": 310,
+   "defaultRuleKg": 490
+  },
+  {
+   "t": 33.4,
+   "type": "carrierArrived",
+   "planned": 33.4
+  }
+ ],
+ "ticks": [
+  "1 Pull · Tap the axle on the truck",
+  "1 Pull · Drive away to tear it off",
+  "2 Pin · Mount → Left or Right wing",
+  "3 Catch · Straight end out · drive past a brace",
+  "3 Catch · Reaches press brace +1.30 m · drive on",
+  "3 Catch · Reaches press brace +1.31 m · drive on",
+  "3 Catch · Reaches press brace +1.32 m · drive on",
+  "4 Drag · Press brace broke · roof dragged east",
+  "5 Unhook · One brace per minute · Build→Detach",
+  "5 Unhook · Press roof landed clear of both",
+  "5 Unhook · Press roof clear of both · Build→Detach",
+  "5 Deliver · Tap the axle to grab it",
+  "5 Deliver · Axle down beside the rig · tap it",
+  "Axle · ID 449 · 310 kg · 7 scratches · bend 13°",
+  "Done · Pressed · ID 449 · 310 kg · bend 13°"
+ ],
+ "steps": [
+  {
+   "t": 0.0111,
+   "n": 1
+  },
+  {
+   "t": 2.0333,
+   "n": 2
+  },
+  {
+   "t": 3.7111,
+   "n": 3
+  },
+  {
+   "t": 11.4889,
+   "n": 4
+  },
+  {
+   "t": 12.0111,
+   "n": 5
+  },
+  {
+   "t": 29.7889,
+   "n": 6
+  }
+ ]
+}

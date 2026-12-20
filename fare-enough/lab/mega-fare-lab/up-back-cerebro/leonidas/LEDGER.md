@@ -38,3 +38,42 @@ NODE_PATH=/opt/node-tools/node_modules node tests/sled.cjs --no-takes
 ```
 
 To play it by hand, open `mountain-build.html?sled=B&side=1`, then `?sled=A&side=1`.
+
+---
+
+# Second pass: the shed minute (`?shed`)
+
+The user asked for the full minute next. Spec: "You see the last axle on a stripped truck. The carrier is coming. A little red recovery rig has one empty hardpoint. Pull the axle out, pin it crosswise as a hook and catch the diagonal of the shed. Pull the wrong way and the roof lands in the road. Pull from the other bay and the roof may fold into the press. You can still unhook the axle, fit it to the carrier, or feed it to the rollers. Keep the same scratches, mass, bent end and instance ID across every move."
+
+Workers: Observer, Builder (three rounds), Critic, and a stranger who did a blind read and played on touch. Video calls: 0, because YouTube is still blocked here.
+
+| # | Who | Action | Evidence | Result |
+|---|---|---|---|---|
+| 8 | Observer (read-only) | Mapped the systems the minute could reuse. | The axle had no body of its own. The wrecker's side slots already turn a part crosswise. A tether breaks fixed pieces. `federal` IDs survive mount and release. The press makes a new brick that loses identity. The garage is 11 m from the road and 44 m from the press, and its roof floats or shatters. | Decided on a new shed behind `?shed`. The default garage is left as it is. |
+| 9 | Builder, round 1 | Built the shed, truck and axle, the catch, the roof, the carrier, and a press hook that keeps identity. | P1, P4 and P5 passed. In P2, the press bay missed the mouth by 0.25 m. P3 was 9.2% late at 1.5 m/s. | Reported honestly, with no tuning. |
+| 10 | Critic | Blind read, own touch route, claim checks, path guard. | Blind read **wrong**: it picked X for the road at 55% confidence; the key was Y. The shed's messages went to the hidden `#note`. The road was not drawn. The catch was a 6 cm knife edge. The roof impulse was fixed, so the press could not be reached by any pull. The path guard passed. | **FAIL**, with 5 repairs required. |
+| 11 | Builder, round 2 | The five repairs. The roof is dragged by the seated hook and slips at 0.15 s slack, 30° tilt or 12 kN. A visible bent end decides the catch. | P2 sweep of 108 runs: the press bay pulled toward the press is fed at 2.5–6 m/s and misses at 2 m/s or less. The lane bay reaches the road from 2 m/s up. Three of its own predictions missed: heading spread 1.67 m against a 1.5 m bound, 1 of 27 press-to-lane runs never broke, and lane at 9 m/s was +12.9% against a 12% bound. | Committed as checkpoint e84e650. |
+| 12 | Stranger | Blind read on new takes, then its own touch play at 390×844. | Blind read **right** (X = road, key X = road), but mostly from the ticker. From the picture alone it was about 65% sure. Blockers: forward drive dead at half push, blind aiming, GRAB taking a spool, a double break with a wrong ticker, the landing off-screen, the bend invisible. | "A stranger would stall." |
+| 13 | Builder, round 3 | Fixed only the stranger's blockers. No physics constant changed. | Cause of the dead drive: the drive pad's centre jumps about 38 px when a load is pinned, so a thumb at half push lands in the deadzone. Under `?shed` the stick is now measured from where the thumb lands, giving 7.5 m/s at 40 px. Also added: one break per minute, a ghost reach line with green/white/red, GRAB preferring the axle, Detach dropping the axle in view, a camera that holds the landing, and BENT END / STRAIGHT labels. | 78 of 81 checks pass. The 3 failures are round 2's prediction misses, with the same numbers and no tuning. Sled CSVs are byte-identical to HEAD, no-flag speeds are unchanged, and there are 0 page errors. |
+| 14 | Commander | Checked the round-3 diff and stills. | Every edit on the default path is a no-op without the flag: the stick origin, the tap window and GRAB preference sit behind `api.shed?.`. The landing still shows the rust-red roof across the painted CARRIER road, and the catch still shows both end labels. | Committed. **Round 3 has not been re-played by an independent stranger.** The Builder's own stranger-style run passed, but that run is not independent. |
+
+## Epitaph, second pass
+
+The minute plays behind `?shed`: pull the axle, pin it, see whether it reaches, hook a brace, and drag a roof onto the road or into the press, depending on bay, speed and heading. Then unhook it, fit it to the carrier or press it, and ID 449 keeps its 310 kg, 7 scratches and 13° bend all the way. Two outside readers found what the builder could not see: hidden messages, a dead stick, a knife-edge catch and an unreachable press. The default game is untouched.
+
+## Still open
+
+1. A fresh stranger has not yet re-played round 3 on a real phone.
+2. Posts fall as scripted swings, the roof is a 2-D rigid body, and the carrier only collides with shed pieces.
+3. The pressed brick keeps the axle's mass by a stated rule ("press keeps mass, changes shape"), not by simulation.
+4. The black frame during Pass is not proven fixed.
+5. The spec's "one empty hardpoint" is three empty slots in the game.
+6. Phone frame rate is untested. All timing so far was measured with headless swiftshader.
+
+## Rerun
+
+```
+NODE_PATH=/opt/node-tools/node_modules node tests/shed.cjs
+```
+
+To play it, open `mountain-build.html?shed`.

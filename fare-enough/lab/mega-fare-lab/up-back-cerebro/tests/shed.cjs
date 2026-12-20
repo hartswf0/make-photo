@@ -111,15 +111,60 @@
 //   - P3 lane bay at 9 m/s: +12.9 % against the refit (bound 12 %).
 //   Everything else passed, including the press "may": 2 m/s misses by 0.03-0.13 m, 2.5 m/s lands.
 //
+// ── Round 3 predictions (written before the round-3 run; round-1/2 predictions above stand) ──
+// Cause of the dead forward push (found before writing these): not physics. The drive pad moves
+// when the body's hasLoad layout changes. Holding the axle its centre is (56.5, 768), 97.5 px wide;
+// once the axle is pinned the load is gone, the dock row goes, and the centre is (68.2, 730.4),
+// 105.3 px wide. A thumb at (56, 768) is then 38 px below centre (= Back); a 40 px push up ends at
+// the centre's deadzone (round-2 mapping: y = (728 - 730.4)/37.9 -> W = 0), so v = 0; 68 px works
+// and Back pushes deeper back. Fix: under ?shed the stick is measured from the touch-down point.
+// R3-1 drive: 'pad' events log the pad centre at each touch-down; centre while holding != centre
+//   after pinning (shift > 30 px). Touch at the held-load centre, drag 40 px up, hold 1 s with the
+//   axle pinned -> rig v > 1.5 m/s (round 2: 0). Back 40 px from the same spot -> v < -0.5 m/s.
+// R3-2 one brace per minute: pinned Left wing at x -19.6 facing west, reverse east along the wall at
+//   ~2.5 m/s to x -8 (crosses the press brace, then the lane brace): exactly 1 break (press bay),
+//   1 catch, >= 1 'passAfterBreak'; the step sequence never decreases; once the roof is down the
+//   ticker reads "5 Unhook · Press roof <in road|in press|clear of both>" matching roofLanded.where.
+//   The same script on the round-2 build gives 2 breaks and a step sequence that goes 4 -> 5 -> 4.
+// R3-3 aim: Left wing at x -13.6, straight out -> aim = lane brace, overlap = hook().overlap (1.10),
+//   ticker "Reaches lane brace +1.10 m · drive on", ghost, bar and ring visible; Flip -> ticker
+//   "Bent end out: slides off · Build→Flip", aim colour red; Right wing -> no aim, ticker "Axle on
+//   far side · use the other wing". Reach values unchanged from round 2 (P1a overlap as before).
+// R3-4 GRAB: after Detach with a non-axle body nearer the hook than the axle, GRAB takes the axle.
+//   A touch on the axle held 0.5 s of sim time (several real seconds here) grabs it.
+// R3-5 Detach at rig x -21 in front of the press: 'drop' event inPress false, axle z >= 14,
+//   no 'axleFed' within 8 s; the axle projects inside the canvas. Pass -> Smasher then presses it.
+// R3-6 camera: cycle the camera to Bumper, New tide -> label Track, angle 0. Screenshot taken right
+//   after the Pass -> Smasher tap, no sim step: canvas mean luminance > 40 (not black). Takes:
+//   camera >= 10 m from the rig on every frame; from landing to the end the roof centroid projects
+//   inside the canvas; the press take runs on until the roof is fed and the press intake projects
+//   inside the canvas while it is fed.
+// R3-7 legibility: #specs hidden under ?shed; every ticker line shown in the touch runs is <= 51
+//   characters and #feedback never overflows (scrollWidth <= clientWidth) at 390 px; the BENT END and
+//   STRAIGHT labels project inside the canvas at the catch still; the press mouth group exists.
+// Stranger run (390x844, reviewer-style open-loop 40 px pad pulses from the learned spot, no
+//   closed loop): GRAB, pull, Mount -> Left wing, forward pulses west -> catch -> 1 break, Back
+//   pulses, Build -> Detach, GRAB (axle), Pass -> Smasher -> axle pressed; no page errors.
+// Regressions: no-flag speeds, sled CSVs byte-identical, zero errors. P1-P5 as round 2, including
+//   its 3 misses (nothing is tuned); P2 cells could change only where round 2 caught a second brace.
+//
+// Round-3 post-run note (added after the run; the predictions above are unchanged). 85 pass, 3 fail:
+//   the same 3 round-2 misses with the same numbers (heading 1.666 m, press->lane 26/27, P3 lane
+//   9 m/s +12.9 %); nothing was tuned. All R3 predictions held. R3-1 measured 7.5 m/s (a 40 px push
+//   is past full deflection, 38 px). Caveat on R3-6: one replay of the reviewer's black-frame run on
+//   the round-2 build was not black either, so the not-black check would also pass on round 2; the
+//   redraw after the layout resize is a guard for a race this harness does not reproduce.
+//
 // Run:  NODE_PATH=/opt/node-tools/node_modules node tests/shed.cjs [--no-takes] [--sled-baseline=DIR]
 // Out:  leonidas/runs/shed/*
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),{execFileSync}=require('node:child_process');
 const {chromium}=require('playwright');
-const here=path.join(__dirname,'..'),game='file://'+path.join(here,'mountain-build.html');
+const here=path.join(__dirname,'..'),gameArg=(process.argv.find(a=>a.startsWith('--game='))||'').split('=')[1];
+const game='file://'+(gameArg?path.resolve(gameArg):path.join(here,'mountain-build.html'));   // --game: another copy (used with --only=double)
 const out=path.join(here,'leonidas/runs/shed');fs.mkdirSync(out,{recursive:true});
 const takes=!process.argv.includes('--no-takes');
-const only=(process.argv.find(a=>a.startsWith('--only='))||'').split('=')[1]||'';   // dev: 'touch' or 'takes' runs just that part
+const only=(process.argv.find(a=>a.startsWith('--only='))||'').split('=')[1]||'';   // dev: 'touch', 'r3', 'takes' or 'double' runs just that part
 const sledBase=(process.argv.find(a=>a.startsWith('--sled-baseline='))||'').split('=')[1];
 const ARGS=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage'];
 let failures=0;const checks=[];
@@ -164,12 +209,25 @@ async function open(browser,query,viewport={width:640,height:360},ctx={}){
   return {page,errors,context};
 }
 const first=r=>r.passes?.[0]||null;
+// R3-2 scenario as a page function (also run with --game=<round-2 copy> --only=double).
+const DOUBLE=()=>{H.fresh();const S=yard.shed,Y=yard,m=Y.machines[0];H.pull();H.toX(-19.6,2);Y.mutant.mount('left');H.adv(.3);
+  const steps=[];let last=null;const rec=()=>{const n=S.stage().n;if(n!==last){steps.push([+S.t.toFixed(3),n]);last=n}};
+  H.ctl=H.lineCtl(-2.5);H.adv(16,()=>{rec();return m.x>-8});H.ctl=[0,0,true];H.adv(8,()=>{rec();return false});
+  Y.api.dash.sync();const fb=document.getElementById('feedback').textContent;const ev=t=>S.events.filter(e=>e.type===t);
+  return {breaks:ev('break').map(e=>e.bay),catches:ev('catch').map(e=>e.bay),after:ev('passAfterBreak').length,landed:ev('roofLanded').map(e=>[e.bay,e.where]),steps,fb,x:m.x}};
 
 (async()=>{
   const browser=await chromium.launch({args:ARGS});
-  const summary={game:'mountain-build.html?shed',round:2,when:new Date().toISOString().slice(0,10)};
+  const summary={game:'mountain-build.html?shed',round:3,when:new Date().toISOString().slice(0,10)};
 
   let runA,runB,p1,p3,driven;
+  if(only==='double'){
+    const {page,errors,context}=await open(browser,'?shed');await page.evaluate(()=>H.install());
+    const d=await page.evaluate(DOUBLE);console.log(JSON.stringify(d));
+    check(d.breaks.length===1&&d.steps.every((s,i)=>!i||s[1]>=d.steps[i-1][1]),'R3-2 on '+(gameArg||'mountain-build.html')+': breaks '+JSON.stringify(d.breaks)+', steps '+d.steps.map(s=>s[1]).join('>')+', ticker "'+d.fb+'"');
+    check(errors.length===0,'zero page errors '+errors.join(' | '));await context.close();await browser.close();
+    console.log(failures?failures+' check(s) failed':'all checks passed');process.exit(failures?1:0);
+  }
   if(!only){
   // ── Regression 1: no flag.
   {
@@ -325,6 +383,45 @@ const first=r=>r.passes?.[0]||null;
   check(resetCheck.same,'reset: resetPlay, yard.reset and New tide restore shed, axle, carrier and wrecker exactly');
   check(resetCheck.newTideEvent.includes('newTide'),'New tide under ?shed restarts the shed minute (event newTide logged)');
   if(!resetCheck.same)write('reset-diff.json',resetCheck);
+  // ── Round 3, scripted page (wheel-and-pedal driving, no pose writes unless stated).
+  {
+    // R3-2: one brace per minute; step and ticker follow the bay that broke and where its roof is.
+    const dbl=await page.evaluate(DOUBLE);
+    summary.r3={double:dbl};
+    check(dbl.breaks.length===1&&dbl.breaks[0]==='press'&&dbl.catches.length===1&&dbl.after>=1,'R3-2: reverse east across both braces: breaks '+JSON.stringify(dbl.breaks)+', catches '+JSON.stringify(dbl.catches)+', passes after the break '+dbl.after,dbl);
+    check(dbl.steps.every((s,i)=>!i||s[1]>=dbl.steps[i-1][1]),'R3-2: step never decreases: '+dbl.steps.map(s=>s[1]).join('>'));
+    const want={lane:'in road',pressMouth:'in press',neither:'clear of both'}[dbl.landed[0]?.[1]];
+    check(dbl.landed.length===1&&/^5 Unhook · Press roof /.test(dbl.fb)&&dbl.fb.includes(want),'R3-2: ticker after landing "'+dbl.fb+'" matches roofLanded '+JSON.stringify(dbl.landed));
+    // R3-3: aim aid, three pins at x -13.6 (straight out, bent out, far side).
+    const aim=await page.evaluate(()=>{const S=yard.shed,Y=yard,out={};const vis=n=>!!Y.scene.getObjectByName(n)?.visible;
+      for(const [k,slot,flip] of [['a','left',0],['b','left',1],['c','right',0]]){H.fresh();H.pull();H.toX(-13.6,2);Y.mutant.mount(slot);if(flip)S.flip();H.adv(.2);
+        out[k]={aim:S.aim,overlap:S.hook().overlap,stage:S.stage(),line:vis('Shed aim line'),bar:vis('Shed aim bar'),ring:vis('Shed aim ring'),col:Y.scene.getObjectByName('Shed aim line').material.color.getHex()}}
+      return out});
+    summary.r3.aim=aim;
+    check(aim.a.aim?.bay==='lane'&&Math.abs(aim.a.aim.overlap-aim.a.overlap)<1e-3&&aim.a.line&&aim.a.bar&&aim.a.ring&&aim.a.col===0x37e07a&&/^Reaches lane brace \+1\.10 m · drive on$/.test(aim.a.stage.b),'R3-3a: straight out -> aim lane brace, overlap '+aim.a.aim?.overlap+', green ghost, "'+aim.a.stage.b+'"');
+    check(aim.b.aim&&aim.b.col===0xff3b2a&&aim.b.stage.b==='Bent end out: slides off · Build→Flip','R3-3b: bent out -> red ghost, "'+aim.b.stage.b+'"');
+    check(!aim.c.aim&&!aim.c.line&&aim.c.stage.b==='Axle on far side · use the other wing','R3-3c: far side -> no aim, "'+aim.c.stage.b+'"');
+    // R3-4/5: Detach in front of the press; the axle lands beside the rig, out of the mouth, is not fed;
+    // GRAB takes it although other bodies are nearer; Pass -> Smasher presses it.
+    const det=await page.evaluate(()=>{const S=yard.shed,Y=yard,m=Y.machines[0];H.fresh();H.pull();H.toX(-21,2);Y.mutant.mount('left');H.adv(.3);
+      Y.mutant.undo(m);H.adv(1.5);const drop=S.events.find(e=>e.type==='drop')||null;
+      H.adv(8);const fedLoose=S.events.some(e=>e.type==='axleFed');const ax=S.axle.root.position.toArray().map(v=>+v.toFixed(3));
+      // Reviewer's case: the axle ~7 m from the hook, a cable reel right at it. Back up 2.6 m, put the
+      // reel at the hook (test pose write of a non-shed body), then GRAB with the shed preference
+      // switched off, and again with it on.
+      H.toX(-18.4,1.5);const tip=m.tip.getWorldPosition(S.socket.clone());
+      const cand=Y.tether.bodies.find(t=>t.name==='Cable reel'&&!t.disabled&&!t.held&&t.root.parent===Y.scene);
+      cand.root.position.set(tip.x,S.axle.root.position.y+.3,tip.z+.6);cand.velocity?.set(0,0,0);H.adv(1);
+      const near=[[cand.name,+cand.root.position.distanceTo(tip).toFixed(2)]],dAxle=+S.axle.root.position.distanceTo(tip).toFixed(2);
+      const pf=S.prefers;S.prefers=()=>false;Y.tether.down();H.adv(.1);Y.tether.up();H.adv(.3);const without=Y.tether.held?.name||null;if(Y.tether.held)Y.tether.drop();H.adv(1);S.prefers=pf;
+      Y.tether.down();H.adv(.1);Y.tether.up();H.adv(.3);const held=Y.tether.held?.name||null;
+      const sent=Y.smasher.pass();H.adv(12,()=>S.events.some(e=>e.type==='press'&&e.source==='Last axle'));
+      return {drop,fedLoose,ax,near,dAxle,without,held,sent,pressed:S.events.some(e=>e.type==='press'&&e.source==='Last axle'),ev:S.events.map(e=>e.type)}});
+    summary.r3.detach=det;
+    check(det.drop&&det.drop.inPress===false&&det.ax[2]>=14&&!det.fedLoose,'R3-5: Detach at rig x -21: axle down at ('+det.ax[0]+', '+det.ax[2]+'), inPress '+det.drop?.inPress+', fed while loose: '+det.fedLoose);
+    check(det.held==='Last axle'&&det.without&&det.without!=='Last axle','R3-4: GRAB, axle '+det.dAxle+' m from the hook, '+det.near[0][0]+' '+det.near[0][1]+' m: without the shed preference it takes '+det.without+', with it '+det.held,det.near);
+    check(det.sent&&det.pressed,'R3-5: Pass -> Smasher presses the axle (sent '+det.sent+', pressed '+det.pressed+')');
+  }
   check(errors.length===0,'?shed scripted cases: zero page errors '+errors.join(' | '));
   await context.close();
 
@@ -343,7 +440,7 @@ const first=r=>r.passes?.[0]||null;
         const used=S.inspect(x,y);yard.api.dash.sync();const fb=document.getElementById('feedback'),cs=getComputedStyle(fb),rc=fb.getBoundingClientRect();
         out.push({name,hit:S.summary().lastInspect?.name,feedback:fb.textContent,visible:cs.display!=='none'&&cs.visibility!=='hidden'&&rc.height>0&&rc.width>0})}
       return out});
-    check(ins.every(i=>i.visible&&i.hit&&i.feedback.includes(i.hit)&&/ID \d+ · \d+ kg · \d+ scratches · bend/.test(i.feedback)),'1280x720: tap-inspect of brace, post and roof shows in visible #feedback: '+ins.map(i=>'"'+i.feedback+'"').join(' | '),ins);
+    check(ins.every(i=>i.visible&&i.hit===i.name&&/^(Lane brace|Post|Press roof) · ID \d+ · \d+ kg · /.test(i.feedback)),'1280x720: tap-inspect of brace, post and roof shows in visible #feedback: '+ins.map(i=>'"'+i.feedback+'"').join(' | '),ins);
     check(errors.length===0,'1280x720 page: zero page errors '+errors.join(' | '));
     summary.desktop={newTide:r,inspect:ins};
     await context.close();
@@ -370,7 +467,7 @@ const first=r=>r.passes?.[0]||null;
     const tapText=async txt=>{const c=await page.evaluate(t=>{const b=[...document.querySelectorAll('#optionsBar button')].find(b=>b.textContent.trim()===t);if(!b)return null;const r=b.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]},txt);
       if(!c)throw Error('no tray button '+txt+' in '+(await tray()).join('/'));await touch('touchStart',c[0],c[1]);await touch('touchEnd');await step(.05);return c};
     const state=()=>page.evaluate(()=>{const S=yard.shed,m=yard.machines[0],fb=document.getElementById('feedback'),cs=getComputedStyle(fb);return {t:S.t,x:m.x,z:m.z,yaw:m.yaw,v:m.v,held:yard.tether.held?.name||null,anch:S.axle.anchored,
-      mounted:yard.mutant.items(m).map(a=>a.slot),ev:S.events.map(e=>e.type),feedback:fb.textContent,feedbackVisible:cs.display!=='none'&&fb.getBoundingClientRect().height>0,chip:document.getElementById('rate').textContent,dock:document.getElementById('dockAction')?.textContent.trim()}});
+      mounted:yard.mutant.items(m).map(a=>a.slot),ev:S.events.map(e=>e.type),feedback:fb.textContent,fits:fb.scrollWidth<=fb.clientWidth+1,feedbackVisible:cs.display!=='none'&&fb.getBoundingClientRect().height>0,chip:document.getElementById('rate').textContent,dock:document.getElementById('dockAction')?.textContent.trim()}});
     const log=[];const L=async(stepName,extra={})=>{const s=await state();log.push({step:stepName,...s,...extra});return s};
     // Drive pad (#left): closed loop on speed (pad up/down) and line z 13.4 (pad left/right).
     const drive=async(vWant,until,maxSec=20)=>{
@@ -433,13 +530,94 @@ const first=r=>r.passes?.[0]||null;
     check(['pull','pin','flip','catch','break','roofLanded','unhook','fit'].every(t=>tr.events.some(e=>e.type===t))&&okIds&&tr.carrier.fitted&&tr.poses===0,
       'touch 390x844: full case on real controls (canvas tap on the axle, Drive pad forward and back, Mount/Left wing, Build/Flip x2, Build/Detach, canvas tap, Mount/Fit to carrier); identity '+axIds.map(r=>r.stage).join(',')+(log.find(l=>l.step==='grab')?.held==='Last axle'?' (axle grabbed by canvas tap)':''));
     const fl=log.find(l=>l.step==='flipped (bent out)'),fb2=log.find(l=>l.step==='flipped back (straight out)');
-    check(/bent end out/.test(fl?.feedback||'')&&/straight end out/.test(fb2?.feedback||''),'touch: Flip shows in #feedback: "'+fl?.feedback+'" then "'+fb2?.feedback+'"');
+    check(/bent end out/i.test(fl?.feedback||'')&&/straight end out/i.test(fb2?.feedback||''),'touch: Flip shows in #feedback: "'+fl?.feedback+'" then "'+fb2?.feedback+'"');
     check(log.every(l=>l.feedbackVisible)&&!log.some(l=>/pails/i.test(l.feedback)||/Fit tire/.test(l.dock||'')),'touch: #feedback visible at every step, never the pails banner or "Fit tire"; chips '+[...new Set(log.map(l=>l.chip))].join(' / '));
-    const tapOk=taps.filter(t=>(t.hit===t.name||t.name==='Carrier'&&t.hit==='Carrier fit socket')&&t.text.includes(t.hit)&&/ID \d+ · \d+ kg · \d+ scratches · bend/.test(t.text));
-    check(tapOk.length===taps.length,'touch: canvas taps show name, ID, mass, scratches, bend: '+taps.map(t=>t.name+' -> '+(t.hit||'nothing')).join('; '),taps);
+    const tapOk=taps.filter(t=>(t.hit===t.name||t.name==='Carrier'&&t.hit==='Carrier fit socket')&&(t.name==='Carrier'?/^Carrier · socket takes the last axle/.test(t.text):/ · ID \d+ · \d+ kg · /.test(t.text)));
+    check(tapOk.length===taps.length,'touch: canvas taps show short name, ID and mass (scratches and bend, or break force): '+taps.map(t=>t.name+' -> '+(t.hit||'nothing')).join('; '),taps);
+    check(log.every(l=>l.fits),'R3-7 (touch fit case): #feedback never overflows at 390 px ('+log.length+' steps)');
     check(errors.length===0,'touch: zero page errors '+errors.join(' | '));
     write('touch.json',{log,taps,identity:tr.ids,events:tr.events,messages:tr.messages});
     summary.touch={steps:log.map(l=>[l.step,l.feedback,l.chip]),taps,roof:tr.events.find(e=>e.type==='roofLanded')||null,fit:tr.events.find(e=>e.type==='fit')||null};
+    await context.close();
+  }
+
+  // ── Round 3, touch 390x844: drive pad after pinning, slow axle tap, camera reset, and a
+  // stranger-style run (open-loop 40 px pad pulses from the spot learned while holding a load).
+  if(!only||only==='touch'||only==='r3'){
+    const {page,errors,context}=await open(browser,'?shed',{width:390,height:844},{hasTouch:true,isMobile:true,deviceScaleFactor:1});
+    const cdp=await context.newCDPSession(page);
+    const touch=async(type,x,y,id=1)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y,id,radiusX:4,radiusY:4,force:1}]});
+    const center=async sel=>page.evaluate(s=>{const e=document.querySelector(s);if(!e||e.hidden)return null;const r=e.getBoundingClientRect();return r.width&&r.height?[r.left+r.width/2,r.top+r.height/2]:null},sel);
+    const step=s=>page.evaluate(s=>{for(let t=0;t<s-1e-9;t+=1/90)yard.advance(1/90);yard.draw(1/15);yard.api.dash.sync()},s);
+    const tap=async sel=>{const c=await center(sel);if(!c)throw Error('not visible: '+sel);await touch('touchStart',c[0],c[1]);await step(.05);await touch('touchEnd');await step(.05);return c};
+    const tray=()=>page.evaluate(()=>[...document.querySelectorAll('#optionsBar button')].map(b=>b.textContent.trim()));
+    const tapText=async txt=>{const c=await page.evaluate(t=>{const b=[...document.querySelectorAll('#optionsBar button')].find(b=>b.textContent.trim()===t);if(!b)return null;const r=b.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]},txt);
+      if(!c)throw Error('no tray button '+txt+' in '+(await tray()).join('/'));await touch('touchStart',c[0],c[1]);await touch('touchEnd');await step(.05);return c};
+    const S0=()=>page.evaluate(()=>{const S=yard.shed,m=yard.machines[0],fb=document.getElementById('feedback');return {t:S.t,x:m.x,z:m.z,v:m.v,yaw:m.yaw,held:yard.tether.held?.name||null,anch:S.axle.anchored,pinned:yard.mutant.items(m).map(a=>a.slot),
+      fb:fb.textContent,fits:fb.scrollWidth<=fb.clientWidth+1,n:S.stage().n,cam:document.getElementById('navCam').textContent.trim(),specs:document.getElementById('specs').hidden}});
+    const pulse=async(at,dy,sec)=>{await touch('touchStart',at[0],at[1],2);await step(.03);await touch('touchMove',at[0],at[1]+dy,2);await step(sec);const s=await S0();await touch('touchEnd',0,0,2);await step(.05);return s};
+    const log=[];const L=async(name,extra={})=>{const s=await S0();log.push({step:name,...s,...extra});return s};
+    await page.evaluate(()=>{yard.resize();yard.draw(.016);yard.api.dash.sync()});
+    await L('load');
+    // Camera reset: cycle to Bumper, then New tide from the Yard menu path.
+    for(let i=0;i<5&&(await S0()).cam!=='Bumper';i++)await tap('#navCam');
+    const camBefore=(await S0()).cam;await page.evaluate(()=>yard.api.mountain.restart());await step(.2);const camAfter=(await S0()).cam;
+    check(camBefore==='Bumper'&&camAfter==='Track','R3-6: camera Bumper -> New tide -> '+camAfter);
+    // Stranger run. 1. GRAB (button), learn the pad centre while the load is held.
+    await tap('#grip');await step(.3);await L('grab');
+    const learned=await center('#left');
+    // 2. 40 px pushes up until the axle tears off.
+    for(let i=0;i<8&&(await S0()).anch;i++)log.push({step:'pull pulse',...await pulse(learned,-40,.8)});
+    await step(1.2);await L('pulled');
+    // 3. Mount -> Left wing.
+    await tap('#playMount');await tapText('Left wing');await step(.5);const pinned=await L('pinned',{learned});
+    // R3-1 here: same spot, 40 px up, 1 s, axle pinned.
+    const fwd=await pulse(learned,-40,1.0);log.push({step:'R3-1 forward 40 px',...fwd});await step(1.5);
+    const back=await pulse(learned,40,1.0);log.push({step:'R3-1 back 40 px',...back});await step(1.5);
+    const pads=await page.evaluate(()=>yard.shed.events.filter(e=>e.type==='pad'&&e.pad==='left'));
+    const held=pads.find(p=>p.hasLoad),pin=pads.find(p=>p.pinned);
+    const shift=held&&pin?Math.hypot(held.centre[0]-pin.centre[0],held.centre[1]-pin.centre[1]):0;
+    const k=pin?pin.width*.36:1,oldW=pin?Math.max(0,Math.min(1,(-((learned[1]-40)-pin.centre[1])/k-.09)/.91)):null;
+    check(fwd.v>1.5&&back.v< -.5&&shift>30,'R3-1: pad centre '+JSON.stringify(held?.centre)+' holding -> '+JSON.stringify(pin?.centre)+' pinned (shift '+shift.toFixed(1)+' px); 40 px up from the learned spot: v '+fwd.v.toFixed(2)+' m/s (round-2 mapping W = '+oldW?.toFixed(3)+'), 40 px back: v '+back.v.toFixed(2),{pads,learned,fwd,back});
+    // 4. Pulses toward the nearer brace until one breaks (Back = east when west of the braces).
+    const dir=(await S0()).x< -16.3?40:-40;
+    for(let i=0;i<30&&!(await page.evaluate(()=>yard.shed.events.some(e=>e.type==='break')));i++)log.push({step:'aim pulse',...await pulse(learned,dir,.4)});
+    for(let i=0;i<6;i++)log.push({step:'after break pulse',...await pulse(learned,dir,.4)});
+    await step(4);await L('roof down');
+    // 5. Forward pulses west to the press front, Build -> Detach.
+    for(let i=0;i<40&&(await S0()).x>-20.5;i++)log.push({step:'forward pulse',...await pulse(learned,-40,.4)});
+    await step(1.5);await L('at press');
+    await tap('#dockBuild');await tapText('Detach');await step(1.5);
+    const onScreen=await page.evaluate(()=>{const S=yard.shed,p=S.axle.root.getWorldPosition(S.socket.clone());yard.draw(.016);p.project(yard.camera);return Math.abs(p.x)<1&&Math.abs(p.y)<1&&p.z<1});
+    await L('detached',{onScreen});
+    // 6. Slow tap on the axle (0.5 s sim between down and up; several seconds of real time here).
+    const ax=await page.evaluate(()=>{const S=yard.shed,p=S.axle.root.getWorldPosition(S.socket.clone());yard.draw(.016);p.project(yard.camera);const r=document.getElementById('view').getBoundingClientRect();return [r.left+(p.x+1)/2*r.width,r.top+(1-p.y)/2*r.height]});
+    const t0=Date.now();await touch('touchStart',ax[0],ax[1],4);await step(.5);await touch('touchEnd',0,0,4);const ms=Date.now()-t0;await step(.3);
+    const slow=await L('slow tap',{at:ax,ms});
+    check(slow.held==='Last axle'&&ms>280,'R3-4: slow tap on the axle ('+ms+' ms real time) grabs it: held '+slow.held);
+    if(slow.held!=='Last axle'){await tap('#grip');await step(.3)}
+    const g2=await L('held for pass');
+    // 7. Pass -> Smasher; screenshot at once, no sim step.
+    await tap('#playPass');const passTray=await tray();
+    const c=await page.evaluate(()=>{const b=[...document.querySelectorAll('#optionsBar button')].find(b=>/Smasher/.test(b.textContent));if(!b)return null;const r=b.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]});
+    if(c){await touch('touchStart',c[0],c[1]);await touch('touchEnd')}
+    const shot=await page.screenshot({clip:{x:0,y:100,width:390,height:500}});
+    const mean=await page.evaluate(b64=>new Promise(res=>{const im=new Image();im.onload=()=>{const cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;const g=cv.getContext('2d');g.drawImage(im,0,0);const d=g.getImageData(0,0,cv.width,cv.height).data;let s=0;for(let i=0;i<d.length;i+=4)s+=.299*d[i]+.587*d[i+1]+.114*d[i+2];res(s/(d.length/4))};im.src='data:image/png;base64,'+b64}),shot.toString('base64'));
+    check(c&&mean>40,'R3-6: frame right after Pass -> Smasher is not black (mean luminance '+mean.toFixed(1)+', tray '+passTray.join('/')+')');
+    await step(12);await L('pressed');
+    const tr=await page.evaluate(()=>{const S=yard.shed;return {events:S.events,ticks:S.ticks,steps:S.steps}});
+    const ev=t=>tr.events.filter(e=>e.type===t);
+    const fedBy=ev('axleFed').length&&ev('press').some(e=>e.source==='Last axle');
+    check(ev('break').length===1&&fedBy,'stranger run: 1 break ('+ev('break').map(e=>e.bay)+'), roof '+JSON.stringify(ev('roofLanded').map(e=>e.where))+', axle pressed after Pass: '+fedBy);
+    check(onScreen&&ev('drop')[0]?.inPress===false,'R3-5 (touch): detached axle on screen and out of the mouth '+JSON.stringify(ev('drop')[0]));
+    const longest=Math.max(...tr.ticks.map(s=>s.length));
+    check(tr.ticks.every(s=>s.length<=51)&&log.every(l=>l.fits),'R3-7: '+tr.ticks.length+' ticker lines, longest '+longest+' chars, #feedback never overflows at 390 px',tr.ticks);
+    check(log.every(l=>l.specs),'R3-7: #specs (mass badge) hidden throughout');
+    const st=tr.steps.map(s=>s.n);
+    check(st.every((n,i)=>!i||n>=st[i-1]),'stranger run: steps '+st.join('>'));
+    check(errors.length===0,'R3 touch: zero page errors '+errors.join(' | '));
+    write('stranger.json',{log,events:tr.events,ticks:tr.ticks,steps:tr.steps});
+    summary.stranger={steps:log.filter(l=>!/pulse/.test(l.step)).map(l=>[l.step,l.fb,+l.x.toFixed(2),+l.v.toFixed(2)]),fwd,back,pads,shift,oldW,mean,ticks:tr.ticks.length,longest};
     await context.close();
   }
 
@@ -449,10 +627,19 @@ const first=r=>r.passes?.[0]||null;
     const dir=fs.mkdtempSync(path.join(os.tmpdir(),'shed-take-'));
     await page.evaluate(kind=>{H.install();yard.reset();yard.pick(0);yard.shed.start();H.ctl=[0,0,false];H.pull();H.toX(kind==='road'?-15.7:-13.6,2);yard.mutant.mount('left');
       H.ctl=H.lineCtl(kind==='road'?-2.5:3);yard.resize();yard.draw(0);yard.api.dash.sync()},kind);
-    const fps=15,T=7.5;const stills=[],pend={};
+    // Round 3: the take runs 7.5 s; the press take runs at least until the roof has been fed plus 2 s (max 12 s).
+    // Per frame: camera distance to the rig; once landed, is the roof inside the frame; while the press
+    // feeds it, is it inside the frame; at the catch, are the end labels inside the frame.
+    const fps=15;let T=7.5;const stills=[],pend={},cam=[];
     for(let i=0;i<=T*fps;i++){
       const st=await page.evaluate(([i,fps])=>{if(i){for(let k=0;k<6;k++)yard.advance(1/90)}const S=yard.shed,br=S.events.find(e=>e.type==='break');
-        if(!H.braked&&br&&S.t>br.t+.5){H.ctl=[0,0,true];H.braked=true}yard.draw(1/fps);yard.api.dash.sync();return {t:S.t,ev:S.events.map(e=>e.type),frame:S.frame}},[i,fps]);
+        if(!H.braked&&br&&S.t>br.t+.5){H.ctl=[0,0,true];H.braked=true}yard.draw(1/fps);yard.api.dash.sync();
+        const C=yard.camera,m=yard.machines[0],R=S.roofBodies[0],inF=v=>{const p=v.clone().project(C);return Math.abs(p.x)<=1&&Math.abs(p.y)<=1&&p.z<1};
+        const tb=yard.scene.getObjectByName('Shed tag bent'),ts=yard.scene.getObjectByName('Shed tag straight');
+        return {t:S.t,ev:S.events.map(e=>e.type),frame:S.frame,dRig:C.position.distanceTo(m.root.position),landed:!!R?.result,roofIn:R?inF(R.p.root.getWorldPosition(S.socket.clone())):null,
+          pressing:!!R?.p.pressing,fed:!!R?.fed,tags:tb.visible&&ts.visible&&inF(tb.position)&&inF(ts.position)}},[i,fps]);
+      cam.push(st);
+      if(kind==='press'){const f=cam.findIndex(c=>c.fed);T=Math.min(12,f>=0?Math.max(7.5,f/fps+2):12)}
       const png=await page.screenshot();fs.writeFileSync(path.join(dir,String(i).padStart(4,'0')+'.png'),png);
       for(const [ev,name,lag] of [['catch','catch',4],['break','break',5],['roofLanded','landing',0]]){
         if(pend[name]==null&&st.ev.includes(ev))pend[name]=i;
@@ -463,6 +650,10 @@ const first=r=>r.passes?.[0]||null;
       '-vf','scale=390:-2','-c:v','libvpx-vp9','-b:v','0','-crf','34','-pix_fmt','yuv420p',path.join(out,'take-'+kind+'.webm')]);
     fs.rmSync(dir,{recursive:true,force:true});
     const land=await page.evaluate(()=>yard.shed.events.find(e=>e.type==='roofLanded')||null);
+    const minD=Math.min(...cam.map(c=>c.dRig)),after=cam.filter(c=>c.landed&&!c.pressing&&!c.fed),feed=cam.filter(c=>c.pressing),atCatch=cam[pend.catch??0];
+    check(minD>=10&&after.length&&after.every(c=>c.roofIn)&&(kind!=='press'||feed.length&&feed.every(c=>c.roofIn))&&atCatch?.tags,
+      'R3-6/7 take '+kind+': camera >= '+minD.toFixed(1)+' m from the rig on every frame; roof in frame '+after.filter(c=>c.roofIn).length+'/'+after.length+' frames after landing'+(kind==='press'?', '+feed.filter(c=>c.roofIn).length+'/'+feed.length+' while fed':'')+'; end labels in frame at the catch: '+atCatch?.tags,
+      {frames:cam.map(c=>[+c.t.toFixed(3),c.frame?.kind||null,+c.dRig.toFixed(2),c.roofIn,c.pressing])});
     check(errors.length===0&&land&&land.where===(kind==='road'?'lane':'pressMouth')&&['catch','break','landing'].every(n=>stills.includes(n)),'take '+kind+' (player camera, 390x844): roof '+(land?land.where+' x '+land.centroid[0]:'not landed')+'; stills '+['catch','break','landing'].filter(n=>stills.includes(n)).join(', '));
     await context.close();
   }

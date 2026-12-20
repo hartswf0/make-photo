@@ -67,35 +67,57 @@ NODE_PATH=/opt/node-tools/node_modules node tests/sled.cjs --no-takes # about 17
 
 To play it by hand, open `mountain-build.html?sled=B&side=1` (or `?sled=A`) and drive with the normal throttle key.
 
-## `?shed` minute (round 2; the sled line numbers above are now 10 lines lower)
+## `?shed` minute (round 3; the sled line numbers above are now 13 lines lower)
 
-The minute is off unless the URL has `?shed`. With no flag, `api.shed` is `undefined` and every hook is an `api.shed?.…` call or a `!api.shed?.active` gate, so it does nothing. Every hook carries `// LEONIDAS ?shed`. Round 1 is kept in `tests/shed.cjs`: its predictions are in the header and its outputs are in `runs/shed/round1/`.
+The minute is off unless the URL has `?shed`. With no flag, `api.shed` is `undefined` and every hook is an `api.shed?.…` call or a `!api.shed?.active` gate, so it does nothing. Every hook carries `// LEONIDAS ?shed`. Rounds 1 and 2 are kept in `tests/shed.cjs`: their predictions are in the header, round-1 outputs are in `runs/shed/round1/`, round-2 outputs are in git at e84e650.
 
 ### Insertion points
 
+- **L6385, `ResizeObserver`:** redraws at once after a layout change, so no cleared frame shows.
 - **L6574–6575, `resetRig`:** uses `m.homeYaw ?? pi`.
-- **L7040, `draw`:** `api.shed?.lens()`. This applies the catch, break and landing framing to the player's camera, or the side lens with `&side=±1`.
-- **L9984, `hands.aim`:** tap-to-inspect.
-- **L10787, `pressBlock`:** `api.shed.pressed(t,b)`.
-- **L13896–13898, `federal`:** `adopt` and `restore`.
-- **L17486 and L17639:** hide the "Fit tire" prompt while the minute is on.
-- **L17487 and L17640:** "Fit to carrier".
-- **L17502, Build tray:** "Flip axle end".
-- **L17578:** the header chip shows the step (`STEP n/5`) instead of the pails count.
-- **L17612 and L17626:** the dash line (`#feedback`) shows the step prompt and the shed messages. `#note` is hidden by CSS.
-- **L17706–17707:** `api.shed?.step(dt)` and `api.shed?.reset()`.
-- **L18059–18689:** the module. The `SHED` constants are at L18074.
-- **L18692, L18699 and L18713:** the flag lists and the start call.
+- **L7040, `draw`:** `api.shed?.lens()`. This applies the site view, the catch, break, landing and feed framing, and the end labels, or the side lens with `&side=±1`.
+- **L7542 and L7547, `armPad`:** the stick is measured from the touch-down point. `padDown` logs the pad centre as a `pad` event.
+- **L7612, canvas pointer-up:** a tap of up to 900 ms on the axle still counts.
+- **L9555, `tether` `choose`:** GRAB, or a tap near the axle, takes the free axle first.
+- **L9986, `hands.aim`:** tap-to-inspect.
+- **L10789, `pressBlock`:** `api.shed.pressed(t,b)`.
+- **L11150, `smasher.zone`:** the mouth scan never takes the axle. Only Pass sends it.
+- **L13899–13900, `federal`:** `adopt` and `restore`.
+- **L17489 and L17642:** hide the "Fit tire" prompt while the minute is on.
+- **L17490 and L17643:** "Fit to carrier".
+- **L17505, Build tray:** "Flip axle end".
+- **L17581:** the header chip shows the step (`STEP n/5`) instead of the pails count.
+- **L17615 and L17629:** the dash line (`#feedback`) shows the step prompt and the shed messages. `#note` is hidden by CSS.
+- **L17633:** hides the `#specs` "+9% mass" badge.
+- **L17709–17710:** `api.shed?.step(dt)` and `api.shed?.reset()`.
+- **L18062–18828:** the module. The `SHED` constants are at L18077.
+- **L18832, L18839 and L18853:** the flag lists and the start call.
 - **Inside the module:** `api.mountain.restart` (New tide) restarts the minute, and `api.bucket.reset` re-parks the pails.
 
 ### Model
 
 - **Catch:** needs overlap > 0 and the straight hub outboard. The bent 13° hub slides off the diagonal.
+- **One brace per minute:** after a break, later brace passes are logged as `passAfterBreak` and do nothing.
 - **Link:** k = 4000 N/m, c = 250 N·s/m. It breaks the brace when its in-plane pull reaches Fbreak (lane bay 6.5 kN, press bay 8 kN).
 - **At the break:** the load drops to zero. The hook reseats unstretched on the rafter end, so the rig's own motion drags the roof. There is no fixed impulse.
 - **Hook slip:** after 0.15 s of slack, a roof tilt above 30°, or a pull above 12 kN.
 - **Roof:** a 2-D rigid body of 150 kg with μ 0.45, on the surviving eave, the ground and the press plate.
+- **Detach:** puts the axle down at rest beside the rig, on the side away from the wall. If that spot is inside the press mouth, it moves east out of it.
 - **Press:** the brick keeps the source's mass ("press keeps mass, changes shape"), and this is logged.
+
+Round 3 did not change any physics constant.
+
+### Visual only
+
+These have no contact and no effect on physics:
+
+- **Bent end:** drawn as a dog-leg of about 35° that ends at the real 13° hub. It stays inside the axle's bounding box. A BENT END and a STRAIGHT label sit over the hubs.
+- **Aim aid:** while the axle is pinned and a standing brace is within 4 m, a ghost line and a bar show where the hub reaches, and a ring marks the brace.
+  - Green: it reaches.
+  - White: it falls short.
+  - Red: the bent end is out.
+- **Press mouth:** dark side cheeks lettered "PRESS MOUTH", a striped feed roller, and "PRESS MOUTH" painted on the pad.
+- **Site view:** with the Track camera (or the game's own load tilt), the player's camera sits high to one side of the rig. On portrait screens it looks along the wall. A reset restores the Track camera.
 
 ### Layout
 
@@ -106,12 +128,19 @@ The minute is off unless the URL has `?shed`. With no flag, `api.shed` is `undef
 | Axle | x −8.1 |
 | Wrecker spawn | (−10.4, 13.4), yaw −π/2 |
 | Carrier | starts at 15 s, 1 m/s, x 11 → −7.4 |
+| Press mouth pad | 5.65 × 4.65 m at (−22.75, 9); cheeks at z 9 ± 2.63 |
 
 ### Rerun
 
 ```
 NODE_PATH=/opt/node-tools/node_modules node tests/shed.cjs --no-takes
 NODE_PATH=/opt/node-tools/node_modules node tests/shed.cjs --sled-baseline=<dir with pre-change sled CSVs>
+NODE_PATH=/opt/node-tools/node_modules node tests/shed.cjs --only=double --game=<a round-2 copy of mountain-build.html>
 ```
 
-`--only=touch` and `--only=takes` run just that part. Open `mountain-build.html?shed` to play.
+- `--only=touch`, `--only=r3` and `--only=takes` run just that part.
+- `--only=double` runs only the one-brace check. It fails on the round-2 build, which breaks both braces.
+- `runs/shed/double-check.txt` holds both outputs.
+- `runs/shed/stranger.json` holds the stranger-style touch run.
+
+Open `mountain-build.html?shed` to play.

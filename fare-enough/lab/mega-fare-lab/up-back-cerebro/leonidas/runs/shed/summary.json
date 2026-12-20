@@ -1,6 +1,6 @@
 {
  "game": "mountain-build.html?shed",
- "round": 2,
+ "round": 3,
  "when": "2026-12-20",
  "regression": {
   "noFlag": {
@@ -1227,6 +1227,128 @@
    ]
   ]
  },
+ "r3": {
+  "double": {
+   "breaks": [
+    "press"
+   ],
+   "catches": [
+    "press"
+   ],
+   "after": 1,
+   "landed": [
+    [
+     "press",
+     "neither"
+    ]
+   ],
+   "steps": [
+    [
+     4.144,
+     3
+    ],
+    [
+     5.6,
+     4
+    ],
+    [
+     6.767,
+     5
+    ]
+   ],
+   "fb": "5 Unhook · Press roof clear of both · Build→Detach",
+   "x": -7.663232738588902
+  },
+  "aim": {
+   "a": {
+    "aim": {
+     "bay": "lane",
+     "d": 1.27,
+     "xc": -12.973,
+     "overlap": 1.096,
+     "bentOut": false
+    },
+    "overlap": 1.095649165503062,
+    "stage": {
+     "n": 3,
+     "a": "3 Catch",
+     "b": "Reaches lane brace +1.10 m · drive on"
+    },
+    "line": true,
+    "bar": true,
+    "ring": true,
+    "col": 3661946
+   },
+   "b": {
+    "aim": {
+     "bay": "lane",
+     "d": 1.318,
+     "xc": -12.971,
+     "overlap": 1.059,
+     "bentOut": true
+    },
+    "overlap": 1.058519673535191,
+    "stage": {
+     "n": 3,
+     "a": "3 Catch",
+     "b": "Bent end out: slides off · Build→Flip"
+    },
+    "line": true,
+    "bar": true,
+    "ring": true,
+    "col": 16726826
+   },
+   "c": {
+    "aim": null,
+    "overlap": -3.576120593608959,
+    "stage": {
+     "n": 3,
+     "a": "3 Catch",
+     "b": "Axle on far side · use the other wing"
+    },
+    "line": false,
+    "bar": false,
+    "ring": false,
+    "col": 16726826
+   }
+  },
+  "detach": {
+   "drop": {
+    "t": 5.1333,
+    "type": "drop",
+    "x": -20.9676,
+    "z": 15.3507,
+    "inPress": false,
+    "rigX": -20.9676,
+    "rigZ": 13.3813
+   },
+   "fedLoose": false,
+   "ax": [
+    -20.965,
+    0.936,
+    15.79
+   ],
+   "near": [
+    [
+     "Cable reel",
+     0.6
+    ]
+   ],
+   "dAxle": 6.93,
+   "without": "Cable reel",
+   "held": "Last axle",
+   "sent": true,
+   "pressed": true,
+   "ev": [
+    "pull",
+    "pin",
+    "unhook",
+    "drop",
+    "axleFed",
+    "press"
+   ]
+  }
+ },
  "desktop": {
   "newTide": {
    "t0": 1.999999999999995,
@@ -1235,25 +1357,25 @@
    "events": [
     "newTide"
    ],
-   "feedback": "1 Pull axle · Last axle · ID 449 · 310 kg · 7 scratches · bend 13° · straight hub out catches a brace, bent hub out slides off"
+   "feedback": "1 Pull · Tap the axle on the truck"
   },
   "inspect": [
    {
     "name": "Lane bay brace",
     "hit": "Lane bay brace",
-    "feedback": "1 Pull axle · Lane bay brace · ID 438 · 22 kg · 0 scratches · bend 0° · breaks at 6.5 kN",
+    "feedback": "Lane brace · ID 438 · 22 kg · breaks at 6.5 kN",
     "visible": true
    },
    {
     "name": "Press bay post outer N",
     "hit": "Press bay post outer N",
-    "feedback": "1 Pull axle · Press bay post outer N · ID 442 · 28 kg · 0 scratches · bend 0°",
+    "feedback": "Post · ID 442 · 28 kg · 0 scratches · bend 0°",
     "visible": true
    },
    {
     "name": "Press bay roof",
     "hit": "Press bay roof",
-    "feedback": "1 Pull axle · Press bay roof · ID 447 · 150 kg · 0 scratches · bend 0°",
+    "feedback": "Press roof · ID 447 · 150 kg · 0 scratches · bend 0°",
     "visible": true
    }
   ]
@@ -1262,22 +1384,22 @@
   "steps": [
    [
     "load",
-    "1 Pull axle · Tap the last axle on the stripped truck, then drive away",
+    "1 Pull · Tap the axle on the truck",
     "STEP 1/5 SHED"
    ],
    [
     "inspect taps",
-    "1 Pull axle · Lane bay roof · ID 439 · 150 kg · 0 scratches · bend 0°",
+    "Lane roof · ID 439 · 150 kg · 0 scratches · bend 0°",
     "STEP 1/5 SHED"
    ],
    [
     "grab",
-    "1 Pull axle · Last axle · ID 449 · 310 kg · 7 scratches · bend 13° · straight hub out catches a brace, bent hub out slides off",
+    "Axle · ID 449 · 310 kg · 7 scratches · bend 13°",
     "STEP 1/5 SHED"
    ],
    [
     "pulled",
-    "2 Pin · Last axle pulled · Last axle · ID 449 · 310 kg · 7 scratches · bend 13° · straight hub out catches a brace, bent hub out slides off",
+    "2 Pin · Mount → Left or Right wing",
     "STEP 2/5 SHED"
    ],
    [
@@ -1292,62 +1414,62 @@
    ],
    [
     "pinned",
-    "3 Catch a brace · Straight end out · drive along the wall past a diagonal brace",
+    "3 Catch · Reaches lane brace +1.14 m · drive on",
     "STEP 3/5 SHED"
    ],
    [
     "build tray",
-    "3 Catch a brace · Straight end out · drive along the wall past a diagonal brace",
+    "3 Catch · Reaches lane brace +1.14 m · drive on",
     "STEP 3/5 SHED"
    ],
    [
     "flipped (bent out)",
-    "3 Catch a brace · Axle flipped · bent end out (slides off)",
+    "Flipped · Bent end out: slides off",
     "STEP 3/5 SHED"
    ],
    [
     "flipped back (straight out)",
-    "3 Catch a brace · Axle flipped · straight end out (catches)",
+    "Flipped · Straight end out: catches",
     "STEP 3/5 SHED"
    ],
    [
     "roof",
-    "5 Unhook · Pressed · Press bay roof · ID 447 · 150 kg · 0 scratches · bend 0° · press keeps mass, changes shape",
+    "Pressed · ID 447 · 150 kg · 0 scratches · bend 0°",
     "STEP 5/5 SHED"
    ],
    [
     "build tray 2",
-    "5 Unhook · Build → Detach, then Fit to carrier or Pass → Smasher",
+    "5 Unhook · Press roof in press · Build→Detach",
     "STEP 5/5 SHED"
    ],
    [
     "detached",
-    "5 Fit / Press · Unhooked · axle loose · grab it, then Fit to carrier or Pass → Smasher",
+    "5 Deliver · Axle down beside the rig · tap it",
     "STEP 5/5 SHED"
    ],
    [
     "tap axle",
-    "5 Fit / Press · Last axle · ID 449 · 310 kg · 7 scratches · bend 13° · straight hub out catches a brace, bent hub out slides off",
+    "Axle · ID 449 · 310 kg · 7 scratches · bend 13°",
     "STEP 5/5 SHED"
    ],
    [
     "at the road",
-    "5 Fit / Press · Drive to the carrier on the road, or Pass → Smasher",
+    "5 Deliver · To carrier, or Pass → Smasher",
     "STEP 5/5 SHED"
    ],
    [
     "carrier near",
-    "5 Fit / Press · Fit to carrier (dock)",
+    "5 Deliver · Mount → Fit to carrier",
     "STEP 5/5 SHED"
    ],
    [
     "mount tray 2",
-    "5 Fit / Press · Fit to carrier (dock)",
+    "5 Deliver · Mount → Fit to carrier",
     "STEP 5/5 SHED"
    ],
    [
     "fit",
-    "Done · fitted · Carrier in · fit socket ready",
+    "Done · Carrier in · fit socket ready",
     "DONE"
    ]
   ],
@@ -1355,52 +1477,52 @@
    {
     "name": "Lane bay brace",
     "at": [
-     98.31129270659784,
-     301.6653124686701
+     221.51221543144544,
+     173.18014057233597
     ],
     "onScreen": true,
     "hit": "Lane bay brace",
-    "text": "1 Pull axle · Lane bay brace · ID 438 · 22 kg · 0 scratches · bend 0° · breaks at 6.5 kN"
+    "text": "Lane brace · ID 438 · 22 kg · breaks at 6.5 kN"
    },
    {
     "name": "Lane bay post outer N",
     "at": [
-     121.0341996236875,
-     307.0688869318505
+     239.9416274604055,
+     204.42038352215602
     ],
     "onScreen": true,
     "hit": "Lane bay post outer N",
-    "text": "1 Pull axle · Lane bay post outer N · ID 434 · 28 kg · 0 scratches · bend 0°"
+    "text": "Post · ID 434 · 28 kg · 0 scratches · bend 0°"
    },
    {
     "name": "Lane bay roof",
     "at": [
-     121.22188266128455,
-     260.82621440061195
+     292.1854191490817,
+     104.96390089798751
     ],
     "onScreen": true,
     "hit": "Lane bay roof",
-    "text": "1 Pull axle · Lane bay roof · ID 439 · 150 kg · 0 scratches · bend 0°"
+    "text": "Lane roof · ID 439 · 150 kg · 0 scratches · bend 0°"
    },
    {
     "name": "Last axle",
     "at": [
-     127.69274058392644,
-     417.26294530635806
+     81.48866090222376,
+     477.0267874440794
     ],
     "onScreen": true,
     "hit": "Last axle",
-    "text": "1 Pull axle · Last axle · ID 449 · 310 kg · 7 scratches · bend 13° · straight hub out catches a brace, bent hub out slides off"
+    "text": "Axle · ID 449 · 310 kg · 7 scratches · bend 13°"
    },
    {
     "name": "Carrier",
     "at": [
-     264.29986256139364,
-     303.04793489289136
+     384.1202827541345,
+     396.5976464866057
     ],
     "onScreen": true,
     "hit": "Carrier fit socket",
-    "text": "Done · fitted · Carrier fit socket · ID 450 · 5200 kg · 0 scratches · bend 0° · socket takes: Last axle (fitted)"
+    "text": "Carrier · socket takes the last axle · fitted"
    }
   ],
   "roof": {
@@ -1423,6 +1545,171 @@
    "type": "fit",
    "carrierX": -6.7111
   }
+ },
+ "stranger": {
+  "steps": [
+   [
+    "load",
+    "1 Pull · Tap the axle on the truck",
+    -10.4,
+    0
+   ],
+   [
+    "grab",
+    "1 Pull · Drive away to tear it off",
+    -10.4,
+    0
+   ],
+   [
+    "pulled",
+    "2 Pin · Mount → Left or Right wing",
+    -26.08,
+    4.19
+   ],
+   [
+    "pinned",
+    "3 Catch · Straight end out · drive past a brace",
+    -28.12,
+    1.83
+   ],
+   [
+    "R3-1 forward 40 px",
+    "3 Catch · Straight end out · drive past a brace",
+    -32.98,
+    7.5
+   ],
+   [
+    "R3-1 back 40 px",
+    "3 Catch · Straight end out · drive past a brace",
+    -32.17,
+    -6.28
+   ],
+   [
+    "roof down",
+    "5 Unhook · Press roof clear of both · Build→Detach",
+    9.97,
+    0
+   ],
+   [
+    "at press",
+    "5 Unhook · Press roof clear of both · Build→Detach",
+    -35.41,
+    7.23
+   ],
+   [
+    "detached",
+    "5 Deliver · Axle down beside the rig · tap it",
+    -35.24,
+    0
+   ],
+   [
+    "slow tap",
+    "Axle · ID 449 · 310 kg · 7 scratches · bend 13°",
+    -35.24,
+    0
+   ],
+   [
+    "held for pass",
+    "Axle · ID 449 · 310 kg · 7 scratches · bend 13°",
+    -35.24,
+    0
+   ],
+   [
+    "pressed",
+    "Done · Pressed · ID 449 · 310 kg · bend 13°",
+    -35.24,
+    0
+   ]
+  ],
+  "fwd": {
+   "t": 5.288888888888873,
+   "x": -32.97569107469427,
+   "z": 13.293332453497012,
+   "v": 7.498337409008269,
+   "yaw": -1.568419737154557,
+   "held": null,
+   "anch": false,
+   "pinned": [
+    "left"
+   ],
+   "fb": "3 Catch · Straight end out · drive past a brace",
+   "fits": true,
+   "n": 3,
+   "cam": "Track",
+   "specs": true
+  },
+  "back": {
+   "t": 7.8777777777777525,
+   "x": -32.170757914147444,
+   "z": 13.425665077845778,
+   "v": -6.280679252891069,
+   "yaw": -1.5454103949764302,
+   "held": null,
+   "anch": false,
+   "pinned": [
+    "left"
+   ],
+   "fb": "3 Catch · Straight end out · drive past a brace",
+   "fits": true,
+   "n": 3,
+   "cam": "Track",
+   "specs": true
+  },
+  "pads": [
+   {
+    "t": 0.6111,
+    "type": "pad",
+    "pad": "left",
+    "centre": [
+     56.5,
+     768
+    ],
+    "width": 97.5,
+    "hasLoad": true,
+    "pinned": false
+   },
+   {
+    "t": 1.5,
+    "type": "pad",
+    "pad": "left",
+    "centre": [
+     56.5,
+     768
+    ],
+    "width": 97.5,
+    "hasLoad": true,
+    "pinned": false
+   },
+   {
+    "t": 4.2556,
+    "type": "pad",
+    "pad": "left",
+    "centre": [
+     68.2,
+     730.4
+    ],
+    "width": 105.3,
+    "hasLoad": false,
+    "pinned": true
+   },
+   {
+    "t": 6.8444,
+    "type": "pad",
+    "pad": "left",
+    "centre": [
+     68.2,
+     730.4
+    ],
+    "width": 105.3,
+    "hasLoad": false,
+    "pinned": true
+   }
+  ],
+  "shift": 39.37829351305109,
+  "oldW": 0,
+  "mean": 116.53924021535285,
+  "ticks": 15,
+  "longest": 50
  },
  "p1": {
   "a": {
@@ -1826,7 +2113,7 @@
    },
    {
     "stage": "fit",
-    "t": 32.0778,
+    "t": 32.0556,
     "body": "axle",
     "name": "Last axle",
     "id": 449,
@@ -1912,7 +2199,7 @@
    },
    {
     "stage": "press",
-    "t": 18.7222,
+    "t": 18.8,
     "body": "brick",
     "name": "Last axle",
     "id": 449,
@@ -1930,7 +2217,7 @@
    "desc": "Last axle · ID 449 · 310 kg · 7 scratches · bend 13° · press keeps mass, changes shape"
   },
   "pressEvent": {
-   "t": 18.7222,
+   "t": 18.8,
    "type": "press",
    "source": "Last axle",
    "brickId": 449,
@@ -2294,32 +2581,105 @@
   },
   {
    "ok": true,
+   "label": "R3-2: reverse east across both braces: breaks [\"press\"], catches [\"press\"], passes after the break 1",
+   "data": {
+    "breaks": [
+     "press"
+    ],
+    "catches": [
+     "press"
+    ],
+    "after": 1,
+    "landed": [
+     [
+      "press",
+      "neither"
+     ]
+    ],
+    "steps": [
+     [
+      4.144,
+      3
+     ],
+     [
+      5.6,
+      4
+     ],
+     [
+      6.767,
+      5
+     ]
+    ],
+    "fb": "5 Unhook · Press roof clear of both · Build→Detach",
+    "x": -7.663232738588902
+   }
+  },
+  {
+   "ok": true,
+   "label": "R3-2: step never decreases: 3>4>5"
+  },
+  {
+   "ok": true,
+   "label": "R3-2: ticker after landing \"5 Unhook · Press roof clear of both · Build→Detach\" matches roofLanded [[\"press\",\"neither\"]]"
+  },
+  {
+   "ok": true,
+   "label": "R3-3a: straight out -> aim lane brace, overlap 1.096, green ghost, \"Reaches lane brace +1.10 m · drive on\""
+  },
+  {
+   "ok": true,
+   "label": "R3-3b: bent out -> red ghost, \"Bent end out: slides off · Build→Flip\""
+  },
+  {
+   "ok": true,
+   "label": "R3-3c: far side -> no aim, \"Axle on far side · use the other wing\""
+  },
+  {
+   "ok": true,
+   "label": "R3-5: Detach at rig x -21: axle down at (-20.965, 15.79), inPress false, fed while loose: false"
+  },
+  {
+   "ok": true,
+   "label": "R3-4: GRAB, axle 6.93 m from the hook, Cable reel 0.6 m: without the shed preference it takes Cable reel, with it Last axle",
+   "data": [
+    [
+     "Cable reel",
+     0.6
+    ]
+   ]
+  },
+  {
+   "ok": true,
+   "label": "R3-5: Pass -> Smasher presses the axle (sent true, pressed true)"
+  },
+  {
+   "ok": true,
    "label": "?shed scripted cases: zero page errors "
   },
   {
    "ok": true,
-   "label": "New tide (Yard menu path) under ?shed: shed clock restarted (2.00 -> 1.00 s), take.active false, banner \"1 Pull axle · Last axle · ID 449 · 310 kg · 7 scratches · bend 13° · straight hub out catches a brace, bent hub out slides off\""
+   "label": "New tide (Yard menu path) under ?shed: shed clock restarted (2.00 -> 1.00 s), take.active false, banner \"1 Pull · Tap the axle on the truck\""
   },
   {
    "ok": true,
-   "label": "1280x720: tap-inspect of brace, post and roof shows in visible #feedback: \"1 Pull axle · Lane bay brace · ID 438 · 22 kg · 0 scratches · bend 0° · breaks at 6.5 kN\" | \"1 Pull axle · Press bay post outer N · ID 442 · 28 kg · 0 scratches · bend 0°\" | \"1 Pull axle · Press bay roof · ID 447 · 150 kg · 0 scratches · bend 0°\"",
+   "label": "1280x720: tap-inspect of brace, post and roof shows in visible #feedback: \"Lane brace · ID 438 · 22 kg · breaks at 6.5 kN\" | \"Post · ID 442 · 28 kg · 0 scratches · bend 0°\" | \"Press roof · ID 447 · 150 kg · 0 scratches · bend 0°\"",
    "data": [
     {
      "name": "Lane bay brace",
      "hit": "Lane bay brace",
-     "feedback": "1 Pull axle · Lane bay brace · ID 438 · 22 kg · 0 scratches · bend 0° · breaks at 6.5 kN",
+     "feedback": "Lane brace · ID 438 · 22 kg · breaks at 6.5 kN",
      "visible": true
     },
     {
      "name": "Press bay post outer N",
      "hit": "Press bay post outer N",
-     "feedback": "1 Pull axle · Press bay post outer N · ID 442 · 28 kg · 0 scratches · bend 0°",
+     "feedback": "Post · ID 442 · 28 kg · 0 scratches · bend 0°",
      "visible": true
     },
     {
      "name": "Press bay roof",
      "hit": "Press bay roof",
-     "feedback": "1 Pull axle · Press bay roof · ID 447 · 150 kg · 0 scratches · bend 0°",
+     "feedback": "Press roof · ID 447 · 150 kg · 0 scratches · bend 0°",
      "visible": true
     }
    ]
@@ -2342,7 +2702,7 @@
   },
   {
    "ok": true,
-   "label": "touch: Flip shows in #feedback: \"3 Catch a brace · Axle flipped · bent end out (slides off)\" then \"3 Catch a brace · Axle flipped · straight end out (catches)\""
+   "label": "touch: Flip shows in #feedback: \"Flipped · Bent end out: slides off\" then \"Flipped · Straight end out: catches\""
   },
   {
    "ok": true,
@@ -2350,59 +2710,63 @@
   },
   {
    "ok": true,
-   "label": "touch: canvas taps show name, ID, mass, scratches, bend: Lane bay brace -> Lane bay brace; Lane bay post outer N -> Lane bay post outer N; Lane bay roof -> Lane bay roof; Last axle -> Last axle; Carrier -> Carrier fit socket",
+   "label": "touch: canvas taps show short name, ID and mass (scratches and bend, or break force): Lane bay brace -> Lane bay brace; Lane bay post outer N -> Lane bay post outer N; Lane bay roof -> Lane bay roof; Last axle -> Last axle; Carrier -> Carrier fit socket",
    "data": [
     {
      "name": "Lane bay brace",
      "at": [
-      98.31129270659784,
-      301.6653124686701
+      221.51221543144544,
+      173.18014057233597
      ],
      "onScreen": true,
      "hit": "Lane bay brace",
-     "text": "1 Pull axle · Lane bay brace · ID 438 · 22 kg · 0 scratches · bend 0° · breaks at 6.5 kN"
+     "text": "Lane brace · ID 438 · 22 kg · breaks at 6.5 kN"
     },
     {
      "name": "Lane bay post outer N",
      "at": [
-      121.0341996236875,
-      307.0688869318505
+      239.9416274604055,
+      204.42038352215602
      ],
      "onScreen": true,
      "hit": "Lane bay post outer N",
-     "text": "1 Pull axle · Lane bay post outer N · ID 434 · 28 kg · 0 scratches · bend 0°"
+     "text": "Post · ID 434 · 28 kg · 0 scratches · bend 0°"
     },
     {
      "name": "Lane bay roof",
      "at": [
-      121.22188266128455,
-      260.82621440061195
+      292.1854191490817,
+      104.96390089798751
      ],
      "onScreen": true,
      "hit": "Lane bay roof",
-     "text": "1 Pull axle · Lane bay roof · ID 439 · 150 kg · 0 scratches · bend 0°"
+     "text": "Lane roof · ID 439 · 150 kg · 0 scratches · bend 0°"
     },
     {
      "name": "Last axle",
      "at": [
-      127.69274058392644,
-      417.26294530635806
+      81.48866090222376,
+      477.0267874440794
      ],
      "onScreen": true,
      "hit": "Last axle",
-     "text": "1 Pull axle · Last axle · ID 449 · 310 kg · 7 scratches · bend 13° · straight hub out catches a brace, bent hub out slides off"
+     "text": "Axle · ID 449 · 310 kg · 7 scratches · bend 13°"
     },
     {
      "name": "Carrier",
      "at": [
-      264.29986256139364,
-      303.04793489289136
+      384.1202827541345,
+      396.5976464866057
      ],
      "onScreen": true,
      "hit": "Carrier fit socket",
-     "text": "Done · fitted · Carrier fit socket · ID 450 · 5200 kg · 0 scratches · bend 0° · socket takes: Last axle (fitted)"
+     "text": "Carrier · socket takes the last axle · fitted"
     }
    ]
+  },
+  {
+   "ok": true,
+   "label": "R3-7 (touch fit case): #feedback never overflows at 390 px (18 steps)"
   },
   {
    "ok": true,
@@ -2410,7 +2774,1752 @@
   },
   {
    "ok": true,
+   "label": "R3-6: camera Bumper -> New tide -> Track"
+  },
+  {
+   "ok": true,
+   "label": "R3-1: pad centre [56.5,768] holding -> [68.2,730.4] pinned (shift 39.4 px); 40 px up from the learned spot: v 7.50 m/s (round-2 mapping W = 0.000), 40 px back: v -6.28",
+   "data": {
+    "pads": [
+     {
+      "t": 0.6111,
+      "type": "pad",
+      "pad": "left",
+      "centre": [
+       56.5,
+       768
+      ],
+      "width": 97.5,
+      "hasLoad": true,
+      "pinned": false
+     },
+     {
+      "t": 1.5,
+      "type": "pad",
+      "pad": "left",
+      "centre": [
+       56.5,
+       768
+      ],
+      "width": 97.5,
+      "hasLoad": true,
+      "pinned": false
+     },
+     {
+      "t": 4.2556,
+      "type": "pad",
+      "pad": "left",
+      "centre": [
+       68.2,
+       730.4
+      ],
+      "width": 105.3,
+      "hasLoad": false,
+      "pinned": true
+     },
+     {
+      "t": 6.8444,
+      "type": "pad",
+      "pad": "left",
+      "centre": [
+       68.2,
+       730.4
+      ],
+      "width": 105.3,
+      "hasLoad": false,
+      "pinned": true
+     }
+    ],
+    "learned": [
+     56.546875,
+     768.046875
+    ],
+    "fwd": {
+     "t": 5.288888888888873,
+     "x": -32.97569107469427,
+     "z": 13.293332453497012,
+     "v": 7.498337409008269,
+     "yaw": -1.568419737154557,
+     "held": null,
+     "anch": false,
+     "pinned": [
+      "left"
+     ],
+     "fb": "3 Catch · Straight end out · drive past a brace",
+     "fits": true,
+     "n": 3,
+     "cam": "Track",
+     "specs": true
+    },
+    "back": {
+     "t": 7.8777777777777525,
+     "x": -32.170757914147444,
+     "z": 13.425665077845778,
+     "v": -6.280679252891069,
+     "yaw": -1.5454103949764302,
+     "held": null,
+     "anch": false,
+     "pinned": [
+      "left"
+     ],
+     "fb": "3 Catch · Straight end out · drive past a brace",
+     "fits": true,
+     "n": 3,
+     "cam": "Track",
+     "specs": true
+    }
+   }
+  },
+  {
+   "ok": true,
+   "label": "R3-4: slow tap on the axle (611 ms real time) grabs it: held Last axle"
+  },
+  {
+   "ok": true,
+   "label": "R3-6: frame right after Pass -> Smasher is not black (mean luminance 116.5, tray Smasher/Hauler/Excavator/Pickup)"
+  },
+  {
+   "ok": true,
+   "label": "stranger run: 1 break (press), roof [\"neither\"], axle pressed after Pass: true"
+  },
+  {
+   "ok": true,
+   "label": "R3-5 (touch): detached axle on screen and out of the mouth {\"t\":24.3444,\"type\":\"drop\",\"x\":-35.3198,\"z\":15.9043,\"inPress\":false,\"rigX\":-35.3198,\"rigZ\":13.8151}"
+  },
+  {
+   "ok": true,
+   "label": "R3-7: 15 ticker lines, longest 50 chars, #feedback never overflows at 390 px",
+   "data": [
+    "1 Pull · Tap the axle on the truck",
+    "1 Pull · Drive away to tear it off",
+    "2 Pin · Mount → Left or Right wing",
+    "3 Catch · Straight end out · drive past a brace",
+    "3 Catch · Reaches press brace +1.30 m · drive on",
+    "3 Catch · Reaches press brace +1.31 m · drive on",
+    "3 Catch · Reaches press brace +1.32 m · drive on",
+    "4 Drag · Press brace broke · roof dragged east",
+    "5 Unhook · One brace per minute · Build→Detach",
+    "5 Unhook · Press roof landed clear of both",
+    "5 Unhook · Press roof clear of both · Build→Detach",
+    "5 Deliver · Tap the axle to grab it",
+    "5 Deliver · Axle down beside the rig · tap it",
+    "Axle · ID 449 · 310 kg · 7 scratches · bend 13°",
+    "Done · Pressed · ID 449 · 310 kg · bend 13°"
+   ]
+  },
+  {
+   "ok": true,
+   "label": "R3-7: #specs (mass badge) hidden throughout"
+  },
+  {
+   "ok": true,
+   "label": "stranger run: steps 1>2>3>4>5>6"
+  },
+  {
+   "ok": true,
+   "label": "R3 touch: zero page errors "
+  },
+  {
+   "ok": true,
+   "label": "R3-6/7 take road: camera >= 11.5 m from the rig on every frame; roof in frame 29/29 frames after landing; end labels in frame at the catch: true",
+   "data": {
+    "frames": [
+     [
+      5.333,
+      "site",
+      17.43,
+      null,
+      false
+     ],
+     [
+      5.4,
+      "site",
+      17.4,
+      null,
+      false
+     ],
+     [
+      5.467,
+      "site",
+      17.35,
+      null,
+      false
+     ],
+     [
+      5.533,
+      "site",
+      17.31,
+      null,
+      false
+     ],
+     [
+      5.6,
+      "site",
+      17.26,
+      null,
+      false
+     ],
+     [
+      5.667,
+      "site",
+      17.22,
+      null,
+      false
+     ],
+     [
+      5.733,
+      "site",
+      17.18,
+      null,
+      false
+     ],
+     [
+      5.8,
+      "site",
+      17.14,
+      null,
+      false
+     ],
+     [
+      5.867,
+      "site",
+      17.11,
+      null,
+      false
+     ],
+     [
+      5.933,
+      "site",
+      17.09,
+      null,
+      false
+     ],
+     [
+      6,
+      "site",
+      17.06,
+      null,
+      false
+     ],
+     [
+      6.067,
+      "site",
+      17.04,
+      null,
+      false
+     ],
+     [
+      6.133,
+      "site",
+      17.1,
+      null,
+      false
+     ],
+     [
+      6.2,
+      "site",
+      17.15,
+      null,
+      false
+     ],
+     [
+      6.267,
+      "site",
+      17.19,
+      null,
+      false
+     ],
+     [
+      6.333,
+      "site",
+      17.21,
+      null,
+      false
+     ],
+     [
+      6.4,
+      "site",
+      17.23,
+      null,
+      false
+     ],
+     [
+      6.467,
+      "site",
+      17.25,
+      null,
+      false
+     ],
+     [
+      6.533,
+      "site",
+      17.25,
+      null,
+      false
+     ],
+     [
+      6.6,
+      "site",
+      17.25,
+      null,
+      false
+     ],
+     [
+      6.667,
+      "site",
+      17.25,
+      null,
+      false
+     ],
+     [
+      6.733,
+      "site",
+      17.24,
+      null,
+      false
+     ],
+     [
+      6.8,
+      "site",
+      17.24,
+      null,
+      false
+     ],
+     [
+      6.867,
+      "site",
+      17.21,
+      null,
+      false
+     ],
+     [
+      6.933,
+      "site",
+      15.69,
+      null,
+      false
+     ],
+     [
+      7,
+      "site",
+      13.14,
+      null,
+      false
+     ],
+     [
+      7.067,
+      "catch",
+      11.48,
+      null,
+      false
+     ],
+     [
+      7.133,
+      "catch",
+      11.62,
+      null,
+      false
+     ],
+     [
+      7.2,
+      "catch",
+      12.22,
+      null,
+      false
+     ],
+     [
+      7.267,
+      "catch",
+      12.29,
+      null,
+      false
+     ],
+     [
+      7.333,
+      "catch",
+      12.36,
+      null,
+      false
+     ],
+     [
+      7.4,
+      "catch",
+      12.43,
+      null,
+      false
+     ],
+     [
+      7.467,
+      "catch",
+      12.5,
+      null,
+      false
+     ],
+     [
+      7.533,
+      "site",
+      17.24,
+      true,
+      false
+     ],
+     [
+      7.6,
+      "site",
+      16.3,
+      true,
+      false
+     ],
+     [
+      7.667,
+      "site",
+      15.34,
+      true,
+      false
+     ],
+     [
+      7.733,
+      "break",
+      15.41,
+      true,
+      false
+     ],
+     [
+      7.8,
+      "break",
+      16.34,
+      true,
+      false
+     ],
+     [
+      7.867,
+      "break",
+      16.91,
+      true,
+      false
+     ],
+     [
+      7.933,
+      "site",
+      16.31,
+      true,
+      false
+     ],
+     [
+      8,
+      "land",
+      20.25,
+      true,
+      false
+     ],
+     [
+      8.067,
+      "land",
+      20.39,
+      true,
+      false
+     ],
+     [
+      8.133,
+      "land",
+      20.35,
+      true,
+      false
+     ],
+     [
+      8.2,
+      "land",
+      20.29,
+      true,
+      false
+     ],
+     [
+      8.267,
+      "land",
+      20.23,
+      true,
+      false
+     ],
+     [
+      8.333,
+      "land",
+      20.17,
+      true,
+      false
+     ],
+     [
+      8.4,
+      "land",
+      20.13,
+      true,
+      false
+     ],
+     [
+      8.467,
+      "land",
+      20.08,
+      true,
+      false
+     ],
+     [
+      8.533,
+      "land",
+      20.04,
+      true,
+      false
+     ],
+     [
+      8.6,
+      "land",
+      20.01,
+      true,
+      false
+     ],
+     [
+      8.667,
+      "land",
+      19.98,
+      true,
+      false
+     ],
+     [
+      8.733,
+      "land",
+      19.95,
+      true,
+      false
+     ],
+     [
+      8.8,
+      "land",
+      19.93,
+      true,
+      false
+     ],
+     [
+      8.867,
+      "land",
+      19.91,
+      true,
+      false
+     ],
+     [
+      8.933,
+      "land",
+      19.9,
+      true,
+      false
+     ],
+     [
+      9,
+      "land",
+      19.88,
+      true,
+      false
+     ],
+     [
+      9.067,
+      "land",
+      19.87,
+      true,
+      false
+     ],
+     [
+      9.133,
+      "land",
+      19.87,
+      true,
+      false
+     ],
+     [
+      9.2,
+      "land",
+      19.86,
+      true,
+      false
+     ],
+     [
+      9.267,
+      "land",
+      19.86,
+      true,
+      false
+     ],
+     [
+      9.333,
+      "land",
+      19.86,
+      true,
+      false
+     ],
+     [
+      9.4,
+      "land",
+      19.86,
+      true,
+      false
+     ],
+     [
+      9.467,
+      "land",
+      19.86,
+      true,
+      false
+     ],
+     [
+      9.533,
+      "land",
+      19.87,
+      true,
+      false
+     ],
+     [
+      9.6,
+      "land",
+      19.87,
+      true,
+      false
+     ],
+     [
+      9.667,
+      "land",
+      19.88,
+      true,
+      false
+     ],
+     [
+      9.733,
+      "land",
+      19.88,
+      true,
+      false
+     ],
+     [
+      9.8,
+      "land",
+      19.89,
+      true,
+      false
+     ],
+     [
+      9.867,
+      "land",
+      19.89,
+      true,
+      false
+     ],
+     [
+      9.933,
+      "land",
+      19.9,
+      true,
+      false
+     ],
+     [
+      10,
+      "land",
+      19.91,
+      true,
+      false
+     ],
+     [
+      10.067,
+      "land",
+      19.91,
+      true,
+      false
+     ],
+     [
+      10.133,
+      "land",
+      19.92,
+      true,
+      false
+     ],
+     [
+      10.2,
+      "land",
+      19.92,
+      true,
+      false
+     ],
+     [
+      10.267,
+      "land",
+      19.93,
+      true,
+      false
+     ],
+     [
+      10.333,
+      "land",
+      19.93,
+      true,
+      false
+     ],
+     [
+      10.4,
+      "land",
+      19.94,
+      true,
+      false
+     ],
+     [
+      10.467,
+      "land",
+      19.94,
+      true,
+      false
+     ],
+     [
+      10.533,
+      "land",
+      19.94,
+      true,
+      false
+     ],
+     [
+      10.6,
+      "land",
+      19.94,
+      true,
+      false
+     ],
+     [
+      10.667,
+      "land",
+      19.94,
+      true,
+      false
+     ],
+     [
+      10.733,
+      "land",
+      19.94,
+      true,
+      false
+     ],
+     [
+      10.8,
+      "land",
+      19.94,
+      true,
+      false
+     ],
+     [
+      10.867,
+      "land",
+      19.94,
+      true,
+      false
+     ],
+     [
+      10.933,
+      "land",
+      19.94,
+      true,
+      false
+     ],
+     [
+      11,
+      "land",
+      19.94,
+      true,
+      false
+     ],
+     [
+      11.067,
+      "land",
+      19.94,
+      true,
+      false
+     ],
+     [
+      11.133,
+      "land",
+      19.94,
+      true,
+      false
+     ],
+     [
+      11.2,
+      "land",
+      19.94,
+      true,
+      false
+     ],
+     [
+      11.267,
+      "land",
+      19.94,
+      true,
+      false
+     ],
+     [
+      11.333,
+      "land",
+      19.94,
+      true,
+      false
+     ],
+     [
+      11.4,
+      "land",
+      19.94,
+      true,
+      false
+     ],
+     [
+      11.467,
+      "land",
+      19.94,
+      true,
+      false
+     ],
+     [
+      11.533,
+      "land",
+      19.94,
+      true,
+      false
+     ],
+     [
+      11.6,
+      "land",
+      19.94,
+      true,
+      false
+     ],
+     [
+      11.667,
+      "land",
+      19.94,
+      true,
+      false
+     ],
+     [
+      11.733,
+      "land",
+      19.94,
+      true,
+      false
+     ],
+     [
+      11.8,
+      "land",
+      19.94,
+      true,
+      false
+     ],
+     [
+      11.867,
+      "land",
+      19.94,
+      true,
+      false
+     ],
+     [
+      11.933,
+      "land",
+      19.94,
+      true,
+      false
+     ],
+     [
+      12,
+      "land",
+      19.94,
+      true,
+      false
+     ],
+     [
+      12.067,
+      "land",
+      19.94,
+      true,
+      false
+     ],
+     [
+      12.133,
+      "land",
+      19.94,
+      true,
+      false
+     ],
+     [
+      12.2,
+      "land",
+      19.94,
+      true,
+      false
+     ],
+     [
+      12.267,
+      "land",
+      19.94,
+      true,
+      false
+     ],
+     [
+      12.333,
+      "land",
+      19.94,
+      true,
+      false
+     ],
+     [
+      12.4,
+      "land",
+      19.94,
+      true,
+      false
+     ],
+     [
+      12.467,
+      "land",
+      19.94,
+      true,
+      false
+     ],
+     [
+      12.533,
+      "land",
+      19.94,
+      true,
+      false
+     ],
+     [
+      12.6,
+      "land",
+      19.94,
+      true,
+      false
+     ],
+     [
+      12.667,
+      "land",
+      19.94,
+      true,
+      false
+     ],
+     [
+      12.733,
+      "land",
+      19.94,
+      true,
+      false
+     ],
+     [
+      12.8,
+      "land",
+      19.94,
+      true,
+      false
+     ]
+    ]
+   }
+  },
+  {
+   "ok": true,
    "label": "take road (player camera, 390x844): roof lane x -10.0722; stills catch, break, landing"
+  },
+  {
+   "ok": true,
+   "label": "R3-6/7 take press: camera >= 11.8 m from the rig on every frame; roof in frame 1/1 frames after landing, 36/36 while fed; end labels in frame at the catch: true",
+   "data": {
+    "frames": [
+     [
+      6.4,
+      "site",
+      17.49,
+      null,
+      false
+     ],
+     [
+      6.467,
+      "site",
+      17.52,
+      null,
+      false
+     ],
+     [
+      6.533,
+      "site",
+      17.54,
+      null,
+      false
+     ],
+     [
+      6.6,
+      "site",
+      17.57,
+      null,
+      false
+     ],
+     [
+      6.667,
+      "site",
+      17.6,
+      null,
+      false
+     ],
+     [
+      6.733,
+      "site",
+      17.64,
+      null,
+      false
+     ],
+     [
+      6.8,
+      "site",
+      17.69,
+      null,
+      false
+     ],
+     [
+      6.867,
+      "site",
+      17.74,
+      null,
+      false
+     ],
+     [
+      6.933,
+      "site",
+      17.67,
+      null,
+      false
+     ],
+     [
+      7,
+      "site",
+      17.61,
+      null,
+      false
+     ],
+     [
+      7.067,
+      "site",
+      17.57,
+      null,
+      false
+     ],
+     [
+      7.133,
+      "site",
+      17.54,
+      null,
+      false
+     ],
+     [
+      7.2,
+      "site",
+      17.53,
+      null,
+      false
+     ],
+     [
+      7.267,
+      "site",
+      17.52,
+      null,
+      false
+     ],
+     [
+      7.333,
+      "site",
+      17.52,
+      null,
+      false
+     ],
+     [
+      7.4,
+      "site",
+      17.52,
+      null,
+      false
+     ],
+     [
+      7.467,
+      "site",
+      17.53,
+      null,
+      false
+     ],
+     [
+      7.533,
+      "site",
+      17.54,
+      null,
+      false
+     ],
+     [
+      7.6,
+      "site",
+      16.64,
+      null,
+      false
+     ],
+     [
+      7.667,
+      "site",
+      14.94,
+      null,
+      false
+     ],
+     [
+      7.733,
+      "catch",
+      13.23,
+      null,
+      false
+     ],
+     [
+      7.8,
+      "catch",
+      12.11,
+      null,
+      false
+     ],
+     [
+      7.867,
+      "catch",
+      11.75,
+      null,
+      false
+     ],
+     [
+      7.933,
+      "catch",
+      11.83,
+      null,
+      false
+     ],
+     [
+      8,
+      "catch",
+      11.91,
+      null,
+      false
+     ],
+     [
+      8.067,
+      "catch",
+      11.99,
+      null,
+      false
+     ],
+     [
+      8.133,
+      "catch",
+      12.06,
+      null,
+      false
+     ],
+     [
+      8.2,
+      "site",
+      17.54,
+      true,
+      false
+     ],
+     [
+      8.267,
+      "site",
+      16.9,
+      true,
+      false
+     ],
+     [
+      8.333,
+      "break",
+      16.36,
+      true,
+      false
+     ],
+     [
+      8.4,
+      "break",
+      16.26,
+      true,
+      false
+     ],
+     [
+      8.467,
+      "break",
+      16.47,
+      true,
+      false
+     ],
+     [
+      8.533,
+      "break",
+      16.6,
+      true,
+      false
+     ],
+     [
+      8.6,
+      "break",
+      16.68,
+      true,
+      false
+     ],
+     [
+      8.667,
+      "site",
+      16.91,
+      true,
+      false
+     ],
+     [
+      8.733,
+      "land",
+      18.9,
+      true,
+      false
+     ],
+     [
+      8.8,
+      "land",
+      19.52,
+      true,
+      false
+     ],
+     [
+      8.867,
+      "land",
+      19.52,
+      true,
+      false
+     ],
+     [
+      8.933,
+      "land",
+      19.53,
+      true,
+      false
+     ],
+     [
+      9,
+      "land",
+      19.54,
+      true,
+      false
+     ],
+     [
+      9.067,
+      "land",
+      19.55,
+      true,
+      false
+     ],
+     [
+      9.133,
+      "land",
+      19.57,
+      true,
+      false
+     ],
+     [
+      9.2,
+      "land",
+      19.58,
+      true,
+      false
+     ],
+     [
+      9.267,
+      "land",
+      19.6,
+      true,
+      false
+     ],
+     [
+      9.333,
+      "land",
+      19.62,
+      true,
+      false
+     ],
+     [
+      9.4,
+      "land",
+      19.63,
+      true,
+      false
+     ],
+     [
+      9.467,
+      "land",
+      19.65,
+      true,
+      false
+     ],
+     [
+      9.533,
+      "land",
+      19.66,
+      true,
+      false
+     ],
+     [
+      9.6,
+      "land",
+      19.67,
+      true,
+      false
+     ],
+     [
+      9.667,
+      "land",
+      19.68,
+      true,
+      false
+     ],
+     [
+      9.733,
+      "land",
+      19.68,
+      true,
+      false
+     ],
+     [
+      9.8,
+      "land",
+      19.69,
+      true,
+      false
+     ],
+     [
+      9.867,
+      "land",
+      19.69,
+      true,
+      false
+     ],
+     [
+      9.933,
+      "land",
+      19.69,
+      true,
+      false
+     ],
+     [
+      10,
+      "land",
+      19.69,
+      true,
+      false
+     ],
+     [
+      10.067,
+      "land",
+      19.69,
+      true,
+      false
+     ],
+     [
+      10.133,
+      "land",
+      19.69,
+      true,
+      false
+     ],
+     [
+      10.2,
+      "land",
+      19.69,
+      true,
+      false
+     ],
+     [
+      10.267,
+      "land",
+      19.69,
+      true,
+      false
+     ],
+     [
+      10.333,
+      "site",
+      17.1,
+      true,
+      true
+     ],
+     [
+      10.4,
+      "site",
+      16.04,
+      true,
+      true
+     ],
+     [
+      10.467,
+      "feed",
+      15.6,
+      true,
+      true
+     ],
+     [
+      10.533,
+      "feed",
+      16.46,
+      true,
+      true
+     ],
+     [
+      10.6,
+      "feed",
+      17.69,
+      true,
+      true
+     ],
+     [
+      10.667,
+      "feed",
+      17.97,
+      true,
+      true
+     ],
+     [
+      10.733,
+      "feed",
+      17.97,
+      true,
+      true
+     ],
+     [
+      10.8,
+      "feed",
+      17.97,
+      true,
+      true
+     ],
+     [
+      10.867,
+      "feed",
+      17.97,
+      true,
+      true
+     ],
+     [
+      10.933,
+      "feed",
+      17.97,
+      true,
+      true
+     ],
+     [
+      11,
+      "feed",
+      17.97,
+      true,
+      true
+     ],
+     [
+      11.067,
+      "feed",
+      17.97,
+      true,
+      true
+     ],
+     [
+      11.133,
+      "feed",
+      17.97,
+      true,
+      true
+     ],
+     [
+      11.2,
+      "feed",
+      17.97,
+      true,
+      true
+     ],
+     [
+      11.267,
+      "feed",
+      17.97,
+      true,
+      true
+     ],
+     [
+      11.333,
+      "feed",
+      17.97,
+      true,
+      true
+     ],
+     [
+      11.4,
+      "feed",
+      17.97,
+      true,
+      true
+     ],
+     [
+      11.467,
+      "feed",
+      17.97,
+      true,
+      true
+     ],
+     [
+      11.533,
+      "feed",
+      17.97,
+      true,
+      true
+     ],
+     [
+      11.6,
+      "feed",
+      17.97,
+      true,
+      true
+     ],
+     [
+      11.667,
+      "feed",
+      17.97,
+      true,
+      true
+     ],
+     [
+      11.733,
+      "feed",
+      17.97,
+      true,
+      true
+     ],
+     [
+      11.8,
+      "feed",
+      17.97,
+      true,
+      true
+     ],
+     [
+      11.867,
+      "feed",
+      17.97,
+      true,
+      true
+     ],
+     [
+      11.933,
+      "feed",
+      17.97,
+      true,
+      true
+     ],
+     [
+      12,
+      "feed",
+      17.97,
+      true,
+      true
+     ],
+     [
+      12.067,
+      "feed",
+      17.97,
+      true,
+      true
+     ],
+     [
+      12.133,
+      "feed",
+      17.97,
+      true,
+      true
+     ],
+     [
+      12.2,
+      "feed",
+      17.97,
+      true,
+      true
+     ],
+     [
+      12.267,
+      "feed",
+      17.97,
+      true,
+      true
+     ],
+     [
+      12.333,
+      "feed",
+      17.97,
+      true,
+      true
+     ],
+     [
+      12.4,
+      "feed",
+      17.97,
+      true,
+      true
+     ],
+     [
+      12.467,
+      "feed",
+      17.97,
+      true,
+      true
+     ],
+     [
+      12.533,
+      "feed",
+      17.97,
+      true,
+      true
+     ],
+     [
+      12.6,
+      "feed",
+      17.97,
+      true,
+      true
+     ],
+     [
+      12.667,
+      "feed",
+      17.97,
+      true,
+      true
+     ],
+     [
+      12.733,
+      "feed",
+      17.97,
+      true,
+      false
+     ],
+     [
+      12.8,
+      "feed",
+      17.97,
+      true,
+      false
+     ],
+     [
+      12.867,
+      "feed",
+      17.97,
+      true,
+      false
+     ],
+     [
+      12.933,
+      "feed",
+      17.97,
+      true,
+      false
+     ],
+     [
+      13,
+      "feed",
+      17.97,
+      true,
+      false
+     ],
+     [
+      13.067,
+      "feed",
+      17.97,
+      true,
+      false
+     ],
+     [
+      13.133,
+      "feed",
+      17.97,
+      true,
+      false
+     ],
+     [
+      13.2,
+      "feed",
+      17.97,
+      true,
+      false
+     ],
+     [
+      13.267,
+      "feed",
+      17.97,
+      true,
+      false
+     ],
+     [
+      13.333,
+      "feed",
+      17.97,
+      true,
+      false
+     ],
+     [
+      13.4,
+      "feed",
+      17.97,
+      true,
+      false
+     ],
+     [
+      13.467,
+      "feed",
+      17.97,
+      true,
+      false
+     ],
+     [
+      13.533,
+      "feed",
+      17.97,
+      true,
+      false
+     ],
+     [
+      13.6,
+      "feed",
+      17.97,
+      true,
+      false
+     ],
+     [
+      13.667,
+      "feed",
+      17.97,
+      true,
+      false
+     ],
+     [
+      13.733,
+      "feed",
+      17.97,
+      true,
+      false
+     ],
+     [
+      13.8,
+      "feed",
+      17.97,
+      true,
+      false
+     ],
+     [
+      13.867,
+      "feed",
+      17.97,
+      true,
+      false
+     ]
+    ]
+   }
   },
   {
    "ok": true,
