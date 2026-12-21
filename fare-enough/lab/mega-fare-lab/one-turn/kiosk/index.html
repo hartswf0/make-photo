@@ -1,0 +1,25 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Emotion Gumball</title>
+<script>if(location.search.includes('embed'))document.documentElement.className='embed'</script>
+<style>
+:root{--ink:#1e1d1c;--pop:#db2724;--paper:#fffcf6}
+*{box-sizing:border-box}body{background:radial-gradient(ellipse at 48% 25%,#fffdf7,#eeeae1 75%,#dfdcd5);color:var(--ink);font:600 15px Arial,system-ui,sans-serif;margin:0;overflow:hidden}canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+button,a,select{cursor:pointer;color:inherit;text-decoration:none;font:inherit;outline-offset:2px;border:0;border-radius:23px;padding:12px 17px;background:none;text-align:center;white-space:nowrap}button:hover,a:hover,select:hover{background:#0001}nav,#tools,#shots,footer,header,.row,section{display:flex;align-items:center;gap:4px}nav,#shots,footer{box-shadow:0 3px 20px #2318080a;border-radius:28px;background:var(--paper);padding:4px}header{position:fixed;top:20px;left:2.4vw;right:2.4vw;justify-content:space-between;pointer-events:none}header>*{pointer-events:auto}
+.on,.on:hover,#play,#dock{color:white;background:var(--ink)}nav a.on,#play{background:var(--pop)}
+section{background:#fffcf6ed;padding:7px 10px;border-radius:9px;position:fixed;top:94px;left:3vw;flex-direction:column;align-items:start;gap:5px;pointer-events:none;text-shadow:0 0 7px var(--paper)}
+b{font-size:23px;letter-spacing:-1.15px}small{font:600 12px ui-monospace,monospace}#mode{color:var(--pop)}
+#msg{position:fixed;top:48%;text-align:center;width:100%;pointer-events:none}
+footer{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(620px,96%);padding:6px}
+input{flex:1;min-width:34px;accent-color:var(--ink)}#play{min-width:87px}#clock{text-align:center;width:68px}dialog{width:min(92vw,485px);border:0;padding:24px;border-radius:24px;color:inherit;background:var(--paper);line-height:1.45}dialog button{float:right}[hidden]{display:none!important}dialog a{display:inline-block;background:#ebe7de;margin:4px 2px 2px 0}p{font-weight:400}h2{margin:7px 0}
+.embed header,.embed footer,.embed #info,.embed #mode,.embed section{display:none}.embed body{background:#fff7e6}
+@media(max-width:960px){#shots{position:fixed;bottom:max(80px,calc(env(safe-area-inset-bottom) + 60px));left:50%;transform:translateX(-50%)}body{font-size:14px}header{top:max(12px,env(safe-area-inset-top));left:10px;right:10px}button,select,a{padding:11px 12px}section{top:75px;left:18px}b{font-size:19px}small{font-size:11px}#play{min-width:65px}#clock{width:56px}footer{gap:1px}}
+@media(max-width:440px){button,a,select{font-size:13px;padding:10px 9px}#shots,#tools{gap:0}#clock{width:48px}footer{padding:5px}#play{min-width:56px}#shots{bottom:max(75px,calc(env(safe-area-inset-bottom) + 56px))}}
+@media(max-width:350px){button,a,select{font-size:12px;padding:10px 6px}}
+@media(max-height:510px){header{top:8px}section{top:61px}#shots{position:fixed;left:8px;transform:none;bottom:8px}footer{left:auto;right:8px;bottom:8px;transform:none;width:48%}button,a,select{font-size:12px;padding:9px 7px}#play{min-width:52px}b{font-size:17px}}
+</style>
+<canvas id=scene></canvas>
+<header><nav><a id=rise href="./">Rise</a><a id=wheel href="?wheel">Orbit</a></nav><div id=shots></div><div id=tools><button id=xray>X-ray</button><button onclick="document.querySelector('dialog').showModal()">Build</button><a href=phone.html id=dock>Phone &#8599;&#xfe0e;</a></div></header>
+<section><b id=counter>Emotion Gumball</b><small id=info></small><small id=mode></small></section>
+<div id=msg>Assembling the machine…</div>
+<footer><button id=play>Pause</button><select id=speed aria-label="Speed"><option>0.5×</option><option selected>1×</option><option>4×</option><option>12×</option><option>48×</option></select><input id=seek aria-label="Simulation time" type=range min=0 value=0 step=.001><small id=clock>0 s</small><button id=take>Pull tray</button></footer>
+<dialog><button onclick="this.parentElement.close()">Close</button><h2 id=title></h2><small id=size></small><p id=desc></p><a id=bench></a><a id=cad download>Model ↓</a><a id=bom download>Inventory ↓</a><a href="Emotion.zip" download>Both + tests ↓</a><p>Use a 76 × 160 × 12 mm phone envelope. Check your camera position and case thickness. The optional mirror stays on your phone. The phone runs a simulation and cannot drive either motor.</p><p>Unbuilt prototypes. Drive torque, stud grip, cable fit and drawer support need bench tests. Use inert test balls.</p><a href="../powered/">Previous stands</a><a href="README.md">Bench notes</a></dialog>
+<script type=module src=view.mjs></script></html>

@@ -1,0 +1,59 @@
+{
+  "rise": {
+    "previous_mm": [
+      529.22,
+      480.0,
+      486.23
+    ],
+    "current_mm": [
+      480.0,
+      496.0,
+      488.0
+    ],
+    "volume_saved_pct": 5.93,
+    "footprint_saved_pct": 6.28,
+    "parts": 4164
+  },
+  "orbit": {
+    "previous_mm": [
+      400.0,
+      562.22,
+      486.25
+    ],
+    "current_mm": [
+      432.0,
+      504.0,
+      459.2
+    ],
+    "volume_saved_pct": 8.57,
+    "footprint_saved_pct": 3.18,
+    "parts": 5095
+  },
+  "rise480": {
+    "count": 300,
+    "period_ms": 380,
+    "peak_N": 4.6782,
+    "peak_rack_N": 2.4317,
+    "overlap_mm": 0.8887,
+    "turns": 57,
+    "oneBank_mNm": 108.28,
+    "twoBanks_mNm": 183.13
+  },
+  "rise360": {
+    "count": 300,
+    "period_ms": 380,
+    "peak_N": 3.2373,
+    "peak_rack_N": 1.8788,
+    "overlap_mm": 0.9445,
+    "turns": 56,
+    "oneBank_mNm": 85.22,
+    "twoBanks_mNm": 137.02
+  },
+  "orbitLog": {
+    "count": 6,
+    "loaded": 300,
+    "steps": 12,
+    "peakZ_mm": 99.7,
+    "headroom_mm": 22.25
+  }
+}

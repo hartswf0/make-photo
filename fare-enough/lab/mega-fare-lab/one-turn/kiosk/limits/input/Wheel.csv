@@ -1,0 +1,140 @@
+module,part,color,count,description
+base,2445.dat,72,39,Plate  2 x 12
+base,3021.dat,72,16,Plate  2 x  3
+base,3028.dat,72,3,Plate  6 x 12
+base,3034.dat,72,3,Plate  2 x  8
+base,3035.dat,1,24,Plate  4 x  8
+base,3035.dat,14,24,Plate  4 x  8
+base,3035.dat,72,20,Plate  4 x  8
+base,3623.dat,72,12,Plate  1 x  3
+base,3710.dat,72,8,Plate  1 x  4
+base,3832.dat,72,12,Plate  2 x 10
+base,4477.dat,72,12,Plate  1 x 10
+base,60479.dat,72,36,Plate  1 x 12
+battery,28738.dat,15,1,Electric Powered Up Hub
+bearing,2444.dat,71,4,Plate  2 x  2 with Hole and Split Underside Ribs
+bearing,32001.dat,1,3,Technic Plate  2 x  6 with Holes
+bearing,32001.dat,71,3,Technic Plate  2 x  6 with Holes
+bearing,3738.dat,1,3,Technic Plate  2 x  8 with Holes
+bearing,3738.dat,71,5,Technic Plate  2 x  8 with Holes
+bed,15535.dat,71,1,Tile  2 x  2 Round with Hole
+bed,2431.dat,4,1,Tile  1 x  4 with Groove
+bed,2431.dat,71,1,Tile  1 x  4 with Groove
+bed,2445.dat,72,19,Plate  2 x 12
+bed,3021.dat,72,13,Plate  2 x  3
+bed,3022.dat,72,1,Plate  2 x  2
+bed,3023b.dat,72,6,Plate  1 x  2
+bed,3027.dat,72,35,Plate  6 x 16
+bed,3028.dat,72,1,Plate  6 x 12
+bed,3034.dat,72,1,Plate  2 x  8
+bed,3035.dat,72,22,Plate  4 x  8
+bed,3069b.dat,71,10,Tile  1 x  2 with Groove
+bed,3460.dat,72,1,Plate  1 x  8
+bed,3709b.dat,71,2,Technic Plate  2 x  4 with Holes
+bed,3710.dat,72,1,Plate  1 x  4
+bed,3795.dat,72,4,Plate  2 x  6
+bed,3832.dat,72,5,Plate  2 x 10
+bed,4477.dat,72,1,Plate  1 x 10
+bed,60479.dat,72,8,Plate  1 x 12
+bed,6636.dat,71,2,Tile  1 x  6
+bed,87079.dat,4,7,Tile  2 x  4
+bed,87079.dat,71,291,Tile  2 x  4
+bed,87580.dat,71,14,Plate  2 x  2 with Groove with 1 Centre Stud
+braces,3004.dat,72,48,Brick  1 x  2
+braces,3021.dat,71,12,Plate  2 x  3
+braces,3710.dat,71,6,Plate  1 x  4
+compound,3647.dat,71,1,Technic Gear  8 Tooth
+compound,3649.dat,14,1,Technic Gear 40 Tooth
+compound,3707.dat,0,1,Technic Axle  8
+compound,3713.dat,4,1,Technic Bush with Two Flanges
+compound,3713.dat,71,1,Technic Bush with Two Flanges
+cup,2445.dat,72,2,Plate  2 x 12
+cup,3004.dat,4,6,Brick  1 x  2
+cup,3008.dat,4,8,Brick  1 x  8
+cup,3009.dat,4,6,Brick  1 x  6
+cup,3027.dat,72,4,Plate  6 x 16
+cup,3028.dat,4,2,Plate  6 x 12
+cup,3710.dat,4,4,Plate  1 x  4
+cup,60479.dat,4,8,Plate  1 x 12
+cup,6111.dat,4,28,Brick  1 x 10
+cup,87079.dat,15,20,Tile  2 x  4
+drive,3647.dat,71,1,Technic Gear  8 Tooth
+drive,3707.dat,0,1,Technic Axle  8
+drive,3713.dat,4,1,Technic Bush with Two Flanges
+foot,3021.dat,1,8,Plate  2 x  3
+foot,3035.dat,1,10,Plate  4 x  8
+foot,3035.dat,14,12,Plate  4 x  8
+foot,3035.dat,72,12,Plate  4 x  8
+foot,3710.dat,1,4,Plate  1 x  4
+legs,3001.dat,1,240,Brick  2 x  4
+legs,3010.dat,1,64,Brick  1 x  4
+legs,3021.dat,1,40,Plate  2 x  3
+legs,3023b.dat,1,32,Plate  1 x  2
+motor,21980.dat,71,1,Electric Power Functions 2.0 Medium Motor
+mount,2780.dat,0,6,Technic Pin with Friction and Slots
+mount,32316.dat,4,2,Technic Beam  5
+plug,23816a.dat,47,1,Electric Power Functions 2.0 Plug
+uprights,3005.dat,1,14,Brick  1 x  1
+uprights,3024.dat,1,28,Plate  1 x  1
+wall,3001.dat,1,17,Brick  2 x  4
+wall,3001.dat,47,45,Brick  2 x  4
+wall,3002.dat,1,9,Brick  2 x  3
+wall,3002.dat,47,69,Brick  2 x  3
+wall,3003.dat,1,21,Brick  2 x  2
+wall,3003.dat,47,165,Brick  2 x  2
+wall,3004.dat,1,26,Brick  1 x  2
+wall,3004.dat,47,90,Brick  1 x  2
+wall,3005.dat,1,22,Brick  1 x  1
+wall,3005.dat,47,264,Brick  1 x  1
+wall,3006.dat,1,23,Brick  2 x 10
+wall,3006.dat,47,99,Brick  2 x 10
+wall,3008.dat,1,10,Brick  1 x  8
+wall,3008.dat,47,60,Brick  1 x  8
+wall,3009.dat,1,6,Brick  1 x  6
+wall,3009.dat,47,18,Brick  1 x  6
+wall,3010.dat,1,31,Brick  1 x  4
+wall,3010.dat,47,195,Brick  1 x  4
+wall,3622.dat,1,14,Brick  1 x  3
+wall,3622.dat,47,240,Brick  1 x  3
+wall,6111.dat,1,25,Brick  1 x 10
+wall,6111.dat,47,135,Brick  1 x 10
+wheel,2431.dat,1,1,Tile  1 x  4 with Groove
+wheel,2431.dat,14,12,Tile  1 x  4 with Groove
+wheel,2445.dat,1,60,Plate  2 x 12
+wheel,26603.dat,4,2,Tile  2 x  3
+wheel,26603.dat,14,20,Tile  2 x  3
+wheel,3021.dat,1,94,Plate  2 x  3
+wheel,3022.dat,1,25,Plate  2 x  2
+wheel,3023b.dat,1,38,Plate  1 x  2
+wheel,3024.dat,1,54,Plate  1 x  1
+wheel,3027.dat,1,1,Plate  6 x 16
+wheel,3034.dat,1,6,Plate  2 x  8
+wheel,3035.dat,1,7,Plate  4 x  8
+wheel,3069b.dat,1,3,Tile  1 x  2 with Groove
+wheel,3069b.dat,14,14,Tile  1 x  2 with Groove
+wheel,3070b.dat,14,17,Tile  1 x  1 with Groove
+wheel,32001.dat,14,1,Technic Plate  2 x  6 with Holes
+wheel,3460.dat,1,15,Plate  1 x  8
+wheel,3623.dat,1,26,Plate  1 x  3
+wheel,3649.dat,14,1,Technic Gear 40 Tooth
+wheel,3666.dat,1,29,Plate  1 x  6
+wheel,3710.dat,1,41,Plate  1 x  4
+wheel,3713.dat,4,1,Technic Bush with Two Flanges
+wheel,3713.dat,71,1,Technic Bush with Two Flanges
+wheel,3737.dat,0,1,Technic Axle 10
+wheel,3795.dat,1,9,Plate  2 x  6
+wheel,3832.dat,1,10,Plate  2 x 10
+wheel,4032a.dat,4,2,Plate  2 x  2 Round with Axlehole
+wheel,4162.dat,1,28,Tile  1 x  8
+wheel,4162.dat,14,12,Tile  1 x  8
+wheel,4162.dat,15,2,Tile  1 x  8
+wheel,4477.dat,1,13,Plate  1 x 10
+wheel,60479.dat,1,44,Plate  1 x 12
+wheel,63864.dat,1,1,Tile  1 x  3
+wheel,63864.dat,14,12,Tile  1 x  3
+wheel,6636.dat,1,1,Tile  1 x  6
+wheel,6636.dat,14,8,Tile  1 x  6
+wheel,87079.dat,1,63,Tile  2 x  4
+wheel,87079.dat,14,20,Tile  2 x  4
+wheel,87079.dat,15,8,Tile  2 x  4
+wheel,87580.dat,14,2,Plate  2 x  2 with Groove with 1 Centre Stud

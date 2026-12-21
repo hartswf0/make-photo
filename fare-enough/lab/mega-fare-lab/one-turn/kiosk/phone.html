@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fff7e7">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-src 'self'; media-src 'self' blob:; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>Emotion Gumball</title>
+<style>
+*{box-sizing:border-box}
+:root{--red:#f73440;--deep:#c0142a;--paper:#fff7e7;--ink:#222021;--mute:#655f59;--fine:#22202133;font-family:Arial,Helvetica,sans-serif;color:var(--ink);background:var(--paper);font-weight:600}
+body,h1,p{margin:0}
+[hidden]{display:none!important}
+main{height:100vh;height:100dvh;min-height:515px;max-width:530px;margin:auto;padding:calc(env(safe-area-inset-top) + clamp(10px,2.2dvh,24px)) clamp(15px,5.4vw,30px) calc(env(safe-area-inset-bottom) + clamp(9px,1.8dvh,20px));display:flex;flex-direction:column;gap:clamp(8px,1.65dvh,18px)}
+button,a{font:inherit;color:inherit;border:none;background:none;text-decoration:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button{padding:0}
+button:active{transform:scale(.97)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #0068c0;outline-offset:3px}
+header,footer,.brand,#mirror,.action,.status,.help{align-items:center;display:flex}
+header,footer,.action,.status{justify-content:space-between}
+header{flex:none;gap:4px}
+.brand{font-size:clamp(15px,4.4vw,20px);font-weight:850;letter-spacing:-.07em;gap:8px;line-height:.88}
+.brand svg{width:34px;height:38px}
+#mirror,.status{gap:7px;border:1.4px solid var(--ink);border-radius:40px;padding:0 14px;min-height:42px;font-size:14px}
+#mirror[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+#mirror svg,.help svg{flex:none}
+.status{text-transform:uppercase;font-size:10px;letter-spacing:.075em;font-weight:bold}
+.status i{width:9px;height:9px;border-radius:50%;background:var(--red)}
+section{flex:auto;display:flex;min-height:0;flex-direction:column;align-items:center;gap:clamp(9px,1.85dvh,21px)}
+h1{font-size:min(15vw,7.6dvh,76px);letter-spacing:-.071em;line-height:.89;text-align:center;font-weight:900}
+h1 em{font-style:normal;color:var(--red)}
+#pick h1{margin-top:clamp(3px,1dvh,12px)}
+.hero{position:relative;min-height:0;flex:1;width:100%;display:grid;place-items:center}
+.art{width:100%;height:100%;position:absolute;inset:0;overflow:visible}
+#face,#surprise{transform-origin:165px 151px}
+.bump{animation:bump .36s cubic-bezier(.4,.1,.2,1)}
+@keyframes bump{0%{transform:rotate(-7deg) scale(.88)}65%{transform:rotate(3deg) scale(1.04)}}
+#portrait{position:absolute;clip-path:circle(49%);width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#lens{position:absolute;aspect-ratio:1;max-height:100%;max-width:100%;border-radius:50%;background:var(--ink);border:5px solid var(--red);box-shadow:0 6px 0 #b90e23;overflow:hidden}
+#cameraMsg{position:absolute;bottom:0;width:min(100%,355px);padding:8px 9px;color:var(--paper);text-align:center;border-radius:12px;background:var(--ink);font-size:13px}
+.help{font-size:clamp(13px,3.5vw,16px);text-align:center;letter-spacing:-.015em;gap:6px;color:var(--mute);font-weight:500;line-height:1.24}
+#moods{display:grid;grid-template-columns:repeat(5,1fr);width:100%;gap:4px}
+#moods button{width:100%;font-size:clamp(12px,3.2vw,15px);display:grid;place-items:center;gap:6px;border-radius:12px;padding-bottom:4px;letter-spacing:-.025em}
+#moods svg{width:min(100%,13vw,6.4dvh,63px);color:var(--ink);aspect-ratio:1;border-radius:50%;border:2px solid currentColor;background:transparent;transition:background .18s}
+#moods [aria-pressed=true] svg{color:var(--paper);background:var(--ink);border-color:var(--ink)}
+#moods [aria-pressed=true]{font-weight:800}
+.action{width:100%;background:var(--ink);border-radius:46px;font-size:clamp(19px,5.2vw,25px);min-height:clamp(56px,8.2dvh,76px);line-height:1;letter-spacing:-.045em;padding:7px 8px 7px 25px;color:var(--paper)}
+.action b{height:clamp(42px,6.25dvh,60px);display:grid;place-items:center;border-radius:50%;background:var(--red);aspect-ratio:1}
+.action b svg{width:55%}
+footer{color:var(--mute);gap:8px;font-size:12px;letter-spacing:-.01em;min-height:17px}
+footer a{text-decoration:underline;text-underline-offset:3px}
+#policy{display:flex;align-items:center;gap:5px}
+#simulation{display:flex;flex:1;width:100%;border-radius:24px;overflow:hidden;min-height:0;background:#eee5d4;position:relative}
+iframe{flex:auto;border:none;width:100%;min-width:0;height:100%;position:absolute;inset:0}
+#run h1,#end h1{font-size:min(13vw,6.6dvh,66px);margin-top:1dvh}
+#run .help,#end .help{max-width:320px;line-height:1.4}
+#end .hero{max-height:455px;margin:auto}
+#end .action{margin-top:auto}
+@media(max-height:675px){main{min-height:490px;padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:calc(8px + env(safe-area-inset-bottom));gap:8px}section{gap:9px}#pick h1 br{display:none}#pick h1{font-size:min(11vw,7dvh);margin:0}#moods svg{width:min(13vw,46px)}#mirror,.status{min-height:39px}#run h1{font-size:33px}footer{font-size:11px}}
+@media(min-width:700px){body{background:#252324}main{background:var(--paper)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<radialGradient id="sugar" cx=".36" cy=".23" r=".81"><stop stop-color="#ff5960"/><stop offset=".57" stop-color="#ff3744"/><stop offset=".87" stop-color="#f32939"/><stop offset="1" stop-color="#cf142d"/></radialGradient>
+<g id="ball"><circle cx="165" cy="150" r="140" fill="url(#sugar)"/><path d="M62 102Q77 68 113 56" stroke="#fff7e7" stroke-width="13" fill="none" stroke-linecap="round"/><circle cx="132" cy="50" r="6.5" fill="#fff7e7"/></g>
+<symbol id="arrow" viewBox="0 0 28 28"><path d="M3 14H24M14 4L24 14L14 24" stroke="currentColor" stroke-width="3.1" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs></svg>
+<main>
+<header>
+<a class="brand" id="brand" href="./" aria-label="Emotion Gumball · back to the machine">
+<svg viewBox="0 0 38 43" aria-hidden="true"><circle cx="19" cy="16.5" r="15" fill="#f73440"/><path d="M10 32H28L33 40H5Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round" stroke-width="3"/><path d="M10 13Q12 8 17 8" fill="none" stroke="#fff7e7" stroke-linecap="round" stroke-width="3"/><circle cx="19" cy="36" r="2.8" fill="#fff7e7"/></svg>
+<span>Emotion<br>Gumball</span></a>
+<button id="mirror" aria-pressed="false" aria-label="Open private selfie mirror with front camera">
+<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7H6L8 4H16L18 7H21Q23 7 23 9V18Q23 20 21 20H3Q1 20 1 18V9Q1 7 3 7Z"/><circle cx="12" cy="13" r="4"/></svg><span>Mirror</span></button>
+<span id="status" class="status" hidden><i></i>Simulation</span>
+</header>
+<section id="pick">
+<h1>How do <br>you feel<em>?</em></h1>
+<div class="hero" id="stage">
+<svg class="art" id="art" viewBox="0 0 330 320" role="img" aria-label="A smiling red gumball">
+
+<ellipse cx="165" cy="311" rx="79" ry="7" fill="#221e1c" opacity=".125"/>
+<g id="face"><use href="#ball"/><g id="expression" transform="translate(165 156) scale(2.65)"/></g>
+</svg>
+<div id="lens" hidden><video id="portrait" autoplay muted playsinline disablepictureinpicture disableremoteplayback></video></div>
+<p id="cameraMsg" role="status" hidden></p>
+</div>
+<p id="hint" class="help" aria-live="polite">Pick a face or skip straight to the demo.</p>
+<div id="moods" role="group" aria-label="Choose a feeling, or leave blank"></div>
+<button class="action" id="begin">Run one demo <b><svg viewBox="0 0 28 28" aria-hidden="true"><use href="#arrow"/></svg></b></button>
+</section>
+<section id="run" hidden>
+<h1 tabindex="-1">Watch it roll<em>.</em></h1>
+<div id="simulation"></div>
+<p class="help" id="note" role="status">One simulated dispense.</p>
+<button class="action" id="stop">End demo <b><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M6 6L22 22M6 22L22 6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3.1"/></svg></b></button>
+</section>
+<section id="end" hidden>
+<h1 tabindex="-1">One caught<em>!</em></h1>
+<div class="hero">
+<svg class="art" viewBox="0 0 330 320" aria-hidden="true"><g id="surprise"><use href="#ball"/><g transform="translate(165 160) scale(2.6)" id="finalFace"/></g><path d="M119 306H211Q249 306 263 257H67Q81 306 119 306Z" fill="#222021"/><path d="M65 257H265" stroke="#fff7e7" stroke-width="6" stroke-linecap="round"/><g fill="none" stroke="#222021" stroke-width="6" stroke-linecap="round"><path d="M254 39L267 19M277 55L297 36M295 78L318 72"/></g></svg>
+</div>
+<p class="help">Demo complete. Your choice is cleared.</p>
+<button class="action" id="again">Start over <b><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 14A10 10 0 1 0 8 6M4 3V12H13" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></b></button>
+</section>
+<footer><span id="policy"><svg width="13" height="15" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="7" width="12" height="9" rx="2"/><path d="M5 7V4A3 3 0 0 1 11 4V7"/></svg><span id="privacy">Your choice stays here.</span></span><a href="./" id="machine">Machine <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M1 9L9 1M2 1H9V8"/></svg></a></footer>
+</main>
+<script>
+const $=id=>document.getElementById(id),wheel=new URLSearchParams(location.search).has('wheel')
+const faces={
+ Joy:'<path d="M-31 -9 Q-23 -27 -15 -9 M15 -9 Q23 -27 31 -9"/><path d="M-24 10Q0 15 24 10C21 38 -21 38 -24 10Z" fill="currentColor"/>',
+ Calm:'<path d="M-33 -15Q-24 -5 -15 -15M15 -15Q24 -5 33 -15M-15 15Q0 24 15 15"/>',
+ Wired:'<circle cx="-21" cy="-12" r="10"/><circle cx="21" cy="-12" r="10"/><path d="M-24 18L-12 11L0 19L12 11L24 18"/>',
+ Low:'<path d="M-32 -9L-14 -15M14 -15L32 -9M-20 24Q0 4 20 24"/>',
+ Mad:'<path d="M-33 -20L-13 -10M13 -10L33 -20M-15 19H15"/><circle cx="-20" cy="-5" r="2.5" fill="currentColor"/><circle cx="20" cy="-5" r="2.5" fill="currentColor"/>'
+}
+const plain='<path d="M-19 -16V-7M19 -16V-7" stroke-width="10"/><path d="M-29 7C-20 34 20 34 29 7"/>'
+const ink=(f,w=5)=>'<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="'+w+'">'+f+'</g>'
+let choice='',mirror=null,token=0,frame=null,expiry=0,timeout=0
+for(const [name,f] of Object.entries(faces)){
+ const b=document.createElement('button')
+ b.innerHTML='<svg viewBox="-48 -48 96 96" aria-hidden="true">'+ink(f,6)+'</svg>'+name
+ b.dataset.name=name;b.onclick=()=>select(name===choice?'':name)
+ $('moods').append(b)
+}
+$('finalFace').innerHTML=ink(faces.Joy)
+function select(name){
+ choice=name
+ for(const b of $('moods').children)b.setAttribute('aria-pressed',b.dataset.name===choice)
+ $('expression').innerHTML=ink(faces[choice]||plain)
+ $('art').setAttribute('aria-label',choice?choice+' gumball':'A smiling red gumball')
+ $('hint').textContent=choice?choice+' selected. Tap again to clear.':'Pick a face or skip straight to the demo.'
+ $('face').classList.remove('bump');void $('face').getBoundingClientRect();$('face').classList.add('bump')
+ clearTimeout(expiry)
+ if(choice)expiry=setTimeout(()=>select(''),60000)
+}
+function endMirror(){
+ token++;mirror?.getTracks().forEach(track=>track.stop());mirror=null
+ $('portrait').srcObject=null;$('lens').hidden=true;$('art').style.visibility=''
+ $('cameraMsg').hidden=true;$('mirror').setAttribute('aria-pressed','false')
+ $('mirror').setAttribute('aria-label','Open private selfie mirror with front camera')
+ $('mirror').querySelector('span').textContent='Mirror'
+ $('privacy').textContent='Your choice stays here.'
+}
+function fitLens(){
+ const s=$('stage');$('lens').style.width=Math.min(s.offsetWidth,s.offsetHeight)*.95+'px'
+}
+new ResizeObserver(fitLens).observe($('stage'))
+$('mirror').onclick=async()=>{
+ if($('mirror').getAttribute('aria-pressed')==='true'){endMirror();return}
+ const id=++token
+ $('mirror').setAttribute('aria-pressed','true');$('mirror').setAttribute('aria-label','Stop selfie mirror')
+ $('mirror').querySelector('span').textContent='Stop mirror'
+ $('privacy').textContent='No recording or face analysis.'
+ try{
+  const src=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false})
+  if(id!==token||document.hidden){src.getTracks().forEach(t=>t.stop());return}
+  mirror=src;mirror.getVideoTracks()[0].onended=()=>{if(id===token)endMirror()}
+  $('portrait').srcObject=src;fitLens();$('lens').hidden=false;$('art').style.visibility='hidden';$('cameraMsg').hidden=true
+  await $('portrait').play()
+  if(id===token)setTimeout(()=>{if(id===token)endMirror()},60000)
+ }catch{
+  if(id!==token)return
+  endMirror();$('cameraMsg').textContent='Mirror unavailable. You can still play.';$('cameraMsg').hidden=false
+  const saved=token;setTimeout(()=>{if(token===saved)$('cameraMsg').hidden=true},3800)
+ }
+}
+function screen(id){
+ for(const s of document.querySelectorAll('section'))s.hidden=s.id!==id
+ $('mirror').hidden=id!=='pick';$('status').hidden=id==='pick'
+ if(id==='pick')$('begin').focus({preventScroll:true})
+ else $(id).querySelector('h1').focus({preventScroll:true})
+}
+function cleanup(){
+ endMirror();select('');clearTimeout(timeout);frame?.remove();frame=null
+}
+function reset(){cleanup();screen('pick')}
+$('begin').onclick=()=>{
+ if(frame)return
+ cleanup();screen('run')
+ $('note').textContent='One simulated dispense.'
+ frame=document.createElement('iframe');frame.title='LDraw dispenser simulation'
+ frame.allow='camera \'none\'; microphone \'none\'; geolocation \'none\''
+ frame.referrerPolicy='no-referrer'
+ frame.src=wheel?'./?wheel&demo&embed':'./?demo&embed'
+ $('simulation').append(frame)
+ timeout=setTimeout(()=>{$('note').textContent='No catch confirmed. End the demo to reset.'},35000)
+}
+window.addEventListener('message',e=>{
+ if(!frame||e.origin!==location.origin||e.source!==frame.contentWindow||e.data?.type!=='caught')return
+ cleanup();screen('end');$('surprise').classList.add('bump')
+ timeout=setTimeout(reset,20000)
+})
+$('stop').onclick=$('again').onclick=reset
+$('machine').href=$('brand').href=wheel?'./?wheel':'./'
+document.addEventListener('visibilitychange',()=>{if(document.hidden){endMirror();select('')}})
+window.addEventListener('pagehide',()=>{cleanup();screen('pick')})
+select('')
+</script>
+</body>
+</html>
