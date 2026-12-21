@@ -1,5 +1,9 @@
 # One Turn
 
+[Motorized Orbit 03 · 223 pieces](orbit/) · [Watch two cycles](orbit/Orbit.mp4) · [Assembly](orbit/BUILD.md) · [Parts](orbit/Orbit.csv) · [LDraw](orbit/Orbit.mpd) · [Controller](orbit/index_once.py) · [Source and test records](orbit/Orbit.zip)
+
+One 8T pinion drives a 24T gear and two-pocket wheel. Fifty six-ball loads gave 300 single catches in simulation with the catch cleared after each turn. Physical fit and endurance are untested.
+
 [Compact Rise · 125 pieces](bench/?m=Rise) · [Orbit · 127 pieces](bench/?m=Orbit) · [Comparison video](bench/One-Turn-Bench.mp4) · [Build notes](bench/BUILD.md) · [Full kit and source](bench/One-Turn-Kit.zip)
 
 These hand-operated prototypes use 18.5 mm test spheres. The 300 simulated exits per machine used repeated fills of three for Rise and six for Orbit. Physical testing remains open.
