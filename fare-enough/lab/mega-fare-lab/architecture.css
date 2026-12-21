@@ -70,3 +70,8 @@ body:has(.arch-run[open]){overflow:hidden}
  .arch-link{font-size:13px}
  .arch-title h1{font-size:clamp(26px,8vw,35px)}
 }
+
+.road-links{display:flex;gap:9px;align-items:center;justify-content:space-between;margin:0 0 12px}
+.road-links .gold{padding:6px 12px;font-size:15px;white-space:nowrap}
+.road-links .arch-link{text-align:right;line-height:1.22}
+@media(max-width:430px){.road-links .gold{font-size:13px;padding:5px 8px}.road-links .arch-link{font-size:12px}}

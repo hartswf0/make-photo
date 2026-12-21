@@ -32,7 +32,7 @@ function hero(isArchive){
  (isArchive?side('coast','Original / 01','Coast &amp; Alpine','archive/Carve.html')+side('contact','Four takes / 06','Contact','Crossing-Contact.html'):side('one','Playtest','One Yard','one-yard/play.html')+side('country','18 versions','Up Back','up-back-versions/'))+'</div>';
 }
 function worlds(){
- return hero(false)+'<div class="jumpbar">'+meta('Quick starts')+link('#shots','All screenshots','arrow')+link('#architecture','Architecture','arrow')+link('one-yard/play.html?forge','Work the Forge','arrow')+link('carve/#fleet','Pick a CARVE car','arrow')+link('#directory','Full directory','arrow')+'</div>'+
+ return hero(false)+'<div class="jumpbar">'+meta('Quick starts')+link('open-road/','Drive Open Road','arrow')+link('#shots','All screenshots','arrow')+link('#architecture','Architecture','arrow')+link('one-yard/play.html?forge','Work the Forge','arrow')+link('carve/#fleet','Pick a CARVE car','arrow')+link('#directory','Full directory','arrow')+'</div>'+
  section('Roads & proving grounds',link('#physics','Physics tests','arrow'))+grid(['paris','impact','highway'])+
  section('The yard',link('up-back-versions/','Up Back archive','arrow'))+grid(['one','country','v2','mountain','bet','wheel'])+
  section('Desert crossings')+grid(['silt','choir','swarm','attack'],true)+
@@ -41,7 +41,7 @@ function worlds(){
  section('More from the lab')+actions(['Hand Butter','Cerebro','Odyssey','Film Butter','One Turn','Leonidas','Co-op'].map(n=>link(dir(n),n,'pill')).join(''))+directory(true)
 }
 function carveArchive(){
- return hero(true)+'<div class="jumpbar">'+link('#architecture/jump/shock','Architecture','arrow')+link('crossing.mp4','Watch the film','arrow')+link('#compare/jump/shock','Compare landings','arrow')+link('#compare/old/contact','Compare contact sheets','arrow')+link('#tests','Test data','arrow')+link('Crossing-Studio.zip','Studio ZIP','arrow')+'</div>'+
+ return hero(true)+'<div class="jumpbar">'+link('open-road/?test&angle=side&b=RS74.road.carve.dent.clear.yard','Test One Yard damage','arrow')+link('#architecture/jump/shock','Architecture','arrow')+link('crossing.mp4','Watch the film','arrow')+link('#compare/jump/shock','Compare landings','arrow')+link('#compare/old/contact','Compare contact sheets','arrow')+link('#tests','Test data','arrow')+link('Crossing-Studio.zip','Studio ZIP','arrow')+'</div>'+
  section('Six studies',link('#shots/carve','Compare screenshots','arrow'))+grid(carve)+section('Drive your own test')+fleet();
 }
 function pills(list,chosen,base){return '<div class="pills">'+list.map(([id,label])=>'<a href="#'+base+'/'+id+'" class="pill" aria-pressed="'+(id===chosen)+'">'+label+'</a>').join('')+'</div>'}

@@ -137,6 +137,17 @@ const Architecture=(()=>{
    '<p>The local tests paused animation and omitted gamepad input. They checked one command and a short step, without testing saved games, audio or full playthroughs. Source links point to the audited revisions. Short codes are SHA-256 prefixes for the compared functions.</p>'+
    btn('data-manifest','Download interface data','outline')+'</details>';
  }
+ // Only link compiled parts that have an adapter in Open Road.
+ function workshop(a,b){
+  const choices={
+   cross:['CARVE + One Yard damage','RS74.road.carve.dent.clear.yard'],
+   one:['Switchback + CARVE drift','runner.road.carve.dent.silt.yard'],
+   silt:['Drive CARVE in SILT','PICKUP.silt.carve.dent.silt.CHASE']
+  };
+  const [label,plan]=choices[b]||choices[a]||choices.cross;
+  return '<div class="road-links">'+link('open-road/','Open Road · Compile','gold')+
+   link('open-road/?test&angle=side&b='+plan,label+' →','arch-link')+'</div>';
+ }
  let currentLayer='control';
  function render(a,b,layer){
   currentLayer=keys.includes(layer)?layer:'control';
@@ -146,7 +157,7 @@ const Architecture=(()=>{
   const cases=[['country','one','Thumb controls'],['v2','mountain','Salvage & shore'],['jump','shock','CARVE physics','physics'],['cross','country','Driving controls'],['river','ldraw','River ground','world'],['silt','swarm','SILT cameras','camera'],['v2','pilot','Two yard APIs']];
   return '<div class="architecture"><div class="arch-title"><h1>Architecture</h1>'+btn('id="copy"','Copy link','outline')+'</div>'+
    '<div class="arch-nav">'+link('#compare/'+a+'/'+b,'Screenshots')+link(route(b,a,currentLayer),'Swap A / B')+btn('data-matrix','All builds')+'</div>'+
-   '<div class="arch-pair">'+cards+'</div><div class="arch-help">Tap a layer for evidence.'+btn('data-standard','Jerrycan guide ↓')+'</div><div class="layers">'+menu+'</div>'+
+   workshop(a,b)+'<div class="arch-pair">'+cards+'</div><div class="arch-help">Tap a layer for evidence.'+btn('data-standard','Jerrycan guide ↓')+'</div><div class="layers">'+menu+'</div>'+
    '<div id="detail">'+details(a,b,currentLayer,results[currentLayer])+'</div>'+
    '<div id="matrix">'+matrix(a,b,currentLayer)+'</div>'+shelf()+
    section('Compare another pair')+actions(cases.map(([x,y,t,k])=>link(route(x,y,k),t,'pill')).join(''))+'</div>';
