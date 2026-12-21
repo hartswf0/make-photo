@@ -1,7 +1,18 @@
-# Orbit 05. City Hub with BOOST Interactive Motor on A. Prototype.
+# Orbit 06. City Hub with BOOST Interactive Motor on A. Prototype.
 # Align the empty wheel before starting. Terminal GO requests ONE half-turn.
 STEP, SPEED, ACCEL, TORQUE = 1620, 440, 1600, 24
 MIN_MV, TOL = 7000, 2
+
+def expected_angle(ms):
+    # Symmetric acceleration, constant speed, deceleration.
+    t = ms / 1000
+    ramp = SPEED / ACCEL
+    cruise_end = STEP / SPEED
+    if t < ramp:
+        return ACCEL * t * t / 2
+    if t < cruise_end:
+        return SPEED * (t - ramp / 2)
+    return STEP - ACCEL * max(0, cruise_end + ramp - t) ** 2 / 2
 
 def index_once(motor, hub, clock, wait, read):
     motor.brake()
@@ -32,6 +43,7 @@ def index_once(motor, hub, clock, wait, read):
         motor.reset_angle(0)
         start = last = clock.time()
         best = 0
+        late = None
         motor.run_target(SPEED, STEP, wait=False)
         while True:
             now, a = clock.time(), motor.angle()
@@ -45,6 +57,14 @@ def index_once(motor, hub, clock, wait, read):
                 last, best = now, a
             if motor.stalled() or (a < STEP - 6 and now - last > 220):
                 return "STALL"
+            # Detect sustained creep even with fresh encoder pulses.
+            if expected_angle(now - start) - a > 36:
+                if late is None:
+                    late = now
+                elif now - late >= 150:
+                    return "LAG"
+            else:
+                late = None
             if now - start > 5000:
                 return "TIMEOUT"
             if motor.done():

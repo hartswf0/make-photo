@@ -1,8 +1,8 @@
 # One Turn
 
-[Motorized Orbit 05 · 500 pieces](orbit/) · [Jam replay](orbit/#jam) · [New feed](orbit/#fix) · [30 emotion balls](orbit/#balls) · [Loading card](orbit/Load.html) · [Film](orbit/Orbit.mp4) · [Build](orbit/BUILD.md) · [Parts](orbit/Orbit.csv) · [LDraw](orbit/Orbit.mpd) · [Controller](orbit/index_once.py) · [Test records](orbit/Trials.json) · [Kit](orbit/Orbit.zip)
+[Motorized Orbit 06 · 613 pieces](orbit/) · [Split feed](orbit/#fix) · [19 mm failure](orbit/#jam) · [20 mm failure](orbit/#wall) · [30 emotions](orbit/#balls) · [Loading card](orbit/Load.html) · [Film](orbit/Orbit.mp4) · [Build](orbit/BUILD.md) · [Inventory](orbit/Orbit.csv) · [LDraw](orbit/Orbit.mpd) · [Controller](orbit/index_once.py) · [Test records](orbit/Trials.json) · [Kit](orbit/Orbit.zip)
 
-Two 8T to 24T stages drive a wheel with six curved exit slopes. The pinned motor sits between braced walls. Three full-load simulations with 20 mm balls at 0.22 and 0.28 friction delivered 90 singles in 90 turns with catch clearing. At 0.32, the front wall exceeded the contact tolerance. The 19 mm comparison also exceeded it. Nonclinical prototype. Physical performance is untested.
+Six short stacks of five replace three tall stacks of ten. A wider two-pocket wheel and six curved ramps feed a right-hand tray. With friction set to 0.32, 19 mm, 20 mm and alternating loads each delivered 30 singles in 30 simulated turns. The tray was cleared between turns. Physical performance remains untested. Nonclinical prototype.
 
 [Compact Rise · 125 pieces](bench/?m=Rise) · [Orbit · 127 pieces](bench/?m=Orbit) · [Comparison video](bench/One-Turn-Bench.mp4) · [Build notes](bench/BUILD.md) · [Full kit and source](bench/One-Turn-Kit.zip)
 
