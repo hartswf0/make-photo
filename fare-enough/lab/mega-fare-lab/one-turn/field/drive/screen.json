@@ -1,0 +1,3516 @@
+{
+ "assumptions": {
+  "motorSpeedDegS": 180,
+  "motorAccelDegS2": 720,
+  "feedbackSettingMNm": 50,
+  "torqueBudgetMNm": 25,
+  "efficiency": 0.75,
+  "bracketSpanMm": 48,
+  "loadLeverMm": 16,
+  "testMassKg": [
+   0.2,
+   0.4,
+   0.8
+  ],
+  "discMassCoefficient": 0.5,
+  "clearanceFractionForDeflection": 0.5,
+  "hypotheticalMoveS": 1.505
+ },
+ "isolatedMotorMountForcePerSideN": 0.52083,
+ "pinionTangentialForceN": 1.5625,
+ "cases": [
+  {
+   "source": "drum/sweep3",
+   "count": 300,
+   "activeS": 0.189,
+   "stop": null,
+   "stepDeg": 15,
+   "radiusMm": 168,
+   "normalReactionMNm": {
+    "signedMean": -112.6116,
+    "rms": 173.34,
+    "peak": 1191.1615
+   },
+   "clearanceMm": 0.35,
+   "trialAxialRunoutMm": 0.175,
+   "tiltOnlyDeg": 0.05968,
+   "scenarios": [
+    {
+     "moveS": 0.189,
+     "ratio": 1,
+     "motorPeakRpm": 26.45503,
+     "motorPeakAccelDegS2": 2638.4418,
+     "speedAccelWithinSettings": false,
+     "outputBudgetMNm": 18.75,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00282,
+       "wheelAccelMNm": 129.9701,
+       "motorAccelMNm": 173.29347,
+       "remainingAtPeakAccelMNm": -111.2201
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00564,
+       "wheelAccelMNm": 259.9402,
+       "motorAccelMNm": 346.58693,
+       "remainingAtPeakAccelMNm": -241.1902
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01129,
+       "wheelAccelMNm": 519.8804,
+       "motorAccelMNm": 693.17386,
+       "remainingAtPeakAccelMNm": -501.1304
+      }
+     ],
+     "shortestMoveS": 0.3618
+    },
+    {
+     "moveS": 0.189,
+     "ratio": 3,
+     "motorPeakRpm": 79.36508,
+     "motorPeakAccelDegS2": 7915.32541,
+     "speedAccelWithinSettings": false,
+     "outputBudgetMNm": 56.25,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00282,
+       "wheelAccelMNm": 129.9701,
+       "motorAccelMNm": 57.76449,
+       "remainingAtPeakAccelMNm": -73.7201
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00564,
+       "wheelAccelMNm": 259.9402,
+       "motorAccelMNm": 115.52898,
+       "remainingAtPeakAccelMNm": -203.6902
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01129,
+       "wheelAccelMNm": 519.8804,
+       "motorAccelMNm": 231.05795,
+       "remainingAtPeakAccelMNm": -463.6304
+      }
+     ],
+     "shortestMoveS": 0.62666
+    },
+    {
+     "moveS": 0.189,
+     "ratio": 9,
+     "motorPeakRpm": 238.09524,
+     "motorPeakAccelDegS2": 23745.97622,
+     "speedAccelWithinSettings": false,
+     "outputBudgetMNm": 168.75,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00282,
+       "wheelAccelMNm": 129.9701,
+       "motorAccelMNm": 19.25483,
+       "remainingAtPeakAccelMNm": 38.7799
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00564,
+       "wheelAccelMNm": 259.9402,
+       "motorAccelMNm": 38.50966,
+       "remainingAtPeakAccelMNm": -91.1902
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01129,
+       "wheelAccelMNm": 519.8804,
+       "motorAccelMNm": 77.01932,
+       "remainingAtPeakAccelMNm": -351.1304
+      }
+     ],
+     "shortestMoveS": 1.5
+    },
+    {
+     "moveS": 0.189,
+     "ratio": 12,
+     "motorPeakRpm": 317.46032,
+     "motorPeakAccelDegS2": 31661.30162,
+     "speedAccelWithinSettings": false,
+     "outputBudgetMNm": 225,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00282,
+       "wheelAccelMNm": 129.9701,
+       "motorAccelMNm": 14.44112,
+       "remainingAtPeakAccelMNm": 95.0299
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00564,
+       "wheelAccelMNm": 259.9402,
+       "motorAccelMNm": 28.88224,
+       "remainingAtPeakAccelMNm": -34.9402
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01129,
+       "wheelAccelMNm": 519.8804,
+       "motorAccelMNm": 57.76449,
+       "remainingAtPeakAccelMNm": -294.8804
+      }
+     ],
+     "shortestMoveS": 2
+    },
+    {
+     "moveS": 0.189,
+     "ratio": 15,
+     "motorPeakRpm": 396.8254,
+     "motorPeakAccelDegS2": 39576.62703,
+     "speedAccelWithinSettings": false,
+     "outputBudgetMNm": 281.25,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00282,
+       "wheelAccelMNm": 129.9701,
+       "motorAccelMNm": 11.5529,
+       "remainingAtPeakAccelMNm": 151.2799
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00564,
+       "wheelAccelMNm": 259.9402,
+       "motorAccelMNm": 23.1058,
+       "remainingAtPeakAccelMNm": 21.3098
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01129,
+       "wheelAccelMNm": 519.8804,
+       "motorAccelMNm": 46.21159,
+       "remainingAtPeakAccelMNm": -238.6304
+      }
+     ],
+     "shortestMoveS": 2.5
+    },
+    {
+     "moveS": 1.505,
+     "ratio": 1,
+     "motorPeakRpm": 3.32226,
+     "motorPeakAccelDegS2": 41.61004,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 18.75,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00282,
+       "wheelAccelMNm": 2.04972,
+       "motorAccelMNm": 2.73296,
+       "remainingAtPeakAccelMNm": 16.70028
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00564,
+       "wheelAccelMNm": 4.09944,
+       "motorAccelMNm": 5.46591,
+       "remainingAtPeakAccelMNm": 14.65056
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01129,
+       "wheelAccelMNm": 8.19887,
+       "motorAccelMNm": 10.93183,
+       "remainingAtPeakAccelMNm": 10.55113
+      }
+     ],
+     "shortestMoveS": 0.3618
+    },
+    {
+     "moveS": 1.505,
+     "ratio": 3,
+     "motorPeakRpm": 9.96678,
+     "motorPeakAccelDegS2": 124.83012,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 56.25,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00282,
+       "wheelAccelMNm": 2.04972,
+       "motorAccelMNm": 0.91099,
+       "remainingAtPeakAccelMNm": 54.20028
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00564,
+       "wheelAccelMNm": 4.09944,
+       "motorAccelMNm": 1.82197,
+       "remainingAtPeakAccelMNm": 52.15056
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01129,
+       "wheelAccelMNm": 8.19887,
+       "motorAccelMNm": 3.64394,
+       "remainingAtPeakAccelMNm": 48.05113
+      }
+     ],
+     "shortestMoveS": 0.62666
+    },
+    {
+     "moveS": 1.505,
+     "ratio": 9,
+     "motorPeakRpm": 29.90033,
+     "motorPeakAccelDegS2": 374.49036,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 168.75,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00282,
+       "wheelAccelMNm": 2.04972,
+       "motorAccelMNm": 0.30366,
+       "remainingAtPeakAccelMNm": 166.70028
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00564,
+       "wheelAccelMNm": 4.09944,
+       "motorAccelMNm": 0.60732,
+       "remainingAtPeakAccelMNm": 164.65056
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01129,
+       "wheelAccelMNm": 8.19887,
+       "motorAccelMNm": 1.21465,
+       "remainingAtPeakAccelMNm": 160.55113
+      }
+     ],
+     "shortestMoveS": 1.5
+    },
+    {
+     "moveS": 1.505,
+     "ratio": 12,
+     "motorPeakRpm": 39.86711,
+     "motorPeakAccelDegS2": 499.32047,
+     "speedAccelWithinSettings": false,
+     "outputBudgetMNm": 225,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00282,
+       "wheelAccelMNm": 2.04972,
+       "motorAccelMNm": 0.22775,
+       "remainingAtPeakAccelMNm": 222.95028
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00564,
+       "wheelAccelMNm": 4.09944,
+       "motorAccelMNm": 0.45549,
+       "remainingAtPeakAccelMNm": 220.90056
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01129,
+       "wheelAccelMNm": 8.19887,
+       "motorAccelMNm": 0.91099,
+       "remainingAtPeakAccelMNm": 216.80113
+      }
+     ],
+     "shortestMoveS": 2
+    },
+    {
+     "moveS": 1.505,
+     "ratio": 15,
+     "motorPeakRpm": 49.83389,
+     "motorPeakAccelDegS2": 624.15059,
+     "speedAccelWithinSettings": false,
+     "outputBudgetMNm": 281.25,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00282,
+       "wheelAccelMNm": 2.04972,
+       "motorAccelMNm": 0.1822,
+       "remainingAtPeakAccelMNm": 279.20028
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00564,
+       "wheelAccelMNm": 4.09944,
+       "motorAccelMNm": 0.36439,
+       "remainingAtPeakAccelMNm": 277.15056
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01129,
+       "wheelAccelMNm": 8.19887,
+       "motorAccelMNm": 0.72879,
+       "remainingAtPeakAccelMNm": 273.05113
+      }
+     ],
+     "shortestMoveS": 2.5
+    },
+    {
+     "moveS": 2.6,
+     "ratio": 1,
+     "motorPeakRpm": 1.92308,
+     "motorPeakAccelDegS2": 13.94198,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 18.75,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00282,
+       "wheelAccelMNm": 0.68678,
+       "motorAccelMNm": 0.91571,
+       "remainingAtPeakAccelMNm": 18.06322
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00564,
+       "wheelAccelMNm": 1.37357,
+       "motorAccelMNm": 1.83142,
+       "remainingAtPeakAccelMNm": 17.37643
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01129,
+       "wheelAccelMNm": 2.74714,
+       "motorAccelMNm": 3.66285,
+       "remainingAtPeakAccelMNm": 16.00286
+      }
+     ],
+     "shortestMoveS": 0.3618
+    },
+    {
+     "moveS": 2.6,
+     "ratio": 3,
+     "motorPeakRpm": 5.76923,
+     "motorPeakAccelDegS2": 41.82594,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 56.25,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00282,
+       "wheelAccelMNm": 0.68678,
+       "motorAccelMNm": 0.30524,
+       "remainingAtPeakAccelMNm": 55.56322
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00564,
+       "wheelAccelMNm": 1.37357,
+       "motorAccelMNm": 0.61047,
+       "remainingAtPeakAccelMNm": 54.87643
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01129,
+       "wheelAccelMNm": 2.74714,
+       "motorAccelMNm": 1.22095,
+       "remainingAtPeakAccelMNm": 53.50286
+      }
+     ],
+     "shortestMoveS": 0.62666
+    },
+    {
+     "moveS": 2.6,
+     "ratio": 9,
+     "motorPeakRpm": 17.30769,
+     "motorPeakAccelDegS2": 125.47781,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 168.75,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00282,
+       "wheelAccelMNm": 0.68678,
+       "motorAccelMNm": 0.10175,
+       "remainingAtPeakAccelMNm": 168.06322
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00564,
+       "wheelAccelMNm": 1.37357,
+       "motorAccelMNm": 0.20349,
+       "remainingAtPeakAccelMNm": 167.37643
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01129,
+       "wheelAccelMNm": 2.74714,
+       "motorAccelMNm": 0.40698,
+       "remainingAtPeakAccelMNm": 166.00286
+      }
+     ],
+     "shortestMoveS": 1.5
+    },
+    {
+     "moveS": 2.6,
+     "ratio": 12,
+     "motorPeakRpm": 23.07692,
+     "motorPeakAccelDegS2": 167.30375,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 225,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00282,
+       "wheelAccelMNm": 0.68678,
+       "motorAccelMNm": 0.07631,
+       "remainingAtPeakAccelMNm": 224.31322
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00564,
+       "wheelAccelMNm": 1.37357,
+       "motorAccelMNm": 0.15262,
+       "remainingAtPeakAccelMNm": 223.62643
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01129,
+       "wheelAccelMNm": 2.74714,
+       "motorAccelMNm": 0.30524,
+       "remainingAtPeakAccelMNm": 222.25286
+      }
+     ],
+     "shortestMoveS": 2
+    },
+    {
+     "moveS": 2.6,
+     "ratio": 15,
+     "motorPeakRpm": 28.84615,
+     "motorPeakAccelDegS2": 209.12969,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 281.25,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00282,
+       "wheelAccelMNm": 0.68678,
+       "motorAccelMNm": 0.06105,
+       "remainingAtPeakAccelMNm": 280.56322
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00564,
+       "wheelAccelMNm": 1.37357,
+       "motorAccelMNm": 0.12209,
+       "remainingAtPeakAccelMNm": 279.87643
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01129,
+       "wheelAccelMNm": 2.74714,
+       "motorAccelMNm": 0.24419,
+       "remainingAtPeakAccelMNm": 278.50286
+      }
+     ],
+     "shortestMoveS": 2.5
+    }
+   ]
+  },
+  {
+   "source": "brick/run6",
+   "count": 40,
+   "activeS": 0.21,
+   "stop": null,
+   "stepDeg": 15,
+   "radiusMm": 188,
+   "normalReactionMNm": {
+    "signedMean": -29.0409,
+    "rms": 51.0692,
+    "peak": 704.5499
+   },
+   "clearanceMm": 0.4,
+   "trialAxialRunoutMm": 0.2,
+   "tiltOnlyDeg": 0.06095,
+   "scenarios": [
+    {
+     "moveS": 0.21,
+     "ratio": 1,
+     "motorPeakRpm": 23.80952,
+     "motorPeakAccelDegS2": 2137.13786,
+     "speedAccelWithinSettings": false,
+     "outputBudgetMNm": 18.75,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 131.83345,
+       "motorAccelMNm": 175.77793,
+       "remainingAtPeakAccelMNm": -113.08345
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 263.66689,
+       "motorAccelMNm": 351.55586,
+       "remainingAtPeakAccelMNm": -244.91689
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 527.33378,
+       "motorAccelMNm": 703.11171,
+       "remainingAtPeakAccelMNm": -508.58378
+      }
+     ],
+     "shortestMoveS": 0.3618
+    },
+    {
+     "moveS": 0.21,
+     "ratio": 3,
+     "motorPeakRpm": 71.42857,
+     "motorPeakAccelDegS2": 6411.41358,
+     "speedAccelWithinSettings": false,
+     "outputBudgetMNm": 56.25,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 131.83345,
+       "motorAccelMNm": 58.59264,
+       "remainingAtPeakAccelMNm": -75.58345
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 263.66689,
+       "motorAccelMNm": 117.18529,
+       "remainingAtPeakAccelMNm": -207.41689
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 527.33378,
+       "motorAccelMNm": 234.37057,
+       "remainingAtPeakAccelMNm": -471.08378
+      }
+     ],
+     "shortestMoveS": 0.62666
+    },
+    {
+     "moveS": 0.21,
+     "ratio": 9,
+     "motorPeakRpm": 214.28571,
+     "motorPeakAccelDegS2": 19234.24074,
+     "speedAccelWithinSettings": false,
+     "outputBudgetMNm": 168.75,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 131.83345,
+       "motorAccelMNm": 19.53088,
+       "remainingAtPeakAccelMNm": 36.91655
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 263.66689,
+       "motorAccelMNm": 39.06176,
+       "remainingAtPeakAccelMNm": -94.91689
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 527.33378,
+       "motorAccelMNm": 78.12352,
+       "remainingAtPeakAccelMNm": -358.58378
+      }
+     ],
+     "shortestMoveS": 1.5
+    },
+    {
+     "moveS": 0.21,
+     "ratio": 12,
+     "motorPeakRpm": 285.71429,
+     "motorPeakAccelDegS2": 25645.65432,
+     "speedAccelWithinSettings": false,
+     "outputBudgetMNm": 225,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 131.83345,
+       "motorAccelMNm": 14.64816,
+       "remainingAtPeakAccelMNm": 93.16655
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 263.66689,
+       "motorAccelMNm": 29.29632,
+       "remainingAtPeakAccelMNm": -38.66689
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 527.33378,
+       "motorAccelMNm": 58.59264,
+       "remainingAtPeakAccelMNm": -302.33378
+      }
+     ],
+     "shortestMoveS": 2
+    },
+    {
+     "moveS": 0.21,
+     "ratio": 15,
+     "motorPeakRpm": 357.14286,
+     "motorPeakAccelDegS2": 32057.06789,
+     "speedAccelWithinSettings": false,
+     "outputBudgetMNm": 281.25,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 131.83345,
+       "motorAccelMNm": 11.71853,
+       "remainingAtPeakAccelMNm": 149.41655
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 263.66689,
+       "motorAccelMNm": 23.43706,
+       "remainingAtPeakAccelMNm": 17.58311
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 527.33378,
+       "motorAccelMNm": 46.87411,
+       "remainingAtPeakAccelMNm": -246.08378
+      }
+     ],
+     "shortestMoveS": 2.5
+    },
+    {
+     "moveS": 1.505,
+     "ratio": 1,
+     "motorPeakRpm": 3.32226,
+     "motorPeakAccelDegS2": 41.61004,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 18.75,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 2.5668,
+       "motorAccelMNm": 3.42239,
+       "remainingAtPeakAccelMNm": 16.1832
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 5.13359,
+       "motorAccelMNm": 6.84479,
+       "remainingAtPeakAccelMNm": 13.61641
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 10.26718,
+       "motorAccelMNm": 13.68957,
+       "remainingAtPeakAccelMNm": 8.48282
+      }
+     ],
+     "shortestMoveS": 0.3618
+    },
+    {
+     "moveS": 1.505,
+     "ratio": 3,
+     "motorPeakRpm": 9.96678,
+     "motorPeakAccelDegS2": 124.83012,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 56.25,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 2.5668,
+       "motorAccelMNm": 1.1408,
+       "remainingAtPeakAccelMNm": 53.6832
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 5.13359,
+       "motorAccelMNm": 2.2816,
+       "remainingAtPeakAccelMNm": 51.11641
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 10.26718,
+       "motorAccelMNm": 4.56319,
+       "remainingAtPeakAccelMNm": 45.98282
+      }
+     ],
+     "shortestMoveS": 0.62666
+    },
+    {
+     "moveS": 1.505,
+     "ratio": 9,
+     "motorPeakRpm": 29.90033,
+     "motorPeakAccelDegS2": 374.49036,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 168.75,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 2.5668,
+       "motorAccelMNm": 0.38027,
+       "remainingAtPeakAccelMNm": 166.1832
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 5.13359,
+       "motorAccelMNm": 0.76053,
+       "remainingAtPeakAccelMNm": 163.61641
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 10.26718,
+       "motorAccelMNm": 1.52106,
+       "remainingAtPeakAccelMNm": 158.48282
+      }
+     ],
+     "shortestMoveS": 1.5
+    },
+    {
+     "moveS": 1.505,
+     "ratio": 12,
+     "motorPeakRpm": 39.86711,
+     "motorPeakAccelDegS2": 499.32047,
+     "speedAccelWithinSettings": false,
+     "outputBudgetMNm": 225,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 2.5668,
+       "motorAccelMNm": 0.2852,
+       "remainingAtPeakAccelMNm": 222.4332
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 5.13359,
+       "motorAccelMNm": 0.5704,
+       "remainingAtPeakAccelMNm": 219.86641
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 10.26718,
+       "motorAccelMNm": 1.1408,
+       "remainingAtPeakAccelMNm": 214.73282
+      }
+     ],
+     "shortestMoveS": 2
+    },
+    {
+     "moveS": 1.505,
+     "ratio": 15,
+     "motorPeakRpm": 49.83389,
+     "motorPeakAccelDegS2": 624.15059,
+     "speedAccelWithinSettings": false,
+     "outputBudgetMNm": 281.25,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 2.5668,
+       "motorAccelMNm": 0.22816,
+       "remainingAtPeakAccelMNm": 278.6832
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 5.13359,
+       "motorAccelMNm": 0.45632,
+       "remainingAtPeakAccelMNm": 276.11641
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 10.26718,
+       "motorAccelMNm": 0.91264,
+       "remainingAtPeakAccelMNm": 270.98282
+      }
+     ],
+     "shortestMoveS": 2.5
+    },
+    {
+     "moveS": 2.6,
+     "ratio": 1,
+     "motorPeakRpm": 1.92308,
+     "motorPeakAccelDegS2": 13.94198,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 18.75,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 0.86004,
+       "motorAccelMNm": 1.14672,
+       "remainingAtPeakAccelMNm": 17.88996
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 1.72008,
+       "motorAccelMNm": 2.29343,
+       "remainingAtPeakAccelMNm": 17.02992
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 3.44015,
+       "motorAccelMNm": 4.58687,
+       "remainingAtPeakAccelMNm": 15.30985
+      }
+     ],
+     "shortestMoveS": 0.3618
+    },
+    {
+     "moveS": 2.6,
+     "ratio": 3,
+     "motorPeakRpm": 5.76923,
+     "motorPeakAccelDegS2": 41.82594,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 56.25,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 0.86004,
+       "motorAccelMNm": 0.38224,
+       "remainingAtPeakAccelMNm": 55.38996
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 1.72008,
+       "motorAccelMNm": 0.76448,
+       "remainingAtPeakAccelMNm": 54.52992
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 3.44015,
+       "motorAccelMNm": 1.52896,
+       "remainingAtPeakAccelMNm": 52.80985
+      }
+     ],
+     "shortestMoveS": 0.62666
+    },
+    {
+     "moveS": 2.6,
+     "ratio": 9,
+     "motorPeakRpm": 17.30769,
+     "motorPeakAccelDegS2": 125.47781,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 168.75,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 0.86004,
+       "motorAccelMNm": 0.12741,
+       "remainingAtPeakAccelMNm": 167.88996
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 1.72008,
+       "motorAccelMNm": 0.25483,
+       "remainingAtPeakAccelMNm": 167.02992
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 3.44015,
+       "motorAccelMNm": 0.50965,
+       "remainingAtPeakAccelMNm": 165.30985
+      }
+     ],
+     "shortestMoveS": 1.5
+    },
+    {
+     "moveS": 2.6,
+     "ratio": 12,
+     "motorPeakRpm": 23.07692,
+     "motorPeakAccelDegS2": 167.30375,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 225,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 0.86004,
+       "motorAccelMNm": 0.09556,
+       "remainingAtPeakAccelMNm": 224.13996
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 1.72008,
+       "motorAccelMNm": 0.19112,
+       "remainingAtPeakAccelMNm": 223.27992
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 3.44015,
+       "motorAccelMNm": 0.38224,
+       "remainingAtPeakAccelMNm": 221.55985
+      }
+     ],
+     "shortestMoveS": 2
+    },
+    {
+     "moveS": 2.6,
+     "ratio": 15,
+     "motorPeakRpm": 28.84615,
+     "motorPeakAccelDegS2": 209.12969,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 281.25,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 0.86004,
+       "motorAccelMNm": 0.07645,
+       "remainingAtPeakAccelMNm": 280.38996
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 1.72008,
+       "motorAccelMNm": 0.1529,
+       "remainingAtPeakAccelMNm": 279.52992
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 3.44015,
+       "motorAccelMNm": 0.30579,
+       "remainingAtPeakAccelMNm": 277.80985
+      }
+     ],
+     "shortestMoveS": 2.5
+    }
+   ]
+  },
+  {
+   "source": "brick/run0",
+   "count": 300,
+   "activeS": 0.21,
+   "stop": null,
+   "stepDeg": 15,
+   "radiusMm": 188,
+   "normalReactionMNm": {
+    "signedMean": -125.0894,
+    "rms": 193.9704,
+    "peak": 2137.4385
+   },
+   "clearanceMm": 0.4,
+   "trialAxialRunoutMm": 0.2,
+   "tiltOnlyDeg": 0.06095,
+   "scenarios": [
+    {
+     "moveS": 0.21,
+     "ratio": 1,
+     "motorPeakRpm": 23.80952,
+     "motorPeakAccelDegS2": 2137.13786,
+     "speedAccelWithinSettings": false,
+     "outputBudgetMNm": 18.75,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 131.83345,
+       "motorAccelMNm": 175.77793,
+       "remainingAtPeakAccelMNm": -113.08345
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 263.66689,
+       "motorAccelMNm": 351.55586,
+       "remainingAtPeakAccelMNm": -244.91689
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 527.33378,
+       "motorAccelMNm": 703.11171,
+       "remainingAtPeakAccelMNm": -508.58378
+      }
+     ],
+     "shortestMoveS": 0.3618
+    },
+    {
+     "moveS": 0.21,
+     "ratio": 3,
+     "motorPeakRpm": 71.42857,
+     "motorPeakAccelDegS2": 6411.41358,
+     "speedAccelWithinSettings": false,
+     "outputBudgetMNm": 56.25,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 131.83345,
+       "motorAccelMNm": 58.59264,
+       "remainingAtPeakAccelMNm": -75.58345
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 263.66689,
+       "motorAccelMNm": 117.18529,
+       "remainingAtPeakAccelMNm": -207.41689
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 527.33378,
+       "motorAccelMNm": 234.37057,
+       "remainingAtPeakAccelMNm": -471.08378
+      }
+     ],
+     "shortestMoveS": 0.62666
+    },
+    {
+     "moveS": 0.21,
+     "ratio": 9,
+     "motorPeakRpm": 214.28571,
+     "motorPeakAccelDegS2": 19234.24074,
+     "speedAccelWithinSettings": false,
+     "outputBudgetMNm": 168.75,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 131.83345,
+       "motorAccelMNm": 19.53088,
+       "remainingAtPeakAccelMNm": 36.91655
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 263.66689,
+       "motorAccelMNm": 39.06176,
+       "remainingAtPeakAccelMNm": -94.91689
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 527.33378,
+       "motorAccelMNm": 78.12352,
+       "remainingAtPeakAccelMNm": -358.58378
+      }
+     ],
+     "shortestMoveS": 1.5
+    },
+    {
+     "moveS": 0.21,
+     "ratio": 12,
+     "motorPeakRpm": 285.71429,
+     "motorPeakAccelDegS2": 25645.65432,
+     "speedAccelWithinSettings": false,
+     "outputBudgetMNm": 225,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 131.83345,
+       "motorAccelMNm": 14.64816,
+       "remainingAtPeakAccelMNm": 93.16655
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 263.66689,
+       "motorAccelMNm": 29.29632,
+       "remainingAtPeakAccelMNm": -38.66689
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 527.33378,
+       "motorAccelMNm": 58.59264,
+       "remainingAtPeakAccelMNm": -302.33378
+      }
+     ],
+     "shortestMoveS": 2
+    },
+    {
+     "moveS": 0.21,
+     "ratio": 15,
+     "motorPeakRpm": 357.14286,
+     "motorPeakAccelDegS2": 32057.06789,
+     "speedAccelWithinSettings": false,
+     "outputBudgetMNm": 281.25,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 131.83345,
+       "motorAccelMNm": 11.71853,
+       "remainingAtPeakAccelMNm": 149.41655
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 263.66689,
+       "motorAccelMNm": 23.43706,
+       "remainingAtPeakAccelMNm": 17.58311
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 527.33378,
+       "motorAccelMNm": 46.87411,
+       "remainingAtPeakAccelMNm": -246.08378
+      }
+     ],
+     "shortestMoveS": 2.5
+    },
+    {
+     "moveS": 1.505,
+     "ratio": 1,
+     "motorPeakRpm": 3.32226,
+     "motorPeakAccelDegS2": 41.61004,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 18.75,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 2.5668,
+       "motorAccelMNm": 3.42239,
+       "remainingAtPeakAccelMNm": 16.1832
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 5.13359,
+       "motorAccelMNm": 6.84479,
+       "remainingAtPeakAccelMNm": 13.61641
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 10.26718,
+       "motorAccelMNm": 13.68957,
+       "remainingAtPeakAccelMNm": 8.48282
+      }
+     ],
+     "shortestMoveS": 0.3618
+    },
+    {
+     "moveS": 1.505,
+     "ratio": 3,
+     "motorPeakRpm": 9.96678,
+     "motorPeakAccelDegS2": 124.83012,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 56.25,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 2.5668,
+       "motorAccelMNm": 1.1408,
+       "remainingAtPeakAccelMNm": 53.6832
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 5.13359,
+       "motorAccelMNm": 2.2816,
+       "remainingAtPeakAccelMNm": 51.11641
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 10.26718,
+       "motorAccelMNm": 4.56319,
+       "remainingAtPeakAccelMNm": 45.98282
+      }
+     ],
+     "shortestMoveS": 0.62666
+    },
+    {
+     "moveS": 1.505,
+     "ratio": 9,
+     "motorPeakRpm": 29.90033,
+     "motorPeakAccelDegS2": 374.49036,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 168.75,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 2.5668,
+       "motorAccelMNm": 0.38027,
+       "remainingAtPeakAccelMNm": 166.1832
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 5.13359,
+       "motorAccelMNm": 0.76053,
+       "remainingAtPeakAccelMNm": 163.61641
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 10.26718,
+       "motorAccelMNm": 1.52106,
+       "remainingAtPeakAccelMNm": 158.48282
+      }
+     ],
+     "shortestMoveS": 1.5
+    },
+    {
+     "moveS": 1.505,
+     "ratio": 12,
+     "motorPeakRpm": 39.86711,
+     "motorPeakAccelDegS2": 499.32047,
+     "speedAccelWithinSettings": false,
+     "outputBudgetMNm": 225,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 2.5668,
+       "motorAccelMNm": 0.2852,
+       "remainingAtPeakAccelMNm": 222.4332
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 5.13359,
+       "motorAccelMNm": 0.5704,
+       "remainingAtPeakAccelMNm": 219.86641
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 10.26718,
+       "motorAccelMNm": 1.1408,
+       "remainingAtPeakAccelMNm": 214.73282
+      }
+     ],
+     "shortestMoveS": 2
+    },
+    {
+     "moveS": 1.505,
+     "ratio": 15,
+     "motorPeakRpm": 49.83389,
+     "motorPeakAccelDegS2": 624.15059,
+     "speedAccelWithinSettings": false,
+     "outputBudgetMNm": 281.25,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 2.5668,
+       "motorAccelMNm": 0.22816,
+       "remainingAtPeakAccelMNm": 278.6832
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 5.13359,
+       "motorAccelMNm": 0.45632,
+       "remainingAtPeakAccelMNm": 276.11641
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 10.26718,
+       "motorAccelMNm": 0.91264,
+       "remainingAtPeakAccelMNm": 270.98282
+      }
+     ],
+     "shortestMoveS": 2.5
+    },
+    {
+     "moveS": 2.6,
+     "ratio": 1,
+     "motorPeakRpm": 1.92308,
+     "motorPeakAccelDegS2": 13.94198,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 18.75,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 0.86004,
+       "motorAccelMNm": 1.14672,
+       "remainingAtPeakAccelMNm": 17.88996
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 1.72008,
+       "motorAccelMNm": 2.29343,
+       "remainingAtPeakAccelMNm": 17.02992
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 3.44015,
+       "motorAccelMNm": 4.58687,
+       "remainingAtPeakAccelMNm": 15.30985
+      }
+     ],
+     "shortestMoveS": 0.3618
+    },
+    {
+     "moveS": 2.6,
+     "ratio": 3,
+     "motorPeakRpm": 5.76923,
+     "motorPeakAccelDegS2": 41.82594,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 56.25,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 0.86004,
+       "motorAccelMNm": 0.38224,
+       "remainingAtPeakAccelMNm": 55.38996
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 1.72008,
+       "motorAccelMNm": 0.76448,
+       "remainingAtPeakAccelMNm": 54.52992
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 3.44015,
+       "motorAccelMNm": 1.52896,
+       "remainingAtPeakAccelMNm": 52.80985
+      }
+     ],
+     "shortestMoveS": 0.62666
+    },
+    {
+     "moveS": 2.6,
+     "ratio": 9,
+     "motorPeakRpm": 17.30769,
+     "motorPeakAccelDegS2": 125.47781,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 168.75,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 0.86004,
+       "motorAccelMNm": 0.12741,
+       "remainingAtPeakAccelMNm": 167.88996
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 1.72008,
+       "motorAccelMNm": 0.25483,
+       "remainingAtPeakAccelMNm": 167.02992
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 3.44015,
+       "motorAccelMNm": 0.50965,
+       "remainingAtPeakAccelMNm": 165.30985
+      }
+     ],
+     "shortestMoveS": 1.5
+    },
+    {
+     "moveS": 2.6,
+     "ratio": 12,
+     "motorPeakRpm": 23.07692,
+     "motorPeakAccelDegS2": 167.30375,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 225,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 0.86004,
+       "motorAccelMNm": 0.09556,
+       "remainingAtPeakAccelMNm": 224.13996
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 1.72008,
+       "motorAccelMNm": 0.19112,
+       "remainingAtPeakAccelMNm": 223.27992
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 3.44015,
+       "motorAccelMNm": 0.38224,
+       "remainingAtPeakAccelMNm": 221.55985
+      }
+     ],
+     "shortestMoveS": 2
+    },
+    {
+     "moveS": 2.6,
+     "ratio": 15,
+     "motorPeakRpm": 28.84615,
+     "motorPeakAccelDegS2": 209.12969,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 281.25,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 0.86004,
+       "motorAccelMNm": 0.07645,
+       "remainingAtPeakAccelMNm": 280.38996
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 1.72008,
+       "motorAccelMNm": 0.1529,
+       "remainingAtPeakAccelMNm": 279.52992
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 3.44015,
+       "motorAccelMNm": 0.30579,
+       "remainingAtPeakAccelMNm": 277.80985
+      }
+     ],
+     "shortestMoveS": 2.5
+    }
+   ]
+  },
+  {
+   "source": "brick/run2",
+   "count": 300,
+   "activeS": 0.21,
+   "stop": null,
+   "stepDeg": 15,
+   "radiusMm": 188,
+   "normalReactionMNm": {
+    "signedMean": -165.9462,
+    "rms": 270.3756,
+    "peak": 4932.0856
+   },
+   "clearanceMm": 0.4,
+   "trialAxialRunoutMm": 0.2,
+   "tiltOnlyDeg": 0.06095,
+   "scenarios": [
+    {
+     "moveS": 0.21,
+     "ratio": 1,
+     "motorPeakRpm": 23.80952,
+     "motorPeakAccelDegS2": 2137.13786,
+     "speedAccelWithinSettings": false,
+     "outputBudgetMNm": 18.75,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 131.83345,
+       "motorAccelMNm": 175.77793,
+       "remainingAtPeakAccelMNm": -113.08345
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 263.66689,
+       "motorAccelMNm": 351.55586,
+       "remainingAtPeakAccelMNm": -244.91689
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 527.33378,
+       "motorAccelMNm": 703.11171,
+       "remainingAtPeakAccelMNm": -508.58378
+      }
+     ],
+     "shortestMoveS": 0.3618
+    },
+    {
+     "moveS": 0.21,
+     "ratio": 3,
+     "motorPeakRpm": 71.42857,
+     "motorPeakAccelDegS2": 6411.41358,
+     "speedAccelWithinSettings": false,
+     "outputBudgetMNm": 56.25,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 131.83345,
+       "motorAccelMNm": 58.59264,
+       "remainingAtPeakAccelMNm": -75.58345
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 263.66689,
+       "motorAccelMNm": 117.18529,
+       "remainingAtPeakAccelMNm": -207.41689
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 527.33378,
+       "motorAccelMNm": 234.37057,
+       "remainingAtPeakAccelMNm": -471.08378
+      }
+     ],
+     "shortestMoveS": 0.62666
+    },
+    {
+     "moveS": 0.21,
+     "ratio": 9,
+     "motorPeakRpm": 214.28571,
+     "motorPeakAccelDegS2": 19234.24074,
+     "speedAccelWithinSettings": false,
+     "outputBudgetMNm": 168.75,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 131.83345,
+       "motorAccelMNm": 19.53088,
+       "remainingAtPeakAccelMNm": 36.91655
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 263.66689,
+       "motorAccelMNm": 39.06176,
+       "remainingAtPeakAccelMNm": -94.91689
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 527.33378,
+       "motorAccelMNm": 78.12352,
+       "remainingAtPeakAccelMNm": -358.58378
+      }
+     ],
+     "shortestMoveS": 1.5
+    },
+    {
+     "moveS": 0.21,
+     "ratio": 12,
+     "motorPeakRpm": 285.71429,
+     "motorPeakAccelDegS2": 25645.65432,
+     "speedAccelWithinSettings": false,
+     "outputBudgetMNm": 225,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 131.83345,
+       "motorAccelMNm": 14.64816,
+       "remainingAtPeakAccelMNm": 93.16655
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 263.66689,
+       "motorAccelMNm": 29.29632,
+       "remainingAtPeakAccelMNm": -38.66689
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 527.33378,
+       "motorAccelMNm": 58.59264,
+       "remainingAtPeakAccelMNm": -302.33378
+      }
+     ],
+     "shortestMoveS": 2
+    },
+    {
+     "moveS": 0.21,
+     "ratio": 15,
+     "motorPeakRpm": 357.14286,
+     "motorPeakAccelDegS2": 32057.06789,
+     "speedAccelWithinSettings": false,
+     "outputBudgetMNm": 281.25,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 131.83345,
+       "motorAccelMNm": 11.71853,
+       "remainingAtPeakAccelMNm": 149.41655
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 263.66689,
+       "motorAccelMNm": 23.43706,
+       "remainingAtPeakAccelMNm": 17.58311
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 527.33378,
+       "motorAccelMNm": 46.87411,
+       "remainingAtPeakAccelMNm": -246.08378
+      }
+     ],
+     "shortestMoveS": 2.5
+    },
+    {
+     "moveS": 1.505,
+     "ratio": 1,
+     "motorPeakRpm": 3.32226,
+     "motorPeakAccelDegS2": 41.61004,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 18.75,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 2.5668,
+       "motorAccelMNm": 3.42239,
+       "remainingAtPeakAccelMNm": 16.1832
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 5.13359,
+       "motorAccelMNm": 6.84479,
+       "remainingAtPeakAccelMNm": 13.61641
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 10.26718,
+       "motorAccelMNm": 13.68957,
+       "remainingAtPeakAccelMNm": 8.48282
+      }
+     ],
+     "shortestMoveS": 0.3618
+    },
+    {
+     "moveS": 1.505,
+     "ratio": 3,
+     "motorPeakRpm": 9.96678,
+     "motorPeakAccelDegS2": 124.83012,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 56.25,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 2.5668,
+       "motorAccelMNm": 1.1408,
+       "remainingAtPeakAccelMNm": 53.6832
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 5.13359,
+       "motorAccelMNm": 2.2816,
+       "remainingAtPeakAccelMNm": 51.11641
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 10.26718,
+       "motorAccelMNm": 4.56319,
+       "remainingAtPeakAccelMNm": 45.98282
+      }
+     ],
+     "shortestMoveS": 0.62666
+    },
+    {
+     "moveS": 1.505,
+     "ratio": 9,
+     "motorPeakRpm": 29.90033,
+     "motorPeakAccelDegS2": 374.49036,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 168.75,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 2.5668,
+       "motorAccelMNm": 0.38027,
+       "remainingAtPeakAccelMNm": 166.1832
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 5.13359,
+       "motorAccelMNm": 0.76053,
+       "remainingAtPeakAccelMNm": 163.61641
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 10.26718,
+       "motorAccelMNm": 1.52106,
+       "remainingAtPeakAccelMNm": 158.48282
+      }
+     ],
+     "shortestMoveS": 1.5
+    },
+    {
+     "moveS": 1.505,
+     "ratio": 12,
+     "motorPeakRpm": 39.86711,
+     "motorPeakAccelDegS2": 499.32047,
+     "speedAccelWithinSettings": false,
+     "outputBudgetMNm": 225,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 2.5668,
+       "motorAccelMNm": 0.2852,
+       "remainingAtPeakAccelMNm": 222.4332
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 5.13359,
+       "motorAccelMNm": 0.5704,
+       "remainingAtPeakAccelMNm": 219.86641
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 10.26718,
+       "motorAccelMNm": 1.1408,
+       "remainingAtPeakAccelMNm": 214.73282
+      }
+     ],
+     "shortestMoveS": 2
+    },
+    {
+     "moveS": 1.505,
+     "ratio": 15,
+     "motorPeakRpm": 49.83389,
+     "motorPeakAccelDegS2": 624.15059,
+     "speedAccelWithinSettings": false,
+     "outputBudgetMNm": 281.25,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 2.5668,
+       "motorAccelMNm": 0.22816,
+       "remainingAtPeakAccelMNm": 278.6832
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 5.13359,
+       "motorAccelMNm": 0.45632,
+       "remainingAtPeakAccelMNm": 276.11641
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 10.26718,
+       "motorAccelMNm": 0.91264,
+       "remainingAtPeakAccelMNm": 270.98282
+      }
+     ],
+     "shortestMoveS": 2.5
+    },
+    {
+     "moveS": 2.6,
+     "ratio": 1,
+     "motorPeakRpm": 1.92308,
+     "motorPeakAccelDegS2": 13.94198,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 18.75,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 0.86004,
+       "motorAccelMNm": 1.14672,
+       "remainingAtPeakAccelMNm": 17.88996
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 1.72008,
+       "motorAccelMNm": 2.29343,
+       "remainingAtPeakAccelMNm": 17.02992
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 3.44015,
+       "motorAccelMNm": 4.58687,
+       "remainingAtPeakAccelMNm": 15.30985
+      }
+     ],
+     "shortestMoveS": 0.3618
+    },
+    {
+     "moveS": 2.6,
+     "ratio": 3,
+     "motorPeakRpm": 5.76923,
+     "motorPeakAccelDegS2": 41.82594,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 56.25,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 0.86004,
+       "motorAccelMNm": 0.38224,
+       "remainingAtPeakAccelMNm": 55.38996
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 1.72008,
+       "motorAccelMNm": 0.76448,
+       "remainingAtPeakAccelMNm": 54.52992
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 3.44015,
+       "motorAccelMNm": 1.52896,
+       "remainingAtPeakAccelMNm": 52.80985
+      }
+     ],
+     "shortestMoveS": 0.62666
+    },
+    {
+     "moveS": 2.6,
+     "ratio": 9,
+     "motorPeakRpm": 17.30769,
+     "motorPeakAccelDegS2": 125.47781,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 168.75,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 0.86004,
+       "motorAccelMNm": 0.12741,
+       "remainingAtPeakAccelMNm": 167.88996
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 1.72008,
+       "motorAccelMNm": 0.25483,
+       "remainingAtPeakAccelMNm": 167.02992
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 3.44015,
+       "motorAccelMNm": 0.50965,
+       "remainingAtPeakAccelMNm": 165.30985
+      }
+     ],
+     "shortestMoveS": 1.5
+    },
+    {
+     "moveS": 2.6,
+     "ratio": 12,
+     "motorPeakRpm": 23.07692,
+     "motorPeakAccelDegS2": 167.30375,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 225,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 0.86004,
+       "motorAccelMNm": 0.09556,
+       "remainingAtPeakAccelMNm": 224.13996
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 1.72008,
+       "motorAccelMNm": 0.19112,
+       "remainingAtPeakAccelMNm": 223.27992
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 3.44015,
+       "motorAccelMNm": 0.38224,
+       "remainingAtPeakAccelMNm": 221.55985
+      }
+     ],
+     "shortestMoveS": 2
+    },
+    {
+     "moveS": 2.6,
+     "ratio": 15,
+     "motorPeakRpm": 28.84615,
+     "motorPeakAccelDegS2": 209.12969,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 281.25,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 0.86004,
+       "motorAccelMNm": 0.07645,
+       "remainingAtPeakAccelMNm": 280.38996
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 1.72008,
+       "motorAccelMNm": 0.1529,
+       "remainingAtPeakAccelMNm": 279.52992
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 3.44015,
+       "motorAccelMNm": 0.30579,
+       "remainingAtPeakAccelMNm": 277.80985
+      }
+     ],
+     "shortestMoveS": 2.5
+    }
+   ]
+  },
+  {
+   "source": "brick/catch0",
+   "count": 40,
+   "activeS": 0.294,
+   "stop": null,
+   "stepDeg": 15,
+   "radiusMm": 188,
+   "normalReactionMNm": {
+    "signedMean": -29.8223,
+    "rms": 43.3154,
+    "peak": 407.1509
+   },
+   "clearanceMm": 0.4,
+   "trialAxialRunoutMm": 0.2,
+   "tiltOnlyDeg": 0.06095,
+   "scenarios": [
+    {
+     "moveS": 0.294,
+     "ratio": 1,
+     "motorPeakRpm": 17.0068,
+     "motorPeakAccelDegS2": 1090.37646,
+     "speedAccelWithinSettings": false,
+     "outputBudgetMNm": 18.75,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 67.26196,
+       "motorAccelMNm": 89.68262,
+       "remainingAtPeakAccelMNm": -48.51196
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 134.52392,
+       "motorAccelMNm": 179.36523,
+       "remainingAtPeakAccelMNm": -115.77392
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 269.04785,
+       "motorAccelMNm": 358.73047,
+       "remainingAtPeakAccelMNm": -250.29785
+      }
+     ],
+     "shortestMoveS": 0.3618
+    },
+    {
+     "moveS": 0.294,
+     "ratio": 3,
+     "motorPeakRpm": 51.02041,
+     "motorPeakAccelDegS2": 3271.12938,
+     "speedAccelWithinSettings": false,
+     "outputBudgetMNm": 56.25,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 67.26196,
+       "motorAccelMNm": 29.89421,
+       "remainingAtPeakAccelMNm": -11.01196
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 134.52392,
+       "motorAccelMNm": 59.78841,
+       "remainingAtPeakAccelMNm": -78.27392
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 269.04785,
+       "motorAccelMNm": 119.57682,
+       "remainingAtPeakAccelMNm": -212.79785
+      }
+     ],
+     "shortestMoveS": 0.62666
+    },
+    {
+     "moveS": 0.294,
+     "ratio": 9,
+     "motorPeakRpm": 153.06122,
+     "motorPeakAccelDegS2": 9813.38813,
+     "speedAccelWithinSettings": false,
+     "outputBudgetMNm": 168.75,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 67.26196,
+       "motorAccelMNm": 9.96474,
+       "remainingAtPeakAccelMNm": 101.48804
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 134.52392,
+       "motorAccelMNm": 19.92947,
+       "remainingAtPeakAccelMNm": 34.22608
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 269.04785,
+       "motorAccelMNm": 39.85894,
+       "remainingAtPeakAccelMNm": -100.29785
+      }
+     ],
+     "shortestMoveS": 1.5
+    },
+    {
+     "moveS": 0.294,
+     "ratio": 12,
+     "motorPeakRpm": 204.08163,
+     "motorPeakAccelDegS2": 13084.51751,
+     "speedAccelWithinSettings": false,
+     "outputBudgetMNm": 225,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 67.26196,
+       "motorAccelMNm": 7.47355,
+       "remainingAtPeakAccelMNm": 157.73804
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 134.52392,
+       "motorAccelMNm": 14.9471,
+       "remainingAtPeakAccelMNm": 90.47608
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 269.04785,
+       "motorAccelMNm": 29.89421,
+       "remainingAtPeakAccelMNm": -44.04785
+      }
+     ],
+     "shortestMoveS": 2
+    },
+    {
+     "moveS": 0.294,
+     "ratio": 15,
+     "motorPeakRpm": 255.10204,
+     "motorPeakAccelDegS2": 16355.64688,
+     "speedAccelWithinSettings": false,
+     "outputBudgetMNm": 281.25,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 67.26196,
+       "motorAccelMNm": 5.97884,
+       "remainingAtPeakAccelMNm": 213.98804
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 134.52392,
+       "motorAccelMNm": 11.95768,
+       "remainingAtPeakAccelMNm": 146.72608
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 269.04785,
+       "motorAccelMNm": 23.91536,
+       "remainingAtPeakAccelMNm": 12.20215
+      }
+     ],
+     "shortestMoveS": 2.5
+    },
+    {
+     "moveS": 1.505,
+     "ratio": 1,
+     "motorPeakRpm": 3.32226,
+     "motorPeakAccelDegS2": 41.61004,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 18.75,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 2.5668,
+       "motorAccelMNm": 3.42239,
+       "remainingAtPeakAccelMNm": 16.1832
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 5.13359,
+       "motorAccelMNm": 6.84479,
+       "remainingAtPeakAccelMNm": 13.61641
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 10.26718,
+       "motorAccelMNm": 13.68957,
+       "remainingAtPeakAccelMNm": 8.48282
+      }
+     ],
+     "shortestMoveS": 0.3618
+    },
+    {
+     "moveS": 1.505,
+     "ratio": 3,
+     "motorPeakRpm": 9.96678,
+     "motorPeakAccelDegS2": 124.83012,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 56.25,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 2.5668,
+       "motorAccelMNm": 1.1408,
+       "remainingAtPeakAccelMNm": 53.6832
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 5.13359,
+       "motorAccelMNm": 2.2816,
+       "remainingAtPeakAccelMNm": 51.11641
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 10.26718,
+       "motorAccelMNm": 4.56319,
+       "remainingAtPeakAccelMNm": 45.98282
+      }
+     ],
+     "shortestMoveS": 0.62666
+    },
+    {
+     "moveS": 1.505,
+     "ratio": 9,
+     "motorPeakRpm": 29.90033,
+     "motorPeakAccelDegS2": 374.49036,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 168.75,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 2.5668,
+       "motorAccelMNm": 0.38027,
+       "remainingAtPeakAccelMNm": 166.1832
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 5.13359,
+       "motorAccelMNm": 0.76053,
+       "remainingAtPeakAccelMNm": 163.61641
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 10.26718,
+       "motorAccelMNm": 1.52106,
+       "remainingAtPeakAccelMNm": 158.48282
+      }
+     ],
+     "shortestMoveS": 1.5
+    },
+    {
+     "moveS": 1.505,
+     "ratio": 12,
+     "motorPeakRpm": 39.86711,
+     "motorPeakAccelDegS2": 499.32047,
+     "speedAccelWithinSettings": false,
+     "outputBudgetMNm": 225,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 2.5668,
+       "motorAccelMNm": 0.2852,
+       "remainingAtPeakAccelMNm": 222.4332
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 5.13359,
+       "motorAccelMNm": 0.5704,
+       "remainingAtPeakAccelMNm": 219.86641
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 10.26718,
+       "motorAccelMNm": 1.1408,
+       "remainingAtPeakAccelMNm": 214.73282
+      }
+     ],
+     "shortestMoveS": 2
+    },
+    {
+     "moveS": 1.505,
+     "ratio": 15,
+     "motorPeakRpm": 49.83389,
+     "motorPeakAccelDegS2": 624.15059,
+     "speedAccelWithinSettings": false,
+     "outputBudgetMNm": 281.25,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 2.5668,
+       "motorAccelMNm": 0.22816,
+       "remainingAtPeakAccelMNm": 278.6832
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 5.13359,
+       "motorAccelMNm": 0.45632,
+       "remainingAtPeakAccelMNm": 276.11641
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 10.26718,
+       "motorAccelMNm": 0.91264,
+       "remainingAtPeakAccelMNm": 270.98282
+      }
+     ],
+     "shortestMoveS": 2.5
+    },
+    {
+     "moveS": 2.6,
+     "ratio": 1,
+     "motorPeakRpm": 1.92308,
+     "motorPeakAccelDegS2": 13.94198,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 18.75,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 0.86004,
+       "motorAccelMNm": 1.14672,
+       "remainingAtPeakAccelMNm": 17.88996
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 1.72008,
+       "motorAccelMNm": 2.29343,
+       "remainingAtPeakAccelMNm": 17.02992
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 3.44015,
+       "motorAccelMNm": 4.58687,
+       "remainingAtPeakAccelMNm": 15.30985
+      }
+     ],
+     "shortestMoveS": 0.3618
+    },
+    {
+     "moveS": 2.6,
+     "ratio": 3,
+     "motorPeakRpm": 5.76923,
+     "motorPeakAccelDegS2": 41.82594,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 56.25,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 0.86004,
+       "motorAccelMNm": 0.38224,
+       "remainingAtPeakAccelMNm": 55.38996
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 1.72008,
+       "motorAccelMNm": 0.76448,
+       "remainingAtPeakAccelMNm": 54.52992
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 3.44015,
+       "motorAccelMNm": 1.52896,
+       "remainingAtPeakAccelMNm": 52.80985
+      }
+     ],
+     "shortestMoveS": 0.62666
+    },
+    {
+     "moveS": 2.6,
+     "ratio": 9,
+     "motorPeakRpm": 17.30769,
+     "motorPeakAccelDegS2": 125.47781,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 168.75,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 0.86004,
+       "motorAccelMNm": 0.12741,
+       "remainingAtPeakAccelMNm": 167.88996
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 1.72008,
+       "motorAccelMNm": 0.25483,
+       "remainingAtPeakAccelMNm": 167.02992
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 3.44015,
+       "motorAccelMNm": 0.50965,
+       "remainingAtPeakAccelMNm": 165.30985
+      }
+     ],
+     "shortestMoveS": 1.5
+    },
+    {
+     "moveS": 2.6,
+     "ratio": 12,
+     "motorPeakRpm": 23.07692,
+     "motorPeakAccelDegS2": 167.30375,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 225,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 0.86004,
+       "motorAccelMNm": 0.09556,
+       "remainingAtPeakAccelMNm": 224.13996
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 1.72008,
+       "motorAccelMNm": 0.19112,
+       "remainingAtPeakAccelMNm": 223.27992
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 3.44015,
+       "motorAccelMNm": 0.38224,
+       "remainingAtPeakAccelMNm": 221.55985
+      }
+     ],
+     "shortestMoveS": 2
+    },
+    {
+     "moveS": 2.6,
+     "ratio": 15,
+     "motorPeakRpm": 28.84615,
+     "motorPeakAccelDegS2": 209.12969,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 281.25,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 0.86004,
+       "motorAccelMNm": 0.07645,
+       "remainingAtPeakAccelMNm": 280.38996
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 1.72008,
+       "motorAccelMNm": 0.1529,
+       "remainingAtPeakAccelMNm": 279.52992
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 3.44015,
+       "motorAccelMNm": 0.30579,
+       "remainingAtPeakAccelMNm": 277.80985
+      }
+     ],
+     "shortestMoveS": 2.5
+    }
+   ]
+  },
+  {
+   "source": "brick/duty7",
+   "count": 40,
+   "activeS": 1.505,
+   "stop": null,
+   "stepDeg": 15,
+   "radiusMm": 188,
+   "normalReactionMNm": {
+    "signedMean": -48.154,
+    "rms": 50.1815,
+    "peak": 147.6486
+   },
+   "clearanceMm": 0.4,
+   "trialAxialRunoutMm": 0.2,
+   "tiltOnlyDeg": 0.06095,
+   "scenarios": [
+    {
+     "moveS": 1.505,
+     "ratio": 1,
+     "motorPeakRpm": 3.32226,
+     "motorPeakAccelDegS2": 41.61004,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 18.75,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 2.5668,
+       "motorAccelMNm": 3.42239,
+       "remainingAtPeakAccelMNm": 16.1832
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 5.13359,
+       "motorAccelMNm": 6.84479,
+       "remainingAtPeakAccelMNm": 13.61641
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 10.26718,
+       "motorAccelMNm": 13.68957,
+       "remainingAtPeakAccelMNm": 8.48282
+      }
+     ],
+     "shortestMoveS": 0.3618
+    },
+    {
+     "moveS": 1.505,
+     "ratio": 3,
+     "motorPeakRpm": 9.96678,
+     "motorPeakAccelDegS2": 124.83012,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 56.25,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 2.5668,
+       "motorAccelMNm": 1.1408,
+       "remainingAtPeakAccelMNm": 53.6832
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 5.13359,
+       "motorAccelMNm": 2.2816,
+       "remainingAtPeakAccelMNm": 51.11641
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 10.26718,
+       "motorAccelMNm": 4.56319,
+       "remainingAtPeakAccelMNm": 45.98282
+      }
+     ],
+     "shortestMoveS": 0.62666
+    },
+    {
+     "moveS": 1.505,
+     "ratio": 9,
+     "motorPeakRpm": 29.90033,
+     "motorPeakAccelDegS2": 374.49036,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 168.75,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 2.5668,
+       "motorAccelMNm": 0.38027,
+       "remainingAtPeakAccelMNm": 166.1832
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 5.13359,
+       "motorAccelMNm": 0.76053,
+       "remainingAtPeakAccelMNm": 163.61641
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 10.26718,
+       "motorAccelMNm": 1.52106,
+       "remainingAtPeakAccelMNm": 158.48282
+      }
+     ],
+     "shortestMoveS": 1.5
+    },
+    {
+     "moveS": 1.505,
+     "ratio": 12,
+     "motorPeakRpm": 39.86711,
+     "motorPeakAccelDegS2": 499.32047,
+     "speedAccelWithinSettings": false,
+     "outputBudgetMNm": 225,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 2.5668,
+       "motorAccelMNm": 0.2852,
+       "remainingAtPeakAccelMNm": 222.4332
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 5.13359,
+       "motorAccelMNm": 0.5704,
+       "remainingAtPeakAccelMNm": 219.86641
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 10.26718,
+       "motorAccelMNm": 1.1408,
+       "remainingAtPeakAccelMNm": 214.73282
+      }
+     ],
+     "shortestMoveS": 2
+    },
+    {
+     "moveS": 1.505,
+     "ratio": 15,
+     "motorPeakRpm": 49.83389,
+     "motorPeakAccelDegS2": 624.15059,
+     "speedAccelWithinSettings": false,
+     "outputBudgetMNm": 281.25,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 2.5668,
+       "motorAccelMNm": 0.22816,
+       "remainingAtPeakAccelMNm": 278.6832
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 5.13359,
+       "motorAccelMNm": 0.45632,
+       "remainingAtPeakAccelMNm": 276.11641
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 10.26718,
+       "motorAccelMNm": 0.91264,
+       "remainingAtPeakAccelMNm": 270.98282
+      }
+     ],
+     "shortestMoveS": 2.5
+    },
+    {
+     "moveS": 1.505,
+     "ratio": 1,
+     "motorPeakRpm": 3.32226,
+     "motorPeakAccelDegS2": 41.61004,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 18.75,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 2.5668,
+       "motorAccelMNm": 3.42239,
+       "remainingAtPeakAccelMNm": 16.1832
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 5.13359,
+       "motorAccelMNm": 6.84479,
+       "remainingAtPeakAccelMNm": 13.61641
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 10.26718,
+       "motorAccelMNm": 13.68957,
+       "remainingAtPeakAccelMNm": 8.48282
+      }
+     ],
+     "shortestMoveS": 0.3618
+    },
+    {
+     "moveS": 1.505,
+     "ratio": 3,
+     "motorPeakRpm": 9.96678,
+     "motorPeakAccelDegS2": 124.83012,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 56.25,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 2.5668,
+       "motorAccelMNm": 1.1408,
+       "remainingAtPeakAccelMNm": 53.6832
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 5.13359,
+       "motorAccelMNm": 2.2816,
+       "remainingAtPeakAccelMNm": 51.11641
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 10.26718,
+       "motorAccelMNm": 4.56319,
+       "remainingAtPeakAccelMNm": 45.98282
+      }
+     ],
+     "shortestMoveS": 0.62666
+    },
+    {
+     "moveS": 1.505,
+     "ratio": 9,
+     "motorPeakRpm": 29.90033,
+     "motorPeakAccelDegS2": 374.49036,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 168.75,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 2.5668,
+       "motorAccelMNm": 0.38027,
+       "remainingAtPeakAccelMNm": 166.1832
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 5.13359,
+       "motorAccelMNm": 0.76053,
+       "remainingAtPeakAccelMNm": 163.61641
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 10.26718,
+       "motorAccelMNm": 1.52106,
+       "remainingAtPeakAccelMNm": 158.48282
+      }
+     ],
+     "shortestMoveS": 1.5
+    },
+    {
+     "moveS": 1.505,
+     "ratio": 12,
+     "motorPeakRpm": 39.86711,
+     "motorPeakAccelDegS2": 499.32047,
+     "speedAccelWithinSettings": false,
+     "outputBudgetMNm": 225,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 2.5668,
+       "motorAccelMNm": 0.2852,
+       "remainingAtPeakAccelMNm": 222.4332
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 5.13359,
+       "motorAccelMNm": 0.5704,
+       "remainingAtPeakAccelMNm": 219.86641
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 10.26718,
+       "motorAccelMNm": 1.1408,
+       "remainingAtPeakAccelMNm": 214.73282
+      }
+     ],
+     "shortestMoveS": 2
+    },
+    {
+     "moveS": 1.505,
+     "ratio": 15,
+     "motorPeakRpm": 49.83389,
+     "motorPeakAccelDegS2": 624.15059,
+     "speedAccelWithinSettings": false,
+     "outputBudgetMNm": 281.25,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 2.5668,
+       "motorAccelMNm": 0.22816,
+       "remainingAtPeakAccelMNm": 278.6832
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 5.13359,
+       "motorAccelMNm": 0.45632,
+       "remainingAtPeakAccelMNm": 276.11641
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 10.26718,
+       "motorAccelMNm": 0.91264,
+       "remainingAtPeakAccelMNm": 270.98282
+      }
+     ],
+     "shortestMoveS": 2.5
+    },
+    {
+     "moveS": 2.6,
+     "ratio": 1,
+     "motorPeakRpm": 1.92308,
+     "motorPeakAccelDegS2": 13.94198,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 18.75,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 0.86004,
+       "motorAccelMNm": 1.14672,
+       "remainingAtPeakAccelMNm": 17.88996
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 1.72008,
+       "motorAccelMNm": 2.29343,
+       "remainingAtPeakAccelMNm": 17.02992
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 3.44015,
+       "motorAccelMNm": 4.58687,
+       "remainingAtPeakAccelMNm": 15.30985
+      }
+     ],
+     "shortestMoveS": 0.3618
+    },
+    {
+     "moveS": 2.6,
+     "ratio": 3,
+     "motorPeakRpm": 5.76923,
+     "motorPeakAccelDegS2": 41.82594,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 56.25,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 0.86004,
+       "motorAccelMNm": 0.38224,
+       "remainingAtPeakAccelMNm": 55.38996
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 1.72008,
+       "motorAccelMNm": 0.76448,
+       "remainingAtPeakAccelMNm": 54.52992
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 3.44015,
+       "motorAccelMNm": 1.52896,
+       "remainingAtPeakAccelMNm": 52.80985
+      }
+     ],
+     "shortestMoveS": 0.62666
+    },
+    {
+     "moveS": 2.6,
+     "ratio": 9,
+     "motorPeakRpm": 17.30769,
+     "motorPeakAccelDegS2": 125.47781,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 168.75,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 0.86004,
+       "motorAccelMNm": 0.12741,
+       "remainingAtPeakAccelMNm": 167.88996
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 1.72008,
+       "motorAccelMNm": 0.25483,
+       "remainingAtPeakAccelMNm": 167.02992
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 3.44015,
+       "motorAccelMNm": 0.50965,
+       "remainingAtPeakAccelMNm": 165.30985
+      }
+     ],
+     "shortestMoveS": 1.5
+    },
+    {
+     "moveS": 2.6,
+     "ratio": 12,
+     "motorPeakRpm": 23.07692,
+     "motorPeakAccelDegS2": 167.30375,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 225,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 0.86004,
+       "motorAccelMNm": 0.09556,
+       "remainingAtPeakAccelMNm": 224.13996
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 1.72008,
+       "motorAccelMNm": 0.19112,
+       "remainingAtPeakAccelMNm": 223.27992
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 3.44015,
+       "motorAccelMNm": 0.38224,
+       "remainingAtPeakAccelMNm": 221.55985
+      }
+     ],
+     "shortestMoveS": 2
+    },
+    {
+     "moveS": 2.6,
+     "ratio": 15,
+     "motorPeakRpm": 28.84615,
+     "motorPeakAccelDegS2": 209.12969,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 281.25,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 0.86004,
+       "motorAccelMNm": 0.07645,
+       "remainingAtPeakAccelMNm": 280.38996
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 1.72008,
+       "motorAccelMNm": 0.1529,
+       "remainingAtPeakAccelMNm": 279.52992
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 3.44015,
+       "motorAccelMNm": 0.30579,
+       "remainingAtPeakAccelMNm": 277.80985
+      }
+     ],
+     "shortestMoveS": 2.5
+    }
+   ]
+  },
+  {
+   "source": "brick/duty8",
+   "count": 300,
+   "activeS": 1.505,
+   "stop": null,
+   "stepDeg": 15,
+   "radiusMm": 188,
+   "normalReactionMNm": {
+    "signedMean": -201.8651,
+    "rms": 210.1268,
+    "peak": 488.4423
+   },
+   "clearanceMm": 0.4,
+   "trialAxialRunoutMm": 0.2,
+   "tiltOnlyDeg": 0.06095,
+   "scenarios": [
+    {
+     "moveS": 1.505,
+     "ratio": 1,
+     "motorPeakRpm": 3.32226,
+     "motorPeakAccelDegS2": 41.61004,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 18.75,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 2.5668,
+       "motorAccelMNm": 3.42239,
+       "remainingAtPeakAccelMNm": 16.1832
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 5.13359,
+       "motorAccelMNm": 6.84479,
+       "remainingAtPeakAccelMNm": 13.61641
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 10.26718,
+       "motorAccelMNm": 13.68957,
+       "remainingAtPeakAccelMNm": 8.48282
+      }
+     ],
+     "shortestMoveS": 0.3618
+    },
+    {
+     "moveS": 1.505,
+     "ratio": 3,
+     "motorPeakRpm": 9.96678,
+     "motorPeakAccelDegS2": 124.83012,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 56.25,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 2.5668,
+       "motorAccelMNm": 1.1408,
+       "remainingAtPeakAccelMNm": 53.6832
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 5.13359,
+       "motorAccelMNm": 2.2816,
+       "remainingAtPeakAccelMNm": 51.11641
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 10.26718,
+       "motorAccelMNm": 4.56319,
+       "remainingAtPeakAccelMNm": 45.98282
+      }
+     ],
+     "shortestMoveS": 0.62666
+    },
+    {
+     "moveS": 1.505,
+     "ratio": 9,
+     "motorPeakRpm": 29.90033,
+     "motorPeakAccelDegS2": 374.49036,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 168.75,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 2.5668,
+       "motorAccelMNm": 0.38027,
+       "remainingAtPeakAccelMNm": 166.1832
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 5.13359,
+       "motorAccelMNm": 0.76053,
+       "remainingAtPeakAccelMNm": 163.61641
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 10.26718,
+       "motorAccelMNm": 1.52106,
+       "remainingAtPeakAccelMNm": 158.48282
+      }
+     ],
+     "shortestMoveS": 1.5
+    },
+    {
+     "moveS": 1.505,
+     "ratio": 12,
+     "motorPeakRpm": 39.86711,
+     "motorPeakAccelDegS2": 499.32047,
+     "speedAccelWithinSettings": false,
+     "outputBudgetMNm": 225,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 2.5668,
+       "motorAccelMNm": 0.2852,
+       "remainingAtPeakAccelMNm": 222.4332
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 5.13359,
+       "motorAccelMNm": 0.5704,
+       "remainingAtPeakAccelMNm": 219.86641
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 10.26718,
+       "motorAccelMNm": 1.1408,
+       "remainingAtPeakAccelMNm": 214.73282
+      }
+     ],
+     "shortestMoveS": 2
+    },
+    {
+     "moveS": 1.505,
+     "ratio": 15,
+     "motorPeakRpm": 49.83389,
+     "motorPeakAccelDegS2": 624.15059,
+     "speedAccelWithinSettings": false,
+     "outputBudgetMNm": 281.25,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 2.5668,
+       "motorAccelMNm": 0.22816,
+       "remainingAtPeakAccelMNm": 278.6832
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 5.13359,
+       "motorAccelMNm": 0.45632,
+       "remainingAtPeakAccelMNm": 276.11641
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 10.26718,
+       "motorAccelMNm": 0.91264,
+       "remainingAtPeakAccelMNm": 270.98282
+      }
+     ],
+     "shortestMoveS": 2.5
+    },
+    {
+     "moveS": 1.505,
+     "ratio": 1,
+     "motorPeakRpm": 3.32226,
+     "motorPeakAccelDegS2": 41.61004,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 18.75,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 2.5668,
+       "motorAccelMNm": 3.42239,
+       "remainingAtPeakAccelMNm": 16.1832
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 5.13359,
+       "motorAccelMNm": 6.84479,
+       "remainingAtPeakAccelMNm": 13.61641
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 10.26718,
+       "motorAccelMNm": 13.68957,
+       "remainingAtPeakAccelMNm": 8.48282
+      }
+     ],
+     "shortestMoveS": 0.3618
+    },
+    {
+     "moveS": 1.505,
+     "ratio": 3,
+     "motorPeakRpm": 9.96678,
+     "motorPeakAccelDegS2": 124.83012,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 56.25,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 2.5668,
+       "motorAccelMNm": 1.1408,
+       "remainingAtPeakAccelMNm": 53.6832
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 5.13359,
+       "motorAccelMNm": 2.2816,
+       "remainingAtPeakAccelMNm": 51.11641
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 10.26718,
+       "motorAccelMNm": 4.56319,
+       "remainingAtPeakAccelMNm": 45.98282
+      }
+     ],
+     "shortestMoveS": 0.62666
+    },
+    {
+     "moveS": 1.505,
+     "ratio": 9,
+     "motorPeakRpm": 29.90033,
+     "motorPeakAccelDegS2": 374.49036,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 168.75,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 2.5668,
+       "motorAccelMNm": 0.38027,
+       "remainingAtPeakAccelMNm": 166.1832
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 5.13359,
+       "motorAccelMNm": 0.76053,
+       "remainingAtPeakAccelMNm": 163.61641
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 10.26718,
+       "motorAccelMNm": 1.52106,
+       "remainingAtPeakAccelMNm": 158.48282
+      }
+     ],
+     "shortestMoveS": 1.5
+    },
+    {
+     "moveS": 1.505,
+     "ratio": 12,
+     "motorPeakRpm": 39.86711,
+     "motorPeakAccelDegS2": 499.32047,
+     "speedAccelWithinSettings": false,
+     "outputBudgetMNm": 225,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 2.5668,
+       "motorAccelMNm": 0.2852,
+       "remainingAtPeakAccelMNm": 222.4332
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 5.13359,
+       "motorAccelMNm": 0.5704,
+       "remainingAtPeakAccelMNm": 219.86641
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 10.26718,
+       "motorAccelMNm": 1.1408,
+       "remainingAtPeakAccelMNm": 214.73282
+      }
+     ],
+     "shortestMoveS": 2
+    },
+    {
+     "moveS": 1.505,
+     "ratio": 15,
+     "motorPeakRpm": 49.83389,
+     "motorPeakAccelDegS2": 624.15059,
+     "speedAccelWithinSettings": false,
+     "outputBudgetMNm": 281.25,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 2.5668,
+       "motorAccelMNm": 0.22816,
+       "remainingAtPeakAccelMNm": 278.6832
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 5.13359,
+       "motorAccelMNm": 0.45632,
+       "remainingAtPeakAccelMNm": 276.11641
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 10.26718,
+       "motorAccelMNm": 0.91264,
+       "remainingAtPeakAccelMNm": 270.98282
+      }
+     ],
+     "shortestMoveS": 2.5
+    },
+    {
+     "moveS": 2.6,
+     "ratio": 1,
+     "motorPeakRpm": 1.92308,
+     "motorPeakAccelDegS2": 13.94198,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 18.75,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 0.86004,
+       "motorAccelMNm": 1.14672,
+       "remainingAtPeakAccelMNm": 17.88996
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 1.72008,
+       "motorAccelMNm": 2.29343,
+       "remainingAtPeakAccelMNm": 17.02992
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 3.44015,
+       "motorAccelMNm": 4.58687,
+       "remainingAtPeakAccelMNm": 15.30985
+      }
+     ],
+     "shortestMoveS": 0.3618
+    },
+    {
+     "moveS": 2.6,
+     "ratio": 3,
+     "motorPeakRpm": 5.76923,
+     "motorPeakAccelDegS2": 41.82594,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 56.25,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 0.86004,
+       "motorAccelMNm": 0.38224,
+       "remainingAtPeakAccelMNm": 55.38996
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 1.72008,
+       "motorAccelMNm": 0.76448,
+       "remainingAtPeakAccelMNm": 54.52992
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 3.44015,
+       "motorAccelMNm": 1.52896,
+       "remainingAtPeakAccelMNm": 52.80985
+      }
+     ],
+     "shortestMoveS": 0.62666
+    },
+    {
+     "moveS": 2.6,
+     "ratio": 9,
+     "motorPeakRpm": 17.30769,
+     "motorPeakAccelDegS2": 125.47781,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 168.75,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 0.86004,
+       "motorAccelMNm": 0.12741,
+       "remainingAtPeakAccelMNm": 167.88996
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 1.72008,
+       "motorAccelMNm": 0.25483,
+       "remainingAtPeakAccelMNm": 167.02992
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 3.44015,
+       "motorAccelMNm": 0.50965,
+       "remainingAtPeakAccelMNm": 165.30985
+      }
+     ],
+     "shortestMoveS": 1.5
+    },
+    {
+     "moveS": 2.6,
+     "ratio": 12,
+     "motorPeakRpm": 23.07692,
+     "motorPeakAccelDegS2": 167.30375,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 225,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 0.86004,
+       "motorAccelMNm": 0.09556,
+       "remainingAtPeakAccelMNm": 224.13996
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 1.72008,
+       "motorAccelMNm": 0.19112,
+       "remainingAtPeakAccelMNm": 223.27992
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 3.44015,
+       "motorAccelMNm": 0.38224,
+       "remainingAtPeakAccelMNm": 221.55985
+      }
+     ],
+     "shortestMoveS": 2
+    },
+    {
+     "moveS": 2.6,
+     "ratio": 15,
+     "motorPeakRpm": 28.84615,
+     "motorPeakAccelDegS2": 209.12969,
+     "speedAccelWithinSettings": true,
+     "outputBudgetMNm": 281.25,
+     "inertiaCases": [
+      {
+       "kg": 0.2,
+       "inertiaKgM2": 0.00353,
+       "wheelAccelMNm": 0.86004,
+       "motorAccelMNm": 0.07645,
+       "remainingAtPeakAccelMNm": 280.38996
+      },
+      {
+       "kg": 0.4,
+       "inertiaKgM2": 0.00707,
+       "wheelAccelMNm": 1.72008,
+       "motorAccelMNm": 0.1529,
+       "remainingAtPeakAccelMNm": 279.52992
+      },
+      {
+       "kg": 0.8,
+       "inertiaKgM2": 0.01414,
+       "wheelAccelMNm": 3.44015,
+       "motorAccelMNm": 0.30579,
+       "remainingAtPeakAccelMNm": 277.80985
+      }
+     ],
+     "shortestMoveS": 2.5
+    }
+   ]
+  }
+ ],
+ "initialSquareProxy": {
+  "widthMm": 7.6,
+  "boreMm": 8,
+  "projection45Mm": 10.74802,
+  "firstContactDeg": 3.10098,
+  "roundPivotRadialAllowanceMm": 0.2
+ }
+}

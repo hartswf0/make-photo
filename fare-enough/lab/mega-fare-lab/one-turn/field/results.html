@@ -1,0 +1,19 @@
+<h3>Prototype first · Rise</h3>
+<p>Five steps move small batches out of storage. A short lane feeds a separate gate. Up to nine balls reached the lane in the main tests. The rest stayed off the gate.</p>
+<table>
+<tr><th>Loose fill</th><th>Solver</th><th>Caught singly</th><th>Slowest catch¹</th></tr>
+<tr><td><a href="riser/flat6.json">18.2 mm</a></td><td>120 Hz</td><td>300 / 300</td><td>1.217 s</td></tr>
+<tr><td><a href="riser/flat4.json">18.5 mm</a></td><td>120 Hz</td><td>300 / 300</td><td>1.200 s</td></tr>
+<tr><td><a href="riser/flat5.json">18.8 mm</a></td><td>120 Hz</td><td>300 / 300</td><td>1.200 s</td></tr>
+<tr><td><a href="riser/flat7.json">18.5 repeat</a></td><td>240 Hz</td><td>300 / 300</td><td>1.183 s</td></tr>
+</table>
+<p>¹ Starts when the front ball is ready. Allow another 0.6 s for settling and 1.72 to 1.80 s to prime at startup. A catch requires 100 ms near the floor below 30 mm/s. Pickup is automatic. A full cycle takes two seconds.</p>
+<h3>Watch the gate fail</h3>
+<p><a href="riser/#11">16 mm · two out</a> in one command. <a href="riser/#19">Same fill · stop lowered 2.6 mm</a> gave 60 singles. At full load the solver stopped at <a href="riser/flat21.json">13 catches</a> on contact overlap. A <a href="riser/flat22.json">finer step</a> gave 300. Keep 16 mm out of the build specification.</p>
+<h3>What could beat it?</h3>
+<p><a href="brick/?test=duty5">Wheel</a> · 300 catches twice, with a shorter 50 ms dwell check. 2,746 parts. A slower geared test exceeded our provisional load budget. <a href="drive/README.md">Drive calculations</a></p>
+<p><a href="step/">Sloped stairs</a> · Same four clean fills as Rise with angled contact surfaces. <a href="drum/">Disc</a> · 1,200 outlet crossings. No cup check.</p>
+<p><a href="mag/">Cells</a> · 1,200 catches in individually simulated rows. Requires hand loading. <a href="top/">Suction</a> · Five of 900 picks failed a clearance screen. Assumes a perfect seal.</p>
+<h3>Hardware remains open</h3>
+<p><a href="riser/Rise.mpd">896 LDraw parts</a> · <a href="riser/Rise.csv">Parts list</a> · <a href="riser/audit.json">Body sweep check</a> · <a href="README.md">Methods</a></p>
+<p>Simulations prescribe motion. They cannot tell us whether the stairs will rack or stall. The model needs guides, supports, drive, sensors and phone integration before a powered build.</p>

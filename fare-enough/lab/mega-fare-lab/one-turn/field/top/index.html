@@ -1,0 +1,23 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Surface pick</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#071b2c;color:#fffaf2;font:14px system-ui,sans-serif;overflow:hidden}
+canvas{display:block;width:100vw;height:100dvh;touch-action:none;cursor:grab;background:radial-gradient(circle,#18435c,transparent 72%)}
+aside{position:absolute;top:15px;left:4%;pointer-events:none;max-width:69%}
+small{color:#95dbe8;font:600 11px/1.4 ui-monospace,monospace;letter-spacing:.035em}
+strong{display:block;font-size:clamp(17px,2vw,26px);letter-spacing:-.04em}
+button,a{font:600 13px system-ui;background:#142f44;color:inherit;border:1px solid #ffffff36;padding:9px 13px;border-radius:10px;cursor:pointer;text-decoration:none}
+footer{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);width:min(92%,700px)}
+div{display:flex;gap:6px;align-items:center;justify-content:space-between}
+input{flex:1;min-width:0;accent-color:#83d9ea}
+#view{position:absolute;top:14px;right:4%}
+#state{font-size:13px;color:#ffbf64}
+#stats{margin:0 0 7px}
+@media(max-width:460px){small{font-size:10px}button,a{font-size:12px;padding:8px 10px}#stats{font-size:12px}}
+</style>
+<canvas id=scene aria-label="Orbit the LDraw storage bin and watch a hypothetical suction head lift the highest sphere."></canvas>
+<aside><small>RAPIER PILE · ANALYTICAL LIFT</small><strong id=title>Loading 300 balls…</strong><small>Ideal seal · schematic gantry</small></aside>
+<button id=view>Solid</button>
+<footer><div id=stats><b id=state></b><span id=count></span></div>
+<div><button id=pause>Pause</button><input id=time type=range min=0 max=300 step=.001 value=0 aria-label="Pick number"><button id=minus aria-label="Zoom out">−</button><button id=plus aria-label="Zoom in">+</button><a href="store.mpd" download>Bin ↓</a></div>
+</footer><script type=module src="./view.mjs"></script></html>

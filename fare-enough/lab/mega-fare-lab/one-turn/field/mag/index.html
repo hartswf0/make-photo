@@ -1,0 +1,22 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Indexed magazine</title>
+<style>
+*{box-sizing:border-box}body{background:radial-gradient(ellipse at center,#10374e,#071b2c 76%);color:#f7f4ed;font:14px system-ui;margin:0}
+canvas{width:100vw;height:100dvh;display:block;touch-action:none;cursor:grab}
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:13px;width:min(96%,600px);display:grid;gap:6px;padding:10px;border-radius:15px;background:#071b2cca}
+.row{display:flex;gap:6px;align-items:center}
+input{min-width:30px;flex:1;accent-color:#55d7df}
+button,a{background:#0e2e44;border:1px solid #376075;color:#e9f3f2;border-radius:8px;min-height:35px;padding:6px 11px;font:600 13px system-ui;cursor:pointer;text-decoration:none}
+button:hover,a:hover{border-color:#65d9eb}button.on{background:#65d9eb;color:#071b2c}
+#state{font-size:13px;font-weight:600;letter-spacing:.01em;display:flex;justify-content:space-between;gap:3px}
+#tally{color:#65d9eb}
+#selectors>*{flex:1;text-align:center;white-space:nowrap}
+@media(max-width:540px){button,a{font-size:11px;padding:8px 6px}#state{font-size:11px}nav{bottom:4px;gap:4px;padding:5px} .row{gap:3px}}
+</style>
+<canvas id=scene aria-label="3D simulation of independently loaded magazine cells and a retracting floor. Drag to orbit."></canvas>
+<nav>
+<div id=state><span id=label>Loading geometry</span><span id=tally></span></div>
+<div class=row><button id=run>Pause</button><input type=range min=0 max=45500 value=0 step=1 id=time aria-label="Simulation time"><button id=zoom>Zoom</button><button id=home>Reset</button></div>
+<div class=row id=selectors><button data-mode=0>Cells</button><button data-mode=1>To cup</button><button data-mode=2>300 plan</button><button id=mode>X-ray</button><a href="magazine.mpd" download>MPD ↓</a></div>
+</nav><script type=module src="view.mjs"></script>

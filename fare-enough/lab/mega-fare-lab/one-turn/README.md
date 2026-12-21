@@ -1,5 +1,9 @@
 # One Turn
 
+[Compare the six loose-stock and cartridge studies](field/) · [Test methods and files](field/README.md)
+
+[Download the additional models and simulations](Contenders.zip). Extract alongside the original One-Turn folder and open field/ from a local HTTP server.
+
 [Relay · Watch the two-stop lane](scout/) · [Pressure and flow](scout/#tests) · [Drawings and film](scout/#sources) · [Swarm prompt](scout/Leonidas-Relay.md) · [Reproduce the tests](scout/README.md)
 
 The Relay bench tests a separate outlet and controlled arrivals. Upstream pickup, actuator, sensing and physical delivery remain open.

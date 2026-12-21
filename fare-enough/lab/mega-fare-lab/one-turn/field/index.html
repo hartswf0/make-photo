@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>One Turn · The contenders</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#071b2c;color:#edf6fb;font:15px/1.45 system-ui,sans-serif;height:100dvh;display:flex;flex-direction:column}button,a,select{cursor:pointer;font:inherit;text-decoration:none;color:inherit}button,select{background:#102f46;border:1px solid #2a4a61;border-radius:9px;padding:9px 13px;font-size:14px;font-weight:650}button:hover,a:hover{color:#74efff}button[aria-pressed=true]{background:#eefaff;color:#081e30}header,nav,.flex{display:flex;align-items:center;gap:7px}header{padding:13px 3vw;justify-content:space-between;border-bottom:1px solid #2a4358}header>a{font-size:21px;letter-spacing:-.055em;font-weight:800}header>a:before{content:"";background:#ff6044;display:inline-block;border-radius:50%;width:12px;height:12px;margin-right:14px;box-shadow:6px -5px #ffcd43}#score{color:#75e2ee}main{position:relative;flex:1;min-height:300px}iframe{position:absolute;border:none;inset:0;width:100%;height:100%}
+#caption{display:flex;align-items:center;gap:7px;justify-content:center;font-size:13px;margin:10px auto 0;padding:0 12px;color:#c2d4e0;max-width:1050px}#caption strong{color:#ffcd63}#caption a{color:#7fe7f0;text-decoration:underline;font-weight:700;white-space:nowrap}
+dialog{background:#0a2236;color:#edf6fb;border:1px solid #31536c;border-radius:16px;padding:0;max-height:88dvh;width:min(94vw,800px)}dialog::backdrop{background:#02111edb}dialog article{margin:0 22px 20px}dialog .flex{padding:16px 22px;position:sticky;top:0;background:#0a2236;justify-content:space-between;border-bottom:1px solid #274258}h1,h2,h3,p{margin:0}h2{letter-spacing:-.045em;font-size:25px}h3{margin:23px 0 8px;color:#ffcd63;font-size:16px}p{margin-top:10px}dialog a{color:#7de1f0;text-decoration:underline;text-underline-offset:3px}table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid #26475b;text-align:left;padding:9px 5px;font-variant-numeric:tabular-nums}#model{font-size:13px}details{margin-top:18px}summary{cursor:pointer;color:#8cdcfa}footer{padding:7px 2vw 10px;font:600 11px/1.4 ui-monospace,monospace;display:flex;gap:16px;align-items:center;justify-content:center;color:#99b4c8}footer a:hover{text-decoration:underline}body:has(dialog[open]){overflow:hidden}
+@media(max-width:900px){header{flex-wrap:wrap;padding:10px 3vw;gap:7px}nav{order:3;width:100%;gap:4px}nav button{flex:1;font-size:clamp(10px,3vw,12px);padding:9px 2px}#caption{font-size:12px;text-align:center}button{padding:7px 10px}footer{gap:10px;font-size:10px}table{font-size:12px}dialog article{margin:0 12px 20px}dialog .flex{padding:12px}dialog h2{font-size:20px}}
+@media(max-height:530px){header{padding:4px 2vw}#caption,footer{display:none}header>a{display:none}nav{order:0;width:auto}nav button{padding:6px 10px}header{flex-wrap:nowrap}}
+</style>
+<header><a href="../">One Turn</a><nav id=choices aria-label="Mechanisms"></nav><button id=score>Results ↗</button></header>
+<div id=caption></div>
+<main><iframe id=stage title="3D dispenser replay" allow="fullscreen"></iframe></main>
+<footer><a href="../scout/#sources">Evidence</a><a href="../scout/#tests">Funnel trials</a><a href="../scout/#orders">Swarm</a><a href="../Contenders.zip" download>Source ↓</a></footer>
+<dialog id=results><div class=flex><h2>What reached the cup?</h2><button id=close>Close</button></div>
+<article id=detail></article></dialog>
+<script type=module>
+const $=id=>document.getElementById(id)
+const types={
+ riser:['Rise','Five lifting steps feed a two-stop gate. Simulated motion, drive still open.','LDraw','riser/Rise.mpd'],
+ step:['Stairs','Five alternating steps feed a short lane. A second gate holds the next ball.','3D simulation'],
+ brick:['Wheel','24 pockets on the stud grid. Select Wide to see the stranded balls.','LDraw','brick/rotor.mpd'],
+ drum:['Disc','Smooth reference. Each pocket lifts one ball to the high outlet.','3D simulation'],
+ mag:['Cells','Preload each position. A sliding floor releases the next ball.','LDraw cells','mag/magazine.mpd'],
+ top:['Suction','Pick the highest ball with a vacuum head. The seal is assumed.','LDraw bin','top/store.mpd']
+}
+let current=''
+const links=Object.entries(types).map(([k,[name]])=>{
+ const b=document.createElement('button');b.textContent=name;b.dataset.key=k;b.onclick=()=>{location.hash=k};$('choices').append(b);return b
+})
+function route(){
+ const k=Object.hasOwn(types,location.hash.slice(1))?location.hash.slice(1):'riser'
+ if(k===current)return
+ current=k
+ const [name,text,source,file]=types[k]
+ for(let b of links)b.setAttribute('aria-pressed',b.dataset.key===k)
+ $('caption').innerHTML='<span><strong>'+source+'</strong> · '+text+'</span>'+(file?'<a href="'+file+'" download>MPD ↓</a>':'')
+ $('stage').src=k+'/'
+ document.title=name+' · One Turn'
+}
+route();addEventListener('hashchange',route)
+$('score').onclick=()=>$('results').showModal()
+$('close').onclick=()=>$('results').close()
+$('results').onclick=e=>{if(e.target===$('results'))$('results').close()}
+fetch('results.html').then(r=>r.text()).then(t=>$('detail').innerHTML=t)
+</script></html>

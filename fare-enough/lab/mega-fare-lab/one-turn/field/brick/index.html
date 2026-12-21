@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stud wheel · Relay</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% 43%,#134161 0,#071b2c 70%);color:#edf8ff;font:600 14px/1.1 system-ui,sans-serif}
+canvas{touch-action:none;display:block;width:100vw;height:100dvh;cursor:grab}
+canvas:active{cursor:grabbing}
+#dock{position:fixed;bottom:max(8px,env(safe-area-inset-bottom));width:min(660px,95vw);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:7px;background:#071b2ce6;padding:10px 12px;border:1px solid #6ec4eb45;border-radius:16px}
+.row{display:flex;gap:5px;align-items:center}
+#status,#clock{font:600 12px/1.25 ui-monospace,monospace;letter-spacing:.02em}
+#status{color:#7cecff}
+#clock{margin-left:auto;color:#b4c9d9;white-space:nowrap}
+input{flex:1;min-width:20px;cursor:pointer;accent-color:#67d9ed}
+button{font:inherit;color:inherit;cursor:pointer;background:#12334a;border:1px solid #9ac9ed33;padding:9px;border-radius:8px;flex:1;white-space:nowrap}
+button:hover{border-color:#67d9ed}
+#pause{background:#79e6fa;color:#071b2c}
+#zoom{flex:.6}
+@media(max-width:475px){button{padding:8px 4px;font-size:12px}#dock{gap:6px;padding:9px}#status,#clock{font-size:11px}.row{gap:4px}}
+@media(max-height:380px){#dock{padding:4px 7px;gap:1px}button{padding:6px}}
+</style>
+<style>#modes{position:fixed;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:4px;z-index:3}#modes button{background:#102c42dc;font-size:12px;padding:9px 12px}#modes button.active{color:#081c2f;background:#ffc642}#info{position:fixed;left:0;right:0;top:53px;text-align:center;pointer-events:none;font:600 12px system-ui;color:#bdd6e8}#dock{gap:5px;bottom:8px}#reset{flex:0.65}@media(max-width:500px){#modes button{font-size:11px;padding:8px 7px}#dock{padding:8px}}</style>
+<div id=modes><button data-test=duty3>Start</button><button data-test=duty5>300 calls</button><button data-test=duty0>40</button><button data-test=run6>Tight</button><button data-test=run4>Wide</button></div><div id=info></div>
+<canvas id="scene" aria-label="3D contact simulation of the 24-pocket disc, 300 spheres. Drag to orbit."></canvas>
+<div id="dock">
+<div class="row"><b id="status">Resolving LDraw…</b><span id="clock"></span></div>
+<div class="row"><input type="range" id="seek" value="0" min="0" max="1000" aria-label="Simulation time"></div>
+<div class="row"><button id="pause">Pause</button><button id="speed">2×</button><button id="shot">Cup</button><button id="last">X-ray</button><button id="reset">Reset</button></div>
+</div>
+<script type="module" src="play.mjs"></script>
+</html>

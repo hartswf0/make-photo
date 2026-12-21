@@ -1,0 +1,153 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1">
+<title>Step feeder · Rapier</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#e3efff;background:#071b2c;font:14px system-ui,sans-serif;overflow:hidden}
+canvas{width:100vw;height:100dvh;display:block;touch-action:none}
+footer{position:fixed;inset:auto 3% 12px;width:min(94%,650px);margin:auto}
+div{display:flex;align-items:center;gap:5px;justify-content:space-between}
+input{flex:1;min-width:0;accent-color:#8bdce8}
+button,select{border-radius:8px;font:600 13px system-ui;padding:9px;border:1px solid #345063;background:#112b40;color:#e8f6ff;cursor:pointer}
+#state{color:#ffbe56;font-weight:700}b{font-variant-numeric:tabular-nums}
+#row{margin-bottom:6px;font-size:13px}
+@media(max-width:540px){button,select{font-size:11px;padding:8px 5px}#row{font-size:11px}}
+</style><canvas id=cv></canvas><footer>
+<div id=row><span id=state>Loading…</span><b id=score></b></div>
+<div><select id=mode aria-label="Trial"><option selected value=cup1>300 · Cup 18.2</option><option value=cup3>300 · Cup 18.5</option><option value=cup0>300 · 18.5 at 120 Hz</option><option value=early0>134 · Stop</option><option value=joint>300 · Flush</option><option value=deplete120>300 · Recess</option><option value=pass6>60 · Recess</option><option value=trial3>60 · Flush</option><option value=5>300 · Stairs</option><option value=0>60 · Stairs</option><option value=4>24 · Narrow</option></select>
+<button id=run>Pause</button><input id=scrub aria-label="Time" type=range min=0 max=1 step=.001 value=0><button id=speed>1×</button><button id=zoom>Gate</button><button id=reset aria-label="Reset camera and replay">↻</button></div></footer>
+<script type=module>
+import * as T from '../../ldraw/modules.min.mjs'
+const $=id=>document.getElementById(id),cv=$('cv')
+const scene=new T.Scene(),cam=new T.OrthographicCamera(-250,250,250,-250,1,2000),renderer=new T.WebGLRenderer({canvas:cv,alpha:true,antialias:true}),ctrl=new T.OrbitControls(cam,cv)
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));ctrl.maxZoom=10;ctrl.minZoom=.35
+const sky=new T.HemisphereLight(0xffffff,0x8bb6e9,1.7),sun=new T.DirectionalLight(0xfff7d3,2.25),rim=new T.DirectionalLight(0xbbffff,1.6)
+sun.position.set(-2,5,3);rim.position.set(3,1,-3);scene.add(sky,sun,rim)
+let speed=1,t=0,run=true,focus=false,group,r,frames,angles,balls,motion,steps,fingers,count,limit,joint,dirty=true,version=0
+function fit(){
+ if(!r||!innerHeight||!innerWidth)return
+ renderer.setSize(innerWidth,innerHeight,false)
+ let w=innerWidth,h=innerHeight,a=w/h
+ cam.left=-250*a;cam.right=250*a;cam.setViewOffset(w,h,0,h<470?30:34,w,h)
+ let span=focus?(r.receipts?282:225):r.receipts?560:r.settings.n===300?495:410
+ cam.zoom=500/Math.max(span/a,(focus?196:joint?348:268)*h/Math.max(145,h-92))
+ ctrl.target.set(...(focus?(joint?(r.receipts?[96,55,183]:[91,81,108]):[44,87,0]):joint?(r.settings.n===300?(r.receipts?[-43,55,93]:[-41,62,22]):[-8,58,36]):[(-r.settings.bin+120)/2,66,0]))
+ cam.position.copy(ctrl.target).add(new T.Vector3(...(joint?(r.receipts?[-.76,.86,1]:[-.49,.64,1]):[.33,.44,1])).normalize().multiplyScalar(760))
+ cam.updateProjectionMatrix();ctrl.update();dirty=true
+ $('zoom').textContent=focus?'Fit':joint?'Gate':'Lift'
+}
+function build(){
+ if(group){
+  group.traverse(x=>{x.geometry?.dispose();x.material?.dispose()});group.removeFromParent()
+ }
+ group=new T.Group();scene.add(group)
+ const {n,d,bin,depth,slope,pitch,tilt,stroke,rise}=r.settings
+ const rc=0xdbe8ef,edge=0x5ca0c0
+ function prism(verts,width,c,opacity,parent){
+  const pts=[...verts.map(([x,y])=>[x,y,-width/2]),...verts.map(([x,y])=>[x,y,width/2])]
+  const tris=[],edges=[]
+  for(let [a,b,d,e] of [[0,1,2,3],[7,6,5,4],[0,4,5,1],[1,5,6,2],[2,6,7,3],[3,7,4,0]]){
+    tris.push(...pts[a],...pts[b],...pts[d],...pts[a],...pts[d],...pts[e]);edges.push(...pts[a],...pts[b],...pts[b],...pts[d],...pts[d],...pts[e],...pts[e],...pts[a])
+  }
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(tris,3));g.computeVertexNormals()
+  const m=new T.Mesh(g,new T.MeshStandardMaterial({color:c,opacity,transparent:opacity<1,depthWrite:opacity===1,roughness:.55}))
+  const border=new T.BufferGeometry();border.setAttribute('position',new T.Float32BufferAttribute(edges,3))
+  m.add(new T.LineSegments(border,new T.LineBasicMaterial({color:opacity<1?0x60d6ef:0x142e41,opacity:opacity<1?.25:.45,transparent:true})))
+  parent.add(m);return m
+ }
+ function box(x,y,z,w,h,l,c,opacity=1,parent=group){
+  const m=prism([[-w/2,-h/2],[-w/2,h/2],[w/2,h/2],[w/2,-h/2]],l,c,opacity,parent)
+  m.position.set(x,y,z);return m
+ }
+ function wedge(x,L,high,low,width,c,base){
+  const m=prism([[0,base],[0,high],[L,low],[L,base]],width,c,1,group)
+  m.position.x=x;return m
+ }
+ if(r.receipts){
+  box(100,-12,224,96,8,144,0xfdd357)
+  for(let k of [-1,1]){
+   box(100+k*44,20,224,8,56,128,0xffc43d,.24)
+   box(100,20,224+k*68,96,56,8,0xffc43d,.28)
+  }
+ }
+ const bridge=joint?8:80,right=5*pitch+bridge
+ wedge(-bin,bin,bin*Math.tan(tilt*Math.PI/180),0,depth,rc,-9)
+ box(-bin-4,70,0,8,158,depth,edge,.22)
+ for(let k of [-1,1])box((right-bin)/2,80,k*(depth/2+4),right+bin,174,8,edge,.045)
+ wedge(5*pitch,bridge,120,120-bridge/4,depth,rc,105)
+ let dy=pitch*Math.tan(slope*Math.PI/180)/2
+ steps=Array.from({length:5},(_,i)=>wedge(i*pitch+.2,pitch-.4,dy,-dy,depth-.4,i%2?0x2fc4da:0xffaa25,-66))
+ if(joint){
+  const lane=new T.Group();lane.position.set(100,118,-depth/2);lane.rotation.x=r.settings.lane*Math.PI/180;group.add(lane)
+  box(0,-4,124,24,8,248,rc,1,lane)
+  box(16,65,124,8,130,248,edge,.08,lane)
+  box(0,65,-4,24,130,8,edge,.08,lane)
+  box(-16,24,(248+depth)*.5+4,8,48,240-depth,edge,.08,lane)
+  for(let z of [177,200,223])box(0,33.6,z,24,3.2,z===177?10:8,edge,.2,lane)
+  fingers=[box(0,0,212,24,38.4,8,0xff4434,1,lane),box(0,0,188,24,48,3.2,0xffdd35,1,lane)]
+ }
+ balls=new T.InstancedMesh(new T.SphereGeometry(d/2,18,12),new T.MeshStandardMaterial({roughness:.24}),n)
+ balls.frustumCulled=false;group.add(balls)
+ for(let i=0;i<n;i++)balls.setColorAt(i,new T.Color([0xff382f,0x12ba89,0xffd34e,0x3188ff,0xffefb8,0xff4994,0xb883ff][(i*3+Math.floor(i/9))%7]))
+ fit()
+}
+const M=new T.Matrix4(),ease=u=>.5-.5*Math.cos(Math.PI*Math.max(0,Math.min(1,u)))
+function paint(){
+ const {n,rise,stroke,T,tip}=r.settings
+ let a=Math.min(count-1,Math.max(0,t*20-1)),k=Math.floor(a),k2=Math.min(k+1,count-1),frac=a-k
+ function between(x,y){return x+(y-x)*frac}
+ const real=Math.max(0,t-.6),clock=joint?between(r.poses[k][0],r.poses[k2][0]):real,amp=.5-.5*Math.cos(2*Math.PI*clock/T)
+ steps.forEach((s,i)=>s.position.y=i*rise+stroke*(i%2?1-amp:amp)-(i===0?(r.settings.recess||0)*(1-amp):0))
+ if(joint){
+  const u=real-(r.starts.filter(v=>v<=real).at(-1)??-10)
+  fingers[0].position.y=3+31*(ease((u-.38)/.18)-ease((u-.87)/.19))+19.2
+  fingers[1].position.y=34+(tip-34)*(ease((u-.02)/.32)-ease((u-1.13)/.29))+24
+ }
+ for(let i=0;i<n;i++){
+  let j=3*(k*n+i),z=3*(k2*n+i)
+  const v=l=>between(frames[j+l],(frames[z+1]||frames[z]||frames[z+2])?frames[z+l]:frames[j+l])/10
+  if(!frames[j+1]&&!frames[j]&&!frames[j+2])M.makeScale(0,0,0);else M.makeTranslation(v(0),v(1),v(2))
+  balls.setMatrixAt(i,M)
+ }
+ balls.instanceMatrix.needsUpdate=true
+ let outs=r.events.filter(e=>e.t<=real)
+ $('state').textContent=real===0?'Filling bin':joint?(real<r.starts[0]?'Loading trough':('Request '+r.starts.filter(e=>e<=real).length)):'Cycle '+Math.max(1,Math.ceil(real/T))
+ if(t===limit&&r.settings.recess>0&&joint||t===limit&&r.settings.n===60&&joint)$('state').textContent=r.out===r.settings.n?'Cleared':'Stalled'
+ $('score').textContent=outs.length+' out · '+(n-outs.length)+' inside'
+ if(r.receipts){
+  $('score').textContent=outs.length+' out · '+r.receipts.filter(a=>a.t<=real).length+' caught'
+  if(t>=limit-.001&&r.fault)$('state').textContent='Stop · '+r.fault
+ }
+ $('scrub').value=t;renderer.render(scene,cam);dirty=false
+}
+function play(v){run=v;$('run').textContent=run?'Pause':'Play';if(run&&t>=limit)t=0}
+async function load(){
+ const id=++version,choice=$('mode').value,is=['cup0','cup1','cup3','early0'].includes(choice)||choice==='deplete120'||choice==='joint'||choice==='trial3'||choice==='pass6'
+ const [meta,bin]=await Promise.all([fetch(is?(choice==='joint'?'trial0':choice)+'.json':'step.json').then(q=>q.json()),fetch((is?choice:'case'+choice)+'.bin').then(q=>new Response(q.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())])
+ if(id!==version)return
+ r=is?meta:meta[+choice];joint=is;frames=new Int16Array(bin)
+ const stride=3*r.settings.n
+ if(is&&choice!=='joint'&&!['cup0','cup1','cup3','early0'].includes(choice)){
+  const len=frames.length/(stride+1)
+  r.poses=Array.from(frames.slice(len*stride),x=>[x/200])
+  frames=frames.subarray(0,len*stride)
+ }
+ for(let i=stride;i<frames.length;i++)frames[i]+=frames[i-stride]
+ count=frames.length/stride;limit=count/20;$('scrub').max=limit;t=0;focus=false
+ build();play(true)
+}
+$('speed').onclick=()=>{speed=speed===1?4:speed===4?12:speed===12?48:1;$('speed').textContent=speed+'×'}
+$('mode').onchange=load;$('run').onclick=()=>play(!run)
+$('zoom').onclick=()=>{focus=!focus;fit()}
+$('reset').onclick=()=>{t=0;focus=false;fit();play(true)}
+$('scrub').oninput=e=>{play(false);t=+e.target.value;dirty=true}
+ctrl.addEventListener('change',()=>dirty=true);window.addEventListener('resize',fit)
+const key=new URLSearchParams(location.search).get('trial')
+if(key&&Array.from($('mode').options).some(o=>o.value===key))$('mode').value=key
+let last=0
+function loop(now){
+ requestAnimationFrame(loop);let dt=Math.min(.1,(now-last)*.001);last=now
+ if(!r||document.hidden)return
+ if(run){t+=dt*speed;if(t>=limit){t=limit;play(false)}dirty=true}
+ if(dirty)paint()
+}
+requestAnimationFrame(loop);load().catch(e=>{r=null;$('state').textContent='Data unavailable';console.error(e)})
+</script></html>
