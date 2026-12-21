@@ -1,4 +1,4 @@
-# Orbit 03. City Hub with BOOST Interactive Motor on A. Prototype.
+# Orbit 04. City Hub with BOOST Interactive Motor on A. Prototype.
 # Align the empty wheel before starting. Terminal GO requests ONE half-turn.
 STEP, SPEED, ACCEL, TORQUE = 540, 300, 1000, 24
 MIN_MV, TOL = 7000, 2

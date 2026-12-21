@@ -1,8 +1,8 @@
 # One Turn
 
-[Motorized Orbit 03 · 223 pieces](orbit/) · [Watch two cycles](orbit/Orbit.mp4) · [Assembly](orbit/BUILD.md) · [Parts](orbit/Orbit.csv) · [LDraw](orbit/Orbit.mpd) · [Controller](orbit/index_once.py) · [Source and test records](orbit/Orbit.zip)
+[Motorized Orbit 04 · 451 pieces](orbit/) · [Watch two cycles](orbit/Orbit.mp4) · [Assembly](orbit/BUILD.md) · [Parts](orbit/Orbit.csv) · [LDraw](orbit/Orbit.mpd) · [Controller](orbit/index_once.py) · [Source and test records](orbit/Orbit.zip)
 
-One 8T pinion drives a 24T gear and two-pocket wheel. Fifty six-ball loads gave 300 single catches in simulation with the catch cleared after each turn. Physical fit and endurance are untested.
+One 8T pinion drives a 24T gear and two-pocket wheel. The motor sits on a pedestal between two support walls. The three magazines hold 30 balls over a 24 × 24 stud base. The standard simulation delivered 30 singles with manual catch clearing. A higher-friction 30-ball trial missed six turns. Eight balls per column gave 24 singles under the same friction. Physical fit and endurance are untested.
 
 [Compact Rise · 125 pieces](bench/?m=Rise) · [Orbit · 127 pieces](bench/?m=Orbit) · [Comparison video](bench/One-Turn-Bench.mp4) · [Build notes](bench/BUILD.md) · [Full kit and source](bench/One-Turn-Kit.zip)
 
