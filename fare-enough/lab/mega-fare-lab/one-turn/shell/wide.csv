@@ -1,0 +1,104 @@
+LDraw,Color code,Count,Description
+11212.dat,1,1,Plate  3 x  3
+11212.dat,71,1,Plate  3 x  3
+11212.dat,72,1,Plate  3 x  3
+15535.dat,71,1,Tile  2 x  2 Round with Hole
+21980.dat,71,1,Electric Power Functions 2.0 Medium Motor
+23816a.dat,72,1,Electric Power Functions 2.0 Plug
+2431.dat,14,8,Tile  1 x  4 with Groove
+2431.dat,15,2,Tile  1 x  4 with Groove
+2444.dat,71,4,Plate  2 x  2 with Hole and Split Underside Ribs
+2445.dat,71,1,Plate  2 x 12
+2445.dat,72,2,Plate  2 x 12
+2465.dat,1,4,Brick  1 x 16
+26603.dat,14,2,Tile  2 x  3
+2780.dat,0,6,Technic Pin with Friction and Slots
+28738.dat,15,1,Electric Powered Up Hub
+3001.dat,71,24,Brick  2 x  4
+3001.dat,72,5,Brick  2 x  4
+3004.dat,47,40,Brick  1 x  2
+3004.dat,72,48,Brick  1 x  2
+3005.dat,47,12,Brick  1 x  1
+3008.dat,1,2,Brick  1 x  8
+3008.dat,47,4,Brick  1 x  8
+3009.dat,1,2,Brick  1 x  6
+3009.dat,47,8,Brick  1 x  6
+3010.dat,1,4,Brick  1 x  4
+3010.dat,71,4,Brick  1 x  4
+30144.dat,72,36,Brick  2 x  4 x  3
+30145.dat,72,4,Brick  2 x  2 x  3
+3020.dat,1,5,Plate  2 x  4
+3020.dat,72,5,Plate  2 x  4
+3021.dat,1,7,Plate  2 x  3
+3021.dat,71,12,Plate  2 x  3
+3021.dat,72,2,Plate  2 x  3
+3022.dat,1,8,Plate  2 x  2
+3022.dat,72,6,Plate  2 x  2
+3023b.dat,1,10,Plate  1 x  2
+3023b.dat,71,1,Plate  1 x  2
+3023b.dat,72,9,Plate  1 x  2
+3024.dat,1,14,Plate  1 x  1
+3024.dat,71,1,Plate  1 x  1
+3024.dat,72,12,Plate  1 x  1
+3031.dat,1,3,Plate  4 x  4
+3031.dat,72,17,Plate  4 x  4
+3032.dat,1,6,Plate  4 x  6
+3032.dat,72,2,Plate  4 x  6
+3034.dat,71,2,Plate  2 x  8
+3034.dat,72,5,Plate  2 x  8
+3035.dat,1,2,Plate  4 x  8
+3035.dat,71,1,Plate  4 x  8
+3035.dat,72,6,Plate  4 x  8
+3036.dat,72,2,Plate  6 x  8
+3068b.dat,14,1,Tile  2 x  2 with Groove
+3069b.dat,71,2,Tile  1 x  2 with Groove
+3070b.dat,14,5,Tile  1 x  1 with Groove
+32001.dat,1,3,Technic Plate  2 x  6 with Holes
+32001.dat,71,3,Technic Plate  2 x  6 with Holes
+32316.dat,4,2,Technic Beam  5
+3460.dat,1,9,Plate  1 x  8
+3460.dat,71,1,Plate  1 x  8
+3460.dat,72,6,Plate  1 x  8
+3622.dat,47,20,Brick  1 x  3
+3623.dat,1,11,Plate  1 x  3
+3623.dat,72,5,Plate  1 x  3
+3647.dat,71,2,Technic Gear  8 Tooth
+3649.dat,14,2,Technic Gear 40 Tooth
+3666.dat,1,8,Plate  1 x  6
+3666.dat,72,11,Plate  1 x  6
+3707.dat,0,2,Technic Axle  8
+3709b.dat,14,1,Technic Plate  2 x  4 with Holes
+3709b.dat,71,2,Technic Plate  2 x  4 with Holes
+3710.dat,1,18,Plate  1 x  4
+3710.dat,71,7,Plate  1 x  4
+3710.dat,72,22,Plate  1 x  4
+3713.dat,4,3,Technic Bush with Two Flanges
+3713.dat,71,2,Technic Bush with Two Flanges
+3737.dat,0,1,Technic Axle 10
+3738.dat,1,3,Technic Plate  2 x  8 with Holes
+3738.dat,71,5,Technic Plate  2 x  8 with Holes
+3795.dat,1,3,Plate  2 x  6
+3795.dat,72,3,Plate  2 x  6
+3832.dat,71,1,Plate  2 x 10
+4032a.dat,14,2,Plate  2 x  2 Round with Axlehole
+41539.dat,71,1,Plate  8 x  8
+41539.dat,72,3,Plate  8 x  8
+4162.dat,1,2,Tile  1 x  8
+4162.dat,14,6,Tile  1 x  8
+4162.dat,15,2,Tile  1 x  8
+4282.dat,71,2,Plate  2 x 16
+4282.dat,72,8,Plate  2 x 16
+4477.dat,1,4,Plate  1 x 10
+4477.dat,71,6,Plate  1 x 10
+60479.dat,1,4,Plate  1 x 12
+60479.dat,71,21,Plate  1 x 12
+60479.dat,72,10,Plate  1 x 12
+6111.dat,47,12,Brick  1 x 10
+63864.dat,14,3,Tile  1 x  3
+6636.dat,1,1,Tile  1 x  6
+6636.dat,15,2,Tile  1 x  6
+87079.dat,1,5,Tile  2 x  4
+87079.dat,14,4,Tile  2 x  4
+87079.dat,15,55,Tile  2 x  4
+92438.dat,71,2,Plate  8 x 16
+92438.dat,72,2,Plate  8 x 16

@@ -1,6 +1,10 @@
 # One Turn
 
-[Orbit 07 · Shell feeder](shell/) · [Drive](shell/#shell-20-motor) · [Contact tests](shell/#shell-20-run) · [Funnel STL](shell/Shell-23.stl) · [Test notes](shell/README.md)
+[Orbit 08 · LEGO workshop](shell/) · [Motor mount](shell/#guard-20-drive) · [Spiral](shell/#coil-20) · [Escape replay](shell/#seam-19) · [Design files](shell/Orbit-08.zip) · [Bench notes](shell/BUILD.md)
+
+Seven LDraw studies. The raised-wall dispenser uses 743 references, including a pinned 21980 and a two-stage reduction. Compare 30-ball contact replays with the short wall. Physical reliability is open.
+
+[Orbit 07 · Shell feeder](shell/lab.html) · [Drive](shell/lab.html#shell-20-motor) · [Contact tests](shell/lab.html#shell-20-run) · [Funnel STL](shell/Shell-23.stl) · [Test notes](shell/README.md)
 
 A 23 mm spiral lane, timed stops and a 45° wheel feed a removable tray. Compare five alternative mechanisms. Custom geometry and prescribed motion. Physical performance remains open.
 
