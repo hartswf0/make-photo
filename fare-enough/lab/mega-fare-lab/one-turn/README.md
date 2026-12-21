@@ -1,5 +1,9 @@
 # One Turn
 
+[Orbit 07 · Shell feeder](shell/) · [Drive](shell/#shell-20-motor) · [Contact tests](shell/#shell-20-run) · [Funnel STL](shell/Shell-23.stl) · [Test notes](shell/README.md)
+
+A 23 mm spiral lane, timed stops and a 45° wheel feed a removable tray. Compare five alternative mechanisms. Custom geometry and prescribed motion. Physical performance remains open.
+
 [Motorized Orbit 06 · 613 pieces](orbit/) · [Split feed](orbit/#fix) · [19 mm failure](orbit/#jam) · [20 mm failure](orbit/#wall) · [30 emotions](orbit/#balls) · [Loading card](orbit/Load.html) · [Film](orbit/Orbit.mp4) · [Build](orbit/BUILD.md) · [Inventory](orbit/Orbit.csv) · [LDraw](orbit/Orbit.mpd) · [Controller](orbit/index_once.py) · [Test records](orbit/Trials.json) · [Kit](orbit/Orbit.zip)
 
 Six short stacks of five replace three tall stacks of ten. A wider two-pocket wheel and six curved ramps feed a right-hand tray. With friction set to 0.32, 19 mm, 20 mm and alternating loads each delivered 30 singles in 30 simulated turns. The tray was cleared between turns. Physical performance remains untested. Nonclinical prototype.
