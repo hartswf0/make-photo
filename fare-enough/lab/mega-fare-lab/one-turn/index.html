@@ -32,7 +32,7 @@ body.detail::before{content:"";position:absolute;inset:0 0 auto 0;height:155px;b
 <div class=buttons>
 <div class="group view"><button id=solid aria-pressed=true>Regular</button><button id=xray aria-pressed=false><svg viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7L12 2ZM3 7l9 5 9-5m-9 5v10M3 17l9-5v-10m0 10 9 5"/></svg>X-ray</button></div>
 <div class=group><button class=icon id=menu title="Files and tools" aria-label="Files and tools" aria-expanded=false><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div></div></header>
-<div id=badge><small>300 balls · staged replay</small><b id=count></b><div style="display:flex;gap:4px"><a id=lab href="?flow&amp;xray">Test funnels ↗</a><a id=relay href="atlas/">Rise ↗</a></div></div>
+<div id=badge><small>300 balls · staged replay</small><b id=count></b><div style="display:flex;gap:4px"><a id=lab href="?flow&amp;xray">Test funnels ↗</a><a id=relay href="bench/">Rise + Orbit ↗</a></div></div>
 <aside class=group>
 <button class=icon id=focus title="Meter close-up" aria-label="Meter close-up" aria-pressed=false><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6M7 10h6M10 7v6"/></svg></button>
 <button class=icon id=split title="Explode assembly" aria-label="Explode assembly" aria-pressed=false><svg viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7l10-5ZM2 12l10 5 10-5M2 17l10 5 10-5"/></svg></button>
@@ -50,6 +50,8 @@ body.detail::before{content:"";position:absolute;inset:0 0 auto 0;height:155px;b
 </footer>
 <div class=bubble id=part hidden><div><small id=pid></small><b id=pname></b><small id=module></small></div><a id=source title="Official LDraw part" target=_blank rel=noopener>↗</a><button id=clear aria-label="Clear selection">✕</button></div>
 <div class=tray id=files hidden>
+<a href="bench/">Compact Rise + Orbit <span>↗</span></a>
+<a href="atlas/">Powered Rise 09 <span>↗</span></a>
 <a href="scout/#sources">Patent and film desk ↗</a>
 <a href="flow/">Fitness &amp; loads <span>↗</span></a><a id=back href="?model=S1">Staged demos <span>↗</span></a><small id=caption></small><a download id=mpd>Assembly .mpd <span>↓</span></a><a download id=bom>Parts .csv <span>↓</span></a>
 <button id=size>Ball diameter <span>18.5 mm</span></button>
@@ -59,7 +61,7 @@ body.detail::before{content:"";position:absolute;inset:0 0 auto 0;height:155px;b
 <div id=loadtext class=mono>Loading LDraw…</div>
 <script type=module>
 function fallback(){
- document.body.innerHTML='<main style="display:grid;place-items:center;align-content:center;height:100%;gap:14px"><img style="display:block;max-width:100%;max-height:75vh" src="ldraw/turn.gif" alt="LDraw crank drawer. Regular and X-ray replay."><span class="mono">Replay · WebGL viewer unavailable</span><a href="ldraw/parts.html">LDraw assemblies ↗</a></main>'
+ document.body.innerHTML='<main style="display:grid;place-items:center;align-content:center;height:100%;gap:14px"><img style="display:block;max-width:100%;max-height:75vh" src="ldraw/turn.gif" alt="LDraw crank drawer. Regular and X-ray replay."><span class="mono">Replay · WebGL viewer unavailable</span><a href="bench/">Rise + Orbit ↗</a><a href="ldraw/parts.html">LDraw assemblies ↗</a></main>'
 }
 window.addEventListener('viewer-failed',fallback,{once:true});
 import('./ldraw/show.mjs').catch(e=>{console.error(e);fallback()});

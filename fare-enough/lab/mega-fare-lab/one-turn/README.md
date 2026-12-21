@@ -1,5 +1,9 @@
 # One Turn
 
+[Compact Rise · 125 pieces](bench/?m=Rise) · [Orbit · 127 pieces](bench/?m=Orbit) · [Comparison video](bench/One-Turn-Bench.mp4) · [Build notes](bench/BUILD.md) · [Full kit and source](bench/One-Turn-Kit.zip)
+
+These hand-operated prototypes use 18.5 mm test spheres. The 300 simulated exits per machine used repeated fills of three for Rise and six for Orbit. Physical testing remains open.
+
 [Rise 300 · Gear comparison](atlas/) · [Camera](atlas/phone.html) · [Motor bench](atlas/hardware.html) · [Flow and load](atlas/tests.html) · [Source](atlas/Rise.zip)
 
 [Emotion Gumball](kiosk/) · [Phone mirror](kiosk/phone.html) · [Cabinet tests](kiosk/README.md)
