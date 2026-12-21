@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Up Back: the last wheel</title>
+<meta name="claude:search" content="A one-screen mobile salvage-yard game. Drive a tow truck with a bare hub, pull the last wheel off a derelict car, and decide whether it goes on your truck, under a sagging gate, or into the press to become a chock before a convoy arrives. Top half is the yard seen from above with a side gauge of the gate; bottom half is a thumb stick, hook, fit and hold-to-press controls with a parts ledger.">
+<style>
+:root{--mud:#6b4a2b;--ground:#a98b5f;--lane:#cdb98f;--ink:#1d1a16;--paper:#f2ead9;--signal:#e4572e;--steel:#3b4650;--convoy:#2f6fb0;--ok:#2e7d4f}
+*{box-sizing:border-box;margin:0;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#15130f;color:var(--paper);font:14px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#app{position:fixed;inset:0;display:grid;grid-template-rows:52% 48%;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+
+<style>
+#sim{position:relative;overflow:hidden;background:var(--ground)}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#hud{position:absolute;left:8px;top:8px;right:8px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+#hud b{font-size:13px;background:rgba(21,19,15,.82);padding:5px 9px;border-radius:4px;white-space:nowrap}
+#msg{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:rgba(21,19,15,.88);padding:6px 12px;border-radius:4px;font-weight:600;max-width:92%;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none}
+</style>
+<div id="sim"><canvas id="cv"></canvas>
+<div id="hud"><b id="clock">Convoy in 75 s</b><b id="round">Round 1</b></div>
+<div id="msg"></div>
+</div>
+
+<style>
+#deck{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:8px;padding:8px;background:#1d1a16;border-top:3px solid var(--signal)}
+#stick{position:relative;background:#26221c;border-radius:10px;touch-action:none}
+#stick .ring{position:absolute;left:50%;top:50%;width:min(150px,80%);aspect-ratio:1;transform:translate(-50%,-50%);border:2px solid #4a4237;border-radius:50%}
+#stick .knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:var(--signal);box-shadow:0 2px 0 #8d3218}
+#stick span{position:absolute;left:8px;bottom:6px;font-size:12px;color:#8f8573}
+#acts{display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:8px}
+#acts button{font:700 16px system-ui,sans-serif;border:0;border-radius:10px;background:#3a342b;color:var(--paper);min-height:44px;touch-action:none}
+#acts button:disabled{opacity:.35}
+#acts button.on{background:var(--signal);color:#fff}
+#acts button:focus-visible{outline:3px solid #fff}
+#led{grid-column:1/3;height:68px;overflow:hidden;background:#26221c;border-radius:8px;padding:6px 10px;font:11px/1.35 ui-monospace,Menlo,monospace;color:#cfc4ae}
+#led p:first-child{color:#fff}
+#end{position:absolute;inset:8px;background:#f2ead9;color:var(--ink);border-radius:10px;padding:14px;display:none;flex-direction:column;gap:8px;overflow:auto}
+#end h2{font-size:22px;line-height:1.1}
+#end .row{display:flex;gap:8px;margin-top:auto}
+#end button{flex:1;font:700 16px system-ui;border:0;border-radius:8px;min-height:48px;background:var(--ink);color:var(--paper)}
+#end button.alt{background:#d9ccb2;color:var(--ink)}
+#deck{position:relative}
+</style>
+<div id="deck">
+<div id="stick"><div class="ring"></div><div class="knob" id="knob"></div><span>Drive</span></div>
+<div id="acts">
+<button id="bHook">Hook</button>
+<button id="bFit" disabled>Fit wheel</button>
+<button id="bPress" disabled>Hold to press</button>
+</div>
+<div id="led"></div>
+<div id="end"></div>
+</div>
+
+</div>
+<script>
+{
+// ---------- world ----------
+const $=i=>document.getElementById(i), cv=$('cv'), cx=cv.getContext('2d');
+const PATH=[[-10,28],[10,28],[22,26],[30,22],[38,18],[76,18]];
+const MUD={x:27,y:24,r:8}, GATE={x:52,post:[52,13.2],corner:[52,14.4],far:[52,22.4]}, PRESS={x:14,y:9,r:2.1,out:[14,13]}, POST={x:27.5,y:23.8};
+const W=72,H=40, CONVOY_AT=75, END_AT=125, NEED=2.4;
+const segs=[];let LEN=0;for(let i=0;i<PATH.length-1;i++){const [ax,ay]=PATH[i],[bx,by]=PATH[i+1],l=Math.hypot(bx-ax,by-ay);segs.push({ax,ay,bx,by,l,s:LEN});LEN+=l}
+const at=s=>{for(const g of segs)if(s<=g.s+g.l||g===segs.at(-1)){const t=(s-g.s)/g.l;return[g.ax+(g.bx-g.ax)*t,g.ay+(g.by-g.ay)*t,Math.atan2(g.by-g.ay,g.bx-g.ax)]}};
+const proj=(x,y)=>{let best={d:1e9,s:0};for(const g of segs){let t=((x-g.ax)*(g.bx-g.ax)+(y-g.ay)*(g.by-g.ay))/(g.l*g.l);t=Math.max(0,Math.min(1,t));const px=g.ax+(g.bx-g.ax)*t,py=g.ay+(g.by-g.ay)*t,d=Math.hypot(x-px,y-py);if(d<best.d)best={d,s:g.s+t*g.l}}return best};
+const S_GATE=proj(GATE.x,18).s;
+const rotv=(x,y,a)=>[x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a)];
+const inMud=(x,y)=>Math.hypot(x-MUD.x,y-MUD.y)<MUD.r;
+
+let st,keys={},stick={x:0,y:0},pressHeld=false,last=0,msgT=0,ids={};
+const nid=p=>{ids[p]=(ids[p]||0)+1;return p+'-'+String(ids[p]).padStart(2,'0')};
+function fresh(){
+  ids={};
+  const car={id:nid('C'),kind:'car',x:30,y:24.6,a:0,h:1.3,wheel:null,parents:[]};
+  const wheel={id:'W-07',kind:'wheel',h:.9,parents:[],on:car.id};car.wheel=wheel.id;ids.W=7;
+  return{
+    round:1,t:0,dent:0,over:false,
+    truck:{x:22,y:30.5,a:-.2,v:0,wheels:5},
+    hook:null,
+    objs:[car,{id:'P-03',kind:'panel',x:33.5,y:27.2,a:.5,h:.15,parents:[]},wheel],
+    ruts:new Float32Array(W*H),
+    jaw:0,stall:false,
+    convoy:[],passed:0,
+    led:[],
+  };
+}
+function load(){try{const s=JSON.parse(localStorage.getItem('upback-yard-1'));if(s&&s.objs){s.ruts=new Float32Array(s.ruts);ids=s.ids||{};return s}}catch(e){}return fresh()}
+function save(){try{localStorage.setItem('upback-yard-1',JSON.stringify({...st,ruts:Array.from(st.ruts),ids}))}catch(e){}}
+st=load();
+const log=t=>{st.led.unshift(`${String(Math.floor(st.t)).padStart(3,' ')}s  ${t}`);st.led.length=Math.min(st.led.length,30);drawLed()};
+const say=t=>{const m=$('msg');m.textContent=t;m.style.opacity=1;msgT=2.6};
+const O=id=>st.objs.find(o=>o.id===id);
+const free=o=>o.x!==undefined&&!o.on;
+
+// ---------- gate support (cargo counts as ground) ----------
+function stack(){const [sx,sy]=GATE.corner;return st.objs.filter(o=>free(o)&&o!==hooked()&&Math.hypot(o.x-sx,o.y-sy)<1.25).sort((a,b)=>b.h-a.h)}
+function support(){return stack().reduce((s,o)=>s+o.h,0)}
+function clearance(){return 1.55-.1*st.dent+Math.min(support(),.95+.1*st.dent)}
+const hooked=()=>st.hook?O(st.hook.id):null;
+
+// ---------- input ----------
+const stk=$('stick'),knob=$('knob');let sid=null;
+stk.addEventListener('pointerdown',e=>{sid=e.pointerId;stk.setPointerCapture(sid);mv(e)});
+stk.addEventListener('pointermove',e=>{if(e.pointerId===sid)mv(e)});
+const up=e=>{if(e.pointerId===sid){sid=null;stick={x:0,y:0};knob.style.transform=''}};
+stk.addEventListener('pointerup',up);stk.addEventListener('pointercancel',up);
+function mv(e){const r=stk.getBoundingClientRect(),R=Math.min(75,r.width*.4);let x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;const l=Math.hypot(x,y);if(l>R){x*=R/l;y*=R/l}stick={x:x/R,y:y/R};knob.style.transform=`translate(${x}px,${y}px)`}
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1;if(e.key===' '){e.preventDefault();hookBtn()}if(e.key.toLowerCase()==='f')fitBtn();if(e.key.toLowerCase()==='p')pressHeld=true});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0;if(e.key.toLowerCase()==='p')pressHeld=false});
+$('bHook').addEventListener('click',hookBtn);$('bFit').addEventListener('click',fitBtn);
+const bp=$('bPress');
+bp.addEventListener('pointerdown',e=>{if(bp.disabled)return;pressHeld=true;bp.setPointerCapture(e.pointerId);bp.classList.add('on')});
+for(const ev of['pointerup','pointercancel','lostpointercapture'])bp.addEventListener(ev,()=>{pressHeld=false;bp.classList.remove('on')});
+// tracking loss never fires an action: releasing the press only stops/reverses it
+
+// ---------- truck helpers ----------
+const hookPt=()=>{const t=st.truck,[dx,dy]=rotv(-2.6,0,t.a);return[t.x+dx,t.y+dy]};
+function handles(){const out=[];for(const o of st.objs){if(o.on||o.id===st.hook?.id)continue;
+  if(o.kind==='car'){const [ex,ey]=rotv(2.1,0,o.a);out.push({o,h:'eye',x:o.x+ex,y:o.y+ey});if(o.wheel){const [rx,ry]=rotv(-1.4,.95,o.a);out.push({o,h:'rim',x:o.x+rx,y:o.y+ry})}}
+  else out.push({o,h:'body',x:o.x,y:o.y})}return out}
+function hookBtn(){
+  if(st.over)return;
+  if(st.hook){const o=hooked();
+    if(st.hook.h==='body'&&o.kind==='wheel'){const t=st.truck;o.vx=Math.cos(t.a)*t.v*.8;o.vy=Math.sin(t.a)*t.v*.8}
+    const was=stackHas(o);st.hook=null;log(`${o.id} released`);if(nearCorner(o))log(`${o.id} under gate corner, support ${support().toFixed(2)} m`);return}
+  const [hx,hy]=hookPt();let best=null,bd=2.4;for(const c of handles()){const d=Math.hypot(c.x-hx,c.y-hy);if(d<bd){bd=d;best=c}}
+  if(!best){say('Nothing within reach of the hook');return}
+  if(stackHas(best.o)&&clearance()>0)log(`${best.o.id} hooked while the gate is loaded`);
+  st.hook={id:best.o.id,h:best.h};log(best.h==='rim'?`rim of ${best.o.wheel} on ${best.o.id} hooked`:`${best.o.id} hooked`);
+}
+const nearCorner=o=>Math.hypot(o.x-GATE.corner[0],o.y-GATE.corner[1])<1.25;
+const stackHas=o=>free(o)&&nearCorner(o);
+function fitBtn(){
+  const t=st.truck,o=hooked();if(st.over||Math.abs(t.v)>.4)return;
+  if(o&&o.kind==='wheel'&&t.wheels<6){st.objs=st.objs.filter(x=>x!==o);st.hook=null;t.wheels=6;t.hub=o.id;log(`${o.id} fitted to tow hub, 6 wheels`);say('Wheel on. The truck tracks straight.');return}
+  if(!o&&t.wheels===6&&t.hub){const w={id:t.hub,kind:'wheel',h:.9,parents:[],x:0,y:0};const [hx,hy]=hookPt();w.x=hx;w.y=hy;st.objs.push(w);t.wheels=5;t.hub=null;st.hook={id:w.id,h:'body'};log(`${w.id} pulled off tow hub, bare hub again`)}
+}
+
+// ---------- step ----------
+function step(dt){
+  const t=st.truck;st.t+=dt;
+  // drive
+  let thr=-(stick.y)+((keys.w||keys.arrowup)?1:0)-((keys.s||keys.arrowdown)?1:0),str=stick.x+((keys.d||keys.arrowright)?1:0)-((keys.a||keys.arrowleft)?1:0);
+  thr=Math.max(-1,Math.min(1,thr));str=Math.max(-1,Math.min(1,str));
+  const mud=inMud(t.x,t.y),ci=Math.floor(t.y)*W+Math.floor(t.x),rut=st.ruts[ci]||0,bare=t.wheels<6;
+  let vmax=(bare?4.6:7)*(mud?(bare?.45:.62)-rut*.25:1);
+  const o=hooked();
+  let towing=o&&(o.kind==='car'||o.kind==='slab');
+  if(towing)vmax=Math.min(vmax,bare?(mud?.45:1):(mud?1.1:1.8));
+  else if(o&&o.kind==='chock')vmax=Math.min(vmax,3.5);
+  vmax=Math.max(.25,vmax);
+  t.v+=(thr*vmax-t.v)*Math.min(1,dt*(thr?1.6:2.8));
+  t.a+=str*t.v*.33*dt+(bare?.11*t.v/4.6*dt:0); // bare hub pulls toward its side
+  const ox=t.x,oy=t.y;
+  t.x+=Math.cos(t.a)*t.v*dt;t.y+=Math.sin(t.a)*t.v*dt;
+  t.x=Math.max(2,Math.min(W-2,t.x));t.y=Math.max(2,Math.min(H-2,t.y));
+  if(mud&&Math.abs(t.v)>.2){st.ruts[ci]=Math.min(1,rut+Math.abs(t.v)*dt*(bare?.012:.007))}
+  // collide with heavy things
+  for(const b of st.objs){if(!free(b)||b===o)continue;const r=b.kind==='car'?2.2:b.kind==='slab'?1.5:.6,d=Math.hypot(t.x-b.x,t.y-b.y);
+    if(d<r+1.6){if(b.kind==='wheel'||b.kind==='panel'){const k=(r+1.6-d)/d;b.x-=(t.x-b.x)*k;b.y-=(t.y-b.y)*k;b.vx=(b.vx||0)*.5}else{t.x=ox;t.y=oy;t.v*=-.2}}}
+  if(Math.hypot(t.x-POST.x,t.y-POST.y)<1.3){t.x=ox;t.y=oy;t.v=0}
+  // tow line
+  if(o){const [hx,hy]=hookPt();let ax=o.x,ay=o.y;
+    if(o.kind==='car'){const off=st.hook.h==='rim'?[-1.4,.95]:[2.1,0],[dx,dy]=rotv(...off,o.a);ax=o.x+dx;ay=o.y+dy}
+    const dx=hx-ax,dy=hy-ay,d=Math.hypot(dx,dy),R=1.6,T=Math.max(0,d-R);st.tension=T;
+    if(o.kind==='car'){
+      // braced when the pull drives the car into its post
+      const toPost=[POST.x-o.x,POST.y-o.y],l=Math.hypot(...toPost),braced=(dx*toPost[0]+dy*toPost[1])/(d*l||1)>.3&&l<3.6;
+      if(st.hook.h==='rim'&&T>.55&&braced){const w=O(o.wheel);o.wheel=null;delete w.on;w.x=ax;w.y=ay;st.hook={id:w.id,h:'body'};t.v*=.25;log(`${w.id} joint released from ${o.id} (shell braced on post)`);say('Joint released. The wheel is yours.')}
+      else if(braced&&T>0){if(T>.7){const k=(d-R-.7)/d;t.x-=dx*k;t.y-=dy*k;t.v*=.5}}
+      else if(T>0){const k=T/d*Math.min(1,dt*5);o.x+=dx*k;o.y+=dy*k;const ta=Math.atan2(dy,dx);let da=((ta-o.a+Math.PI*3)%(Math.PI*2))-Math.PI;o.a+=da*dt*.25;if(T>.9){const k2=(d-R-.9)/d;t.x-=dx*k2;t.y-=dy*k2}
+        if(!o.moved){o.moved=1;log(`${o.id} dragging (${st.hook.h==='rim'?'rim':'tow eye'}, shell free)`)}}
+    }else{
+      if(stackHas(o)&&T>.2&&!o.pulledOut){o.pulledOut=1;st.dent++;log(`${o.id} pulled from under loaded gate, gate dents (${st.dent})`);say('The gate dropped onto the beam. Dented.')}
+      if(!stackHas(o))o.pulledOut=0;
+      if(d>R){const k=(d-R)/d;o.x+=dx*k;o.y+=dy*k}
+    }
+  }else st.tension=0;
+  // loose wheels roll
+  for(const b of st.objs){if(!free(b)||b===o||!b.vx&&!b.vy)continue;b.x+=b.vx*dt;b.y+=b.vy*dt;b.vx*=Math.pow(.35,dt);b.vy*=Math.pow(.35,dt);if(Math.hypot(b.vx,b.vy)<.05)b.vx=b.vy=0}
+  // gate load compresses soft supports
+  for(const s of stack())if(s.kind==='wheel'){const before=s.h;s.h=Math.max(.55,s.h-.0022*dt*(1+.25*st.dent));if(before>=NEED-1.55+.1*st.dent&&s.h<NEED-1.55+.1*st.dent)log(`${s.id} sidewall flattened, gate below convoy height`)}
+  // press: hold to close, release to stop and reverse
+  const inJaw=st.objs.filter(b=>free(b)&&b!==o&&Math.hypot(b.x-PRESS.x,b.y-PRESS.y)<PRESS.r);
+  const cab=Math.hypot(t.x-PRESS.x,t.y-PRESS.y)<PRESS.r+1;
+  const near=Math.hypot(t.x-PRESS.x,t.y-PRESS.y)<9;
+  if(pressHeld&&near&&!st.over){
+    if(cab){say('Cab in the jaws. Closure blocked.')}
+    else if(!inJaw.length){st.jaw=Math.min(1,st.jaw+dt/2.2)}
+    else{const hub=inJaw.some(b=>b.kind==='wheel')&&!inJaw.some(b=>b.kind==='panel'||b.kind==='car');
+      const lim=hub?.55:1;if(st.jaw<lim)st.jaw=Math.min(lim,st.jaw+dt/2.2);
+      if(hub&&st.jaw>=.55&&!st.stall){st.stall=1;log('hard hub stalls the jaw at 55%');say('Hub stalls the jaw. Release to reverse.')}
+      if(st.jaw>=1)crush(inJaw)}
+  }else{st.jaw=Math.max(0,st.jaw-dt/1.2);if(st.jaw===0)st.stall=0}
+  // convoy
+  if(st.t>=CONVOY_AT&&st.convoy.length<3&&st.t>=CONVOY_AT+st.convoy.length*4.5){st.convoy.push({s:-4,v:0,id:'V-'+(st.convoy.length+1),done:0,under:0});if(st.convoy.length===1)log('convoy at the bend')}
+  for(let i=0;i<st.convoy.length;i++){const c=st.convoy[i];if(c.done)continue;let block=null;
+    const ahead=st.convoy.find(q=>!q.done&&q.s>c.s&&q.s-c.s<8);if(ahead)block='convoy';
+    for(const b of [...st.objs.filter(free),{x:t.x,y:t.y,kind:'tow',id:'tow truck'}]){const p=proj(b.x,b.y),r=b.kind==='car'?2:b.kind==='tow'?1.6:b.kind==='slab'?1.3:.5;if(p.d<2.6+r-1.2&&p.s>c.s&&p.s-c.s<7.5){block=b.id;break}}
+    if(!block&&S_GATE-c.s>0&&S_GATE-c.s<6&&clearance()<NEED)block='gate';
+    c.v+=((block?0:6)-c.v)*Math.min(1,dt*(block?4:1));c.s+=c.v*dt;
+    if(block&&c.block!==block){c.block=block;log(`${c.id} stopped: ${block==='gate'?'gate clearance '+clearance().toFixed(2)+' m':block}`)}
+    if(!block)c.block=null;
+    if(!c.under&&c.s>S_GATE){c.under=1;for(const s of stack())if(s.kind==='wheel')s.h=Math.max(.55,s.h-.025)}
+    const [x,y]=at(c.s);const ri=Math.floor(y)*W+Math.floor(x);if(inMud(x,y))st.ruts[ri]=Math.min(1,(st.ruts[ri]||0)+c.v*dt*.01);
+    if(c.s>LEN-2){c.done=1;st.passed++;log(`${c.id} through the gate`)}}
+  if(!st.over&&(st.passed===3||st.t>=END_AT))finish();
+  if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').style.opacity=0}
+}
+function crush(inJaw){
+  const parents=inJaw.map(b=>b.id),hasCar=inJaw.some(b=>b.kind==='car'),hasWheel=inJaw.some(b=>b.kind==='wheel'),hasPanel=inJaw.some(b=>b.kind==='panel');
+  let out;
+  if(hasCar)out={id:nid('S'),kind:'slab',h:.5,parents};
+  else if(hasWheel&&hasPanel)out={id:nid('K'),kind:'chock',h:.95,parents};
+  else out={id:nid('B'),kind:'chock',h:.3+.15*inJaw.length,parents};
+  for(const b of inJaw){if(b.kind==='car'&&b.wheel){parents.push(b.wheel);st.objs=st.objs.filter(x=>x.id!==b.wheel)}}
+  st.objs=st.objs.filter(b=>!inJaw.includes(b));
+  out.x=PRESS.out[0];out.y=PRESS.out[1];out.a=0;st.objs.push(out);st.jaw=.999;
+  log(`${parents.join(' + ')} pressed into ${out.id} (${out.h.toFixed(2)} m, ${out.kind==='chock'?'studded chock, cannot roll':'slab'})`);
+  say(`${out.id} made from ${parents.join(' + ')}`);
+}
+function finish(){
+  st.over=true;const t=st.truck,lost=[],ws=st.objs.filter(o=>o.kind==='wheel');
+  const where=t.wheels===6?`on the tow truck (${t.hub})`:ws.length?ws.map(w=>w.on?`still on ${w.on}`:stackHas(w)?`under the gate, flattened to ${w.h.toFixed(2)} m`:'loose in the yard').join(', '):'gone into the press';
+  const k=st.objs.filter(o=>o.parents&&o.parents.length).map(o=>`${o.id} = ${o.parents.join(' + ')}`);
+  const stranded=inMud(t.x,t.y)&&proj(t.x,t.y).d<3?'Tow truck left in the lane in the mud.':'';
+  const maxRut=Math.max(...st.ruts);
+  $('end').innerHTML=`<h2>${st.passed} of 3 trucks through</h2>
+  <p><b>Where the last wheel went:</b> ${where}.</p>
+  ${k.length?`<p><b>Pressed:</b> ${k.join('; ')}.</p>`:''}
+  <p><b>Gate:</b> clearance ${clearance().toFixed(2)} m of ${NEED} needed${st.dent?`, dented ${st.dent}x`:''}. <b>Deepest rut:</b> ${(maxRut*30).toFixed(0)} cm. ${stranded}</p>
+  <p>Everything stays for the next round: ruts, dents, pressed shells, where you left the truck.</p>
+  <div class="row"><button id="bNext">Next round, same yard</button><button class="alt" id="bNew">New yard</button></div>`;
+  $('end').style.display='flex';
+  $('bNext').onclick=()=>{st.round++;st.t=0;st.over=false;st.convoy=[];st.passed=0;st.hook=null;log(`round ${st.round} begins in the same yard`);$('end').style.display='none';save()};
+  $('bNew').onclick=()=>{st=fresh();$('end').style.display='none';drawLed();save()};
+  save();
+}
+
+// ---------- draw ----------
+const rutc=document.createElement('canvas');rutc.width=W*8;rutc.height=H*8;
+let dpr=1,cw=0,ch=0;
+function size(){dpr=Math.min(2,devicePixelRatio||1);cw=cv.clientWidth;ch=cv.clientHeight;cv.width=cw*dpr;cv.height=ch*dpr}
+new ResizeObserver(size).observe(cv);size();
+function draw(){
+  const t=st.truck,sc=Math.max(11,Math.min(26,ch/19));
+  let camx=t.x,camy=t.y;camx=Math.max(cw/2/sc,Math.min(W-cw/2/sc,camx));camy=Math.max(ch/2/sc,Math.min(H-ch/2/sc,camy));
+  cx.setTransform(dpr,0,0,dpr,0,0);cx.fillStyle='#a98b5f';cx.fillRect(0,0,cw,ch);
+  cx.save();cx.translate(cw/2,ch/2);cx.scale(sc,sc);cx.translate(-camx,-camy);
+  // ground texture
+  cx.fillStyle='#9e8054';for(let i=0;i<120;i++){const x=(i*37.3)%W,y=(i*19.7)%H;cx.fillRect(x,y,.5,.18)}
+  // lane
+  cx.strokeStyle='#cdb98f';cx.lineWidth=6.2;cx.lineCap='round';cx.lineJoin='round';cx.beginPath();PATH.forEach(([x,y],i)=>i?cx.lineTo(x,y):cx.moveTo(x,y));cx.stroke();
+  // mud + ruts
+  const g=cx.createRadialGradient(MUD.x,MUD.y,1,MUD.x,MUD.y,MUD.r);g.addColorStop(0,'#5c3f24');g.addColorStop(.85,'#6b4a2b');g.addColorStop(1,'rgba(107,74,43,0)');cx.fillStyle=g;cx.beginPath();cx.arc(MUD.x,MUD.y,MUD.r,0,7);cx.fill();
+  const rc=rutc.getContext('2d');rc.clearRect(0,0,rutc.width,rutc.height);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const r=st.ruts[y*W+x];if(r>.02){rc.fillStyle=`rgba(40,26,14,${Math.min(.85,r*1.4)})`;rc.fillRect(x*8,y*8,8,8)}}
+  cx.drawImage(rutc,0,0,W,H);
+  // post
+  cx.fillStyle='#3a2c1c';cx.beginPath();cx.arc(POST.x,POST.y,.45,0,7);cx.fill();
+  // press
+  cx.fillStyle='#3b4650';cx.fillRect(PRESS.x-3.2,PRESS.y-3,6.4,6);cx.fillStyle='#252c32';cx.fillRect(PRESS.x-2.4,PRESS.y-2.4,4.8,4.8);
+  const jw=2.3*(1-st.jaw);cx.fillStyle=st.stall?'#e4572e':'#c9c2b0';cx.fillRect(PRESS.x-2.4,PRESS.y-2.4,2.4-jw,4.8);cx.fillRect(PRESS.x+jw,PRESS.y-2.4,2.4-jw,4.8);
+  cx.fillStyle='#e4572e';cx.beginPath();cx.moveTo(PRESS.x,PRESS.y+6.2);cx.lineTo(PRESS.x-.9,PRESS.y+4.6);cx.lineTo(PRESS.x+.9,PRESS.y+4.6);cx.fill(); // intake arrow
+  label('PRESS',PRESS.x,PRESS.y-3.6,sc);
+  // gate
+  const clr=clearance(),okg=clr>=NEED;
+  cx.strokeStyle=okg?'#2e7d4f':'#e4572e';cx.lineWidth=.55;cx.beginPath();cx.moveTo(...GATE.post);cx.lineTo(...GATE.far);cx.stroke();
+  cx.fillStyle='#2b2118';cx.fillRect(GATE.post[0]-.5,GATE.post[1]-.9,1,1);cx.fillRect(GATE.far[0]-.5,GATE.far[1],1,1);
+  cx.setLineDash([.4,.3]);cx.strokeStyle='#1d1a16';cx.lineWidth=.08;cx.beginPath();cx.arc(...GATE.corner,1.25,0,7);cx.stroke();cx.setLineDash([]);
+  label('GATE',GATE.x,GATE.post[1]-1.4,sc);
+  // objects
+  for(const o of st.objs){if(!free(o))continue;cx.save();cx.translate(o.x,o.y);cx.rotate(o.a||0);
+    if(o.kind==='car'){cx.fillStyle='#7a8a8c';rr(-2.1,-.95,4.2,1.9,.35);cx.fillStyle='#4c5a5e';rr(-.9,-.75,1.9,1.5,.2);
+      cx.fillStyle='#1d1a16';for(const [x,y] of[[1.4,-.95],[1.4,.95],[-1.4,-.95]]){cx.fillStyle='#5b5045';cx.fillRect(x-.25,y-.12,.5,.24)}
+      if(o.wheel){cx.fillStyle='#161412';cx.fillRect(-1.75,.75,.7,.4);cx.fillStyle='#c9c2b0';cx.beginPath();cx.arc(-1.4,.95,.13,0,7);cx.fill()}
+      cx.fillStyle='#c9c2b0';cx.beginPath();cx.arc(2.1,0,.13,0,7);cx.fill()}
+    else if(o.kind==='wheel'){cx.fillStyle='#161412';cx.beginPath();cx.arc(0,0,.45*(o.h/.9),0,7);cx.fill();cx.fillStyle='#9c958a';cx.beginPath();cx.arc(0,0,.2,0,7);cx.fill()}
+    else if(o.kind==='panel'){cx.fillStyle='#8f9a8a';cx.fillRect(-.8,-.45,1.6,.9);cx.strokeStyle='#5d665a';cx.lineWidth=.08;cx.beginPath();cx.moveTo(0,-.45);cx.lineTo(0,.45);cx.stroke()}
+    else{const s=o.kind==='slab'?1.3:.55;cx.fillStyle=o.kind==='slab'?'#6d7778':'#b23a1c';cx.fillRect(-s,-s*.7,2*s,1.4*s);cx.fillStyle='rgba(255,255,255,.45)';for(let i=-1;i<=1;i+=1)for(let j=-1;j<=1;j+=2){cx.beginPath();cx.arc(i*s*.55,j*s*.32,.09,0,7);cx.fill()}}
+    cx.restore();label(o.id,o.x,o.y+(o.kind==='car'?1.7:.95),sc,true)}
+  // tow line
+  const o=hooked();if(o){const [hx,hy]=hookPt();let ax=o.x,ay=o.y;if(o.kind==='car'){const [dx,dy]=rotv(...(st.hook.h==='rim'?[-1.4,.95]:[2.1,0]),o.a);ax+=dx;ay+=dy}
+    cx.strokeStyle=st.tension>.3?'#e4572e':'#1d1a16';cx.lineWidth=.12;cx.beginPath();cx.moveTo(hx,hy);cx.lineTo(ax,ay);cx.stroke()}
+  // tow truck
+  cx.save();cx.translate(t.x,t.y);cx.rotate(t.a);
+  const wh=[[1.4,-1.1],[1.4,1.1],[-.6,-1.15],[-.6,1.15],[-1.8,-1.15],[-1.8,1.15]];
+  wh.forEach(([x,y],i)=>{if(i===5&&t.wheels<6){cx.strokeStyle='#e4572e';cx.lineWidth=.12;cx.strokeRect(x-.3,y-.12,.6,.24)}else{cx.fillStyle='#161412';cx.fillRect(x-.38,y-.18,.76,.36)}});
+  cx.fillStyle='#e48a1e';rr(-2.4,-1,4.8,2,.3);cx.fillStyle='#f2ead9';rr(.6,-.85,1.5,1.7,.25);cx.fillStyle='#2b2118';cx.fillRect(-2.2,-.18,2.2,.36);
+  cx.restore();
+  // convoy
+  for(const c of st.convoy){if(c.done)continue;const [x,y,a]=at(c.s);cx.save();cx.translate(x,y);cx.rotate(a);cx.fillStyle='#2f6fb0';rr(-2.6,-1.05,5.2,2.1,.3);cx.fillStyle='#cfe0f2';cx.fillRect(1.3,-.9,1,1.8);cx.restore();if(c.block)label('stopped',x,y-1.8,sc,true)}
+  cx.restore();
+  // off-screen pointers
+  const placed=[];
+  for(const [n,x,y] of[['Gate',GATE.x,18],['Press',PRESS.x,PRESS.y],...st.objs.filter(o=>o.kind==='wheel'&&free(o)).map(o=>[o.id,o.x,o.y])]){
+    const sx=(x-camx)*sc+cw/2,sy=(y-camy)*sc+ch/2;if(sx>0&&sx<cw&&sy>0&&sy<ch)continue;
+    const px=Math.max(26,Math.min(cw-26,sx));let py=Math.max(44,Math.min(ch-20,sy));
+    const gw=Math.min(158,cw*.42),gh=Math.min(110,ch*.36);if(px<gw+40&&py>ch-gh-30)py=ch-gh-30;
+    while(placed.some(q=>Math.abs(q[0]-px)<56&&Math.abs(q[1]-py)<22))py+=22;placed.push([px,py]);cx.fillStyle='rgba(21,19,15,.82)';cx.fillRect(px-26,py-10,52,20);cx.fillStyle='#f2ead9';cx.font='600 11px system-ui';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(n,px,py)}
+  gauge();
+}
+function rr(x,y,w,h,r){cx.beginPath();cx.roundRect?cx.roundRect(x,y,w,h,r):cx.rect(x,y,w,h);cx.fill()}
+function label(s,x,y,sc,small){cx.save();cx.scale(1/sc,1/sc);cx.font=`${small?600:800} ${small?10:12}px system-ui`;cx.textAlign='center';cx.fillStyle='rgba(29,26,22,.85)';cx.fillText(s,x*sc,y*sc);cx.restore()}
+// side elevation of the gate corner: support stack vs convoy height
+function gauge(){
+  const w=Math.min(158,cw*.42),h=Math.min(110,ch*.36),x0=8,y0=ch-h-8,clr=clearance(),ok=clr>=NEED,base=h-22,m=(h-36)/3.2;
+  cx.fillStyle='rgba(242,234,217,.94)';cx.fillRect(x0,y0,w,h);
+  cx.fillStyle='#6b4a2b';cx.fillRect(x0,y0+base,w,3);
+  const Y=v=>y0+base-v*m;
+  cx.setLineDash([4,3]);cx.strokeStyle='#2f6fb0';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(x0+6,Y(NEED));cx.lineTo(x0+w-6,Y(NEED));cx.stroke();cx.setLineDash([]);
+  cx.fillStyle='#2f6fb0';cx.font='600 10px system-ui';cx.textAlign='left';cx.fillText('convoy 2.4 m',x0+20,Y(NEED)+12);
+  // gate leaf from hinge post (left) to free corner (right)
+  cx.fillStyle='#2b2118';cx.fillRect(x0+10,Y(3.1),5,Y(0)-Y(3.1));
+  cx.strokeStyle=ok?'#2e7d4f':'#e4572e';cx.lineWidth=4;cx.beginPath();cx.moveTo(x0+14,Y(3.0));cx.lineTo(x0+w-30,Y(clr));cx.stroke();
+  let yy=0;for(const s of stack().slice().reverse()){const hh=Math.min(s.h,1.2);cx.fillStyle=s.kind==='wheel'?'#161412':s.kind==='chock'?'#b23a1c':s.kind==='car'?'#7a8a8c':'#6d7778';cx.fillRect(x0+w-44,Y(yy+hh),28,Y(yy)-Y(yy+hh));cx.fillStyle='#fff';cx.font='600 9px system-ui';cx.textAlign='center';cx.fillText(s.id,x0+w-30,Y(yy+hh/2)+3);yy+=hh}
+  cx.fillStyle=ok?'#2e7d4f':'#e4572e';cx.font='800 12px system-ui';cx.textAlign='left';cx.fillText(`clear ${clr.toFixed(2)} m`,x0+6,y0+h-6);
+  cx.fillStyle='#1d1a16';cx.font='600 10px system-ui';cx.textAlign='right';cx.fillText('gate corner, side',x0+w-6,y0+12);
+}
+function drawLed(){$('led').innerHTML=st.led.slice(0,6).map(l=>`<p>${l.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</p>`).join('')||'<p>Convoy needs a clear lane and 2.4 m under the gate.</p><p>Last wheel is on C-01. Hook its rim, pull toward the post.</p><p>Hub, gate corner or press: you choose who loses it.</p>'}
+function ui(){
+  const t=st.truck,o=hooked(),near=Math.hypot(t.x-PRESS.x,t.y-PRESS.y)<9;
+  const left=CONVOY_AT-st.t;$('clock').textContent=left>0?`Convoy in ${Math.ceil(left)} s`:`Convoy: ${st.passed} of 3 through`;
+  $('round').textContent=`Round ${st.round}`;
+  $('bHook').textContent=o?`Release ${o.id}`:'Hook';
+  const fit=$('bFit');if(o&&o.kind==='wheel'&&t.wheels<6){fit.disabled=Math.abs(t.v)>.4;fit.textContent='Fit wheel to hub'}else if(!o&&t.wheels===6&&t.hub){fit.disabled=Math.abs(t.v)>.4;fit.textContent='Pull wheel off hub'}else{fit.disabled=true;fit.textContent=t.wheels<6?'Bare hub':'Fit wheel'}
+  bp.disabled=!near||st.over;bp.textContent=st.stall?'Release to reverse':'Hold to press';
+}
+drawLed();
+function frame(ms){const dt=Math.min(.05,(ms-last)/1000||0);last=ms;if(!st.over){let a=dt;while(a>0){const h=Math.min(1/60,a);step(h);a-=h}}draw();ui();requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+setInterval(save,5000);
+}
+</script>
+</body>
+</html>
