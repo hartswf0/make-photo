@@ -1,0 +1,16 @@
+{
+ "count": 5330,
+ "checked": 20140,
+ "hits": {},
+ "outsideFoundation": {
+  "Bank": 49,
+  "Runway": 44,
+  "Dock": 57
+ },
+ "lens": [
+  -175.0,
+  31.181324637733606,
+  844.6722140110071
+ ],
+ "lensBlocks": 0
+}

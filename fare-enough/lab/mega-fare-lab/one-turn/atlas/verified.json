@@ -1,0 +1,30 @@
+{
+  "g9": {
+    "model": "Rise9",
+    "source": "solve/flatS",
+    "parts": 5330,
+    "timesteps": 12153,
+    "receipts": 300,
+    "first": 9.133,
+    "last": 607.053,
+    "maxRequestToTray": 1.5944,
+    "turns": 51,
+    "sweptQueries": 65921,
+    "worstOverlap": 0.66543,
+    "contactMax": 0.9814
+  },
+  "g5": {
+    "model": "Rise",
+    "source": "solve/flatB",
+    "parts": 5307,
+    "timesteps": 12088,
+    "receipts": 300,
+    "first": 5.044,
+    "last": 603.022,
+    "maxRequestToTray": 1.5973,
+    "turns": 53,
+    "sweptQueries": 62709,
+    "worstOverlap": 0.6643,
+    "contactMax": 0.8784
+  }
+}

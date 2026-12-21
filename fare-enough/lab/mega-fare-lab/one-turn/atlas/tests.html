@@ -1,0 +1,68 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rise • Test stand</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:20px 18px 80px;background:#f3f1eb;color:#211f1c;max-width:900px;font:15px/1.48 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+nav,.line,.pair,header{display:flex;gap:14px;align-items:center;justify-content:space-between}nav{flex-wrap:wrap}a{color:inherit;text-decoration-color:#b8a699;text-underline-offset:4px;font-weight:650}a:hover{color:#b41a25}header{margin:32px 0 15px;align-items:flex-end}h1,h2,h3,p{margin:0}h1{font:900 clamp(38px,7vw,68px)/1 Arial;letter-spacing:-.069em}h2{font-size:26px;letter-spacing:-.05em;line-height:1.1;margin-bottom:14px}h3{font-size:17px;letter-spacing:-.03em}p{margin:10px 0}small,#mode,.flag,output{font:650 12px/1.35 ui-monospace,monospace;letter-spacing:.02em}.flag{color:white;background:#b41720;padding:6px 11px;border-radius:5px;white-space:nowrap}.pane,article{padding:21px;border-radius:16px;background:#fffefa}section,details{margin-top:14px}.pair{align-items:stretch}.pair>*{flex:1;min-width:0}.big{font:bold clamp(26px,5vw,46px)/1.2 Arial;letter-spacing:-.055em}.bad{color:#b41720}strong{color:#035c52}select{border:1px solid #ada99e;background:transparent;border-radius:10px;padding:9px;font-weight:650;color:inherit;max-width:100%}progress,input{width:100%;accent-color:#be2024}progress{height:17px}.ok{accent-color:#12776d}summary{font-weight:bold;cursor:pointer}table{width:100%;border-collapse:collapse;margin-top:16px;font-size:14px}td,th{text-align:right;border-bottom:1px solid #eee6dc;padding:6px 3px}td:first-child,th:first-child{text-align:left}svg{width:100%;height:auto}label{display:block;font-weight:600}#children{font-size:14px}#children b{color:#b41720}#elite{overflow-wrap:anywhere}a.pill{background:#221f1c;color:white;border-radius:30px;padding:9px 14px;text-decoration:none;font-size:14px}#attempts{max-height:440px;overflow:auto}.line{flex-wrap:wrap}
+@media(max-width:590px){body{padding:14px 10px;font-size:14px}.pane,article{padding:15px}.pair{gap:6px}.pair article{padding:12px}table{font-size:12px}small,output{font-size:10px}h2{font-size:22px}header{align-items:center}.flag{font-size:10px}.pair article a{font-size:13px}}
+</style>
+<nav><a href="./">← Machine</a><a href="hardware.html">Motor bench</a><a href="production/compare.html">Parts</a><a href="Rise.zip">Source ↓</a></nav>
+<header><h1>Rise / 300</h1><span class="flag">HARDWARE HOLD</span></header>
+<section class="pane"><div class="line"><h2>Will the lift turn?</h2><select aria-label="Load" id="model"><option value="bothBanks">Twice peak load</option><option value="projected">Concurrent load</option><option value="screen">With startup friction</option></select></div>
+<div class="pair" id="drives"></div>
+<div class="line"><label for="case">Test condition</label><select id="case"><option value="nominal">20% reserve</option><option value="lowSupply">Lower supply</option><option value="adverse">Combined stress</option></select></div>
+<p id="why"></p>
+<details><summary>What changes under load?</summary><p>Headroom uses the remaining crank torque as a share of the estimated ceiling. Twice peak assigns the worst single-bank force to both banks at the full 16 mm lever. Concurrent load uses each reaction at its recorded angle. The friction allowance comes from short startup tests.</p>
+<p>Each score uses an estimated 263.29 g and 262.29 g for the two banks after adding 79.11 g. Start at 0.5 N of guide drag and a 250 ms ramp. Lower supply scales torque and speed by 0.8. Combined stress also adds 10 g imbalance, 2 N total drag, 125 ms ramp time, 25% extra contact and lower efficiency. A hard jam can exceed these cases.</p>
+<p>The 9:1 drive moves the load to a smaller final pinion. Check for tooth spreading, axle deflection and bearing movement before increasing motor duty.</p><a href="redteam/comparison.md">Calculation sheets</a> · <a href="transmission/README.md">Gear and bearing checks</a></details></section>
+<section class="pane"><div class="line"><h2>One ball per request</h2><a class="pill" href="./?gear=g9&amp;trial=N">Watch trial N stop ↗</a></div>
+<p id="summary"></p>
+<div id="short"></div>
+<p>Each run starts with 300 inert 18.5 mm spheres. Contact overlap above 1 mm invalidates a simulation. It does not measure a physical jam. A separate geometry check samples the actual ball centers near the floor.</p>
+<details><summary>All trials, including failures</summary><div id="attempts"><table><thead><tr><th>Trial</th><th>rpm</th><th>Solver Hz</th><th>Catches</th><th>Peak mm</th><th>Deck¹ mm</th></tr></thead><tbody id="rows"></tbody></table></div><p>¹ Independent spot check during startup. Trials vary solver settings, fill pattern and geometry. Several repeat the same seed. Their success fraction cannot predict machine reliability.</p>
+<a href="solve/trials.csv">All inputs ↓</a> · <a href="solve/geometry.json">Deck checks</a> · <a href="solve/notes.md">Flow methods</a></details>
+</section>
+<section class="pane"><h2>Front gate speed</h2><div class="pair" id="gate"></div><p>The 420°/s controller gives the ball more time to clear. It also raises estimated torque. In the 16 mm negative controls, queues with two or more balls emptied in one cycle. Keep this cassette to its tested size.</p>
+<p>The separate bench test models trapezoidal moves. The full-bin runs use smooth half-cosines. The two timing profiles still need a combined physical test.</p>
+<a href="control/gate_probe.json">Gate trials</a> · <a href="redteam/Gates.md">Axial forces</a> · <a href="control/README.md">Bench protocol</a></section>
+<section class="pane"><h2>Which prompt survived?</h2>
+<div class="line"><b id="round"></b><output id="points"></output></div><svg viewBox="0 0 500 100" id="plot" aria-label="Best and median stress passes by generation"></svg>
+<label for="gen">Scrub generations</label><input id="gen" type="range" min="0" max="24" value="24"><p id="elite"></p><p id="children"></p><small>BEST IN RED · MEDIAN IN GRAY</small>
+<details><summary>How selection works</summary><p id="meth"></p><p>This is a finite prompt grammar. Each tournament selects a task instruction and a mutation instruction, then recombines or changes them. It scores mechanical constraints over a shared demand. New language model calls and new particle simulations do not run inside this loop. The design needs to pass the independent flow tests too.</p>
+<a href="lineage.json">All parents and children</a> · <a href="breed.py">Reproduce the tournament</a> · <a href="redteam/standings.csv">200 configurations</a></details>
+</section>
+<section class="pane"><h2>What still needs a bench</h2>
+<p>Test independent power isolation, direction, unloaded travel, marker contrast and stall response first. Secure the ballast, ramps, lid and phone. Gauge the chute and measure guide drag. Use an independent count and film the tray. Increase the load only after the previous level passes.</p>
+<p>Reject any missed or double delivery, uncommanded motion, lost index, loose mount or sustained overload. The live system needs an operator to confirm both the staged ball and receipt. The software has no automatic tray sensor.</p>
+<a href="production/nine.html">Build record</a> · <a href="transmission/outlet9-fit.json">9:1 outlet fit</a> · <a href="transmission/outlet-fit.json">5:1 outlet fit</a></section>
+<script type="module">
+const $=id=>document.getElementById(id), get=p=>fetch(p).then(r=>r.json())
+const [load,flow,geo,gate,tree]=await Promise.all(['redteam/report.json','solve/report.json','solve/geometry.json','control/gate_probe.json','lineage.json'].map(get))
+function torque(){
+ const key=$('model').value,c=$('case').value
+ $('drives').innerHTML=['nine','comparison'].map((k,i)=>{
+  const h=load[k][key][c],m=h.torqueMarginPctOfBudget,ok=m>0&&h.speedMargin>=0
+  return '<article><a href="./?gear=g'+(i?5:9)+'&view=3">'+(i?5:9)+':1 drive ↗</a><div class="big '+(ok?'':'bad')+'">'+m.toFixed(1)+'%</div><small>TORQUE HEADROOM</small><progress class="'+(ok?'ok':'')+'" max="'+h.budget+'" value="'+h.required+'"></progress><p>'+h.required.toFixed(1)+' / '+h.budget.toFixed(1)+' mN·m</p><p class="'+(h.speedMargin<0?'bad':'')+'">'+h.motorRPM+' / '+h.rpmLimit.toFixed(1)+' rpm</p></article>'
+ }).join('')
+ $('why').textContent='Bars show torque demand. The motor speed is shown against its limit. Load sources for 9:1 include '+load.nineSource.join(', ')+'.'
+}
+$('case').onchange=$('model').onchange=torque;torque()
+const cs=Object.fromEntries(geo.checks.map(v=>[v.trial,v.analyticMaxDuringProbe_mm]))
+for(const v of flow.results){
+ const d=cs[v.code],ok=v.complete&&!(d>1)
+ $('rows').insertAdjacentHTML('beforeend','<tr><td><a href="solve/flat'+v.code+'.json">'+v.code+'</a></td><td>'+(60/v.T).toFixed(0)+'</td><td>'+v.hz+'</td><td>'+v.catches+'</td><td class="'+(v.maxDepth>1?'bad':'')+'">'+v.maxDepth.toFixed(3)+'</td><td class="'+(d>1?'bad':'')+'">'+(d?.toFixed(3)??'·')+'</td></tr>')
+ if(['A','B','S','Y1','Y5','N'].includes(v.code))$('short').insertAdjacentHTML('beforeend','<div class="line"><b>'+v.code+' · '+60/v.T+' rpm</b><span class="'+(ok?'':'bad')+'">'+v.catches+' / 300 · '+(ok?'completed':d>1?'deck limit':v.fault)+'</span></div><progress value="'+v.catches+'" max="300" class="'+(ok?'ok':'')+'"></progress>')
+}
+$('summary').textContent=flow.results.filter(v=>v.complete).length+' of '+flow.results.length+' trials completed the full sequence under the solver criterion. The deck check is separate.'
+$('gate').innerHTML=[420,500].map(k=>{let a=gate.summary[k];return '<article><b>'+k+'°/s</b><div class="big">'+Math.round(a.primary.minClearanceMs)+' ms</div><small>MIN. CLEAR TIME</small><p>'+a.primary.maxFrontMNm.toFixed(1)+' mN·m peak</p>'+[a.primary,a.offset].reduce((s,x)=>s+x.pass,0)+' / 144 passed</article>'}).join('')
+const points=(k,max=144)=>tree.track.map((v,i)=>(5+490*i/24)+','+(94-89*v[k]/max)).join(' ')
+function gen(){
+ const n=+$('gen').value,r=tree.track[n],b=tree.lineage[r.best]
+ $('plot').innerHTML=['median','passed'].map((k,i)=>'<polyline fill="none" points="'+points(k)+'" stroke="'+(i?'#bf1824':'#b8aca2')+'" stroke-width="3"/>').join('')+'<circle fill="#222" r="5" cx="'+(5+490*n/24)+'" cy="'+(94-89*r.passed/144)+'"/>'
+ $('round').textContent='Generation '+n
+ $('points').textContent=r.passed+' / 144 stress cases'
+ $('elite').textContent=b.P.replace('0.200000000','0.2')
+ $('children').textContent='Mutation · '+b.M
+}
+$('gen').oninput=gen;gen()
+$('meth').textContent='32 initial pairs, 24 generations and '+tree.unique+' distinct task prompts. Each candidate faced the same '+tree.challenge_mNm.toFixed(2)+' mN·m contact term. Ties favor modeled builds and then worst-case reserve. An exhaustive 200-way comparison '+(tree.found?'confirmed the top selection.':'found a better candidate.')
+</script></html>

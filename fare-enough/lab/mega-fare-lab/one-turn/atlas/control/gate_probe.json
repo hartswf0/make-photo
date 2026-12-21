@@ -1,0 +1,8820 @@
+{
+ "rapier": "0.21.0",
+ "screen": {
+  "rpm": 80.64000000000001,
+  "mNm": 26.112000000000002,
+  "massKg": 0.04,
+  "guideDragN": 0.5,
+  "efficiency": 0.8
+ },
+ "summary": {
+  "420": {
+   "frontMs": 420.2381,
+   "rearMs": 377.40385,
+   "cycleMs": 1890.28388,
+   "frontRpm": 70,
+   "frontMarginRpm": 10.64,
+   "primary": {
+    "tests": 120,
+    "pass": 120,
+    "faults": {},
+    "minClearanceMs": 168.05861,
+    "maxOverlapMm": 0.36286,
+    "maxFrontMNm": 19.96406,
+    "maxRearMNm": 13.79292,
+    "peakFrontN": 1.55201,
+    "peakRearN": 0.58289
+   },
+   "offset": {
+    "tests": 24,
+    "pass": 24,
+    "faults": {},
+    "minClearanceMs": 160.04579,
+    "maxOverlapMm": 0.32966,
+    "maxFrontMNm": 16.67315,
+    "maxRearMNm": 13.79292,
+    "peakFrontN": 1.19051,
+    "peakRearN": 0.36708
+   },
+   "small": {
+    "tests": 5,
+    "pass": 1,
+    "faults": {
+     "multiple": 4
+    },
+    "minClearanceMs": 197.22527,
+    "maxOverlapMm": 0.15152,
+    "maxFrontMNm": 14.29953,
+    "maxRearMNm": 13.79292,
+    "peakFrontN": 0.08226,
+    "peakRearN": 0
+   }
+  },
+  "500": {
+   "frontMs": 379.28571,
+   "rearMs": 377.40385,
+   "cycleMs": 1808.37912,
+   "frontRpm": 83.33333,
+   "frontMarginRpm": -2.69333,
+   "primary": {
+    "tests": 120,
+    "pass": 120,
+    "faults": {},
+    "minClearanceMs": 138.91178,
+    "maxOverlapMm": 0.3513,
+    "maxFrontMNm": 17.3876,
+    "maxRearMNm": 13.79292,
+    "peakFrontN": 1.40607,
+    "peakRearN": 0.90642
+   },
+   "offset": {
+    "tests": 24,
+    "pass": 24,
+    "faults": {},
+    "minClearanceMs": 130.95238,
+    "maxOverlapMm": 0.33826,
+    "maxFrontMNm": 16.85543,
+    "maxRearMNm": 13.79292,
+    "peakFrontN": 1.12472,
+    "peakRearN": 0.36049
+   },
+   "small": {
+    "tests": 5,
+    "pass": 1,
+    "faults": {
+     "multiple": 4
+    },
+    "minClearanceMs": 164.60623,
+    "maxOverlapMm": 0.15163,
+    "maxFrontMNm": 14.29952,
+    "maxRearMNm": 13.79292,
+    "peakFrontN": 0.08226,
+    "peakRearN": 0
+   }
+  }
+ },
+ "rows": [
+  {
+   "n": 1,
+   "d": 18.2,
+   "mu": 0.15,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86667
+    }
+   ],
+   "clearanceMs": 152.10623,
+   "overlapMm": 0.07083,
+   "front": {
+    "normalN": 0.01148,
+    "axialBoundN": 0.00172,
+    "mNm": 14.11802,
+    "peakAt": 0.43333
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.37708
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.2,
+   "mu": 0.15,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87917
+    }
+   ],
+   "clearanceMs": 180.55861,
+   "overlapMm": 0.07083,
+   "front": {
+    "normalN": 0.01148,
+    "axialBoundN": 0.00172,
+    "mNm": 14.11802,
+    "peakAt": 0.43333
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.45833
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.2,
+   "mu": 0.15,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86458
+    }
+   ],
+   "clearanceMs": 154.18956,
+   "overlapMm": 0.132,
+   "front": {
+    "normalN": 0.30556,
+    "axialBoundN": 0.04583,
+    "mNm": 14.14931,
+    "peakAt": 0.47708
+   },
+   "rear": {
+    "normalN": 0.17924,
+    "axialBoundN": 0.17641,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.2,
+   "mu": 0.15,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87708
+    }
+   ],
+   "clearanceMs": 182.64194,
+   "overlapMm": 0.11787,
+   "front": {
+    "normalN": 0.30415,
+    "axialBoundN": 0.04562,
+    "mNm": 14.14931,
+    "peakAt": 0.47708
+   },
+   "rear": {
+    "normalN": 0.17609,
+    "axialBoundN": 0.1733,
+    "mNm": 13.79292,
+    "peakAt": 1.46042
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.2,
+   "mu": 0.15,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86458
+    }
+   ],
+   "clearanceMs": 154.18956,
+   "overlapMm": 0.27836,
+   "front": {
+    "normalN": 0.57383,
+    "axialBoundN": 0.08608,
+    "mNm": 14.18405,
+    "peakAt": 0.47708
+   },
+   "rear": {
+    "normalN": 0.2385,
+    "axialBoundN": 0.23471,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.2,
+   "mu": 0.15,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87708
+    }
+   ],
+   "clearanceMs": 182.64194,
+   "overlapMm": 0.27705,
+   "front": {
+    "normalN": 0.56725,
+    "axialBoundN": 0.08509,
+    "mNm": 14.18405,
+    "peakAt": 0.47708
+   },
+   "rear": {
+    "normalN": 0.23817,
+    "axialBoundN": 0.23439,
+    "mNm": 13.79292,
+    "peakAt": 1.4625
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.2,
+   "mu": 0.15,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.8625
+    }
+   ],
+   "clearanceMs": 158.35623,
+   "overlapMm": 0.25348,
+   "front": {
+    "normalN": 0.89758,
+    "axialBoundN": 0.13464,
+    "mNm": 14.21656,
+    "peakAt": 0.47708
+   },
+   "rear": {
+    "normalN": 0.28488,
+    "axialBoundN": 0.28082,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.2,
+   "mu": 0.15,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87917
+    }
+   ],
+   "clearanceMs": 182.64194,
+   "overlapMm": 0.26816,
+   "front": {
+    "normalN": 0.40486,
+    "axialBoundN": 0.06073,
+    "mNm": 14.21656,
+    "peakAt": 0.47708
+   },
+   "rear": {
+    "normalN": 0.24415,
+    "axialBoundN": 0.23983,
+    "mNm": 13.79292,
+    "peakAt": 1.4625
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.2,
+   "mu": 0.15,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86042
+    }
+   ],
+   "clearanceMs": 158.35623,
+   "overlapMm": 0.2443,
+   "front": {
+    "normalN": 0.51858,
+    "axialBoundN": 0.07779,
+    "mNm": 14.2898,
+    "peakAt": 0.55208
+   },
+   "rear": {
+    "normalN": 0.2415,
+    "axialBoundN": 0.23808,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.2,
+   "mu": 0.15,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87708
+    }
+   ],
+   "clearanceMs": 182.64194,
+   "overlapMm": 0.2899,
+   "front": {
+    "normalN": 0.42759,
+    "axialBoundN": 0.06414,
+    "mNm": 14.24728,
+    "peakAt": 0.47708
+   },
+   "rear": {
+    "normalN": 0.28712,
+    "axialBoundN": 0.28234,
+    "mNm": 13.79292,
+    "peakAt": 1.4625
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.2,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88125
+    }
+   ],
+   "clearanceMs": 141.68956,
+   "overlapMm": 0.07063,
+   "front": {
+    "normalN": 0.01101,
+    "axialBoundN": 0.00242,
+    "mNm": 14.12308,
+    "peakAt": 0.43333
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.37708
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.2,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.89375
+    }
+   ],
+   "clearanceMs": 170.14194,
+   "overlapMm": 0.07062,
+   "front": {
+    "normalN": 0.01101,
+    "axialBoundN": 0.00242,
+    "mNm": 14.12308,
+    "peakAt": 0.43333
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.45833
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.2,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87708
+    }
+   ],
+   "clearanceMs": 145.85623,
+   "overlapMm": 0.17343,
+   "front": {
+    "normalN": 0.28972,
+    "axialBoundN": 0.06374,
+    "mNm": 14.18177,
+    "peakAt": 0.47708
+   },
+   "rear": {
+    "normalN": 0.13296,
+    "axialBoundN": 0.13325,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.2,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.89375
+    }
+   ],
+   "clearanceMs": 170.14194,
+   "overlapMm": 0.14184,
+   "front": {
+    "normalN": 0.2888,
+    "axialBoundN": 0.06354,
+    "mNm": 14.18177,
+    "peakAt": 0.47708
+   },
+   "rear": {
+    "normalN": 0.18457,
+    "axialBoundN": 0.1852,
+    "mNm": 13.79292,
+    "peakAt": 1.46042
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.2,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87708
+    }
+   ],
+   "clearanceMs": 145.85623,
+   "overlapMm": 0.17836,
+   "front": {
+    "normalN": 0.55277,
+    "axialBoundN": 0.12161,
+    "mNm": 14.24336,
+    "peakAt": 0.47708
+   },
+   "rear": {
+    "normalN": 0.18862,
+    "axialBoundN": 0.18955,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.2,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.89375
+    }
+   ],
+   "clearanceMs": 170.14194,
+   "overlapMm": 0.27967,
+   "front": {
+    "normalN": 0.28969,
+    "axialBoundN": 0.06373,
+    "mNm": 14.24336,
+    "peakAt": 0.47708
+   },
+   "rear": {
+    "normalN": 0.25336,
+    "axialBoundN": 0.2542,
+    "mNm": 13.79292,
+    "peakAt": 1.46042
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.2,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88125
+    }
+   ],
+   "clearanceMs": 141.68956,
+   "overlapMm": 0.16956,
+   "front": {
+    "normalN": 0.8585,
+    "axialBoundN": 0.18887,
+    "mNm": 14.30985,
+    "peakAt": 0.47708
+   },
+   "rear": {
+    "normalN": 0.23266,
+    "axialBoundN": 0.23333,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.2,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.89375
+    }
+   ],
+   "clearanceMs": 170.14194,
+   "overlapMm": 0.16956,
+   "front": {
+    "normalN": 0.54917,
+    "axialBoundN": 0.12082,
+    "mNm": 14.30985,
+    "peakAt": 0.47708
+   },
+   "rear": {
+    "normalN": 0.24277,
+    "axialBoundN": 0.2435,
+    "mNm": 13.79292,
+    "peakAt": 1.46042
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.2,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88125
+    }
+   ],
+   "clearanceMs": 141.68956,
+   "overlapMm": 0.16986,
+   "front": {
+    "normalN": 1.17276,
+    "axialBoundN": 0.25801,
+    "mNm": 14.37347,
+    "peakAt": 0.47708
+   },
+   "rear": {
+    "normalN": 0.21925,
+    "axialBoundN": 0.21995,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.2,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.89167
+    }
+   ],
+   "clearanceMs": 172.22527,
+   "overlapMm": 0.17509,
+   "front": {
+    "normalN": 0.72904,
+    "axialBoundN": 0.16039,
+    "mNm": 14.37347,
+    "peakAt": 0.47708
+   },
+   "rear": {
+    "normalN": 0.21906,
+    "axialBoundN": 0.21976,
+    "mNm": 13.79292,
+    "peakAt": 1.4625
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.2,
+   "mu": 0.42,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87917
+    }
+   ],
+   "clearanceMs": 143.77289,
+   "overlapMm": 0.07442,
+   "front": {
+    "normalN": 0.00863,
+    "axialBoundN": 0.00362,
+    "mNm": 14.13305,
+    "peakAt": 0.43333
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.37708
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.2,
+   "mu": 0.42,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88958
+    }
+   ],
+   "clearanceMs": 174.30861,
+   "overlapMm": 0.07428,
+   "front": {
+    "normalN": 0.00863,
+    "axialBoundN": 0.00362,
+    "mNm": 14.13305,
+    "peakAt": 0.43333
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.45833
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.2,
+   "mu": 0.42,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87292
+    }
+   ],
+   "clearanceMs": 150.02289,
+   "overlapMm": 0.11683,
+   "front": {
+    "normalN": 0.2896,
+    "axialBoundN": 0.12163,
+    "mNm": 14.38473,
+    "peakAt": 0.45208
+   },
+   "rear": {
+    "normalN": 0.11405,
+    "axialBoundN": 0.12367,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.2,
+   "mu": 0.42,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88333
+    }
+   ],
+   "clearanceMs": 180.55861,
+   "overlapMm": 0.11683,
+   "front": {
+    "normalN": 0.2887,
+    "axialBoundN": 0.12126,
+    "mNm": 14.38473,
+    "peakAt": 0.45208
+   },
+   "rear": {
+    "normalN": 0.11417,
+    "axialBoundN": 0.1238,
+    "mNm": 13.79292,
+    "peakAt": 1.46042
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.2,
+   "mu": 0.42,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87292
+    }
+   ],
+   "clearanceMs": 150.02289,
+   "overlapMm": 0.20436,
+   "front": {
+    "normalN": 0.52579,
+    "axialBoundN": 0.22083,
+    "mNm": 14.6074,
+    "peakAt": 0.45833
+   },
+   "rear": {
+    "normalN": 0.12181,
+    "axialBoundN": 0.1321,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.2,
+   "mu": 0.42,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88333
+    }
+   ],
+   "clearanceMs": 180.55861,
+   "overlapMm": 0.11683,
+   "front": {
+    "normalN": 0.28917,
+    "axialBoundN": 0.12145,
+    "mNm": 14.6074,
+    "peakAt": 0.45833
+   },
+   "rear": {
+    "normalN": 0.1216,
+    "axialBoundN": 0.13187,
+    "mNm": 13.79292,
+    "peakAt": 1.46042
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.2,
+   "mu": 0.42,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85208
+    }
+   ],
+   "clearanceMs": 170.85623,
+   "overlapMm": 0.21072,
+   "front": {
+    "normalN": 0.54744,
+    "axialBoundN": 0.22993,
+    "mNm": 14.81834,
+    "peakAt": 0.44583
+   },
+   "rear": {
+    "normalN": 0.11908,
+    "axialBoundN": 0.12915,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.2,
+   "mu": 0.42,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86042
+    }
+   ],
+   "clearanceMs": 203.47527,
+   "overlapMm": 0.18579,
+   "front": {
+    "normalN": 0.53982,
+    "axialBoundN": 0.22672,
+    "mNm": 14.81834,
+    "peakAt": 0.44583
+   },
+   "rear": {
+    "normalN": 0.11901,
+    "axialBoundN": 0.12908,
+    "mNm": 13.79292,
+    "peakAt": 1.4625
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.2,
+   "mu": 0.42,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87292
+    }
+   ],
+   "clearanceMs": 150.02289,
+   "overlapMm": 0.25525,
+   "front": {
+    "normalN": 0.61477,
+    "axialBoundN": 0.25821,
+    "mNm": 15.4495,
+    "peakAt": 0.52708
+   },
+   "rear": {
+    "normalN": 0.19986,
+    "axialBoundN": 0.21668,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.2,
+   "mu": 0.42,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88125
+    }
+   ],
+   "clearanceMs": 182.64194,
+   "overlapMm": 0.18773,
+   "front": {
+    "normalN": 0.51665,
+    "axialBoundN": 0.21699,
+    "mNm": 15.47098,
+    "peakAt": 0.52708
+   },
+   "rear": {
+    "normalN": 0.17985,
+    "axialBoundN": 0.19499,
+    "mNm": 13.79292,
+    "peakAt": 1.46042
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.2,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87917
+    }
+   ],
+   "clearanceMs": 143.77289,
+   "overlapMm": 0.07819,
+   "front": {
+    "normalN": 0.0073,
+    "axialBoundN": 0.00438,
+    "mNm": 14.14014,
+    "peakAt": 0.53125
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.37708
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.2,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88958
+    }
+   ],
+   "clearanceMs": 174.30861,
+   "overlapMm": 0.07819,
+   "front": {
+    "normalN": 0.0073,
+    "axialBoundN": 0.00438,
+    "mNm": 14.14014,
+    "peakAt": 0.53333
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.45833
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.2,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87292
+    }
+   ],
+   "clearanceMs": 150.02289,
+   "overlapMm": 0.1139,
+   "front": {
+    "normalN": 0.2893,
+    "axialBoundN": 0.17358,
+    "mNm": 14.58791,
+    "peakAt": 0.45208
+   },
+   "rear": {
+    "normalN": 0.09198,
+    "axialBoundN": 0.10647,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.2,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88333
+    }
+   ],
+   "clearanceMs": 180.55861,
+   "overlapMm": 0.1139,
+   "front": {
+    "normalN": 0.28861,
+    "axialBoundN": 0.17317,
+    "mNm": 14.58791,
+    "peakAt": 0.45208
+   },
+   "rear": {
+    "normalN": 0.09197,
+    "axialBoundN": 0.10646,
+    "mNm": 13.79292,
+    "peakAt": 1.46042
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.2,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85417
+    }
+   ],
+   "clearanceMs": 168.77289,
+   "overlapMm": 0.20558,
+   "front": {
+    "normalN": 0.54146,
+    "axialBoundN": 0.32488,
+    "mNm": 15.23961,
+    "peakAt": 0.53542
+   },
+   "rear": {
+    "normalN": 0.08055,
+    "axialBoundN": 0.09337,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.2,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86042
+    }
+   ],
+   "clearanceMs": 203.47527,
+   "overlapMm": 0.2084,
+   "front": {
+    "normalN": 0.29075,
+    "axialBoundN": 0.17445,
+    "mNm": 15.21585,
+    "peakAt": 0.54375
+   },
+   "rear": {
+    "normalN": 0.08241,
+    "axialBoundN": 0.09542,
+    "mNm": 13.79292,
+    "peakAt": 1.46042
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.2,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85833
+    }
+   ],
+   "clearanceMs": 164.60623,
+   "overlapMm": 0.29725,
+   "front": {
+    "normalN": 0.68684,
+    "axialBoundN": 0.4121,
+    "mNm": 16.32177,
+    "peakAt": 0.51875
+   },
+   "rear": {
+    "normalN": 0.12568,
+    "axialBoundN": 0.14371,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.2,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85833
+    }
+   ],
+   "clearanceMs": 205.55861,
+   "overlapMm": 0.30748,
+   "front": {
+    "normalN": 0.60983,
+    "axialBoundN": 0.3659,
+    "mNm": 16.3021,
+    "peakAt": 0.51875
+   },
+   "rear": {
+    "normalN": 0.30481,
+    "axialBoundN": 0.34848,
+    "mNm": 13.79292,
+    "peakAt": 1.4625
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.2,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85833
+    }
+   ],
+   "clearanceMs": 164.60623,
+   "overlapMm": 0.29397,
+   "front": {
+    "normalN": 0.49265,
+    "axialBoundN": 0.29559,
+    "mNm": 16.84971,
+    "peakAt": 0.52083
+   },
+   "rear": {
+    "normalN": 0.30833,
+    "axialBoundN": 0.35249,
+    "mNm": 13.79292,
+    "peakAt": 1.38125
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.2,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87083
+    }
+   ],
+   "clearanceMs": 193.05861,
+   "overlapMm": 0.25523,
+   "front": {
+    "normalN": 0.2978,
+    "axialBoundN": 0.17868,
+    "mNm": 16.83583,
+    "peakAt": 0.52083
+   },
+   "rear": {
+    "normalN": 0.10115,
+    "axialBoundN": 0.11744,
+    "mNm": 13.79292,
+    "peakAt": 1.4625
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.5,
+   "mu": 0.15,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85833
+    }
+   ],
+   "clearanceMs": 162.52289,
+   "overlapMm": 0.07421,
+   "front": {
+    "normalN": 0.03013,
+    "axialBoundN": 0.00754,
+    "mNm": 14.128,
+    "peakAt": 0.56667
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.37708
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.5,
+   "mu": 0.15,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87292
+    }
+   ],
+   "clearanceMs": 186.80861,
+   "overlapMm": 0.07409,
+   "front": {
+    "normalN": 0.01946,
+    "axialBoundN": 0.00462,
+    "mNm": 14.12418,
+    "peakAt": 0.56458
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.45833
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.5,
+   "mu": 0.15,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.83542
+    }
+   ],
+   "clearanceMs": 181.27289,
+   "overlapMm": 0.13239,
+   "front": {
+    "normalN": 0.30782,
+    "axialBoundN": 0.04617,
+    "mNm": 14.14177,
+    "peakAt": 0.49792
+   },
+   "rear": {
+    "normalN": 0.2118,
+    "axialBoundN": 0.20518,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.5,
+   "mu": 0.15,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86458
+    }
+   ],
+   "clearanceMs": 195.14194,
+   "overlapMm": 0.14845,
+   "front": {
+    "normalN": 0.30664,
+    "axialBoundN": 0.046,
+    "mNm": 14.14177,
+    "peakAt": 0.49792
+   },
+   "rear": {
+    "normalN": 0.18688,
+    "axialBoundN": 0.18042,
+    "mNm": 13.79292,
+    "peakAt": 1.46042
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.5,
+   "mu": 0.15,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.83542
+    }
+   ],
+   "clearanceMs": 183.35623,
+   "overlapMm": 0.23857,
+   "front": {
+    "normalN": 0.30531,
+    "axialBoundN": 0.0458,
+    "mNm": 14.17469,
+    "peakAt": 0.49792
+   },
+   "rear": {
+    "normalN": 0.21708,
+    "axialBoundN": 0.21039,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.5,
+   "mu": 0.15,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.8625
+    }
+   ],
+   "clearanceMs": 197.22527,
+   "overlapMm": 0.26077,
+   "front": {
+    "normalN": 0.59264,
+    "axialBoundN": 0.0889,
+    "mNm": 14.17469,
+    "peakAt": 0.49792
+   },
+   "rear": {
+    "normalN": 0.19189,
+    "axialBoundN": 0.18642,
+    "mNm": 13.79292,
+    "peakAt": 1.4625
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.5,
+   "mu": 0.15,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.83542
+    }
+   ],
+   "clearanceMs": 183.35623,
+   "overlapMm": 0.29661,
+   "front": {
+    "normalN": 0.54047,
+    "axialBoundN": 0.08107,
+    "mNm": 14.1968,
+    "peakAt": 0.49792
+   },
+   "rear": {
+    "normalN": 0.53825,
+    "axialBoundN": 0.52199,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.5,
+   "mu": 0.15,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85417
+    }
+   ],
+   "clearanceMs": 205.55861,
+   "overlapMm": 0.27811,
+   "front": {
+    "normalN": 0.62011,
+    "axialBoundN": 0.09302,
+    "mNm": 14.1968,
+    "peakAt": 0.49792
+   },
+   "rear": {
+    "normalN": 0.22893,
+    "axialBoundN": 0.21527,
+    "mNm": 13.79292,
+    "peakAt": 1.4625
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.5,
+   "mu": 0.15,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.83958
+    }
+   ],
+   "clearanceMs": 179.18956,
+   "overlapMm": 0.33072,
+   "front": {
+    "normalN": 0.95852,
+    "axialBoundN": 0.14378,
+    "mNm": 14.22865,
+    "peakAt": 0.49792
+   },
+   "rear": {
+    "normalN": 0.46232,
+    "axialBoundN": 0.44813,
+    "mNm": 13.79292,
+    "peakAt": 1.38125
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.5,
+   "mu": 0.15,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85
+    }
+   ],
+   "clearanceMs": 207.64194,
+   "overlapMm": 0.36286,
+   "front": {
+    "normalN": 0.54026,
+    "axialBoundN": 0.08104,
+    "mNm": 14.22865,
+    "peakAt": 0.49792
+   },
+   "rear": {
+    "normalN": 0.17122,
+    "axialBoundN": 0.16191,
+    "mNm": 13.79292,
+    "peakAt": 1.4625
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.5,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86667
+    }
+   ],
+   "clearanceMs": 156.27289,
+   "overlapMm": 0.07292,
+   "front": {
+    "normalN": 0.03073,
+    "axialBoundN": 0.00983,
+    "mNm": 14.1612,
+    "peakAt": 0.56875
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.37708
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.5,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87917
+    }
+   ],
+   "clearanceMs": 184.72527,
+   "overlapMm": 0.07279,
+   "front": {
+    "normalN": 0.0279,
+    "axialBoundN": 0.0091,
+    "mNm": 14.15326,
+    "peakAt": 0.57292
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.45833
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.5,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86667
+    }
+   ],
+   "clearanceMs": 154.18956,
+   "overlapMm": 0.12965,
+   "front": {
+    "normalN": 0.29804,
+    "axialBoundN": 0.06557,
+    "mNm": 14.20565,
+    "peakAt": 0.56875
+   },
+   "rear": {
+    "normalN": 0.16085,
+    "axialBoundN": 0.1593,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.5,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88333
+    }
+   ],
+   "clearanceMs": 180.55861,
+   "overlapMm": 0.17979,
+   "front": {
+    "normalN": 0.29697,
+    "axialBoundN": 0.06533,
+    "mNm": 14.18966,
+    "peakAt": 0.56667
+   },
+   "rear": {
+    "normalN": 0.13578,
+    "axialBoundN": 0.13465,
+    "mNm": 13.79292,
+    "peakAt": 1.46042
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.5,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86458
+    }
+   ],
+   "clearanceMs": 158.35623,
+   "overlapMm": 0.15875,
+   "front": {
+    "normalN": 0.61236,
+    "axialBoundN": 0.13472,
+    "mNm": 14.29719,
+    "peakAt": 0.56667
+   },
+   "rear": {
+    "normalN": 0.15994,
+    "axialBoundN": 0.15921,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.5,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88125
+    }
+   ],
+   "clearanceMs": 180.55861,
+   "overlapMm": 0.19906,
+   "front": {
+    "normalN": 0.56578,
+    "axialBoundN": 0.12447,
+    "mNm": 14.27463,
+    "peakAt": 0.57083
+   },
+   "rear": {
+    "normalN": 0.11512,
+    "axialBoundN": 0.11479,
+    "mNm": 13.79292,
+    "peakAt": 1.46042
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.5,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86875
+    }
+   ],
+   "clearanceMs": 154.18956,
+   "overlapMm": 0.1833,
+   "front": {
+    "normalN": 0.85951,
+    "axialBoundN": 0.18909,
+    "mNm": 14.3245,
+    "peakAt": 0.49167
+   },
+   "rear": {
+    "normalN": 0.36741,
+    "axialBoundN": 0.36765,
+    "mNm": 13.79292,
+    "peakAt": 1.38125
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.5,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87917
+    }
+   ],
+   "clearanceMs": 182.64194,
+   "overlapMm": 0.29173,
+   "front": {
+    "normalN": 0.55652,
+    "axialBoundN": 0.12243,
+    "mNm": 14.3245,
+    "peakAt": 0.49167
+   },
+   "rear": {
+    "normalN": 0.40365,
+    "axialBoundN": 0.4033,
+    "mNm": 13.79292,
+    "peakAt": 1.4625
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.5,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86875
+    }
+   ],
+   "clearanceMs": 154.18956,
+   "overlapMm": 0.33063,
+   "front": {
+    "normalN": 0.46552,
+    "axialBoundN": 0.10241,
+    "mNm": 14.391,
+    "peakAt": 0.49167
+   },
+   "rear": {
+    "normalN": 0.33337,
+    "axialBoundN": 0.33374,
+    "mNm": 13.79292,
+    "peakAt": 1.38125
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.5,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.8875
+    }
+   ],
+   "clearanceMs": 174.30861,
+   "overlapMm": 0.2997,
+   "front": {
+    "normalN": 0.57881,
+    "axialBoundN": 0.12734,
+    "mNm": 14.391,
+    "peakAt": 0.49167
+   },
+   "rear": {
+    "normalN": 0.2274,
+    "axialBoundN": 0.22719,
+    "mNm": 13.79292,
+    "peakAt": 1.4625
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.5,
+   "mu": 0.42,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87292
+    }
+   ],
+   "clearanceMs": 150.02289,
+   "overlapMm": 0.07551,
+   "front": {
+    "normalN": 0.01964,
+    "axialBoundN": 0.00975,
+    "mNm": 14.2082,
+    "peakAt": 0.56042
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.37708
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.5,
+   "mu": 0.42,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88333
+    }
+   ],
+   "clearanceMs": 180.55861,
+   "overlapMm": 0.07584,
+   "front": {
+    "normalN": 0.02014,
+    "axialBoundN": 0.01019,
+    "mNm": 14.20748,
+    "peakAt": 0.56667
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.45833
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.5,
+   "mu": 0.42,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.875
+    }
+   ],
+   "clearanceMs": 147.93956,
+   "overlapMm": 0.09124,
+   "front": {
+    "normalN": 0.29784,
+    "axialBoundN": 0.12509,
+    "mNm": 14.34204,
+    "peakAt": 0.4875
+   },
+   "rear": {
+    "normalN": 0.11027,
+    "axialBoundN": 0.11931,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.5,
+   "mu": 0.42,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.8875
+    }
+   ],
+   "clearanceMs": 174.30861,
+   "overlapMm": 0.09089,
+   "front": {
+    "normalN": 0.2969,
+    "axialBoundN": 0.1247,
+    "mNm": 14.34204,
+    "peakAt": 0.4875
+   },
+   "rear": {
+    "normalN": 0.117,
+    "axialBoundN": 0.12662,
+    "mNm": 13.79292,
+    "peakAt": 1.46042
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.5,
+   "mu": 0.42,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88125
+    }
+   ],
+   "clearanceMs": 141.68956,
+   "overlapMm": 0.21355,
+   "front": {
+    "normalN": 0.60901,
+    "axialBoundN": 0.25578,
+    "mNm": 14.55586,
+    "peakAt": 0.4875
+   },
+   "rear": {
+    "normalN": 0.07506,
+    "axialBoundN": 0.08126,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.5,
+   "mu": 0.42,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.89583
+    }
+   ],
+   "clearanceMs": 168.05861,
+   "overlapMm": 0.20359,
+   "front": {
+    "normalN": 0.5515,
+    "axialBoundN": 0.23163,
+    "mNm": 14.55586,
+    "peakAt": 0.4875
+   },
+   "rear": {
+    "normalN": 0.09643,
+    "axialBoundN": 0.10439,
+    "mNm": 13.79292,
+    "peakAt": 1.46042
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.5,
+   "mu": 0.42,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86875
+    }
+   ],
+   "clearanceMs": 152.10623,
+   "overlapMm": 0.31701,
+   "front": {
+    "normalN": 0.85484,
+    "axialBoundN": 0.35903,
+    "mNm": 14.79583,
+    "peakAt": 0.48333
+   },
+   "rear": {
+    "normalN": 0.18589,
+    "axialBoundN": 0.20117,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.5,
+   "mu": 0.42,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88125
+    }
+   ],
+   "clearanceMs": 180.55861,
+   "overlapMm": 0.3175,
+   "front": {
+    "normalN": 0.82859,
+    "axialBoundN": 0.34801,
+    "mNm": 14.79583,
+    "peakAt": 0.48333
+   },
+   "rear": {
+    "normalN": 0.18611,
+    "axialBoundN": 0.2014,
+    "mNm": 13.79292,
+    "peakAt": 1.46042
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.5,
+   "mu": 0.42,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87083
+    }
+   ],
+   "clearanceMs": 152.10623,
+   "overlapMm": 0.27192,
+   "front": {
+    "normalN": 0.54677,
+    "axialBoundN": 0.22964,
+    "mNm": 15.4455,
+    "peakAt": 0.53125
+   },
+   "rear": {
+    "normalN": 0.10926,
+    "axialBoundN": 0.11837,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.5,
+   "mu": 0.42,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88542
+    }
+   ],
+   "clearanceMs": 178.47527,
+   "overlapMm": 0.21072,
+   "front": {
+    "normalN": 0.58809,
+    "axialBoundN": 0.247,
+    "mNm": 15.43957,
+    "peakAt": 0.53125
+   },
+   "rear": {
+    "normalN": 0.10803,
+    "axialBoundN": 0.117,
+    "mNm": 13.79292,
+    "peakAt": 1.4625
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.5,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87292
+    }
+   ],
+   "clearanceMs": 150.02289,
+   "overlapMm": 0.07794,
+   "front": {
+    "normalN": 0.01788,
+    "axialBoundN": 0.01209,
+    "mNm": 14.24797,
+    "peakAt": 0.56042
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.37708
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.5,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88333
+    }
+   ],
+   "clearanceMs": 180.55861,
+   "overlapMm": 0.07741,
+   "front": {
+    "normalN": 0.01877,
+    "axialBoundN": 0.01288,
+    "mNm": 14.25192,
+    "peakAt": 0.56667
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.45833
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.5,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.875
+    }
+   ],
+   "clearanceMs": 147.93956,
+   "overlapMm": 0.08728,
+   "front": {
+    "normalN": 0.29804,
+    "axialBoundN": 0.17882,
+    "mNm": 14.54701,
+    "peakAt": 0.48958
+   },
+   "rear": {
+    "normalN": 0.06938,
+    "axialBoundN": 0.08064,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.5,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.89167
+    }
+   ],
+   "clearanceMs": 172.22527,
+   "overlapMm": 0.08953,
+   "front": {
+    "normalN": 0.29682,
+    "axialBoundN": 0.17809,
+    "mNm": 14.54701,
+    "peakAt": 0.48958
+   },
+   "rear": {
+    "normalN": 0.09033,
+    "axialBoundN": 0.10505,
+    "mNm": 13.79292,
+    "peakAt": 1.46042
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.5,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87917
+    }
+   ],
+   "clearanceMs": 143.77289,
+   "overlapMm": 0.30176,
+   "front": {
+    "normalN": 0.53848,
+    "axialBoundN": 0.32309,
+    "mNm": 15.09272,
+    "peakAt": 0.47917
+   },
+   "rear": {
+    "normalN": 0.11744,
+    "axialBoundN": 0.13662,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.5,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.8875
+    }
+   ],
+   "clearanceMs": 176.39194,
+   "overlapMm": 0.20986,
+   "front": {
+    "normalN": 0.2971,
+    "axialBoundN": 0.17826,
+    "mNm": 15.19047,
+    "peakAt": 0.57917
+   },
+   "rear": {
+    "normalN": 0.08542,
+    "axialBoundN": 0.09932,
+    "mNm": 13.79292,
+    "peakAt": 1.46042
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.5,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85833
+    }
+   ],
+   "clearanceMs": 164.60623,
+   "overlapMm": 0.28839,
+   "front": {
+    "normalN": 0.85426,
+    "axialBoundN": 0.51256,
+    "mNm": 15.93089,
+    "peakAt": 0.51042
+   },
+   "rear": {
+    "normalN": 0.14585,
+    "axialBoundN": 0.16981,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.5,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.8875
+    }
+   ],
+   "clearanceMs": 176.39194,
+   "overlapMm": 0.27973,
+   "front": {
+    "normalN": 0.58956,
+    "axialBoundN": 0.35373,
+    "mNm": 15.92341,
+    "peakAt": 0.51042
+   },
+   "rear": {
+    "normalN": 0.15926,
+    "axialBoundN": 0.18527,
+    "mNm": 13.79292,
+    "peakAt": 1.4625
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.5,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.8625
+    }
+   ],
+   "clearanceMs": 160.43956,
+   "overlapMm": 0.29423,
+   "front": {
+    "normalN": 0.74532,
+    "axialBoundN": 0.44719,
+    "mNm": 16.26695,
+    "peakAt": 0.51042
+   },
+   "rear": {
+    "normalN": 0.10024,
+    "axialBoundN": 0.11663,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.5,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.875
+    }
+   ],
+   "clearanceMs": 188.89194,
+   "overlapMm": 0.28449,
+   "front": {
+    "normalN": 0.61744,
+    "axialBoundN": 0.37046,
+    "mNm": 16.26568,
+    "peakAt": 0.51042
+   },
+   "rear": {
+    "normalN": 0.19128,
+    "axialBoundN": 0.22265,
+    "mNm": 13.79292,
+    "peakAt": 1.4625
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.8,
+   "mu": 0.15,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.83958
+    }
+   ],
+   "clearanceMs": 179.18956,
+   "overlapMm": 0.07083,
+   "front": {
+    "normalN": 0.01149,
+    "axialBoundN": 0.00172,
+    "mNm": 14.11796,
+    "peakAt": 0.43333
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.37708
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.8,
+   "mu": 0.15,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86667
+    }
+   ],
+   "clearanceMs": 190.97527,
+   "overlapMm": 0.07066,
+   "front": {
+    "normalN": 0.03431,
+    "axialBoundN": 0.01017,
+    "mNm": 14.11796,
+    "peakAt": 0.43333
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.45833
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.8,
+   "mu": 0.15,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85417
+    }
+   ],
+   "clearanceMs": 162.52289,
+   "overlapMm": 0.14829,
+   "front": {
+    "normalN": 0.31099,
+    "axialBoundN": 0.04665,
+    "mNm": 14.15027,
+    "peakAt": 0.49792
+   },
+   "rear": {
+    "normalN": 0.17716,
+    "axialBoundN": 0.16798,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.8,
+   "mu": 0.15,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86875
+    }
+   ],
+   "clearanceMs": 190.97527,
+   "overlapMm": 0.15011,
+   "front": {
+    "normalN": 0.31648,
+    "axialBoundN": 0.04747,
+    "mNm": 14.15027,
+    "peakAt": 0.49792
+   },
+   "rear": {
+    "normalN": 0.18923,
+    "axialBoundN": 0.17968,
+    "mNm": 13.79292,
+    "peakAt": 1.46042
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.8,
+   "mu": 0.15,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.84792
+    }
+   ],
+   "clearanceMs": 170.85623,
+   "overlapMm": 0.26492,
+   "front": {
+    "normalN": 0.60207,
+    "axialBoundN": 0.09031,
+    "mNm": 14.18134,
+    "peakAt": 0.49792
+   },
+   "rear": {
+    "normalN": 0.17159,
+    "axialBoundN": 0.15689,
+    "mNm": 13.79292,
+    "peakAt": 1.38125
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.8,
+   "mu": 0.15,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87083
+    }
+   ],
+   "clearanceMs": 188.89194,
+   "overlapMm": 0.24619,
+   "front": {
+    "normalN": 0.327,
+    "axialBoundN": 0.04905,
+    "mNm": 14.18134,
+    "peakAt": 0.49792
+   },
+   "rear": {
+    "normalN": 0.15403,
+    "axialBoundN": 0.14143,
+    "mNm": 13.79292,
+    "peakAt": 1.4625
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.8,
+   "mu": 0.15,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.84167
+    }
+   ],
+   "clearanceMs": 175.02289,
+   "overlapMm": 0.2823,
+   "front": {
+    "normalN": 0.62411,
+    "axialBoundN": 0.09362,
+    "mNm": 14.21293,
+    "peakAt": 0.49792
+   },
+   "rear": {
+    "normalN": 0.16791,
+    "axialBoundN": 0.15375,
+    "mNm": 13.79292,
+    "peakAt": 1.38333
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.8,
+   "mu": 0.15,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86042
+    }
+   ],
+   "clearanceMs": 197.22527,
+   "overlapMm": 0.27508,
+   "front": {
+    "normalN": 0.63465,
+    "axialBoundN": 0.0952,
+    "mNm": 14.21293,
+    "peakAt": 0.49792
+   },
+   "rear": {
+    "normalN": 0.16991,
+    "axialBoundN": 0.15597,
+    "mNm": 13.79292,
+    "peakAt": 1.4625
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.8,
+   "mu": 0.15,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.83958
+    }
+   ],
+   "clearanceMs": 177.10623,
+   "overlapMm": 0.31476,
+   "front": {
+    "normalN": 1.03832,
+    "axialBoundN": 0.15575,
+    "mNm": 14.24404,
+    "peakAt": 0.49792
+   },
+   "rear": {
+    "normalN": 0.1809,
+    "axialBoundN": 0.16596,
+    "mNm": 13.79292,
+    "peakAt": 1.38125
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.8,
+   "mu": 0.15,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86458
+    }
+   ],
+   "clearanceMs": 195.14194,
+   "overlapMm": 0.27042,
+   "front": {
+    "normalN": 0.65029,
+    "axialBoundN": 0.09754,
+    "mNm": 14.24404,
+    "peakAt": 0.49792
+   },
+   "rear": {
+    "normalN": 0.18214,
+    "axialBoundN": 0.16725,
+    "mNm": 13.79292,
+    "peakAt": 1.4625
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.8,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85208
+    }
+   ],
+   "clearanceMs": 168.77289,
+   "overlapMm": 0.07059,
+   "front": {
+    "normalN": 0.01103,
+    "axialBoundN": 0.00243,
+    "mNm": 14.123,
+    "peakAt": 0.43333
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.37708
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.8,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.875
+    }
+   ],
+   "clearanceMs": 186.80861,
+   "overlapMm": 0.07042,
+   "front": {
+    "normalN": 0.04221,
+    "axialBoundN": 0.01543,
+    "mNm": 14.15072,
+    "peakAt": 0.58958
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.45833
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.8,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85208
+    }
+   ],
+   "clearanceMs": 168.77289,
+   "overlapMm": 0.18596,
+   "front": {
+    "normalN": 0.30075,
+    "axialBoundN": 0.06617,
+    "mNm": 14.17922,
+    "peakAt": 0.50208
+   },
+   "rear": {
+    "normalN": 0.16283,
+    "axialBoundN": 0.15973,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.8,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86458
+    }
+   ],
+   "clearanceMs": 197.22527,
+   "overlapMm": 0.1858,
+   "front": {
+    "normalN": 0.30054,
+    "axialBoundN": 0.06612,
+    "mNm": 14.17922,
+    "peakAt": 0.50208
+   },
+   "rear": {
+    "normalN": 0.15826,
+    "axialBoundN": 0.15484,
+    "mNm": 13.79292,
+    "peakAt": 1.46042
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.8,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85208
+    }
+   ],
+   "clearanceMs": 170.85623,
+   "overlapMm": 0.19511,
+   "front": {
+    "normalN": 0.3014,
+    "axialBoundN": 0.06631,
+    "mNm": 14.23622,
+    "peakAt": 0.50208
+   },
+   "rear": {
+    "normalN": 0.26116,
+    "axialBoundN": 0.25542,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.8,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86458
+    }
+   ],
+   "clearanceMs": 197.22527,
+   "overlapMm": 0.28724,
+   "front": {
+    "normalN": 0.3007,
+    "axialBoundN": 0.06615,
+    "mNm": 14.23622,
+    "peakAt": 0.50208
+   },
+   "rear": {
+    "normalN": 0.17316,
+    "axialBoundN": 0.16953,
+    "mNm": 13.79292,
+    "peakAt": 1.4625
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.8,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85
+    }
+   ],
+   "clearanceMs": 170.85623,
+   "overlapMm": 0.32457,
+   "front": {
+    "normalN": 0.56735,
+    "axialBoundN": 0.12482,
+    "mNm": 14.29952,
+    "peakAt": 0.50208
+   },
+   "rear": {
+    "normalN": 0.36282,
+    "axialBoundN": 0.35469,
+    "mNm": 13.79292,
+    "peakAt": 1.38125
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.8,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86458
+    }
+   ],
+   "clearanceMs": 199.30861,
+   "overlapMm": 0.27253,
+   "front": {
+    "normalN": 0.46722,
+    "axialBoundN": 0.10279,
+    "mNm": 14.29952,
+    "peakAt": 0.50208
+   },
+   "rear": {
+    "normalN": 0.18926,
+    "axialBoundN": 0.18623,
+    "mNm": 13.79292,
+    "peakAt": 1.4625
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.8,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85208
+    }
+   ],
+   "clearanceMs": 168.77289,
+   "overlapMm": 0.30802,
+   "front": {
+    "normalN": 0.76105,
+    "axialBoundN": 0.16743,
+    "mNm": 14.36267,
+    "peakAt": 0.50208
+   },
+   "rear": {
+    "normalN": 0.36914,
+    "axialBoundN": 0.36311,
+    "mNm": 13.79292,
+    "peakAt": 1.38125
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.8,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87292
+    }
+   ],
+   "clearanceMs": 188.89194,
+   "overlapMm": 0.27548,
+   "front": {
+    "normalN": 0.39086,
+    "axialBoundN": 0.08599,
+    "mNm": 14.36267,
+    "peakAt": 0.50208
+   },
+   "rear": {
+    "normalN": 0.16529,
+    "axialBoundN": 0.15775,
+    "mNm": 13.79292,
+    "peakAt": 1.4625
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.8,
+   "mu": 0.42,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85208
+    }
+   ],
+   "clearanceMs": 168.77289,
+   "overlapMm": 0.07471,
+   "front": {
+    "normalN": 0.00875,
+    "axialBoundN": 0.00367,
+    "mNm": 14.13295,
+    "peakAt": 0.43333
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.37708
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.8,
+   "mu": 0.42,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.875
+    }
+   ],
+   "clearanceMs": 186.80861,
+   "overlapMm": 0.07455,
+   "front": {
+    "normalN": 0.03599,
+    "axialBoundN": 0.02029,
+    "mNm": 14.25259,
+    "peakAt": 0.58958
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.45833
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.8,
+   "mu": 0.42,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86042
+    }
+   ],
+   "clearanceMs": 160.43956,
+   "overlapMm": 0.11572,
+   "front": {
+    "normalN": 0.30088,
+    "axialBoundN": 0.12637,
+    "mNm": 14.29125,
+    "peakAt": 0.43333
+   },
+   "rear": {
+    "normalN": 0.09748,
+    "axialBoundN": 0.10494,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.8,
+   "mu": 0.42,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87917
+    }
+   ],
+   "clearanceMs": 182.64194,
+   "overlapMm": 0.16601,
+   "front": {
+    "normalN": 0.3,
+    "axialBoundN": 0.126,
+    "mNm": 14.29125,
+    "peakAt": 0.43333
+   },
+   "rear": {
+    "normalN": 0.08821,
+    "axialBoundN": 0.09496,
+    "mNm": 13.79292,
+    "peakAt": 1.46042
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.8,
+   "mu": 0.42,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87292
+    }
+   ],
+   "clearanceMs": 147.93956,
+   "overlapMm": 0.16551,
+   "front": {
+    "normalN": 0.55885,
+    "axialBoundN": 0.23472,
+    "mNm": 14.47734,
+    "peakAt": 0.5
+   },
+   "rear": {
+    "normalN": 0.09063,
+    "axialBoundN": 0.09767,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.8,
+   "mu": 0.42,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.8875
+    }
+   ],
+   "clearanceMs": 176.39194,
+   "overlapMm": 0.19345,
+   "front": {
+    "normalN": 0.5565,
+    "axialBoundN": 0.23373,
+    "mNm": 14.47734,
+    "peakAt": 0.5
+   },
+   "rear": {
+    "normalN": 0.1676,
+    "axialBoundN": 0.18079,
+    "mNm": 13.79292,
+    "peakAt": 1.46042
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.8,
+   "mu": 0.42,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85417
+    }
+   ],
+   "clearanceMs": 166.68956,
+   "overlapMm": 0.30899,
+   "front": {
+    "normalN": 0.6475,
+    "axialBoundN": 0.27195,
+    "mNm": 14.80489,
+    "peakAt": 0.50625
+   },
+   "rear": {
+    "normalN": 0.15853,
+    "axialBoundN": 0.17064,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.8,
+   "mu": 0.42,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86458
+    }
+   ],
+   "clearanceMs": 197.22527,
+   "overlapMm": 0.28741,
+   "front": {
+    "normalN": 0.61601,
+    "axialBoundN": 0.25872,
+    "mNm": 14.80489,
+    "peakAt": 0.50625
+   },
+   "rear": {
+    "normalN": 0.16013,
+    "axialBoundN": 0.17226,
+    "mNm": 13.79292,
+    "peakAt": 1.4625
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.8,
+   "mu": 0.42,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85417
+    }
+   ],
+   "clearanceMs": 166.68956,
+   "overlapMm": 0.26945,
+   "front": {
+    "normalN": 0.38816,
+    "axialBoundN": 0.16303,
+    "mNm": 15.73897,
+    "peakAt": 0.53958
+   },
+   "rear": {
+    "normalN": 0.13537,
+    "axialBoundN": 0.14576,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.8,
+   "mu": 0.42,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88125
+    }
+   ],
+   "clearanceMs": 180.55861,
+   "overlapMm": 0.18516,
+   "front": {
+    "normalN": 0.3017,
+    "axialBoundN": 0.12672,
+    "mNm": 15.71737,
+    "peakAt": 0.54167
+   },
+   "rear": {
+    "normalN": 0.10804,
+    "axialBoundN": 0.11634,
+    "mNm": 13.79292,
+    "peakAt": 1.4625
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.8,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85208
+    }
+   ],
+   "clearanceMs": 168.77289,
+   "overlapMm": 0.07798,
+   "front": {
+    "normalN": 0.00729,
+    "axialBoundN": 0.00437,
+    "mNm": 14.14012,
+    "peakAt": 0.5
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.37708
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.8,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87708
+    }
+   ],
+   "clearanceMs": 186.80861,
+   "overlapMm": 0.07792,
+   "front": {
+    "normalN": 0.03176,
+    "axialBoundN": 0.02357,
+    "mNm": 14.32151,
+    "peakAt": 0.58958
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.45833
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.8,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86042
+    }
+   ],
+   "clearanceMs": 160.43956,
+   "overlapMm": 0.17159,
+   "front": {
+    "normalN": 0.30059,
+    "axialBoundN": 0.18035,
+    "mNm": 14.49053,
+    "peakAt": 0.43333
+   },
+   "rear": {
+    "normalN": 0.07961,
+    "axialBoundN": 0.09282,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.8,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88125
+    }
+   ],
+   "clearanceMs": 182.64194,
+   "overlapMm": 0.08169,
+   "front": {
+    "normalN": 0.29997,
+    "axialBoundN": 0.17998,
+    "mNm": 14.49053,
+    "peakAt": 0.43333
+   },
+   "rear": {
+    "normalN": 0.08033,
+    "axialBoundN": 0.09365,
+    "mNm": 13.79292,
+    "peakAt": 1.46042
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.8,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87083
+    }
+   ],
+   "clearanceMs": 150.02289,
+   "overlapMm": 0.24195,
+   "front": {
+    "normalN": 0.56238,
+    "axialBoundN": 0.33743,
+    "mNm": 15.36335,
+    "peakAt": 0.52292
+   },
+   "rear": {
+    "normalN": 0.22747,
+    "axialBoundN": 0.26513,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.8,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88125
+    }
+   ],
+   "clearanceMs": 180.55861,
+   "overlapMm": 0.17735,
+   "front": {
+    "normalN": 0.29786,
+    "axialBoundN": 0.17872,
+    "mNm": 15.35306,
+    "peakAt": 0.52292
+   },
+   "rear": {
+    "normalN": 0.15557,
+    "axialBoundN": 0.1814,
+    "mNm": 13.79292,
+    "peakAt": 1.4625
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.8,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88333
+    }
+   ],
+   "clearanceMs": 139.60623,
+   "overlapMm": 0.24731,
+   "front": {
+    "normalN": 0.55414,
+    "axialBoundN": 0.33248,
+    "mNm": 16.08633,
+    "peakAt": 0.51458
+   },
+   "rear": {
+    "normalN": 0.10944,
+    "axialBoundN": 0.12763,
+    "mNm": 13.79292,
+    "peakAt": 1.38125
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.8,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88125
+    }
+   ],
+   "clearanceMs": 180.55861,
+   "overlapMm": 0.29234,
+   "front": {
+    "normalN": 0.55313,
+    "axialBoundN": 0.33188,
+    "mNm": 16.12604,
+    "peakAt": 0.51458
+   },
+   "rear": {
+    "normalN": 0.11851,
+    "axialBoundN": 0.1382,
+    "mNm": 13.79292,
+    "peakAt": 1.4625
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.8,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88333
+    }
+   ],
+   "clearanceMs": 139.60623,
+   "overlapMm": 0.26992,
+   "front": {
+    "normalN": 0.60476,
+    "axialBoundN": 0.36285,
+    "mNm": 16.49611,
+    "peakAt": 0.51458
+   },
+   "rear": {
+    "normalN": 0.11149,
+    "axialBoundN": 0.12996,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.8,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.8875
+    }
+   ],
+   "clearanceMs": 174.30861,
+   "overlapMm": 0.24248,
+   "front": {
+    "normalN": 0.29936,
+    "axialBoundN": 0.17962,
+    "mNm": 16.50817,
+    "peakAt": 0.51458
+   },
+   "rear": {
+    "normalN": 0.19549,
+    "axialBoundN": 0.22795,
+    "mNm": 13.79292,
+    "peakAt": 1.4625
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.2,
+   "mu": 0.15,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86528
+    }
+   ],
+   "clearanceMs": 154.18956,
+   "overlapMm": 0.07137,
+   "front": {
+    "normalN": 0.01102,
+    "axialBoundN": 0.00165,
+    "mNm": 14.11776,
+    "peakAt": 0.53056
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.37639
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.2,
+   "mu": 0.15,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87778
+    }
+   ],
+   "clearanceMs": 182.64194,
+   "overlapMm": 0.07129,
+   "front": {
+    "normalN": 0.01102,
+    "axialBoundN": 0.00165,
+    "mNm": 14.11776,
+    "peakAt": 0.53194
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.45833
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.2,
+   "mu": 0.15,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86806
+    }
+   ],
+   "clearanceMs": 151.41178,
+   "overlapMm": 0.15902,
+   "front": {
+    "normalN": 0.45064,
+    "axialBoundN": 0.0676,
+    "mNm": 14.16098,
+    "peakAt": 0.475
+   },
+   "rear": {
+    "normalN": 0.24557,
+    "axialBoundN": 0.24148,
+    "mNm": 13.79292,
+    "peakAt": 1.37778
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.2,
+   "mu": 0.15,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88056
+    }
+   ],
+   "clearanceMs": 179.86416,
+   "overlapMm": 0.16625,
+   "front": {
+    "normalN": 0.45617,
+    "axialBoundN": 0.06843,
+    "mNm": 14.16098,
+    "peakAt": 0.475
+   },
+   "rear": {
+    "normalN": 0.27491,
+    "axialBoundN": 0.26985,
+    "mNm": 13.79292,
+    "peakAt": 1.45972
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.2,
+   "mu": 0.15,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86806
+    }
+   ],
+   "clearanceMs": 151.41178,
+   "overlapMm": 0.29636,
+   "front": {
+    "normalN": 0.4776,
+    "axialBoundN": 0.07164,
+    "mNm": 14.20449,
+    "peakAt": 0.47361
+   },
+   "rear": {
+    "normalN": 0.44098,
+    "axialBoundN": 0.43243,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.2,
+   "mu": 0.15,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88056
+    }
+   ],
+   "clearanceMs": 179.86416,
+   "overlapMm": 0.29635,
+   "front": {
+    "normalN": 0.48026,
+    "axialBoundN": 0.07204,
+    "mNm": 14.20449,
+    "peakAt": 0.47361
+   },
+   "rear": {
+    "normalN": 0.44091,
+    "axialBoundN": 0.43236,
+    "mNm": 13.79292,
+    "peakAt": 1.46111
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.2,
+   "mu": 0.15,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86806
+    }
+   ],
+   "clearanceMs": 151.41178,
+   "overlapMm": 0.30546,
+   "front": {
+    "normalN": 0.87428,
+    "axialBoundN": 0.13114,
+    "mNm": 14.24245,
+    "peakAt": 0.47361
+   },
+   "rear": {
+    "normalN": 0.58483,
+    "axialBoundN": 0.57355,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.2,
+   "mu": 0.15,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88056
+    }
+   ],
+   "clearanceMs": 179.86416,
+   "overlapMm": 0.30547,
+   "front": {
+    "normalN": 0.87305,
+    "axialBoundN": 0.13096,
+    "mNm": 14.24245,
+    "peakAt": 0.47361
+   },
+   "rear": {
+    "normalN": 0.58289,
+    "axialBoundN": 0.57166,
+    "mNm": 13.79292,
+    "peakAt": 1.46111
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.2,
+   "mu": 0.15,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86806
+    }
+   ],
+   "clearanceMs": 151.41178,
+   "overlapMm": 0.30729,
+   "front": {
+    "normalN": 1.10917,
+    "axialBoundN": 0.16638,
+    "mNm": 14.28419,
+    "peakAt": 0.475
+   },
+   "rear": {
+    "normalN": 0.90642,
+    "axialBoundN": 0.88912,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.2,
+   "mu": 0.15,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88194
+    }
+   ],
+   "clearanceMs": 178.47527,
+   "overlapMm": 0.34237,
+   "front": {
+    "normalN": 1.04858,
+    "axialBoundN": 0.15729,
+    "mNm": 14.28419,
+    "peakAt": 0.475
+   },
+   "rear": {
+    "normalN": 0.55684,
+    "axialBoundN": 0.54624,
+    "mNm": 13.79292,
+    "peakAt": 1.46111
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.2,
+   "mu": 0.22,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87083
+    }
+   ],
+   "clearanceMs": 151.41178,
+   "overlapMm": 0.06856,
+   "front": {
+    "normalN": 0.01027,
+    "axialBoundN": 0.00226,
+    "mNm": 14.12232,
+    "peakAt": 0.52361
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.37639
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.2,
+   "mu": 0.22,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88194
+    }
+   ],
+   "clearanceMs": 181.25305,
+   "overlapMm": 0.06852,
+   "front": {
+    "normalN": 0.01027,
+    "axialBoundN": 0.00226,
+    "mNm": 14.12232,
+    "peakAt": 0.525
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.45833
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.2,
+   "mu": 0.22,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87639
+    }
+   ],
+   "clearanceMs": 145.85623,
+   "overlapMm": 0.1667,
+   "front": {
+    "normalN": 0.43643,
+    "axialBoundN": 0.09601,
+    "mNm": 14.22153,
+    "peakAt": 0.46389
+   },
+   "rear": {
+    "normalN": 0.22276,
+    "axialBoundN": 0.22339,
+    "mNm": 13.79292,
+    "peakAt": 1.37778
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.2,
+   "mu": 0.22,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88889
+    }
+   ],
+   "clearanceMs": 174.30861,
+   "overlapMm": 0.16691,
+   "front": {
+    "normalN": 0.43643,
+    "axialBoundN": 0.09602,
+    "mNm": 14.22153,
+    "peakAt": 0.46389
+   },
+   "rear": {
+    "normalN": 0.22141,
+    "axialBoundN": 0.22204,
+    "mNm": 13.79292,
+    "peakAt": 1.45972
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.2,
+   "mu": 0.22,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87639
+    }
+   ],
+   "clearanceMs": 145.85623,
+   "overlapMm": 0.18455,
+   "front": {
+    "normalN": 0.52486,
+    "axialBoundN": 0.11547,
+    "mNm": 14.31136,
+    "peakAt": 0.46389
+   },
+   "rear": {
+    "normalN": 0.40642,
+    "axialBoundN": 0.40752,
+    "mNm": 13.79292,
+    "peakAt": 1.37778
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.2,
+   "mu": 0.22,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88889
+    }
+   ],
+   "clearanceMs": 174.30861,
+   "overlapMm": 0.27656,
+   "front": {
+    "normalN": 0.51087,
+    "axialBoundN": 0.11239,
+    "mNm": 14.31136,
+    "peakAt": 0.46389
+   },
+   "rear": {
+    "normalN": 0.40621,
+    "axialBoundN": 0.4073,
+    "mNm": 13.79292,
+    "peakAt": 1.45972
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.2,
+   "mu": 0.22,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.875
+    }
+   ],
+   "clearanceMs": 148.634,
+   "overlapMm": 0.34757,
+   "front": {
+    "normalN": 0.82898,
+    "axialBoundN": 0.18238,
+    "mNm": 14.40406,
+    "peakAt": 0.46389
+   },
+   "rear": {
+    "normalN": 0.53845,
+    "axialBoundN": 0.53989,
+    "mNm": 13.79292,
+    "peakAt": 1.37778
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.2,
+   "mu": 0.22,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88611
+    }
+   ],
+   "clearanceMs": 178.47527,
+   "overlapMm": 0.34724,
+   "front": {
+    "normalN": 0.82752,
+    "axialBoundN": 0.18205,
+    "mNm": 14.40406,
+    "peakAt": 0.46389
+   },
+   "rear": {
+    "normalN": 0.53866,
+    "axialBoundN": 0.5401,
+    "mNm": 13.79292,
+    "peakAt": 1.46111
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.2,
+   "mu": 0.22,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87361
+    }
+   ],
+   "clearanceMs": 150.02289,
+   "overlapMm": 0.31452,
+   "front": {
+    "normalN": 0.79727,
+    "axialBoundN": 0.1754,
+    "mNm": 14.49598,
+    "peakAt": 0.46389
+   },
+   "rear": {
+    "normalN": 0.40598,
+    "axialBoundN": 0.40715,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.2,
+   "mu": 0.22,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88472
+    }
+   ],
+   "clearanceMs": 179.86416,
+   "overlapMm": 0.26134,
+   "front": {
+    "normalN": 0.88868,
+    "axialBoundN": 0.19551,
+    "mNm": 14.49598,
+    "peakAt": 0.46389
+   },
+   "rear": {
+    "normalN": 0.40551,
+    "axialBoundN": 0.40669,
+    "mNm": 13.79292,
+    "peakAt": 1.46111
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.2,
+   "mu": 0.42,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87639
+    }
+   ],
+   "clearanceMs": 145.85623,
+   "overlapMm": 0.06922,
+   "front": {
+    "normalN": 0.00822,
+    "axialBoundN": 0.00345,
+    "mNm": 14.13289,
+    "peakAt": 0.52917
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.37639
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.2,
+   "mu": 0.42,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88889
+    }
+   ],
+   "clearanceMs": 174.30861,
+   "overlapMm": 0.06922,
+   "front": {
+    "normalN": 0.00822,
+    "axialBoundN": 0.00345,
+    "mNm": 14.13289,
+    "peakAt": 0.53194
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.45833
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.2,
+   "mu": 0.42,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86944
+    }
+   ],
+   "clearanceMs": 152.80067,
+   "overlapMm": 0.10556,
+   "front": {
+    "normalN": 0.43609,
+    "axialBoundN": 0.18316,
+    "mNm": 14.24919,
+    "peakAt": 0.43333
+   },
+   "rear": {
+    "normalN": 0.20004,
+    "axialBoundN": 0.21691,
+    "mNm": 13.79292,
+    "peakAt": 1.37778
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.2,
+   "mu": 0.42,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88194
+    }
+   ],
+   "clearanceMs": 181.25305,
+   "overlapMm": 0.10556,
+   "front": {
+    "normalN": 0.43609,
+    "axialBoundN": 0.18316,
+    "mNm": 14.24919,
+    "peakAt": 0.43333
+   },
+   "rear": {
+    "normalN": 0.20011,
+    "axialBoundN": 0.21699,
+    "mNm": 13.79292,
+    "peakAt": 1.45972
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.2,
+   "mu": 0.42,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86944
+    }
+   ],
+   "clearanceMs": 152.80067,
+   "overlapMm": 0.31178,
+   "front": {
+    "normalN": 0.43669,
+    "axialBoundN": 0.18341,
+    "mNm": 14.37296,
+    "peakAt": 0.43333
+   },
+   "rear": {
+    "normalN": 0.12372,
+    "axialBoundN": 0.13416,
+    "mNm": 13.79292,
+    "peakAt": 1.37778
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.2,
+   "mu": 0.42,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88056
+    }
+   ],
+   "clearanceMs": 182.64194,
+   "overlapMm": 0.31142,
+   "front": {
+    "normalN": 0.43698,
+    "axialBoundN": 0.18353,
+    "mNm": 14.37296,
+    "peakAt": 0.43333
+   },
+   "rear": {
+    "normalN": 0.12019,
+    "axialBoundN": 0.13033,
+    "mNm": 13.79292,
+    "peakAt": 1.45972
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.2,
+   "mu": 0.42,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85972
+    }
+   ],
+   "clearanceMs": 163.91178,
+   "overlapMm": 0.15347,
+   "front": {
+    "normalN": 0.78584,
+    "axialBoundN": 0.33005,
+    "mNm": 14.4737,
+    "peakAt": 0.43472
+   },
+   "rear": {
+    "normalN": 0.14492,
+    "axialBoundN": 0.15716,
+    "mNm": 13.79292,
+    "peakAt": 1.37778
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.2,
+   "mu": 0.42,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86944
+    }
+   ],
+   "clearanceMs": 195.14194,
+   "overlapMm": 0.13309,
+   "front": {
+    "normalN": 0.43212,
+    "axialBoundN": 0.18149,
+    "mNm": 14.4737,
+    "peakAt": 0.43472
+   },
+   "rear": {
+    "normalN": 0.137,
+    "axialBoundN": 0.14857,
+    "mNm": 13.79292,
+    "peakAt": 1.45972
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.2,
+   "mu": 0.42,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85
+    }
+   ],
+   "clearanceMs": 172.24512,
+   "overlapMm": 0.28313,
+   "front": {
+    "normalN": 0.84735,
+    "axialBoundN": 0.35589,
+    "mNm": 14.63577,
+    "peakAt": 0.43333
+   },
+   "rear": {
+    "normalN": 0.17239,
+    "axialBoundN": 0.18692,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.2,
+   "mu": 0.42,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85694
+    }
+   ],
+   "clearanceMs": 206.25305,
+   "overlapMm": 0.29695,
+   "front": {
+    "normalN": 0.54401,
+    "axialBoundN": 0.22849,
+    "mNm": 14.63577,
+    "peakAt": 0.43333
+   },
+   "rear": {
+    "normalN": 0.20185,
+    "axialBoundN": 0.21886,
+    "mNm": 13.79292,
+    "peakAt": 1.46111
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.2,
+   "mu": 0.6,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86806
+    }
+   ],
+   "clearanceMs": 154.18956,
+   "overlapMm": 0.06555,
+   "front": {
+    "normalN": 0.00711,
+    "axialBoundN": 0.00426,
+    "mNm": 14.14013,
+    "peakAt": 0.52083
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.37639
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.2,
+   "mu": 0.6,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87917
+    }
+   ],
+   "clearanceMs": 184.03083,
+   "overlapMm": 0.06555,
+   "front": {
+    "normalN": 0.00711,
+    "axialBoundN": 0.00426,
+    "mNm": 14.14013,
+    "peakAt": 0.52222
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.45833
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.2,
+   "mu": 0.6,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86944
+    }
+   ],
+   "clearanceMs": 152.80067,
+   "overlapMm": 0.13516,
+   "front": {
+    "normalN": 0.43594,
+    "axialBoundN": 0.26157,
+    "mNm": 14.43879,
+    "peakAt": 0.43333
+   },
+   "rear": {
+    "normalN": 0.15703,
+    "axialBoundN": 0.1818,
+    "mNm": 13.79292,
+    "peakAt": 1.37778
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.2,
+   "mu": 0.6,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87917
+    }
+   ],
+   "clearanceMs": 184.03083,
+   "overlapMm": 0.13516,
+   "front": {
+    "normalN": 0.43594,
+    "axialBoundN": 0.26157,
+    "mNm": 14.43879,
+    "peakAt": 0.43333
+   },
+   "rear": {
+    "normalN": 0.15705,
+    "axialBoundN": 0.18181,
+    "mNm": 13.79292,
+    "peakAt": 1.45972
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.2,
+   "mu": 0.6,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86806
+    }
+   ],
+   "clearanceMs": 155.57845,
+   "overlapMm": 0.31543,
+   "front": {
+    "normalN": 0.43648,
+    "axialBoundN": 0.26189,
+    "mNm": 15.67138,
+    "peakAt": 0.53472
+   },
+   "rear": {
+    "normalN": 0.13708,
+    "axialBoundN": 0.15874,
+    "mNm": 13.79292,
+    "peakAt": 1.37778
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.2,
+   "mu": 0.6,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87778
+    }
+   ],
+   "clearanceMs": 186.80861,
+   "overlapMm": 0.31367,
+   "front": {
+    "normalN": 0.43665,
+    "axialBoundN": 0.26199,
+    "mNm": 15.54614,
+    "peakAt": 0.53194
+   },
+   "rear": {
+    "normalN": 0.12101,
+    "axialBoundN": 0.14016,
+    "mNm": 13.79292,
+    "peakAt": 1.45972
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.2,
+   "mu": 0.6,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86528
+    }
+   ],
+   "clearanceMs": 158.35623,
+   "overlapMm": 0.25031,
+   "front": {
+    "normalN": 0.82562,
+    "axialBoundN": 0.49537,
+    "mNm": 16.62862,
+    "peakAt": 0.53611
+   },
+   "rear": {
+    "normalN": 0.34069,
+    "axialBoundN": 0.38967,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.2,
+   "mu": 0.6,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88472
+    }
+   ],
+   "clearanceMs": 178.47527,
+   "overlapMm": 0.16439,
+   "front": {
+    "normalN": 0.43352,
+    "axialBoundN": 0.26011,
+    "mNm": 16.48819,
+    "peakAt": 0.53889
+   },
+   "rear": {
+    "normalN": 0.13886,
+    "axialBoundN": 0.16097,
+    "mNm": 13.79292,
+    "peakAt": 1.45972
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.2,
+   "mu": 0.6,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.8625
+    }
+   ],
+   "clearanceMs": 161.134,
+   "overlapMm": 0.26263,
+   "front": {
+    "normalN": 0.7232,
+    "axialBoundN": 0.43392,
+    "mNm": 17.03298,
+    "peakAt": 0.53889
+   },
+   "rear": {
+    "normalN": 0.14921,
+    "axialBoundN": 0.17061,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.2,
+   "mu": 0.6,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85972
+    }
+   ],
+   "clearanceMs": 203.47527,
+   "overlapMm": 0.31812,
+   "front": {
+    "normalN": 0.90055,
+    "axialBoundN": 0.54033,
+    "mNm": 16.70481,
+    "peakAt": 0.54167
+   },
+   "rear": {
+    "normalN": 0.13996,
+    "axialBoundN": 0.16129,
+    "mNm": 13.79292,
+    "peakAt": 1.45972
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.5,
+   "mu": 0.15,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87083
+    }
+   ],
+   "clearanceMs": 148.634,
+   "overlapMm": 0.07167,
+   "front": {
+    "normalN": 0.01105,
+    "axialBoundN": 0.00166,
+    "mNm": 14.11776,
+    "peakAt": 0.47361
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.37639
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.5,
+   "mu": 0.15,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88333
+    }
+   ],
+   "clearanceMs": 177.08639,
+   "overlapMm": 0.07158,
+   "front": {
+    "normalN": 0.01105,
+    "axialBoundN": 0.00166,
+    "mNm": 14.11776,
+    "peakAt": 0.47361
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.45833
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.5,
+   "mu": 0.15,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85972
+    }
+   ],
+   "clearanceMs": 159.74512,
+   "overlapMm": 0.17209,
+   "front": {
+    "normalN": 0.46356,
+    "axialBoundN": 0.06953,
+    "mNm": 14.16565,
+    "peakAt": 0.55833
+   },
+   "rear": {
+    "normalN": 0.19715,
+    "axialBoundN": 0.19029,
+    "mNm": 13.79292,
+    "peakAt": 1.37778
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.5,
+   "mu": 0.15,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87361
+    }
+   ],
+   "clearanceMs": 185.41972,
+   "overlapMm": 0.17792,
+   "front": {
+    "normalN": 0.46362,
+    "axialBoundN": 0.06954,
+    "mNm": 14.15193,
+    "peakAt": 0.48889
+   },
+   "rear": {
+    "normalN": 0.25529,
+    "axialBoundN": 0.24662,
+    "mNm": 13.79292,
+    "peakAt": 1.45972
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.5,
+   "mu": 0.15,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85972
+    }
+   ],
+   "clearanceMs": 159.74512,
+   "overlapMm": 0.26485,
+   "front": {
+    "normalN": 0.46118,
+    "axialBoundN": 0.06918,
+    "mNm": 14.1982,
+    "peakAt": 0.55833
+   },
+   "rear": {
+    "normalN": 0.24013,
+    "axialBoundN": 0.23329,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.5,
+   "mu": 0.15,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.875
+    }
+   ],
+   "clearanceMs": 185.41972,
+   "overlapMm": 0.25584,
+   "front": {
+    "normalN": 0.46028,
+    "axialBoundN": 0.06904,
+    "mNm": 14.19035,
+    "peakAt": 0.48889
+   },
+   "rear": {
+    "normalN": 0.23343,
+    "axialBoundN": 0.22673,
+    "mNm": 13.79292,
+    "peakAt": 1.46111
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.5,
+   "mu": 0.15,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85694
+    }
+   ],
+   "clearanceMs": 162.52289,
+   "overlapMm": 0.22821,
+   "front": {
+    "normalN": 1.0221,
+    "axialBoundN": 0.15332,
+    "mNm": 14.21736,
+    "peakAt": 0.48889
+   },
+   "rear": {
+    "normalN": 0.60271,
+    "axialBoundN": 0.56495,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.5,
+   "mu": 0.15,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87083
+    }
+   ],
+   "clearanceMs": 188.1975,
+   "overlapMm": 0.18748,
+   "front": {
+    "normalN": 1.07747,
+    "axialBoundN": 0.16162,
+    "mNm": 14.21736,
+    "peakAt": 0.48889
+   },
+   "rear": {
+    "normalN": 0.5751,
+    "axialBoundN": 0.53922,
+    "mNm": 13.79292,
+    "peakAt": 1.46111
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.5,
+   "mu": 0.15,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85
+    }
+   ],
+   "clearanceMs": 168.07845,
+   "overlapMm": 0.32103,
+   "front": {
+    "normalN": 0.55276,
+    "axialBoundN": 0.08291,
+    "mNm": 14.2518,
+    "peakAt": 0.48889
+   },
+   "rear": {
+    "normalN": 0.38019,
+    "axialBoundN": 0.35711,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.5,
+   "mu": 0.15,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.8625
+    }
+   ],
+   "clearanceMs": 196.53083,
+   "overlapMm": 0.3044,
+   "front": {
+    "normalN": 0.60845,
+    "axialBoundN": 0.09127,
+    "mNm": 14.2518,
+    "peakAt": 0.48889
+   },
+   "rear": {
+    "normalN": 0.43192,
+    "axialBoundN": 0.4069,
+    "mNm": 13.79292,
+    "peakAt": 1.46111
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.5,
+   "mu": 0.22,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86944
+    }
+   ],
+   "clearanceMs": 152.80067,
+   "overlapMm": 0.06844,
+   "front": {
+    "normalN": 0.02928,
+    "axialBoundN": 0.00867,
+    "mNm": 14.16964,
+    "peakAt": 0.55972
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.37639
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.5,
+   "mu": 0.22,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88194
+    }
+   ],
+   "clearanceMs": 181.25305,
+   "overlapMm": 0.06829,
+   "front": {
+    "normalN": 0.02723,
+    "axialBoundN": 0.00816,
+    "mNm": 14.1636,
+    "peakAt": 0.56389
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.45833
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.5,
+   "mu": 0.22,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86667
+    }
+   ],
+   "clearanceMs": 155.57845,
+   "overlapMm": 0.16318,
+   "front": {
+    "normalN": 0.44306,
+    "axialBoundN": 0.09747,
+    "mNm": 14.2389,
+    "peakAt": 0.56528
+   },
+   "rear": {
+    "normalN": 0.14863,
+    "axialBoundN": 0.14718,
+    "mNm": 13.79292,
+    "peakAt": 1.37778
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.5,
+   "mu": 0.22,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87917
+    }
+   ],
+   "clearanceMs": 184.03083,
+   "overlapMm": 0.16299,
+   "front": {
+    "normalN": 0.44307,
+    "axialBoundN": 0.09747,
+    "mNm": 14.22008,
+    "peakAt": 0.56806
+   },
+   "rear": {
+    "normalN": 0.19709,
+    "axialBoundN": 0.19523,
+    "mNm": 13.79292,
+    "peakAt": 1.45972
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.5,
+   "mu": 0.22,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86667
+    }
+   ],
+   "clearanceMs": 155.57845,
+   "overlapMm": 0.3513,
+   "front": {
+    "normalN": 0.52302,
+    "axialBoundN": 0.11506,
+    "mNm": 14.27442,
+    "peakAt": 0.49167
+   },
+   "rear": {
+    "normalN": 0.31854,
+    "axialBoundN": 0.31766,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.5,
+   "mu": 0.22,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88056
+    }
+   ],
+   "clearanceMs": 182.64194,
+   "overlapMm": 0.35027,
+   "front": {
+    "normalN": 0.49398,
+    "axialBoundN": 0.10867,
+    "mNm": 14.27442,
+    "peakAt": 0.49167
+   },
+   "rear": {
+    "normalN": 0.36038,
+    "axialBoundN": 0.3595,
+    "mNm": 13.79292,
+    "peakAt": 1.46111
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.5,
+   "mu": 0.22,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86111
+    }
+   ],
+   "clearanceMs": 161.134,
+   "overlapMm": 0.20422,
+   "front": {
+    "normalN": 0.83115,
+    "axialBoundN": 0.18285,
+    "mNm": 14.34848,
+    "peakAt": 0.49306
+   },
+   "rear": {
+    "normalN": 0.4816,
+    "axialBoundN": 0.4693,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.5,
+   "mu": 0.22,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87361
+    }
+   ],
+   "clearanceMs": 189.58639,
+   "overlapMm": 0.18093,
+   "front": {
+    "normalN": 0.55457,
+    "axialBoundN": 0.12201,
+    "mNm": 14.34848,
+    "peakAt": 0.49306
+   },
+   "rear": {
+    "normalN": 0.40948,
+    "axialBoundN": 0.39853,
+    "mNm": 13.79292,
+    "peakAt": 1.46111
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.5,
+   "mu": 0.22,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.8625
+    }
+   ],
+   "clearanceMs": 158.35623,
+   "overlapMm": 0.29509,
+   "front": {
+    "normalN": 0.9354,
+    "axialBoundN": 0.20579,
+    "mNm": 14.42098,
+    "peakAt": 0.49167
+   },
+   "rear": {
+    "normalN": 0.51078,
+    "axialBoundN": 0.49764,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.5,
+   "mu": 0.22,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87639
+    }
+   ],
+   "clearanceMs": 185.41972,
+   "overlapMm": 0.30496,
+   "front": {
+    "normalN": 0.64212,
+    "axialBoundN": 0.14127,
+    "mNm": 14.42098,
+    "peakAt": 0.49167
+   },
+   "rear": {
+    "normalN": 0.53962,
+    "axialBoundN": 0.52445,
+    "mNm": 13.79292,
+    "peakAt": 1.46111
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.5,
+   "mu": 0.42,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87361
+    }
+   ],
+   "clearanceMs": 148.634,
+   "overlapMm": 0.06713,
+   "front": {
+    "normalN": 0.02079,
+    "axialBoundN": 0.00998,
+    "mNm": 14.21973,
+    "peakAt": 0.55417
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.37639
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.5,
+   "mu": 0.42,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.8875
+    }
+   ],
+   "clearanceMs": 175.6975,
+   "overlapMm": 0.06725,
+   "front": {
+    "normalN": 0.0176,
+    "axialBoundN": 0.00832,
+    "mNm": 14.20417,
+    "peakAt": 0.55556
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.45833
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.5,
+   "mu": 0.42,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87639
+    }
+   ],
+   "clearanceMs": 145.85623,
+   "overlapMm": 0.09012,
+   "front": {
+    "normalN": 0.44272,
+    "axialBoundN": 0.18594,
+    "mNm": 14.44436,
+    "peakAt": 0.48472
+   },
+   "rear": {
+    "normalN": 0.1312,
+    "axialBoundN": 0.14195,
+    "mNm": 13.79292,
+    "peakAt": 1.37778
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.5,
+   "mu": 0.42,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.89028
+    }
+   ],
+   "clearanceMs": 172.91972,
+   "overlapMm": 0.08933,
+   "front": {
+    "normalN": 0.44272,
+    "axialBoundN": 0.18594,
+    "mNm": 14.44436,
+    "peakAt": 0.48472
+   },
+   "rear": {
+    "normalN": 0.11003,
+    "axialBoundN": 0.11905,
+    "mNm": 13.79292,
+    "peakAt": 1.45972
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.5,
+   "mu": 0.42,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88056
+    }
+   ],
+   "clearanceMs": 141.68956,
+   "overlapMm": 0.24889,
+   "front": {
+    "normalN": 0.65055,
+    "axialBoundN": 0.27323,
+    "mNm": 14.70807,
+    "peakAt": 0.48472
+   },
+   "rear": {
+    "normalN": 0.29819,
+    "axialBoundN": 0.32267,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.5,
+   "mu": 0.42,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.89444
+    }
+   ],
+   "clearanceMs": 168.75305,
+   "overlapMm": 0.24875,
+   "front": {
+    "normalN": 0.70128,
+    "axialBoundN": 0.29454,
+    "mNm": 14.70807,
+    "peakAt": 0.48472
+   },
+   "rear": {
+    "normalN": 0.29722,
+    "axialBoundN": 0.32162,
+    "mNm": 13.79292,
+    "peakAt": 1.46111
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.5,
+   "mu": 0.42,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86528
+    }
+   ],
+   "clearanceMs": 155.57845,
+   "overlapMm": 0.28843,
+   "front": {
+    "normalN": 0.702,
+    "axialBoundN": 0.29484,
+    "mNm": 14.99678,
+    "peakAt": 0.48194
+   },
+   "rear": {
+    "normalN": 0.27353,
+    "axialBoundN": 0.29584,
+    "mNm": 13.79292,
+    "peakAt": 1.37778
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.5,
+   "mu": 0.42,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.875
+    }
+   ],
+   "clearanceMs": 188.1975,
+   "overlapMm": 0.33607,
+   "front": {
+    "normalN": 0.44527,
+    "axialBoundN": 0.18701,
+    "mNm": 14.99678,
+    "peakAt": 0.48194
+   },
+   "rear": {
+    "normalN": 0.25936,
+    "axialBoundN": 0.28053,
+    "mNm": 13.79292,
+    "peakAt": 1.45972
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.5,
+   "mu": 0.42,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87222
+    }
+   ],
+   "clearanceMs": 151.41178,
+   "overlapMm": 0.18526,
+   "front": {
+    "normalN": 1.40331,
+    "axialBoundN": 0.58939,
+    "mNm": 16.18559,
+    "peakAt": 0.53194
+   },
+   "rear": {
+    "normalN": 0.13581,
+    "axialBoundN": 0.14699,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.5,
+   "mu": 0.42,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88194
+    }
+   ],
+   "clearanceMs": 182.64194,
+   "overlapMm": 0.25624,
+   "front": {
+    "normalN": 1.13246,
+    "axialBoundN": 0.47563,
+    "mNm": 16.18016,
+    "peakAt": 0.53333
+   },
+   "rear": {
+    "normalN": 0.21479,
+    "axialBoundN": 0.23253,
+    "mNm": 13.79292,
+    "peakAt": 1.46111
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.5,
+   "mu": 0.6,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87361
+    }
+   ],
+   "clearanceMs": 148.634,
+   "overlapMm": 0.06465,
+   "front": {
+    "normalN": 0.02086,
+    "axialBoundN": 0.01375,
+    "mNm": 14.27742,
+    "peakAt": 0.55417
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.37639
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.5,
+   "mu": 0.6,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.8875
+    }
+   ],
+   "clearanceMs": 175.6975,
+   "overlapMm": 0.06502,
+   "front": {
+    "normalN": 0.01734,
+    "axialBoundN": 0.01131,
+    "mNm": 14.25041,
+    "peakAt": 0.55556
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.45833
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.5,
+   "mu": 0.6,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88056
+    }
+   ],
+   "clearanceMs": 141.68956,
+   "overlapMm": 0.09241,
+   "front": {
+    "normalN": 0.44257,
+    "axialBoundN": 0.26554,
+    "mNm": 14.72381,
+    "peakAt": 0.48611
+   },
+   "rear": {
+    "normalN": 0.1422,
+    "axialBoundN": 0.16543,
+    "mNm": 13.79292,
+    "peakAt": 1.37778
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.5,
+   "mu": 0.6,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.89306
+    }
+   ],
+   "clearanceMs": 170.14194,
+   "overlapMm": 0.09131,
+   "front": {
+    "normalN": 0.44258,
+    "axialBoundN": 0.26555,
+    "mNm": 14.72381,
+    "peakAt": 0.48611
+   },
+   "rear": {
+    "normalN": 0.1231,
+    "axialBoundN": 0.14316,
+    "mNm": 13.79292,
+    "peakAt": 1.45972
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.5,
+   "mu": 0.6,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88333
+    }
+   ],
+   "clearanceMs": 138.91178,
+   "overlapMm": 0.15888,
+   "front": {
+    "normalN": 0.44329,
+    "axialBoundN": 0.26598,
+    "mNm": 16.0297,
+    "peakAt": 0.53194
+   },
+   "rear": {
+    "normalN": 0.1117,
+    "axialBoundN": 0.12994,
+    "mNm": 13.79292,
+    "peakAt": 1.37778
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.5,
+   "mu": 0.6,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88889
+    }
+   ],
+   "clearanceMs": 175.6975,
+   "overlapMm": 0.17491,
+   "front": {
+    "normalN": 0.44331,
+    "axialBoundN": 0.26599,
+    "mNm": 16.00637,
+    "peakAt": 0.53333
+   },
+   "rear": {
+    "normalN": 0.11815,
+    "axialBoundN": 0.13743,
+    "mNm": 13.79292,
+    "peakAt": 1.45972
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.5,
+   "mu": 0.6,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.84861
+    }
+   ],
+   "clearanceMs": 173.634,
+   "overlapMm": 0.30175,
+   "front": {
+    "normalN": 0.63146,
+    "axialBoundN": 0.37887,
+    "mNm": 16.86654,
+    "peakAt": 0.53056
+   },
+   "rear": {
+    "normalN": 0.20087,
+    "axialBoundN": 0.23393,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.5,
+   "mu": 0.6,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87639
+    }
+   ],
+   "clearanceMs": 186.80861,
+   "overlapMm": 0.27389,
+   "front": {
+    "normalN": 0.88623,
+    "axialBoundN": 0.53174,
+    "mNm": 16.66389,
+    "peakAt": 0.53194
+   },
+   "rear": {
+    "normalN": 0.13695,
+    "axialBoundN": 0.1591,
+    "mNm": 13.79292,
+    "peakAt": 1.45972
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.5,
+   "mu": 0.6,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85833
+    }
+   ],
+   "clearanceMs": 163.91178,
+   "overlapMm": 0.19435,
+   "front": {
+    "normalN": 1.26437,
+    "axialBoundN": 0.75862,
+    "mNm": 17.32712,
+    "peakAt": 1.54861
+   },
+   "rear": {
+    "normalN": 0.2664,
+    "axialBoundN": 0.31002,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.5,
+   "mu": 0.6,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85833
+    }
+   ],
+   "clearanceMs": 204.86416,
+   "overlapMm": 0.18642,
+   "front": {
+    "normalN": 1.55201,
+    "axialBoundN": 0.93121,
+    "mNm": 19.96406,
+    "peakAt": 1.63194
+   },
+   "rear": {
+    "normalN": 0.366,
+    "axialBoundN": 0.42611,
+    "mNm": 13.79292,
+    "peakAt": 1.46111
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.8,
+   "mu": 0.15,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85139
+    }
+   ],
+   "clearanceMs": 166.68956,
+   "overlapMm": 0.06835,
+   "front": {
+    "normalN": 0.05166,
+    "axialBoundN": 0.01476,
+    "mNm": 14.11776,
+    "peakAt": 0.49722
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.37639
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.8,
+   "mu": 0.15,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86944
+    }
+   ],
+   "clearanceMs": 189.58639,
+   "overlapMm": 0.06835,
+   "front": {
+    "normalN": 0.04344,
+    "axialBoundN": 0.01204,
+    "mNm": 14.11925,
+    "peakAt": 0.57917
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.45833
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.8,
+   "mu": 0.15,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85694
+    }
+   ],
+   "clearanceMs": 161.134,
+   "overlapMm": 0.18239,
+   "front": {
+    "normalN": 0.47107,
+    "axialBoundN": 0.07066,
+    "mNm": 14.16128,
+    "peakAt": 0.49722
+   },
+   "rear": {
+    "normalN": 0.25822,
+    "axialBoundN": 0.24485,
+    "mNm": 13.79292,
+    "peakAt": 1.37778
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.8,
+   "mu": 0.15,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87083
+    }
+   ],
+   "clearanceMs": 189.58639,
+   "overlapMm": 0.18351,
+   "front": {
+    "normalN": 0.4711,
+    "axialBoundN": 0.07067,
+    "mNm": 14.16128,
+    "peakAt": 0.49722
+   },
+   "rear": {
+    "normalN": 0.2667,
+    "axialBoundN": 0.25308,
+    "mNm": 13.79292,
+    "peakAt": 1.45972
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.8,
+   "mu": 0.15,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.84028
+    }
+   ],
+   "clearanceMs": 177.80067,
+   "overlapMm": 0.27353,
+   "front": {
+    "normalN": 0.50818,
+    "axialBoundN": 0.07623,
+    "mNm": 14.19685,
+    "peakAt": 0.49861
+   },
+   "rear": {
+    "normalN": 0.22147,
+    "axialBoundN": 0.20197,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.8,
+   "mu": 0.15,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86944
+    }
+   ],
+   "clearanceMs": 189.58639,
+   "overlapMm": 0.26148,
+   "front": {
+    "normalN": 0.89243,
+    "axialBoundN": 0.13386,
+    "mNm": 14.19685,
+    "peakAt": 0.49861
+   },
+   "rear": {
+    "normalN": 0.19277,
+    "axialBoundN": 0.17652,
+    "mNm": 13.79292,
+    "peakAt": 1.46111
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.8,
+   "mu": 0.15,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.84583
+    }
+   ],
+   "clearanceMs": 172.24512,
+   "overlapMm": 0.26236,
+   "front": {
+    "normalN": 1.40607,
+    "axialBoundN": 0.21091,
+    "mNm": 14.23459,
+    "peakAt": 0.49861
+   },
+   "rear": {
+    "normalN": 0.25266,
+    "axialBoundN": 0.23188,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.8,
+   "mu": 0.15,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86389
+    }
+   ],
+   "clearanceMs": 195.14194,
+   "overlapMm": 0.258,
+   "front": {
+    "normalN": 1.39545,
+    "axialBoundN": 0.20932,
+    "mNm": 14.23459,
+    "peakAt": 0.49861
+   },
+   "rear": {
+    "normalN": 0.22334,
+    "axialBoundN": 0.20472,
+    "mNm": 13.79292,
+    "peakAt": 1.46111
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.8,
+   "mu": 0.15,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85139
+    }
+   ],
+   "clearanceMs": 166.68956,
+   "overlapMm": 0.21785,
+   "front": {
+    "normalN": 1.05189,
+    "axialBoundN": 0.15778,
+    "mNm": 14.27107,
+    "peakAt": 0.49861
+   },
+   "rear": {
+    "normalN": 0.31535,
+    "axialBoundN": 0.29087,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.8,
+   "mu": 0.15,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86806
+    }
+   ],
+   "clearanceMs": 192.36416,
+   "overlapMm": 0.20326,
+   "front": {
+    "normalN": 0.98419,
+    "axialBoundN": 0.14763,
+    "mNm": 14.27107,
+    "peakAt": 0.49861
+   },
+   "rear": {
+    "normalN": 0.24068,
+    "axialBoundN": 0.22125,
+    "mNm": 13.79292,
+    "peakAt": 1.46111
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.8,
+   "mu": 0.22,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85
+    }
+   ],
+   "clearanceMs": 170.85623,
+   "overlapMm": 0.06929,
+   "front": {
+    "normalN": 0.01027,
+    "axialBoundN": 0.00226,
+    "mNm": 14.12232,
+    "peakAt": 0.49722
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.37639
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.8,
+   "mu": 0.22,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.875
+    }
+   ],
+   "clearanceMs": 186.80861,
+   "overlapMm": 0.06925,
+   "front": {
+    "normalN": 0.04735,
+    "axialBoundN": 0.01642,
+    "mNm": 14.1706,
+    "peakAt": 0.58194
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.45833
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.8,
+   "mu": 0.22,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85556
+    }
+   ],
+   "clearanceMs": 165.30067,
+   "overlapMm": 0.14518,
+   "front": {
+    "normalN": 0.44949,
+    "axialBoundN": 0.09889,
+    "mNm": 14.20815,
+    "peakAt": 0.49722
+   },
+   "rear": {
+    "normalN": 0.22653,
+    "axialBoundN": 0.22135,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.8,
+   "mu": 0.22,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87917
+    }
+   ],
+   "clearanceMs": 184.03083,
+   "overlapMm": 0.12859,
+   "front": {
+    "normalN": 0.45106,
+    "axialBoundN": 0.09923,
+    "mNm": 14.20815,
+    "peakAt": 0.49722
+   },
+   "rear": {
+    "normalN": 0.18193,
+    "axialBoundN": 0.17805,
+    "mNm": 13.79292,
+    "peakAt": 1.45972
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.8,
+   "mu": 0.22,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85417
+    }
+   ],
+   "clearanceMs": 166.68956,
+   "overlapMm": 0.16363,
+   "front": {
+    "normalN": 0.45992,
+    "axialBoundN": 0.10118,
+    "mNm": 14.28192,
+    "peakAt": 0.49722
+   },
+   "rear": {
+    "normalN": 0.21826,
+    "axialBoundN": 0.21416,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.8,
+   "mu": 0.22,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87917
+    }
+   ],
+   "clearanceMs": 184.03083,
+   "overlapMm": 0.18606,
+   "front": {
+    "normalN": 0.44716,
+    "axialBoundN": 0.09837,
+    "mNm": 14.28192,
+    "peakAt": 0.49722
+   },
+   "rear": {
+    "normalN": 0.17664,
+    "axialBoundN": 0.16859,
+    "mNm": 13.79292,
+    "peakAt": 1.46111
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.8,
+   "mu": 0.22,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86528
+    }
+   ],
+   "clearanceMs": 155.57845,
+   "overlapMm": 0.34898,
+   "front": {
+    "normalN": 0.85575,
+    "axialBoundN": 0.18826,
+    "mNm": 14.36585,
+    "peakAt": 0.49722
+   },
+   "rear": {
+    "normalN": 0.23591,
+    "axialBoundN": 0.22464,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.8,
+   "mu": 0.22,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87778
+    }
+   ],
+   "clearanceMs": 184.03083,
+   "overlapMm": 0.29159,
+   "front": {
+    "normalN": 0.57706,
+    "axialBoundN": 0.12695,
+    "mNm": 14.36585,
+    "peakAt": 0.49722
+   },
+   "rear": {
+    "normalN": 0.39556,
+    "axialBoundN": 0.37675,
+    "mNm": 13.79292,
+    "peakAt": 1.46111
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.8,
+   "mu": 0.22,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86667
+    }
+   ],
+   "clearanceMs": 155.57845,
+   "overlapMm": 0.21465,
+   "front": {
+    "normalN": 0.69886,
+    "axialBoundN": 0.15375,
+    "mNm": 14.44206,
+    "peakAt": 0.49722
+   },
+   "rear": {
+    "normalN": 0.24568,
+    "axialBoundN": 0.23388,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.8,
+   "mu": 0.22,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87778
+    }
+   ],
+   "clearanceMs": 185.41972,
+   "overlapMm": 0.21363,
+   "front": {
+    "normalN": 0.67945,
+    "axialBoundN": 0.14948,
+    "mNm": 14.44206,
+    "peakAt": 0.49722
+   },
+   "rear": {
+    "normalN": 0.29979,
+    "axialBoundN": 0.28572,
+    "mNm": 13.79292,
+    "peakAt": 1.46111
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.8,
+   "mu": 0.42,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85139
+    }
+   ],
+   "clearanceMs": 169.46734,
+   "overlapMm": 0.06797,
+   "front": {
+    "normalN": 0.00825,
+    "axialBoundN": 0.00347,
+    "mNm": 14.13288,
+    "peakAt": 0.5
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.37639
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.8,
+   "mu": 0.42,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.875
+    }
+   ],
+   "clearanceMs": 186.80861,
+   "overlapMm": 0.06796,
+   "front": {
+    "normalN": 0.05232,
+    "axialBoundN": 0.02978,
+    "mNm": 14.31429,
+    "peakAt": 0.59028
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.45833
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.8,
+   "mu": 0.42,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85
+    }
+   ],
+   "clearanceMs": 170.85623,
+   "overlapMm": 0.14979,
+   "front": {
+    "normalN": 0.45005,
+    "axialBoundN": 0.18902,
+    "mNm": 14.34962,
+    "peakAt": 0.5
+   },
+   "rear": {
+    "normalN": 0.17668,
+    "axialBoundN": 0.19039,
+    "mNm": 13.79292,
+    "peakAt": 1.37778
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.8,
+   "mu": 0.42,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88194
+    }
+   ],
+   "clearanceMs": 181.25305,
+   "overlapMm": 0.10297,
+   "front": {
+    "normalN": 0.45041,
+    "axialBoundN": 0.18917,
+    "mNm": 14.34962,
+    "peakAt": 0.5
+   },
+   "rear": {
+    "normalN": 0.14578,
+    "axialBoundN": 0.15695,
+    "mNm": 13.79292,
+    "peakAt": 1.45972
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.8,
+   "mu": 0.42,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87222
+    }
+   ],
+   "clearanceMs": 150.02289,
+   "overlapMm": 0.34155,
+   "front": {
+    "normalN": 0.44902,
+    "axialBoundN": 0.18859,
+    "mNm": 14.56071,
+    "peakAt": 0.5
+   },
+   "rear": {
+    "normalN": 0.20998,
+    "axialBoundN": 0.22639,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.8,
+   "mu": 0.42,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88611
+    }
+   ],
+   "clearanceMs": 177.08639,
+   "overlapMm": 0.33349,
+   "front": {
+    "normalN": 0.45029,
+    "axialBoundN": 0.18912,
+    "mNm": 14.56071,
+    "peakAt": 0.5
+   },
+   "rear": {
+    "normalN": 0.15074,
+    "axialBoundN": 0.16253,
+    "mNm": 13.79292,
+    "peakAt": 1.45972
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.8,
+   "mu": 0.42,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85556
+    }
+   ],
+   "clearanceMs": 165.30067,
+   "overlapMm": 0.18347,
+   "front": {
+    "normalN": 0.98109,
+    "axialBoundN": 0.41206,
+    "mNm": 15.15975,
+    "peakAt": 0.52361
+   },
+   "rear": {
+    "normalN": 0.17404,
+    "axialBoundN": 0.18733,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.8,
+   "mu": 0.42,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.8625
+    }
+   ],
+   "clearanceMs": 199.30861,
+   "overlapMm": 0.17993,
+   "front": {
+    "normalN": 1.00597,
+    "axialBoundN": 0.42251,
+    "mNm": 15.25619,
+    "peakAt": 0.525
+   },
+   "rear": {
+    "normalN": 0.16208,
+    "axialBoundN": 0.17446,
+    "mNm": 13.79292,
+    "peakAt": 1.46111
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.8,
+   "mu": 0.42,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86944
+    }
+   ],
+   "clearanceMs": 151.41178,
+   "overlapMm": 0.19772,
+   "front": {
+    "normalN": 0.90249,
+    "axialBoundN": 0.37904,
+    "mNm": 16.10904,
+    "peakAt": 0.53333
+   },
+   "rear": {
+    "normalN": 0.16131,
+    "axialBoundN": 0.17386,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.8,
+   "mu": 0.42,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87778
+    }
+   ],
+   "clearanceMs": 185.41972,
+   "overlapMm": 0.26631,
+   "front": {
+    "normalN": 0.53854,
+    "axialBoundN": 0.22619,
+    "mNm": 16.26608,
+    "peakAt": 0.53611
+   },
+   "rear": {
+    "normalN": 0.15304,
+    "axialBoundN": 0.16498,
+    "mNm": 13.79292,
+    "peakAt": 1.46111
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.8,
+   "mu": 0.6,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85139
+    }
+   ],
+   "clearanceMs": 169.46734,
+   "overlapMm": 0.06578,
+   "front": {
+    "normalN": 0.00711,
+    "axialBoundN": 0.00426,
+    "mNm": 14.14013,
+    "peakAt": 0.5
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.37639
+   }
+  },
+  {
+   "n": 1,
+   "d": 18.8,
+   "mu": 0.6,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87778
+    }
+   ],
+   "clearanceMs": 185.41972,
+   "overlapMm": 0.06577,
+   "front": {
+    "normalN": 0.05237,
+    "axialBoundN": 0.03911,
+    "mNm": 14.45703,
+    "peakAt": 0.59028
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.45833
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.8,
+   "mu": 0.6,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86667
+    }
+   ],
+   "clearanceMs": 154.18956,
+   "overlapMm": 0.14638,
+   "front": {
+    "normalN": 0.45012,
+    "axialBoundN": 0.27007,
+    "mNm": 14.57499,
+    "peakAt": 0.5
+   },
+   "rear": {
+    "normalN": 0.11062,
+    "axialBoundN": 0.12896,
+    "mNm": 13.79292,
+    "peakAt": 1.37778
+   }
+  },
+  {
+   "n": 2,
+   "d": 18.8,
+   "mu": 0.6,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88056
+    }
+   ],
+   "clearanceMs": 182.64194,
+   "overlapMm": 0.07955,
+   "front": {
+    "normalN": 0.45017,
+    "axialBoundN": 0.2701,
+    "mNm": 14.57499,
+    "peakAt": 0.5
+   },
+   "rear": {
+    "normalN": 0.12401,
+    "axialBoundN": 0.14455,
+    "mNm": 13.79292,
+    "peakAt": 1.45972
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.8,
+   "mu": 0.6,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86528
+    }
+   ],
+   "clearanceMs": 155.57845,
+   "overlapMm": 0.3477,
+   "front": {
+    "normalN": 0.46796,
+    "axialBoundN": 0.28078,
+    "mNm": 15.89217,
+    "peakAt": 0.48333
+   },
+   "rear": {
+    "normalN": 0.33201,
+    "axialBoundN": 0.38716,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.8,
+   "mu": 0.6,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86111
+    }
+   ],
+   "clearanceMs": 202.08639,
+   "overlapMm": 0.3463,
+   "front": {
+    "normalN": 0.4847,
+    "axialBoundN": 0.29082,
+    "mNm": 15.89217,
+    "peakAt": 0.48333
+   },
+   "rear": {
+    "normalN": 0.32655,
+    "axialBoundN": 0.38081,
+    "mNm": 13.79292,
+    "peakAt": 1.46111
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.8,
+   "mu": 0.6,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86944
+    }
+   ],
+   "clearanceMs": 152.80067,
+   "overlapMm": 0.31526,
+   "front": {
+    "normalN": 0.45072,
+    "axialBoundN": 0.27043,
+    "mNm": 17.3876,
+    "peakAt": 0.51111
+   },
+   "rear": {
+    "normalN": 0.12513,
+    "axialBoundN": 0.14592,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 4,
+   "d": 18.8,
+   "mu": 0.6,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87778
+    }
+   ],
+   "clearanceMs": 185.41972,
+   "overlapMm": 0.34086,
+   "front": {
+    "normalN": 0.82547,
+    "axialBoundN": 0.49528,
+    "mNm": 17.39199,
+    "peakAt": 0.51111
+   },
+   "rear": {
+    "normalN": 0.19836,
+    "axialBoundN": 0.23131,
+    "mNm": 13.79292,
+    "peakAt": 1.46111
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.8,
+   "mu": 0.6,
+   "hz": 720,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88056
+    }
+   ],
+   "clearanceMs": 141.68956,
+   "overlapMm": 0.3072,
+   "front": {
+    "normalN": 0.46064,
+    "axialBoundN": 0.27638,
+    "mNm": 17.25773,
+    "peakAt": 0.50972
+   },
+   "rear": {
+    "normalN": 0.18922,
+    "axialBoundN": 0.22066,
+    "mNm": 13.79292,
+    "peakAt": 1.37917
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.8,
+   "mu": 0.6,
+   "hz": 720,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88611
+    }
+   ],
+   "clearanceMs": 177.08639,
+   "overlapMm": 0.29618,
+   "front": {
+    "normalN": 0.82948,
+    "axialBoundN": 0.49769,
+    "mNm": 17.25402,
+    "peakAt": 0.50972
+   },
+   "rear": {
+    "normalN": 0.18622,
+    "axialBoundN": 0.21715,
+    "mNm": 13.79292,
+    "peakAt": 1.46111
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.2,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": -1,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.875
+    }
+   ],
+   "clearanceMs": 144.09341,
+   "overlapMm": 0.28903,
+   "front": {
+    "normalN": 0.29701,
+    "axialBoundN": 0.06534,
+    "mNm": 14.24335,
+    "peakAt": 0.47292
+   },
+   "rear": {
+    "normalN": 0.22234,
+    "axialBoundN": 0.22717,
+    "mNm": 13.79292,
+    "peakAt": 1.375
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.2,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": -1,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.8875
+    }
+   ],
+   "clearanceMs": 172.54579,
+   "overlapMm": 0.27852,
+   "front": {
+    "normalN": 0.54413,
+    "axialBoundN": 0.11971,
+    "mNm": 14.24335,
+    "peakAt": 0.47292
+   },
+   "rear": {
+    "normalN": 0.22457,
+    "axialBoundN": 0.22917,
+    "mNm": 13.79292,
+    "peakAt": 1.45833
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.2,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": -1,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87708
+    }
+   ],
+   "clearanceMs": 142.01007,
+   "overlapMm": 0.28482,
+   "front": {
+    "normalN": 0.53672,
+    "axialBoundN": 0.11808,
+    "mNm": 14.37345,
+    "peakAt": 0.47292
+   },
+   "rear": {
+    "normalN": 0.34292,
+    "axialBoundN": 0.34981,
+    "mNm": 13.79292,
+    "peakAt": 1.37708
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.2,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": -1,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.8875
+    }
+   ],
+   "clearanceMs": 172.54579,
+   "overlapMm": 0.28451,
+   "front": {
+    "normalN": 0.49447,
+    "axialBoundN": 0.10878,
+    "mNm": 14.37345,
+    "peakAt": 0.47292
+   },
+   "rear": {
+    "normalN": 0.3431,
+    "axialBoundN": 0.35,
+    "mNm": 13.79292,
+    "peakAt": 1.45833
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.2,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": -1,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86667
+    }
+   ],
+   "clearanceMs": 152.42674,
+   "overlapMm": 0.27606,
+   "front": {
+    "normalN": 0.5342,
+    "axialBoundN": 0.32052,
+    "mNm": 15.27293,
+    "peakAt": 0.53333
+   },
+   "rear": {
+    "normalN": 0.09882,
+    "axialBoundN": 0.11185,
+    "mNm": 13.79292,
+    "peakAt": 1.375
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.2,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": -1,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87292
+    }
+   ],
+   "clearanceMs": 189.21245,
+   "overlapMm": 0.21055,
+   "front": {
+    "normalN": 0.53883,
+    "axialBoundN": 0.3233,
+    "mNm": 15.50763,
+    "peakAt": 0.53542
+   },
+   "rear": {
+    "normalN": 0.07944,
+    "axialBoundN": 0.09003,
+    "mNm": 13.79292,
+    "peakAt": 1.45625
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.2,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": -1,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86042
+    }
+   ],
+   "clearanceMs": 158.67674,
+   "overlapMm": 0.22923,
+   "front": {
+    "normalN": 0.46469,
+    "axialBoundN": 0.27882,
+    "mNm": 16.29366,
+    "peakAt": 0.52292
+   },
+   "rear": {
+    "normalN": 0.13704,
+    "axialBoundN": 0.1555,
+    "mNm": 13.79292,
+    "peakAt": 1.375
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.2,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": -1,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87083
+    }
+   ],
+   "clearanceMs": 189.21245,
+   "overlapMm": 0.29098,
+   "front": {
+    "normalN": 0.82352,
+    "axialBoundN": 0.49411,
+    "mNm": 16.27388,
+    "peakAt": 0.52292
+   },
+   "rear": {
+    "normalN": 0.29379,
+    "axialBoundN": 0.33236,
+    "mNm": 13.79292,
+    "peakAt": 1.45833
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.5,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": -1,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86458
+    }
+   ],
+   "clearanceMs": 154.51007,
+   "overlapMm": 0.22634,
+   "front": {
+    "normalN": 0.34492,
+    "axialBoundN": 0.07588,
+    "mNm": 14.32105,
+    "peakAt": 0.5625
+   },
+   "rear": {
+    "normalN": 0.27248,
+    "axialBoundN": 0.27229,
+    "mNm": 13.79292,
+    "peakAt": 1.375
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.5,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": -1,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87917
+    }
+   ],
+   "clearanceMs": 180.87912,
+   "overlapMm": 0.20104,
+   "front": {
+    "normalN": 0.5562,
+    "axialBoundN": 0.12236,
+    "mNm": 14.2734,
+    "peakAt": 0.56667
+   },
+   "rear": {
+    "normalN": 0.25579,
+    "axialBoundN": 0.2556,
+    "mNm": 13.79292,
+    "peakAt": 1.45833
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.5,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": -1,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86667
+    }
+   ],
+   "clearanceMs": 150.34341,
+   "overlapMm": 0.17642,
+   "front": {
+    "normalN": 0.9264,
+    "axialBoundN": 0.20381,
+    "mNm": 14.39816,
+    "peakAt": 0.55417
+   },
+   "rear": {
+    "normalN": 0.22864,
+    "axialBoundN": 0.22951,
+    "mNm": 13.79292,
+    "peakAt": 1.375
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.5,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": -1,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88542
+    }
+   ],
+   "clearanceMs": 172.54579,
+   "overlapMm": 0.17207,
+   "front": {
+    "normalN": 1.19051,
+    "axialBoundN": 0.26191,
+    "mNm": 14.39098,
+    "peakAt": 0.4875
+   },
+   "rear": {
+    "normalN": 0.36708,
+    "axialBoundN": 0.36793,
+    "mNm": 13.79292,
+    "peakAt": 1.45833
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.5,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": -1,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.8875
+    }
+   ],
+   "clearanceMs": 131.59341,
+   "overlapMm": 0.26549,
+   "front": {
+    "normalN": 0.28884,
+    "axialBoundN": 0.1733,
+    "mNm": 15.23941,
+    "peakAt": 0.52292
+   },
+   "rear": {
+    "normalN": 0.2222,
+    "axialBoundN": 0.25809,
+    "mNm": 13.79292,
+    "peakAt": 1.375
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.5,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": -1,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88125
+    }
+   ],
+   "clearanceMs": 178.79579,
+   "overlapMm": 0.25099,
+   "front": {
+    "normalN": 0.5487,
+    "axialBoundN": 0.32922,
+    "mNm": 15.23054,
+    "peakAt": 0.525
+   },
+   "rear": {
+    "normalN": 0.23152,
+    "axialBoundN": 0.26597,
+    "mNm": 13.79292,
+    "peakAt": 1.45833
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.5,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": -1,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85833
+    }
+   ],
+   "clearanceMs": 160.76007,
+   "overlapMm": 0.22308,
+   "front": {
+    "normalN": 0.93696,
+    "axialBoundN": 0.56217,
+    "mNm": 16.27536,
+    "peakAt": 0.50625
+   },
+   "rear": {
+    "normalN": 0.18426,
+    "axialBoundN": 0.21155,
+    "mNm": 13.79292,
+    "peakAt": 1.37708
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.5,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": -1,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.9
+    }
+   ],
+   "clearanceMs": 160.04579,
+   "overlapMm": 0.23421,
+   "front": {
+    "normalN": 0.48867,
+    "axialBoundN": 0.2932,
+    "mNm": 16.2703,
+    "peakAt": 0.50625
+   },
+   "rear": {
+    "normalN": 0.09067,
+    "axialBoundN": 0.10419,
+    "mNm": 13.79292,
+    "peakAt": 1.45833
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.8,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": -1,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.84792
+    }
+   ],
+   "clearanceMs": 171.17674,
+   "overlapMm": 0.2026,
+   "front": {
+    "normalN": 0.29863,
+    "axialBoundN": 0.0657,
+    "mNm": 14.23617,
+    "peakAt": 0.49792
+   },
+   "rear": {
+    "normalN": 0.19545,
+    "axialBoundN": 0.19249,
+    "mNm": 13.79292,
+    "peakAt": 1.375
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.8,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": -1,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86875
+    }
+   ],
+   "clearanceMs": 191.29579,
+   "overlapMm": 0.28638,
+   "front": {
+    "normalN": 0.42848,
+    "axialBoundN": 0.09427,
+    "mNm": 14.23617,
+    "peakAt": 0.49792
+   },
+   "rear": {
+    "normalN": 0.24768,
+    "axialBoundN": 0.24384,
+    "mNm": 13.79292,
+    "peakAt": 1.45833
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.8,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": -1,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.84583
+    }
+   ],
+   "clearanceMs": 171.17674,
+   "overlapMm": 0.28835,
+   "front": {
+    "normalN": 0.87741,
+    "axialBoundN": 0.19303,
+    "mNm": 14.36272,
+    "peakAt": 0.49792
+   },
+   "rear": {
+    "normalN": 0.34137,
+    "axialBoundN": 0.33619,
+    "mNm": 13.79292,
+    "peakAt": 1.37708
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.8,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": -1,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85208
+    }
+   ],
+   "clearanceMs": 205.87912,
+   "overlapMm": 0.32966,
+   "front": {
+    "normalN": 0.65327,
+    "axialBoundN": 0.14372,
+    "mNm": 14.36272,
+    "peakAt": 0.49792
+   },
+   "rear": {
+    "normalN": 0.16808,
+    "axialBoundN": 0.16098,
+    "mNm": 13.79292,
+    "peakAt": 1.45833
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.8,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": -1,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.8625
+    }
+   ],
+   "clearanceMs": 154.51007,
+   "overlapMm": 0.19275,
+   "front": {
+    "normalN": 0.5504,
+    "axialBoundN": 0.33024,
+    "mNm": 15.21733,
+    "peakAt": 0.48125
+   },
+   "rear": {
+    "normalN": 0.1242,
+    "axialBoundN": 0.1448,
+    "mNm": 13.79292,
+    "peakAt": 1.375
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.8,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": -1,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87292
+    }
+   ],
+   "clearanceMs": 185.04579,
+   "overlapMm": 0.15884,
+   "front": {
+    "normalN": 0.29437,
+    "axialBoundN": 0.17662,
+    "mNm": 15.53313,
+    "peakAt": 0.54375
+   },
+   "rear": {
+    "normalN": 0.11727,
+    "axialBoundN": 0.13672,
+    "mNm": 13.79292,
+    "peakAt": 1.45833
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.8,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": -1,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87708
+    }
+   ],
+   "clearanceMs": 142.01007,
+   "overlapMm": 0.21713,
+   "front": {
+    "normalN": 0.60402,
+    "axialBoundN": 0.36241,
+    "mNm": 16.42344,
+    "peakAt": 0.51042
+   },
+   "rear": {
+    "normalN": 0.07172,
+    "axialBoundN": 0.08359,
+    "mNm": 13.79292,
+    "peakAt": 1.37708
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.8,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": -1,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88542
+    }
+   ],
+   "clearanceMs": 174.62912,
+   "overlapMm": 0.24219,
+   "front": {
+    "normalN": 0.31214,
+    "axialBoundN": 0.18728,
+    "mNm": 16.42102,
+    "peakAt": 0.51042
+   },
+   "rear": {
+    "normalN": 0.08648,
+    "axialBoundN": 0.10083,
+    "mNm": 13.79292,
+    "peakAt": 1.45833
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.2,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 1,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88125
+    }
+   ],
+   "clearanceMs": 145.53571,
+   "overlapMm": 0.30448,
+   "front": {
+    "normalN": 0.56806,
+    "axialBoundN": 0.12497,
+    "mNm": 14.24336,
+    "peakAt": 0.48125
+   },
+   "rear": {
+    "normalN": 0.28872,
+    "axialBoundN": 0.2898,
+    "mNm": 13.79292,
+    "peakAt": 1.38333
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.2,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 1,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.89792
+    }
+   ],
+   "clearanceMs": 169.82143,
+   "overlapMm": 0.30596,
+   "front": {
+    "normalN": 0.55651,
+    "axialBoundN": 0.12243,
+    "mNm": 14.24336,
+    "peakAt": 0.48125
+   },
+   "rear": {
+    "normalN": 0.23784,
+    "axialBoundN": 0.23764,
+    "mNm": 13.79292,
+    "peakAt": 1.46458
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.2,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 1,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88542
+    }
+   ],
+   "clearanceMs": 141.36905,
+   "overlapMm": 0.29599,
+   "front": {
+    "normalN": 0.55828,
+    "axialBoundN": 0.12282,
+    "mNm": 14.37345,
+    "peakAt": 0.48125
+   },
+   "rear": {
+    "normalN": 0.1951,
+    "axialBoundN": 0.19479,
+    "mNm": 13.79292,
+    "peakAt": 1.38333
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.2,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 1,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.89583
+    }
+   ],
+   "clearanceMs": 171.90476,
+   "overlapMm": 0.29601,
+   "front": {
+    "normalN": 0.67021,
+    "axialBoundN": 0.14745,
+    "mNm": 14.37345,
+    "peakAt": 0.48125
+   },
+   "rear": {
+    "normalN": 0.19483,
+    "axialBoundN": 0.19452,
+    "mNm": 13.79292,
+    "peakAt": 1.46667
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.2,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": 1,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87708
+    }
+   ],
+   "clearanceMs": 149.70238,
+   "overlapMm": 0.17787,
+   "front": {
+    "normalN": 0.57031,
+    "axialBoundN": 0.34219,
+    "mNm": 15.2456,
+    "peakAt": 0.51875
+   },
+   "rear": {
+    "normalN": 0.10563,
+    "axialBoundN": 0.12256,
+    "mNm": 13.79292,
+    "peakAt": 1.38333
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.2,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": 1,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88125
+    }
+   ],
+   "clearanceMs": 186.4881,
+   "overlapMm": 0.22757,
+   "front": {
+    "normalN": 0.54915,
+    "axialBoundN": 0.32949,
+    "mNm": 15.54987,
+    "peakAt": 0.54167
+   },
+   "rear": {
+    "normalN": 0.06931,
+    "axialBoundN": 0.08035,
+    "mNm": 13.79292,
+    "peakAt": 1.46458
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.2,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": 1,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.8625
+    }
+   ],
+   "clearanceMs": 164.28571,
+   "overlapMm": 0.26962,
+   "front": {
+    "normalN": 1.12472,
+    "axialBoundN": 0.67483,
+    "mNm": 16.85543,
+    "peakAt": 0.54792
+   },
+   "rear": {
+    "normalN": 0.26903,
+    "axialBoundN": 0.31149,
+    "mNm": 13.79292,
+    "peakAt": 1.38333
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.2,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": 1,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87708
+    }
+   ],
+   "clearanceMs": 190.65476,
+   "overlapMm": 0.30391,
+   "front": {
+    "normalN": 0.85871,
+    "axialBoundN": 0.51523,
+    "mNm": 16.67315,
+    "peakAt": 0.55208
+   },
+   "rear": {
+    "normalN": 0.11754,
+    "axialBoundN": 0.13662,
+    "mNm": 13.79292,
+    "peakAt": 1.46458
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.5,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 1,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.875
+    }
+   ],
+   "clearanceMs": 151.78571,
+   "overlapMm": 0.27637,
+   "front": {
+    "normalN": 0.32291,
+    "axialBoundN": 0.07104,
+    "mNm": 14.25261,
+    "peakAt": 0.49583
+   },
+   "rear": {
+    "normalN": 0.16695,
+    "axialBoundN": 0.16127,
+    "mNm": 13.79292,
+    "peakAt": 1.38333
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.5,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 1,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88542
+    }
+   ],
+   "clearanceMs": 180.2381,
+   "overlapMm": 0.17767,
+   "front": {
+    "normalN": 0.29733,
+    "axialBoundN": 0.06541,
+    "mNm": 14.31543,
+    "peakAt": 0.575
+   },
+   "rear": {
+    "normalN": 0.18885,
+    "axialBoundN": 0.18157,
+    "mNm": 13.79292,
+    "peakAt": 1.46458
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.5,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 1,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87917
+    }
+   ],
+   "clearanceMs": 147.61905,
+   "overlapMm": 0.27966,
+   "front": {
+    "normalN": 0.37303,
+    "axialBoundN": 0.08207,
+    "mNm": 14.391,
+    "peakAt": 0.49583
+   },
+   "rear": {
+    "normalN": 0.14754,
+    "axialBoundN": 0.14677,
+    "mNm": 13.79292,
+    "peakAt": 1.38333
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.5,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 1,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.89167
+    }
+   ],
+   "clearanceMs": 173.9881,
+   "overlapMm": 0.25183,
+   "front": {
+    "normalN": 0.54185,
+    "axialBoundN": 0.11921,
+    "mNm": 14.391,
+    "peakAt": 0.49583
+   },
+   "rear": {
+    "normalN": 0.13992,
+    "axialBoundN": 0.13487,
+    "mNm": 13.79292,
+    "peakAt": 1.46458
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.5,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": 1,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.89583
+    }
+   ],
+   "clearanceMs": 130.95238,
+   "overlapMm": 0.20672,
+   "front": {
+    "normalN": 0.56456,
+    "axialBoundN": 0.33874,
+    "mNm": 15.3568,
+    "peakAt": 0.53333
+   },
+   "rear": {
+    "normalN": 0.14418,
+    "axialBoundN": 0.16787,
+    "mNm": 13.79292,
+    "peakAt": 1.38333
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.5,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": 1,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.89792
+    }
+   ],
+   "clearanceMs": 169.82143,
+   "overlapMm": 0.27803,
+   "front": {
+    "normalN": 0.44474,
+    "axialBoundN": 0.26684,
+    "mNm": 15.3205,
+    "peakAt": 0.53542
+   },
+   "rear": {
+    "normalN": 0.11562,
+    "axialBoundN": 0.13465,
+    "mNm": 13.79292,
+    "peakAt": 1.46458
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.5,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": 1,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86458
+    }
+   ],
+   "clearanceMs": 162.20238,
+   "overlapMm": 0.33826,
+   "front": {
+    "normalN": 0.37023,
+    "axialBoundN": 0.22214,
+    "mNm": 16.49629,
+    "peakAt": 0.51458
+   },
+   "rear": {
+    "normalN": 0.36049,
+    "axialBoundN": 0.42004,
+    "mNm": 13.79292,
+    "peakAt": 1.38542
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.5,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": 1,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87917
+    }
+   ],
+   "clearanceMs": 186.4881,
+   "overlapMm": 0.20494,
+   "front": {
+    "normalN": 0.41123,
+    "axialBoundN": 0.24674,
+    "mNm": 16.49484,
+    "peakAt": 0.51458
+   },
+   "rear": {
+    "normalN": 0.09697,
+    "axialBoundN": 0.11289,
+    "mNm": 13.79292,
+    "peakAt": 1.46667
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.8,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 1,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85625
+    }
+   ],
+   "clearanceMs": 170.53571,
+   "overlapMm": 0.30212,
+   "front": {
+    "normalN": 0.30586,
+    "axialBoundN": 0.06729,
+    "mNm": 14.23617,
+    "peakAt": 0.50625
+   },
+   "rear": {
+    "normalN": 0.25114,
+    "axialBoundN": 0.23681,
+    "mNm": 13.79292,
+    "peakAt": 1.38333
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.8,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 1,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87083
+    }
+   ],
+   "clearanceMs": 196.90476,
+   "overlapMm": 0.28536,
+   "front": {
+    "normalN": 0.30156,
+    "axialBoundN": 0.06634,
+    "mNm": 14.23617,
+    "peakAt": 0.50625
+   },
+   "rear": {
+    "normalN": 0.23195,
+    "axialBoundN": 0.21833,
+    "mNm": 13.79292,
+    "peakAt": 1.46667
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.8,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 1,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85833
+    }
+   ],
+   "clearanceMs": 166.36905,
+   "overlapMm": 0.30634,
+   "front": {
+    "normalN": 1.05286,
+    "axialBoundN": 0.23163,
+    "mNm": 14.36269,
+    "peakAt": 0.50625
+   },
+   "rear": {
+    "normalN": 0.20584,
+    "axialBoundN": 0.1935,
+    "mNm": 13.79292,
+    "peakAt": 1.38333
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.8,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 1,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87708
+    }
+   ],
+   "clearanceMs": 188.57143,
+   "overlapMm": 0.20799,
+   "front": {
+    "normalN": 0.90351,
+    "axialBoundN": 0.19877,
+    "mNm": 14.36269,
+    "peakAt": 0.50625
+   },
+   "rear": {
+    "normalN": 0.22197,
+    "axialBoundN": 0.21097,
+    "mNm": 13.79292,
+    "peakAt": 1.46667
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.8,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": 1,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86458
+    }
+   ],
+   "clearanceMs": 160.11905,
+   "overlapMm": 0.23251,
+   "front": {
+    "normalN": 0.29961,
+    "axialBoundN": 0.17977,
+    "mNm": 15.45183,
+    "peakAt": 0.48958
+   },
+   "rear": {
+    "normalN": 0.12882,
+    "axialBoundN": 0.15023,
+    "mNm": 13.79292,
+    "peakAt": 1.38333
+   }
+  },
+  {
+   "n": 3,
+   "d": 18.8,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": 1,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86875
+    }
+   ],
+   "clearanceMs": 196.90476,
+   "overlapMm": 0.18976,
+   "front": {
+    "normalN": 0.56848,
+    "axialBoundN": 0.34109,
+    "mNm": 15.45183,
+    "peakAt": 0.48958
+   },
+   "rear": {
+    "normalN": 0.08411,
+    "axialBoundN": 0.09809,
+    "mNm": 13.79292,
+    "peakAt": 1.46458
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.8,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": 1,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88333
+    }
+   ],
+   "clearanceMs": 141.36905,
+   "overlapMm": 0.27734,
+   "front": {
+    "normalN": 0.3589,
+    "axialBoundN": 0.21534,
+    "mNm": 16.65383,
+    "peakAt": 0.51667
+   },
+   "rear": {
+    "normalN": 0.24908,
+    "axialBoundN": 0.29048,
+    "mNm": 13.79292,
+    "peakAt": 1.38333
+   }
+  },
+  {
+   "n": 5,
+   "d": 18.8,
+   "mu": 0.6,
+   "hz": 480,
+   "delta": 1,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.88958
+    }
+   ],
+   "clearanceMs": 176.07143,
+   "overlapMm": 0.28586,
+   "front": {
+    "normalN": 0.55718,
+    "axialBoundN": 0.33431,
+    "mNm": 16.65657,
+    "peakAt": 0.51667
+   },
+   "rear": {
+    "normalN": 0.15717,
+    "axialBoundN": 0.18328,
+    "mNm": 13.79292,
+    "peakAt": 1.46667
+   }
+  },
+  {
+   "n": 1,
+   "d": 16,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86458
+    }
+   ],
+   "clearanceMs": 164.60623,
+   "overlapMm": 0.0713,
+   "front": {
+    "normalN": 0.01103,
+    "axialBoundN": 0.00243,
+    "mNm": 14.12305,
+    "peakAt": 0.43333
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.37708
+   }
+  },
+  {
+   "n": 1,
+   "d": 16,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": null,
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87292
+    }
+   ],
+   "clearanceMs": 197.22527,
+   "overlapMm": 0.07125,
+   "front": {
+    "normalN": 0.01103,
+    "axialBoundN": 0.00243,
+    "mNm": 14.12305,
+    "peakAt": 0.43333
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.45833
+   }
+  },
+  {
+   "n": 2,
+   "d": 16,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": "multiple",
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.8625
+    },
+    {
+     "id": 1,
+     "t": 0.90833
+    }
+   ],
+   "clearanceMs": 166.68956,
+   "overlapMm": 0.09334,
+   "front": {
+    "normalN": 0.03129,
+    "axialBoundN": 0.00688,
+    "mNm": 14.16275,
+    "peakAt": 0.43333
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.37708
+   }
+  },
+  {
+   "n": 2,
+   "d": 16,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": "multiple",
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.87083
+    },
+    {
+     "id": 1,
+     "t": 0.91667
+    }
+   ],
+   "clearanceMs": 199.30861,
+   "overlapMm": 0.09334,
+   "front": {
+    "normalN": 0.03129,
+    "axialBoundN": 0.00688,
+    "mNm": 14.16275,
+    "peakAt": 0.43333
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.45833
+   }
+  },
+  {
+   "n": 3,
+   "d": 16,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": "multiple",
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86042
+    },
+    {
+     "id": 1,
+     "t": 0.90625
+    },
+    {
+     "id": 2,
+     "t": 0.95417
+    }
+   ],
+   "clearanceMs": 168.77289,
+   "overlapMm": 0.15163,
+   "front": {
+    "normalN": 0.04731,
+    "axialBoundN": 0.01041,
+    "mNm": 14.20849,
+    "peakAt": 0.43333
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.37708
+   }
+  },
+  {
+   "n": 3,
+   "d": 16,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": "multiple",
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86875
+    },
+    {
+     "id": 1,
+     "t": 0.91458
+    },
+    {
+     "id": 2,
+     "t": 0.9625
+    }
+   ],
+   "clearanceMs": 201.39194,
+   "overlapMm": 0.15152,
+   "front": {
+    "normalN": 0.04731,
+    "axialBoundN": 0.01041,
+    "mNm": 14.20849,
+    "peakAt": 0.43333
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.45833
+   }
+  },
+  {
+   "n": 4,
+   "d": 16,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": "multiple",
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86042
+    },
+    {
+     "id": 1,
+     "t": 0.90625
+    },
+    {
+     "id": 2,
+     "t": 0.95
+    },
+    {
+     "id": 3,
+     "t": 0.9875
+    }
+   ],
+   "clearanceMs": 168.77289,
+   "overlapMm": 0.114,
+   "front": {
+    "normalN": 0.06298,
+    "axialBoundN": 0.01385,
+    "mNm": 14.2551,
+    "peakAt": 0.43333
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.37708
+   }
+  },
+  {
+   "n": 4,
+   "d": 16,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": "multiple",
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86875
+    },
+    {
+     "id": 1,
+     "t": 0.91458
+    },
+    {
+     "id": 2,
+     "t": 0.95833
+    },
+    {
+     "id": 3,
+     "t": 0.99583
+    }
+   ],
+   "clearanceMs": 201.39194,
+   "overlapMm": 0.1139,
+   "front": {
+    "normalN": 0.06298,
+    "axialBoundN": 0.01385,
+    "mNm": 14.2551,
+    "peakAt": 0.43333
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.45833
+   }
+  },
+  {
+   "n": 5,
+   "d": 16,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 0,
+   "speed": 500,
+   "reason": "multiple",
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.85833
+    },
+    {
+     "id": 1,
+     "t": 0.90625
+    },
+    {
+     "id": 2,
+     "t": 0.95417
+    },
+    {
+     "id": 3,
+     "t": 0.99167
+    },
+    {
+     "id": 4,
+     "t": 1.02708
+    }
+   ],
+   "clearanceMs": 170.85623,
+   "overlapMm": 0.14137,
+   "front": {
+    "normalN": 0.08226,
+    "axialBoundN": 0.0181,
+    "mNm": 14.29952,
+    "peakAt": 0.51875
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.37708
+   }
+  },
+  {
+   "n": 5,
+   "d": 16,
+   "mu": 0.22,
+   "hz": 480,
+   "delta": 0,
+   "speed": 420,
+   "reason": "multiple",
+   "exits": [
+    {
+     "id": 0,
+     "t": 0.86667
+    },
+    {
+     "id": 1,
+     "t": 0.91458
+    },
+    {
+     "id": 2,
+     "t": 0.9625
+    },
+    {
+     "id": 3,
+     "t": 1
+    },
+    {
+     "id": 4,
+     "t": 1.03542
+    }
+   ],
+   "clearanceMs": 203.47527,
+   "overlapMm": 0.14137,
+   "front": {
+    "normalN": 0.08226,
+    "axialBoundN": 0.0181,
+    "mNm": 14.29953,
+    "peakAt": 0.51875
+   },
+   "rear": {
+    "normalN": 0,
+    "axialBoundN": 0,
+    "mNm": 13.79292,
+    "peakAt": 1.45833
+   }
+  }
+ ]
+}

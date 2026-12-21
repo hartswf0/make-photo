@@ -1,0 +1,41 @@
+# Camera gestures
+
+The camera is optional. A person can describe how they feel or skip the question. A visible smile, raised brows or an open mouth does not establish a person's feelings, intentions or consent. Keep the participant's own answer independent. Retain touch controls for every interaction.
+
+## Connection
+
+Import [createVision](vision.mjs) after a participant opts in. The calling page owns permission, its muted inline video element and its MediaStream. After assigning the stream and awaiting video.play(), call `const stop = await createVision(video, callback, {signal})`. Abort the signal on cancellation, including during startup. At teardown call stop(), then stop every media track and clear video.srcObject. Repeat that track cleanup after a startup error. A detector error reports status error. The camera module never commands a motor.
+
+The callback supplies a visible cue, a strength, the detected face count capped at two, and hold state. The field named confidence is a zero-to-one blendshape strength. These are heuristic thresholds over a trained landmark model. They have no validated interpretation as probabilities or emotional labels. The [rules](classify.mjs) suppress a selection when zero or multiple faces are detected, and identify the strongest qualifying cue. A single detection can be wrong. Lighting, framing, visibility, glasses and individual differences affect results.
+
+A held gesture must meet the threshold on at least three samples over half a second. The action flag rises once and resets only after at least 350 ms of Rest. Rest means that no listed cue reached its threshold. A short blink should not trigger a held gesture. Use the action to highlight an option. Keep a separate, deliberate confirmation for physical delivery.
+
+## Optional expression estimates
+
+After enabling the camera, tap **+ Expression estimate** to download and run a separate pretrained seven-class network. Starting the camera alone does not download these files. The extra worker downloads about 1.6 MiB from jsDelivr. With exactly one tracked face it receives a 112 × 112 crop of that same frame, aligned to the eyes, up to 2.5 times per second. It runs on the CPU locally. Stop the estimate with × or stop the camera. Stopping terminates the worker. If the estimate fails, touch controls and the gesture detector remain independent.
+
+The expression labels are Neutral, Happy, Sad, Angry, Fearful, Disgusted and Surprised. They represent visual resemblance to training categories. They cannot establish a person's mood. Two consecutive samples must agree, each with a top score of at least 0.60 and a margin of at least 0.25, or the display says Unclear. These are uncalibrated display thresholds. The classifier does not choose a self-report, change the preview or command a motor. The embedded bench receives only a request or close signal. No pixels, labels or answers are posted to the parent.
+
+The [face-api package](https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/LICENSE) reports an MIT license. The worker loads the pinned [runtime](https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.esm.js), [manifest](https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model/face_expression_model-weights_manifest.json) and [weights](https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model/face_expression_model.bin). The model SHA-256 is `9a9840f2cf1f4c7eab95f197512569345c00d2426754d4608b92af30e0300f3d`, identical to the [original model shard](https://github.com/justadudewhohacks/face-api.js/blob/master/weights/face_expression_model-shard1). The [original author](https://github.com/justadudewhohacks/face-api.js#face-expression-recognition-model) describes training on public datasets and images scraped from the web. Individual training permissions, subgroup accuracy and separate rights to the weights have not been verified. Review suitability before commercial use.
+
+## Data flow
+
+The module makes no model requests on import. Starting the detector downloads about 13 MiB from jsDelivr and Google Storage over HTTPS. Normal network metadata such as IP address and page origin can reach those services. Requests omit credentials and referrers. Each fetched file is checked against a pinned SHA-256 digest before use. The browser can cache these public assets. An internet connection may be required on every new session.
+
+Frames stay in browser memory. A local worker handles one frame at a time at up to ten samples per second. Worker input is reduced to a maximum dimension of 512 pixels. The frame bitmap is closed after inference. The fallback handles frames on the main thread, which can affect responsiveness. Camera input is skipped while the page is hidden. The module creates no face template, identity embedding, recording, persistent result or image upload. It does not log expressions. The host page controls the callback and media lifetime.
+
+The loader uses a classic worker, blob URLs, WebAssembly and WebGL. An incompatible browser, restrictive security policy or failed asset check can prevent startup. Continue by touch in those cases.
+
+## Sources
+
+- [MediaPipe Face Landmarker web guide](https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker?tab=Web). We use VIDEO mode and the expression coefficient output.
+- [Google’s Face Landmarker sample download](https://github.com/google-ai-edge/mediapipe-samples/blob/main/examples/face_landmarker/android/app/download_tasks.gradle) identifies [the float16 version 1 bundle](https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task). Verified digest is `64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff`.
+- Google model cards for [BlazeFace short range](https://storage.googleapis.com/mediapipe-assets/MediaPipe%20BlazeFace%20Model%20Card%20%28Short%20Range%29.pdf), [Face Mesh V2](https://storage.googleapis.com/mediapipe-assets/Model%20Card%20MediaPipe%20Face%20Mesh%20V2.pdf) and [Blendshape V2](https://storage.googleapis.com/mediapipe-assets/Model%20Card%20Blendshape%20V2.pdf) identify Apache 2.0. [The MediaPipe web package](https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/package.json) declares [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0). The module loads original hosted bytes. No third-party model, runtime or sample image is bundled here. The bundle also includes geometry metadata. Check terms and notices separately before redistributing the combined bundle.
+
+## Checks
+
+Run `node test.mjs` to exercise cue mapping, invalid data, presence, timing, rearming, and cancellation. Run `python browser_test.py` with Playwright, Chromium and curl to test the actual downloaded network weights with a local video fixture. Set CHROMIUM if the executable is outside the Playwright installation. The default test supplies assets by curl with the same pins. Add `--live` for a direct browser download.
+
+The fixture uses a [public-domain NASA portrait documented by scikit-image](https://scikit-image.org/docs/stable/api/skimage.data.html#skimage.data.astronaut) in memory, then two copies, then a blank canvas. Chromium detected Smile, Multiple faces and No face respectively in both worker and main-thread tests. The held smile triggered once. Stop prevented further callbacks. The gesture path requested four assets. Enabling expression estimates requested three more. The portrait produced a Happy expression estimate, while the actual phone UI kept an independently selected Sad answer. Multiple faces and the blank frame suppressed the estimate. This is a functional check. No live phone camera, calibration panel or hardware delivery was tested here.
+
+Run `python phone_test.py` from this checkout to open the actual phone page with a local HTTP server. It checks eleven Chromium viewport sizes, denied camera permission, cancellation while permission is pending, an independent self-report, rejection of a spoofed catch and cleanup of the embedded preview. The real 3D replay needs the sibling ldraw library and can be slow with software WebGL. Add `--fixture` to isolate the phone interface and substitute a tiny iframe that sends a delayed catch. This fixture does not exercise the mechanism.

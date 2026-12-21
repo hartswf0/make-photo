@@ -1,0 +1,50 @@
+{
+ "gearPitchMm": 16,
+ "meshTrials": 1200,
+ "closestGearSeparationMm": 0.04392,
+ "staticFittedContacts": [
+  [
+   "383:journal 3702.dat 60 252 -260",
+   "430:liftMotor 2780.dat 0 262 -270"
+  ],
+  [
+   "383:journal 3702.dat 60 252 -260",
+   "431:liftMotor 2780.dat 40 262 -270"
+  ],
+  [
+   "429:liftMotor 21980.dat 20 236 -290",
+   "430:liftMotor 2780.dat 0 262 -270"
+  ],
+  [
+   "429:liftMotor 21980.dat 20 236 -290",
+   "431:liftMotor 2780.dat 40 262 -270"
+  ],
+  [
+   "477:liftHub 28738.dat -100 332 60",
+   "478:liftHub 23816a.dat -120 342 -20"
+  ],
+  [
+   "477:liftHub 28738.dat -100 332 60",
+   "479:liftHub 23816a.dat -80 342 -20"
+  ]
+ ],
+ "leadLengthMm": 208.75,
+ "leadCollisions": [
+  "429:liftMotor 21980.dat 20 236 -290"
+ ],
+ "sensorLengthMm": 230.9,
+ "sensorCollisions": [
+  "464:pickup 26912.dat 140 236 300",
+  "479:liftHub 23816a.dat -80 342 -20"
+ ],
+ "bedJumpers": 32,
+ "tieGrid": {
+  "componentParts": 21,
+  "studPairsByPlane": [
+   20,
+   28,
+   28,
+   20
+  ]
+ }
+}

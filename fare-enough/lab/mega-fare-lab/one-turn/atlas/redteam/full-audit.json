@@ -1,0 +1,156 @@
+{
+  "seconds": 603.9,
+  "receipts": 300,
+  "exits": 300,
+  "complete": true,
+  "gates": {
+    "front": {
+      "maxPositiveContacts": 1,
+      "largestManifold": {
+        "t": 236.90208333333334,
+        "request": 117,
+        "phase": 1.8249999999999886,
+        "direction": "dwell",
+        "velocity": 0,
+        "n": 1,
+        "sum": 3.2166014099121094,
+        "normal": -1.207673236763894e-08,
+        "low": -0.7076523222573965,
+        "high": 0.7076522981039317,
+        "abs": 1.207673236763894e-08,
+        "bound": 0.7076523222573965,
+        "tangentBound": 1.207673236763894e-08,
+        "largest": 3.2166014099121094
+      },
+      "maxAxial": {
+        "t": 515.6145833333333,
+        "request": 257,
+        "phase": 0.537499999999909,
+        "direction": "up",
+        "velocity": 123.24702248219864,
+        "n": 1,
+        "sum": 0.6705877876281738,
+        "normal": 0.05683470912709104,
+        "low": -0.09016378529689009,
+        "high": 0.20383320355107218,
+        "abs": 0.05683470912709104,
+        "bound": 0.20383320355107218,
+        "tangentBound": 0.05683470912709104,
+        "largest": 0.6705877876281738
+      },
+      "maxWithFriction": {
+        "t": 236.90208333333334,
+        "request": 117,
+        "phase": 1.8249999999999886,
+        "direction": "dwell",
+        "velocity": 0,
+        "n": 1,
+        "sum": 3.2166014099121094,
+        "normal": -1.207673236763894e-08,
+        "low": -0.7076523222573965,
+        "high": 0.7076522981039317,
+        "abs": 1.207673236763894e-08,
+        "bound": 0.7076523222573965,
+        "tangentBound": 1.207673236763894e-08,
+        "largest": 3.2166014099121094
+      },
+      "loads": {
+        "illustrative": {
+          "peakTorqueMNm": 12.7975966387922,
+          "direction": "dwell",
+          "marginMNm": 19.8424033612078,
+          "minSpeedMarginRPM": 0.6875696327265928,
+          "passes": true
+        },
+        "lowSupply": {
+          "peakTorqueMNm": 12.7975966387922,
+          "direction": "dwell",
+          "marginMNm": 13.314403361207802,
+          "minSpeedMarginRPM": -19.472430367273404,
+          "passes": false
+        },
+        "stress": {
+          "peakTorqueMNm": 16.548395321349084,
+          "direction": "dwell",
+          "marginMNm": 9.563604678650918,
+          "minSpeedMarginRPM": -19.472430367273404,
+          "passes": false
+        }
+      }
+    },
+    "hold": {
+      "maxPositiveContacts": 1,
+      "largestManifold": {
+        "t": 393.65416666666664,
+        "request": 196,
+        "phase": 0.5770833333333485,
+        "direction": "dwell",
+        "velocity": 0,
+        "n": 1,
+        "sum": 1.1457112884521485,
+        "normal": 1.0314882814013353,
+        "low": 0.9217776800903833,
+        "high": 1.1411988827122872,
+        "abs": 1.0314882814013353,
+        "bound": 1.1411988827122872,
+        "tangentBound": 1.0314882814013353,
+        "largest": 1.1457112884521485
+      },
+      "maxAxial": {
+        "t": 393.65416666666664,
+        "request": 196,
+        "phase": 0.5770833333333485,
+        "direction": "dwell",
+        "velocity": 0,
+        "n": 1,
+        "sum": 1.1457112884521485,
+        "normal": 1.0314882814013353,
+        "low": 0.9217776800903833,
+        "high": 1.1411988827122872,
+        "abs": 1.0314882814013353,
+        "bound": 1.1411988827122872,
+        "tangentBound": 1.0314882814013353,
+        "largest": 1.1457112884521485
+      },
+      "maxWithFriction": {
+        "t": 393.65416666666664,
+        "request": 196,
+        "phase": 0.5770833333333485,
+        "direction": "dwell",
+        "velocity": 0,
+        "n": 1,
+        "sum": 1.1457112884521485,
+        "normal": 1.0314882814013353,
+        "low": 0.9217776800903833,
+        "high": 1.1411988827122872,
+        "abs": 1.0314882814013353,
+        "bound": 1.1411988827122872,
+        "tangentBound": 1.0314882814013353,
+        "largest": 1.1457112884521485
+      },
+      "loads": {
+        "illustrative": {
+          "peakTorqueMNm": 12.31206167052681,
+          "direction": "dwell",
+          "marginMNm": 20.32793832947319,
+          "minSpeedMarginRPM": 31.40059332048412,
+          "passes": true
+        },
+        "lowSupply": {
+          "peakTorqueMNm": 12.31206167052681,
+          "direction": "dwell",
+          "marginMNm": 13.799938329473191,
+          "minSpeedMarginRPM": 11.240593320484123,
+          "passes": true
+        },
+        "stress": {
+          "peakTorqueMNm": 13.96382561766267,
+          "direction": "up",
+          "marginMNm": 12.148174382337332,
+          "minSpeedMarginRPM": 11.240593320484123,
+          "passes": true
+        }
+      }
+    }
+  }
+}

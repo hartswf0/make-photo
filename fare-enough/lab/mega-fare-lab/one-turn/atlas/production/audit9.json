@@ -1,0 +1,1740 @@
+{
+ "release": "HOLD",
+ "model": "Rise9.mpd",
+ "inputs": {
+  "Rise9.mpd": "8d59e8a53c1f4cbde1436939a00a49f53c61c06a6fbe60f470718e1bb7ad54cb",
+  "Rise9.csv": "c26f3858f11c1402d0683273562ac06e2a71d3bd19cd03daf1e6048447bb9fd4",
+  "palette.json": "aa1c9fc3bd8af5326d3dfc0546827e06a10d737c33f823d2582f7d0906be8477"
+ },
+ "totals": {
+  "references": 5330,
+  "module_count": 51,
+  "color_part_pairs": 153,
+  "part_numbers": 67,
+  "loose_or_devices": 5326,
+  "integral_plugs": 4,
+  "ports_used": 4,
+  "ports_available": 4,
+  "transparent_without_plugs": 772
+ },
+ "device_counts": {
+  "21980": 1,
+  "26912": 1,
+  "28738": 2,
+  "23816a": 4,
+  "26913": 2
+ },
+ "gear": {
+  "stages": [
+   {
+    "input_teeth": 8,
+    "output_teeth": 24,
+    "centerDistance_mm": 16.0,
+    "nominalPitchDistance_mm": 16.0,
+    "offset_mm": 0.0
+   },
+   {
+    "input_teeth": 8,
+    "output_teeth": 24,
+    "centerDistance_mm": 16.0,
+    "nominalPitchDistance_mm": 16.0,
+    "offset_mm": 0.0
+   }
+  ],
+  "reduction": 9.0,
+  "signedMotorTurnsPerCrank": 9.0
+ },
+ "leads": [
+  {
+   "index": 1,
+   "device": "21980",
+   "originModule": "liftMotor",
+   "toModule": "liftHub",
+   "route_mm": 208.75,
+   "chord_mm": 156.38,
+   "endToPlugOrigin_mm": 7.6
+  },
+  {
+   "index": 2,
+   "device": "26912",
+   "originModule": "pickup",
+   "toModule": "liftHub",
+   "route_mm": 230.9,
+   "chord_mm": 178.27,
+   "endToPlugOrigin_mm": 7.6
+  },
+  {
+   "index": 3,
+   "device": "26913",
+   "originModule": "motors",
+   "toModule": "gateHub",
+   "route_mm": 113.13,
+   "chord_mm": 103.97,
+   "endToPlugOrigin_mm": 3.03
+  },
+  {
+   "index": 4,
+   "device": "26913",
+   "originModule": "motors",
+   "toModule": "gateHub",
+   "route_mm": 193.1,
+   "chord_mm": 159.75,
+   "endToPlugOrigin_mm": 2.52
+  }
+ ],
+ "status_lines": {
+  "Listed": 128,
+  "Device": 4,
+  "Integral": 1,
+  "Mold check": 18,
+  "Rare": 1,
+  "Weigh": 1
+ },
+ "module_bom": {
+  "bridge": [
+   {
+    "part": "3023b.dat",
+    "color": 71,
+    "quantity": 2
+   },
+   {
+    "part": "3460.dat",
+    "color": 71,
+    "quantity": 2
+   },
+   {
+    "part": "3666.dat",
+    "color": 71,
+    "quantity": 2
+   },
+   {
+    "part": "4162.dat",
+    "color": 15,
+    "quantity": 2
+   }
+  ],
+  "tread0": [
+   {
+    "part": "3002.dat",
+    "color": 14,
+    "quantity": 10
+   },
+   {
+    "part": "3004.dat",
+    "color": 14,
+    "quantity": 8
+   },
+   {
+    "part": "3006.dat",
+    "color": 14,
+    "quantity": 5
+   },
+   {
+    "part": "3022.dat",
+    "color": 14,
+    "quantity": 2
+   },
+   {
+    "part": "3034.dat",
+    "color": 14,
+    "quantity": 4
+   },
+   {
+    "part": "3795.dat",
+    "color": 14,
+    "quantity": 2
+   },
+   {
+    "part": "87079.dat",
+    "color": 14,
+    "quantity": 4
+   }
+  ],
+  "tread1": [
+   {
+    "part": "2454b.dat",
+    "color": 4,
+    "quantity": 2
+   },
+   {
+    "part": "3002.dat",
+    "color": 4,
+    "quantity": 10
+   },
+   {
+    "part": "3004.dat",
+    "color": 4,
+    "quantity": 2
+   },
+   {
+    "part": "3006.dat",
+    "color": 4,
+    "quantity": 5
+   },
+   {
+    "part": "3022.dat",
+    "color": 4,
+    "quantity": 2
+   },
+   {
+    "part": "3023b.dat",
+    "color": 4,
+    "quantity": 2
+   },
+   {
+    "part": "3034.dat",
+    "color": 4,
+    "quantity": 4
+   },
+   {
+    "part": "3795.dat",
+    "color": 4,
+    "quantity": 2
+   },
+   {
+    "part": "87079.dat",
+    "color": 4,
+    "quantity": 4
+   }
+  ],
+  "tread2": [
+   {
+    "part": "2454b.dat",
+    "color": 14,
+    "quantity": 2
+   },
+   {
+    "part": "3002.dat",
+    "color": 14,
+    "quantity": 10
+   },
+   {
+    "part": "3004.dat",
+    "color": 14,
+    "quantity": 6
+   },
+   {
+    "part": "3006.dat",
+    "color": 14,
+    "quantity": 5
+   },
+   {
+    "part": "3022.dat",
+    "color": 14,
+    "quantity": 2
+   },
+   {
+    "part": "3023b.dat",
+    "color": 14,
+    "quantity": 4
+   },
+   {
+    "part": "3034.dat",
+    "color": 14,
+    "quantity": 4
+   },
+   {
+    "part": "3795.dat",
+    "color": 14,
+    "quantity": 2
+   },
+   {
+    "part": "87079.dat",
+    "color": 14,
+    "quantity": 4
+   }
+  ],
+  "tread3": [
+   {
+    "part": "2454b.dat",
+    "color": 4,
+    "quantity": 4
+   },
+   {
+    "part": "3002.dat",
+    "color": 4,
+    "quantity": 10
+   },
+   {
+    "part": "3004.dat",
+    "color": 4,
+    "quantity": 2
+   },
+   {
+    "part": "3006.dat",
+    "color": 4,
+    "quantity": 5
+   },
+   {
+    "part": "3022.dat",
+    "color": 4,
+    "quantity": 2
+   },
+   {
+    "part": "3034.dat",
+    "color": 4,
+    "quantity": 4
+   },
+   {
+    "part": "3795.dat",
+    "color": 4,
+    "quantity": 2
+   },
+   {
+    "part": "87079.dat",
+    "color": 4,
+    "quantity": 4
+   }
+  ],
+  "tread4": [
+   {
+    "part": "2454b.dat",
+    "color": 14,
+    "quantity": 4
+   },
+   {
+    "part": "3002.dat",
+    "color": 14,
+    "quantity": 10
+   },
+   {
+    "part": "3004.dat",
+    "color": 14,
+    "quantity": 6
+   },
+   {
+    "part": "3006.dat",
+    "color": 14,
+    "quantity": 5
+   },
+   {
+    "part": "3022.dat",
+    "color": 14,
+    "quantity": 2
+   },
+   {
+    "part": "3023b.dat",
+    "color": 14,
+    "quantity": 2
+   },
+   {
+    "part": "3034.dat",
+    "color": 14,
+    "quantity": 4
+   },
+   {
+    "part": "3795.dat",
+    "color": 14,
+    "quantity": 2
+   },
+   {
+    "part": "87079.dat",
+    "color": 14,
+    "quantity": 4
+   }
+  ],
+  "even": [
+   {
+    "part": "3005.dat",
+    "color": 14,
+    "quantity": 12
+   },
+   {
+    "part": "3069b.dat",
+    "color": 71,
+    "quantity": 2
+   },
+   {
+    "part": "4162.dat",
+    "color": 71,
+    "quantity": 2
+   },
+   {
+    "part": "60479.dat",
+    "color": 14,
+    "quantity": 10
+   }
+  ],
+  "cam": [
+   {
+    "part": "32073.dat",
+    "color": 0,
+    "quantity": 1
+   },
+   {
+    "part": "32123b.dat",
+    "color": 14,
+    "quantity": 3
+   },
+   {
+    "part": "3648b.dat",
+    "color": 72,
+    "quantity": 1
+   },
+   {
+    "part": "3704.dat",
+    "color": 0,
+    "quantity": 7
+   },
+   {
+    "part": "3706.dat",
+    "color": 0,
+    "quantity": 1
+   },
+   {
+    "part": "3713.dat",
+    "color": 4,
+    "quantity": 5
+   },
+   {
+    "part": "4185b.dat",
+    "color": 71,
+    "quantity": 8
+   },
+   {
+    "part": "44294.dat",
+    "color": 71,
+    "quantity": 1
+   },
+   {
+    "part": "6632.dat",
+    "color": 4,
+    "quantity": 8
+   },
+   {
+    "part": "6632.dat",
+    "color": 15,
+    "quantity": 1
+   }
+  ],
+  "ways": [
+   {
+    "part": "2453b.dat",
+    "color": 72,
+    "quantity": 16
+   },
+   {
+    "part": "3005.dat",
+    "color": 72,
+    "quantity": 24
+   },
+   {
+    "part": "3024.dat",
+    "color": 72,
+    "quantity": 8
+   }
+  ],
+  "odd": [
+   {
+    "part": "3005.dat",
+    "color": 4,
+    "quantity": 12
+   },
+   {
+    "part": "3007.dat",
+    "color": 72,
+    "quantity": 4
+   },
+   {
+    "part": "3034.dat",
+    "color": 71,
+    "quantity": 3
+   },
+   {
+    "part": "3069b.dat",
+    "color": 71,
+    "quantity": 2
+   },
+   {
+    "part": "4162.dat",
+    "color": 71,
+    "quantity": 2
+   },
+   {
+    "part": "60479.dat",
+    "color": 4,
+    "quantity": 10
+   },
+   {
+    "part": "73090b.dat",
+    "color": 0,
+    "quantity": 1
+   }
+  ],
+  "journal": [
+   {
+    "part": "2431.dat",
+    "color": 14,
+    "quantity": 4
+   },
+   {
+    "part": "3008.dat",
+    "color": 72,
+    "quantity": 10
+   },
+   {
+    "part": "3010.dat",
+    "color": 72,
+    "quantity": 23
+   },
+   {
+    "part": "3020.dat",
+    "color": 72,
+    "quantity": 6
+   },
+   {
+    "part": "3024.dat",
+    "color": 72,
+    "quantity": 3
+   },
+   {
+    "part": "3460.dat",
+    "color": 71,
+    "quantity": 3
+   },
+   {
+    "part": "3460.dat",
+    "color": 72,
+    "quantity": 2
+   },
+   {
+    "part": "3623.dat",
+    "color": 72,
+    "quantity": 3
+   },
+   {
+    "part": "3701.dat",
+    "color": 0,
+    "quantity": 1
+   },
+   {
+    "part": "3701.dat",
+    "color": 71,
+    "quantity": 3
+   },
+   {
+    "part": "3702.dat",
+    "color": 0,
+    "quantity": 2
+   },
+   {
+    "part": "3710.dat",
+    "color": 72,
+    "quantity": 4
+   },
+   {
+    "part": "3794b.dat",
+    "color": 72,
+    "quantity": 32
+   },
+   {
+    "part": "4162.dat",
+    "color": 14,
+    "quantity": 2
+   }
+  ],
+  "liftMotor": [
+   {
+    "part": "21980.dat",
+    "color": 71,
+    "quantity": 1
+   },
+   {
+    "part": "2780.dat",
+    "color": 0,
+    "quantity": 2
+   }
+  ],
+  "saddle": [
+   {
+    "part": "3009.dat",
+    "color": 72,
+    "quantity": 12
+   },
+   {
+    "part": "3010.dat",
+    "color": 72,
+    "quantity": 12
+   },
+   {
+    "part": "3032.dat",
+    "color": 72,
+    "quantity": 1
+   },
+   {
+    "part": "6636.dat",
+    "color": 71,
+    "quantity": 4
+   }
+  ],
+  "pinion": [
+   {
+    "part": "3647.dat",
+    "color": 71,
+    "quantity": 1
+   },
+   {
+    "part": "3706.dat",
+    "color": 0,
+    "quantity": 1
+   },
+   {
+    "part": "3713.dat",
+    "color": 4,
+    "quantity": 1
+   }
+  ],
+  "pickup": [
+   {
+    "part": "26912.dat",
+    "color": 15,
+    "quantity": 1
+   },
+   {
+    "part": "3003.dat",
+    "color": 72,
+    "quantity": 12
+   }
+  ],
+  "liftHub": [
+   {
+    "part": "23816a.dat",
+    "color": 47,
+    "quantity": 2
+   },
+   {
+    "part": "28738.dat",
+    "color": 15,
+    "quantity": 1
+   }
+  ],
+  "bridgeLegs": [
+   {
+    "part": "2453b.dat",
+    "color": 72,
+    "quantity": 30
+   },
+   {
+    "part": "3005.dat",
+    "color": 72,
+    "quantity": 18
+   },
+   {
+    "part": "3024.dat",
+    "color": 72,
+    "quantity": 6
+   }
+  ],
+  "lane": [
+   {
+    "part": "2780.dat",
+    "color": 0,
+    "quantity": 4
+   },
+   {
+    "part": "3005.dat",
+    "color": 47,
+    "quantity": 9
+   },
+   {
+    "part": "3005.dat",
+    "color": 71,
+    "quantity": 4
+   },
+   {
+    "part": "3005.dat",
+    "color": 72,
+    "quantity": 2
+   },
+   {
+    "part": "3009.dat",
+    "color": 47,
+    "quantity": 38
+   },
+   {
+    "part": "3009.dat",
+    "color": 72,
+    "quantity": 40
+   },
+   {
+    "part": "3010.dat",
+    "color": 47,
+    "quantity": 60
+   },
+   {
+    "part": "3010.dat",
+    "color": 72,
+    "quantity": 2
+   },
+   {
+    "part": "3023b.dat",
+    "color": 14,
+    "quantity": 1
+   },
+   {
+    "part": "3023b.dat",
+    "color": 71,
+    "quantity": 4
+   },
+   {
+    "part": "3023b.dat",
+    "color": 72,
+    "quantity": 22
+   },
+   {
+    "part": "3024.dat",
+    "color": 14,
+    "quantity": 1
+   },
+   {
+    "part": "3024.dat",
+    "color": 71,
+    "quantity": 28
+   },
+   {
+    "part": "3024.dat",
+    "color": 72,
+    "quantity": 10
+   },
+   {
+    "part": "3070b.dat",
+    "color": 15,
+    "quantity": 3
+   },
+   {
+    "part": "3460.dat",
+    "color": 71,
+    "quantity": 3
+   },
+   {
+    "part": "3460.dat",
+    "color": 72,
+    "quantity": 1
+   },
+   {
+    "part": "3622.dat",
+    "color": 47,
+    "quantity": 1
+   },
+   {
+    "part": "3623.dat",
+    "color": 71,
+    "quantity": 2
+   },
+   {
+    "part": "3666.dat",
+    "color": 14,
+    "quantity": 1
+   },
+   {
+    "part": "3666.dat",
+    "color": 71,
+    "quantity": 22
+   },
+   {
+    "part": "3666.dat",
+    "color": 72,
+    "quantity": 8
+   },
+   {
+    "part": "3710.dat",
+    "color": 14,
+    "quantity": 2
+   },
+   {
+    "part": "3710.dat",
+    "color": 71,
+    "quantity": 24
+   },
+   {
+    "part": "3710.dat",
+    "color": 72,
+    "quantity": 2
+   },
+   {
+    "part": "4162.dat",
+    "color": 15,
+    "quantity": 9
+   },
+   {
+    "part": "4162.dat",
+    "color": 72,
+    "quantity": 6
+   },
+   {
+    "part": "4477.dat",
+    "color": 71,
+    "quantity": 15
+   },
+   {
+    "part": "60479.dat",
+    "color": 14,
+    "quantity": 3
+   },
+   {
+    "part": "60479.dat",
+    "color": 71,
+    "quantity": 13
+   },
+   {
+    "part": "60479.dat",
+    "color": 72,
+    "quantity": 38
+   },
+   {
+    "part": "6541.dat",
+    "color": 71,
+    "quantity": 8
+   },
+   {
+    "part": "6636.dat",
+    "color": 15,
+    "quantity": 3
+   },
+   {
+    "part": "6636.dat",
+    "color": 72,
+    "quantity": 6
+   }
+  ],
+  "front": [
+   {
+    "part": "3622.dat",
+    "color": 4,
+    "quantity": 8
+   },
+   {
+    "part": "3743.dat",
+    "color": 71,
+    "quantity": 3
+   },
+   {
+    "part": "60479.dat",
+    "color": 4,
+    "quantity": 3
+   },
+   {
+    "part": "87087.dat",
+    "color": 4,
+    "quantity": 6
+   }
+  ],
+  "hold": [
+   {
+    "part": "11212.dat",
+    "color": 14,
+    "quantity": 8
+   },
+   {
+    "part": "3743.dat",
+    "color": 71,
+    "quantity": 2
+   },
+   {
+    "part": "60479.dat",
+    "color": 14,
+    "quantity": 3
+   },
+   {
+    "part": "6636.dat",
+    "color": 14,
+    "quantity": 3
+   }
+  ],
+  "motors": [
+   {
+    "part": "26913.dat",
+    "color": 71,
+    "quantity": 2
+   }
+  ],
+  "frontDrive": [
+   {
+    "part": "3648.dat",
+    "color": 4,
+    "quantity": 1
+   },
+   {
+    "part": "3706.dat",
+    "color": 0,
+    "quantity": 1
+   },
+   {
+    "part": "3713.dat",
+    "color": 71,
+    "quantity": 2
+   }
+  ],
+  "holdDrive": [
+   {
+    "part": "3648.dat",
+    "color": 14,
+    "quantity": 1
+   },
+   {
+    "part": "3706.dat",
+    "color": 0,
+    "quantity": 1
+   },
+   {
+    "part": "3713.dat",
+    "color": 71,
+    "quantity": 2
+   }
+  ],
+  "gateHub": [
+   {
+    "part": "23816a.dat",
+    "color": 47,
+    "quantity": 2
+   },
+   {
+    "part": "28738.dat",
+    "color": 15,
+    "quantity": 1
+   }
+  ],
+  "laneLegs": [
+   {
+    "part": "2454b.dat",
+    "color": 72,
+    "quantity": 40
+   },
+   {
+    "part": "3004.dat",
+    "color": 72,
+    "quantity": 20
+   },
+   {
+    "part": "3023b.dat",
+    "color": 72,
+    "quantity": 14
+   },
+   {
+    "part": "3069b.dat",
+    "color": 14,
+    "quantity": 9
+   }
+  ],
+  "flex": [],
+  "bed": [
+   {
+    "part": "2445.dat",
+    "color": 72,
+    "quantity": 8
+   },
+   {
+    "part": "3023b.dat",
+    "color": 72,
+    "quantity": 2
+   },
+   {
+    "part": "3024.dat",
+    "color": 0,
+    "quantity": 1
+   },
+   {
+    "part": "3024.dat",
+    "color": 72,
+    "quantity": 2
+   },
+   {
+    "part": "3027.dat",
+    "color": 0,
+    "quantity": 24
+   },
+   {
+    "part": "3027.dat",
+    "color": 72,
+    "quantity": 54
+   },
+   {
+    "part": "3036.dat",
+    "color": 0,
+    "quantity": 8
+   },
+   {
+    "part": "3460.dat",
+    "color": 0,
+    "quantity": 1
+   },
+   {
+    "part": "3666.dat",
+    "color": 0,
+    "quantity": 8
+   },
+   {
+    "part": "3666.dat",
+    "color": 72,
+    "quantity": 18
+   },
+   {
+    "part": "60479.dat",
+    "color": 0,
+    "quantity": 4
+   },
+   {
+    "part": "60479.dat",
+    "color": 72,
+    "quantity": 8
+   }
+  ],
+  "deck": [
+   {
+    "part": "3027.dat",
+    "color": 71,
+    "quantity": 3
+   },
+   {
+    "part": "3035.dat",
+    "color": 71,
+    "quantity": 2
+   },
+   {
+    "part": "3069b.dat",
+    "color": 15,
+    "quantity": 8
+   },
+   {
+    "part": "4477.dat",
+    "color": 72,
+    "quantity": 16
+   },
+   {
+    "part": "60479.dat",
+    "color": 72,
+    "quantity": 16
+   },
+   {
+    "part": "87079.dat",
+    "color": 15,
+    "quantity": 40
+   }
+  ],
+  "rearMount": [
+   {
+    "part": "3005.dat",
+    "color": 72,
+    "quantity": 56
+   },
+   {
+    "part": "3024.dat",
+    "color": 72,
+    "quantity": 8
+   }
+  ],
+  "side-1": [
+   {
+    "part": "3004.dat",
+    "color": 47,
+    "quantity": 21
+   },
+   {
+    "part": "3004.dat",
+    "color": 72,
+    "quantity": 1
+   },
+   {
+    "part": "3009.dat",
+    "color": 47,
+    "quantity": 63
+   },
+   {
+    "part": "3010.dat",
+    "color": 47,
+    "quantity": 63
+   },
+   {
+    "part": "6111.dat",
+    "color": 72,
+    "quantity": 3
+   }
+  ],
+  "walls": [
+   {
+    "part": "3005.dat",
+    "color": 72,
+    "quantity": 112
+   },
+   {
+    "part": "3024.dat",
+    "color": 72,
+    "quantity": 8
+   },
+   {
+    "part": "3460.dat",
+    "color": 72,
+    "quantity": 2
+   },
+   {
+    "part": "60479.dat",
+    "color": 72,
+    "quantity": 4
+   }
+  ],
+  "side1": [
+   {
+    "part": "3004.dat",
+    "color": 47,
+    "quantity": 21
+   },
+   {
+    "part": "3004.dat",
+    "color": 72,
+    "quantity": 1
+   },
+   {
+    "part": "3009.dat",
+    "color": 47,
+    "quantity": 63
+   },
+   {
+    "part": "3010.dat",
+    "color": 47,
+    "quantity": 63
+   },
+   {
+    "part": "6111.dat",
+    "color": 72,
+    "quantity": 3
+   }
+  ],
+  "rear": [
+   {
+    "part": "3009.dat",
+    "color": 47,
+    "quantity": 44
+   },
+   {
+    "part": "3010.dat",
+    "color": 47,
+    "quantity": 22
+   }
+  ],
+  "deckStays": [
+   {
+    "part": "3004.dat",
+    "color": 72,
+    "quantity": 88
+   },
+   {
+    "part": "3023b.dat",
+    "color": 72,
+    "quantity": 10
+   },
+   {
+    "part": "3069b.dat",
+    "color": 14,
+    "quantity": 6
+   }
+  ],
+  "Keel": [
+   {
+    "part": "3004.dat",
+    "color": 72,
+    "quantity": 288
+   },
+   {
+    "part": "3023b.dat",
+    "color": 72,
+    "quantity": 16
+   },
+   {
+    "part": "3069b.dat",
+    "color": 0,
+    "quantity": 24
+   }
+  ],
+  "compound": [
+   {
+    "part": "32073.dat",
+    "color": 71,
+    "quantity": 1
+   },
+   {
+    "part": "3647.dat",
+    "color": 71,
+    "quantity": 1
+   },
+   {
+    "part": "3648b.dat",
+    "color": 72,
+    "quantity": 1
+   }
+  ],
+  "Bank": [
+   {
+    "part": "3020.dat",
+    "color": 72,
+    "quantity": 1
+   },
+   {
+    "part": "3027.dat",
+    "color": 72,
+    "quantity": 1
+   },
+   {
+    "part": "3035.dat",
+    "color": 72,
+    "quantity": 2
+   },
+   {
+    "part": "3036.dat",
+    "color": 72,
+    "quantity": 3
+   },
+   {
+    "part": "3069b.dat",
+    "color": 15,
+    "quantity": 11
+   },
+   {
+    "part": "3666.dat",
+    "color": 72,
+    "quantity": 4
+   },
+   {
+    "part": "3795.dat",
+    "color": 72,
+    "quantity": 4
+   },
+   {
+    "part": "4162.dat",
+    "color": 15,
+    "quantity": 22
+   },
+   {
+    "part": "60479.dat",
+    "color": 72,
+    "quantity": 1
+   }
+  ],
+  "Runway": [
+   {
+    "part": "3020.dat",
+    "color": 72,
+    "quantity": 1
+   },
+   {
+    "part": "3027.dat",
+    "color": 72,
+    "quantity": 1
+   },
+   {
+    "part": "3032.dat",
+    "color": 72,
+    "quantity": 2
+   },
+   {
+    "part": "3035.dat",
+    "color": 72,
+    "quantity": 3
+   },
+   {
+    "part": "3036.dat",
+    "color": 72,
+    "quantity": 3
+   },
+   {
+    "part": "3795.dat",
+    "color": 72,
+    "quantity": 4
+   },
+   {
+    "part": "4162.dat",
+    "color": 15,
+    "quantity": 20
+   },
+   {
+    "part": "6636.dat",
+    "color": 15,
+    "quantity": 10
+   }
+  ],
+  "Edge": [
+   {
+    "part": "3004.dat",
+    "color": 72,
+    "quantity": 13
+   },
+   {
+    "part": "3005.dat",
+    "color": 72,
+    "quantity": 34
+   },
+   {
+    "part": "3010.dat",
+    "color": 72,
+    "quantity": 52
+   },
+   {
+    "part": "6111.dat",
+    "color": 72,
+    "quantity": 81
+   }
+  ],
+  "Lip": [
+   {
+    "part": "3004.dat",
+    "color": 4,
+    "quantity": 4
+   },
+   {
+    "part": "3005.dat",
+    "color": 4,
+    "quantity": 10
+   },
+   {
+    "part": "3009.dat",
+    "color": 4,
+    "quantity": 10
+   },
+   {
+    "part": "6111.dat",
+    "color": 4,
+    "quantity": 4
+   }
+  ],
+  "Riser": [
+   {
+    "part": "2445.dat",
+    "color": 72,
+    "quantity": 4
+   },
+   {
+    "part": "3004.dat",
+    "color": 72,
+    "quantity": 94
+   },
+   {
+    "part": "3020.dat",
+    "color": 72,
+    "quantity": 1
+   },
+   {
+    "part": "3021.dat",
+    "color": 72,
+    "quantity": 1
+   },
+   {
+    "part": "3023b.dat",
+    "color": 72,
+    "quantity": 42
+   },
+   {
+    "part": "3024.dat",
+    "color": 72,
+    "quantity": 2
+   },
+   {
+    "part": "3027.dat",
+    "color": 72,
+    "quantity": 5
+   },
+   {
+    "part": "3028.dat",
+    "color": 72,
+    "quantity": 1
+   },
+   {
+    "part": "3032.dat",
+    "color": 72,
+    "quantity": 3
+   },
+   {
+    "part": "3034.dat",
+    "color": 72,
+    "quantity": 1
+   },
+   {
+    "part": "3035.dat",
+    "color": 72,
+    "quantity": 3
+   },
+   {
+    "part": "3036.dat",
+    "color": 72,
+    "quantity": 2
+   },
+   {
+    "part": "3069b.dat",
+    "color": 0,
+    "quantity": 34
+   },
+   {
+    "part": "3460.dat",
+    "color": 72,
+    "quantity": 1
+   },
+   {
+    "part": "3623.dat",
+    "color": 72,
+    "quantity": 2
+   },
+   {
+    "part": "3666.dat",
+    "color": 72,
+    "quantity": 6
+   },
+   {
+    "part": "3710.dat",
+    "color": 72,
+    "quantity": 2
+   },
+   {
+    "part": "3795.dat",
+    "color": 72,
+    "quantity": 3
+   },
+   {
+    "part": "60479.dat",
+    "color": 72,
+    "quantity": 6
+   }
+  ],
+  "Plinth": [
+   {
+    "part": "3027.dat",
+    "color": 15,
+    "quantity": 60
+   },
+   {
+    "part": "3027.dat",
+    "color": 71,
+    "quantity": 30
+   },
+   {
+    "part": "3028.dat",
+    "color": 15,
+    "quantity": 20
+   },
+   {
+    "part": "3028.dat",
+    "color": 71,
+    "quantity": 10
+   },
+   {
+    "part": "3666.dat",
+    "color": 71,
+    "quantity": 10
+   },
+   {
+    "part": "60479.dat",
+    "color": 15,
+    "quantity": 10
+   }
+  ],
+  "Body": [
+   {
+    "part": "3005.dat",
+    "color": 4,
+    "quantity": 66
+   },
+   {
+    "part": "3005.dat",
+    "color": 15,
+    "quantity": 4
+   },
+   {
+    "part": "3008.dat",
+    "color": 4,
+    "quantity": 60
+   },
+   {
+    "part": "3008.dat",
+    "color": 15,
+    "quantity": 4
+   },
+   {
+    "part": "3010.dat",
+    "color": 4,
+    "quantity": 8
+   },
+   {
+    "part": "3024.dat",
+    "color": 4,
+    "quantity": 1
+   },
+   {
+    "part": "3460.dat",
+    "color": 4,
+    "quantity": 1
+   },
+   {
+    "part": "3622.dat",
+    "color": 4,
+    "quantity": 10
+   },
+   {
+    "part": "3666.dat",
+    "color": 4,
+    "quantity": 1
+   },
+   {
+    "part": "60479.dat",
+    "color": 4,
+    "quantity": 1
+   },
+   {
+    "part": "6111.dat",
+    "color": 4,
+    "quantity": 688
+   },
+   {
+    "part": "6111.dat",
+    "color": 15,
+    "quantity": 44
+   }
+  ],
+  "Arch": [
+   {
+    "part": "3005.dat",
+    "color": 4,
+    "quantity": 12
+   },
+   {
+    "part": "6108.dat",
+    "color": 4,
+    "quantity": 1
+   }
+  ],
+  "Sill": [
+   {
+    "part": "2445.dat",
+    "color": 15,
+    "quantity": 2
+   },
+   {
+    "part": "3027.dat",
+    "color": 15,
+    "quantity": 2
+   },
+   {
+    "part": "3032.dat",
+    "color": 15,
+    "quantity": 2
+   },
+   {
+    "part": "3034.dat",
+    "color": 15,
+    "quantity": 3
+   },
+   {
+    "part": "3035.dat",
+    "color": 15,
+    "quantity": 1
+   },
+   {
+    "part": "3036.dat",
+    "color": 15,
+    "quantity": 6
+   },
+   {
+    "part": "3070b.dat",
+    "color": 15,
+    "quantity": 8
+   },
+   {
+    "part": "3460.dat",
+    "color": 15,
+    "quantity": 3
+   },
+   {
+    "part": "3666.dat",
+    "color": 15,
+    "quantity": 2
+   },
+   {
+    "part": "3795.dat",
+    "color": 15,
+    "quantity": 2
+   },
+   {
+    "part": "4162.dat",
+    "color": 15,
+    "quantity": 8
+   },
+   {
+    "part": "60479.dat",
+    "color": 15,
+    "quantity": 2
+   }
+  ],
+  "Nose": [
+   {
+    "part": "3004.dat",
+    "color": 4,
+    "quantity": 144
+   },
+   {
+    "part": "3005.dat",
+    "color": 4,
+    "quantity": 24
+   },
+   {
+    "part": "3008.dat",
+    "color": 4,
+    "quantity": 36
+   },
+   {
+    "part": "3023b.dat",
+    "color": 4,
+    "quantity": 24
+   },
+   {
+    "part": "3024.dat",
+    "color": 4,
+    "quantity": 4
+   },
+   {
+    "part": "3460.dat",
+    "color": 4,
+    "quantity": 4
+   },
+   {
+    "part": "3666.dat",
+    "color": 4,
+    "quantity": 2
+   },
+   {
+    "part": "60479.dat",
+    "color": 4,
+    "quantity": 2
+   },
+   {
+    "part": "6111.dat",
+    "color": 4,
+    "quantity": 12
+   }
+  ],
+  "Globe": [
+   {
+    "part": "3004.dat",
+    "color": 47,
+    "quantity": 80
+   },
+   {
+    "part": "3005.dat",
+    "color": 47,
+    "quantity": 40
+   },
+   {
+    "part": "3005.dat",
+    "color": 72,
+    "quantity": 80
+   },
+   {
+    "part": "3010.dat",
+    "color": 47,
+    "quantity": 40
+   },
+   {
+    "part": "59349.dat",
+    "color": 47,
+    "quantity": 144
+   }
+  ],
+  "Cap": [
+   {
+    "part": "2431.dat",
+    "color": 15,
+    "quantity": 63
+   },
+   {
+    "part": "3022.dat",
+    "color": 15,
+    "quantity": 1
+   },
+   {
+    "part": "3027.dat",
+    "color": 15,
+    "quantity": 90
+   },
+   {
+    "part": "3028.dat",
+    "color": 15,
+    "quantity": 30
+   },
+   {
+    "part": "3070b.dat",
+    "color": 15,
+    "quantity": 4
+   },
+   {
+    "part": "3666.dat",
+    "color": 15,
+    "quantity": 10
+   },
+   {
+    "part": "4162.dat",
+    "color": 15,
+    "quantity": 425
+   },
+   {
+    "part": "60479.dat",
+    "color": 15,
+    "quantity": 10
+   }
+  ],
+  "Handle": [
+   {
+    "part": "3941.dat",
+    "color": 71,
+    "quantity": 2
+   },
+   {
+    "part": "4150.dat",
+    "color": 71,
+    "quantity": 1
+   }
+  ],
+  "Dock": [
+   {
+    "part": "3004.dat",
+    "color": 0,
+    "quantity": 27
+   },
+   {
+    "part": "3005.dat",
+    "color": 4,
+    "quantity": 2
+   },
+   {
+    "part": "3010.dat",
+    "color": 4,
+    "quantity": 2
+   },
+   {
+    "part": "6111.dat",
+    "color": 0,
+    "quantity": 18
+   },
+   {
+    "part": "6111.dat",
+    "color": 4,
+    "quantity": 8
+   }
+  ],
+  "Bracket": [
+   {
+    "part": "3009.dat",
+    "color": 4,
+    "quantity": 72
+   },
+   {
+    "part": "3070b.dat",
+    "color": 0,
+    "quantity": 48
+   },
+   {
+    "part": "3666.dat",
+    "color": 4,
+    "quantity": 8
+   }
+  ]
+ },
+ "checks": [
+  "Flat MPD references match module, part, color and quantity in the supplied bill.",
+  "All placements are proper rigid transforms. No physical fit, connection or source inventory certification."
+ ]
+}

@@ -1,5 +1,7 @@
 # One Turn
 
+[Rise 300 · Gear comparison](atlas/) · [Camera](atlas/phone.html) · [Motor bench](atlas/hardware.html) · [Flow and load](atlas/tests.html) · [Source](atlas/Rise.zip)
+
 [Emotion Gumball](kiosk/) · [Phone mirror](kiosk/phone.html) · [Cabinet tests](kiosk/README.md)
 
 [Powered 300 · Rise and Wheel](powered/) · [Test record and limits](powered/README.md) · [Both MPDs and source](powered/Powered.zip)

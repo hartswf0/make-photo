@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f2e8">
+<title>Gumball Emotion Machine · Phone</title>
+<style>
+:root{--paper:#f6f2e8;--ink:#151513;--red:#c4112d;--muted:#5e5b53;--line:#c9c4b9;--small:clamp(11px,1.5vw,15px);--gap:clamp(14px,3vw,46px);font:500 16px/1.25 Arial,Helvetica,sans-serif;color:var(--ink);background:var(--paper)}
+*{box-sizing:border-box}body{margin:0}button,a{font:inherit;color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}button{border:0;background:none;padding:0;cursor:pointer}a{text-decoration:none}button:focus-visible,a:focus-visible{outline:3px solid #0585c6;outline-offset:3px}button:hover,a:hover{filter:brightness(.94)}button:active{transform:scale(.98)}svg{display:block}h1,h2,p,fieldset,legend{margin:0;padding:0;border:0}svg{width:1.25em;height:1.25em;flex:none}svg *{vector-effect:non-scaling-stroke}
+#machine{width:min(100%,1500px);margin:auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) max(var(--gap),env(safe-area-inset-right)) max(var(--gap),env(safe-area-inset-bottom)) max(var(--gap),env(safe-area-inset-left));gap:var(--gap)}
+header,#filmTop,.row,.id,.hardware,.bottom,.camBtn,.tool,.cta{display:flex;align-items:center;gap:.55em}
+header,#filmTop,.bottom,.row,.cta{justify-content:space-between}
+header{min-height:56px;border-bottom:2px solid;gap:12px;padding-bottom:12px}
+.id{gap:clamp(7px,1.3vw,22px)}
+.id>svg{width:1.55em;height:1.55em}
+.mark{display:inline-block;flex:none;background:var(--red);border-radius:50%;width:1.1em;height:1.1em;position:relative}
+.mark:before{content:"";width:34%;height:34%;position:absolute;top:15%;left:19%;border-radius:50%;background:var(--paper)}
+h1{font-weight:1000;letter-spacing:-.048em;font-size:clamp(19px,2.1vw,35px);line-height:.95}
+.hardware{font-size:clamp(13px,1.6vw,19px);font-weight:750;min-height:44px;white-space:nowrap;gap:.3em}
+main{display:grid;grid-template-columns:1fr 1.06fr;flex:1;min-height:0;gap:var(--gap);align-items:stretch}
+#eye{background:var(--ink);position:relative;border-radius:clamp(16px,2vw,32px);min-width:0;min-height:260px;overflow:hidden;color:var(--paper);isolation:isolate}
+#camera{width:100%;height:100%;position:absolute;inset:0;object-fit:cover;transform:scaleX(-1);z-index:-2}
+#eye:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(#000b,transparent 23%,transparent 48%,#000d 97%);opacity:0;z-index:-1}
+#eye.on:after{opacity:1}
+#graphic{position:absolute;width:100%;height:60%;top:7%;display:block;pointer-events:none;z-index:-1}
+#eye.on #graphic{display:none}
+#eye .row{position:absolute;top:1.3em;left:1.3em;right:1.3em;font-size:var(--small)}
+#mode,.caption{font:700 var(--small)/1.35 ui-monospace,monospace;letter-spacing:.07em}
+#mode:before{content:'';display:inline-block;width:.65em;height:.65em;border-radius:50%;background:#9d9991;margin-right:.6em}
+.on #mode:before{background:#fa4057}
+#privacy{font-size:inherit;text-decoration:underline;text-underline-offset:3px;min-height:42px;margin:-10px -7px;padding:0 7px}
+#estimate{position:absolute;top:calc(2.6em + 6px);left:1.3em;max-width:calc(100% - 2.6em);min-height:38px;display:none;padding:.55em 1em;background:#141413da;border:1px solid #fff9;border-radius:20px;font-size:var(--small);font-weight:700}
+#eye.on #estimate{display:block}
+#estimate[aria-pressed=true]{background:var(--paper);color:var(--ink)}
+#cameraPanel{display:flex;align-items:center;flex-direction:column;gap:10px;text-align:center;position:absolute;left:5%;right:5%;bottom:6%}
+.camBtn,.tool{font-weight:750;justify-content:center;background:var(--paper);color:var(--ink);border-radius:999px;min-height:46px;padding:12px 20px;font-size:clamp(15px,1.65vw,23px)}
+#note{font-size:var(--small);line-height:1.3;max-width:34em}
+#eye.on #cameraPanel{flex-direction:row;text-align:left;justify-content:space-between;align-items:flex-end}
+#eye.on #note{order:-1;font-weight:850;font-size:clamp(20px,3.3vw,50px);line-height:1;letter-spacing:-.03em}
+#eye.on #note small{display:block;font:600 var(--small)/1.5 ui-monospace,monospace;letter-spacing:0;margin-top:.4em}
+#eye.on .camBtn{font-size:var(--small);padding:10px 15px;flex:none;background:#141413ce;color:var(--paper);border:1px solid #fff9}
+#eye.on .camBtn svg{display:none}
+#report{min-width:0;display:flex;flex-direction:column;justify-content:center;gap:clamp(12px,2.7vh,30px)}
+#report h2{font-weight:850;font-size:clamp(30px,min(4.8vw,8.5vh),78px);letter-spacing:-.064em;line-height:1}
+.caption{color:var(--red)}
+#question{display:grid;gap:.75em}
+#feelings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,1vw,16px)}
+.choice{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.45em;min-height:clamp(80px,16dvh,160px);border:1px solid var(--line);border-radius:clamp(12px,1.5vw,24px);font-size:clamp(14px,1.7vw,24px);font-weight:700;letter-spacing:-.025em}
+.choice svg{width:clamp(38px,min(5vw,9dvh),88px);height:auto}
+.choice[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.choice:hover{border-color:var(--ink)}
+.cta{background:var(--red);color:#fffaf0;font-size:clamp(20px,2.6vw,40px);letter-spacing:-.04em;font-weight:800;width:100%;min-height:clamp(56px,10vh,108px);padding:0 1em;border-radius:999px}
+.cta svg{width:1.35em}
+#report .bottom{color:var(--muted);font-size:var(--small);justify-content:center}
+dialog{color:inherit;background:var(--paper);padding:0;border:none}
+dialog::backdrop{background:#0f0e0cd9}
+#consent{max-width:min(94vw,460px);border-radius:20px;padding:24px}
+#consent h2{font-size:clamp(23px,4vw,34px);letter-spacing:-.045em;line-height:1}
+#consent p{font-size:16px;line-height:1.42;margin:14px 0}
+#consent a{text-decoration:underline;text-underline-offset:3px;font-weight:bold}
+#consent .tool{background:var(--ink);color:var(--paper)}
+#film{width:100%;height:100%;max-width:100%;max-height:100%;inset:0;margin:0}
+#film[open]{display:flex;flex-direction:column}
+#filmTop{padding:max(8px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left));border-bottom:1px solid var(--line)}
+#filmStatus{font-size:clamp(19px,3vw,38px);font-weight:850;letter-spacing:-.05em}
+#filmTop .tool{background:var(--ink);color:var(--paper);font-size:16px;min-height:42px}
+#film iframe{border:0;flex:1;min-height:0;width:100%}
+#filmTop>div{display:grid;gap:.12em}
+@media(orientation:landscape) and (max-height:590px){
+ :root{--gap:clamp(10px,3.5dvh,18px);--small:clamp(10px,2.9dvh,13px)}
+ #machine{padding-top:max(4px,env(safe-area-inset-top));padding-left:max(2.6vw,env(safe-area-inset-left));padding-right:max(2.6vw,env(safe-area-inset-right))}
+ header{min-height:40px;padding-bottom:2px}
+ #eye{min-height:228px}
+ #report{gap:clamp(7px,2.5dvh,14px)}
+ #question{gap:4px}
+ #report h2{font-size:clamp(24px,min(5vw,9dvh),48px)}
+ #feelings{gap:6px}
+ .choice{min-height:clamp(52px,17dvh,90px);font-size:clamp(12px,3.4dvh,17px);gap:3px}
+ .choice svg{width:clamp(25px,8.8dvh,45px)}
+ .cta{min-height:clamp(44px,13dvh,65px)}
+ #cameraPanel{bottom:4.5%;gap:7px}
+ .camBtn{min-height:42px;padding:8px 17px}
+ #graphic{height:54%;top:11%}
+}
+@media(orientation:landscape) and (max-height:360px){#report .bottom{font-size:10px}#report{gap:5px}#graphic{height:47%;top:14%}.caption{font-size:10px}#eye{min-height:210px}}
+@media(orientation:portrait),(max-width:550px){
+ :root{--gap:clamp(11px,3.8vw,24px);--small:clamp(11px,2.6vw,14px)}
+ #machine{padding-top:max(6px,env(safe-area-inset-top))}
+ header{padding-bottom:6px;gap:5px;min-height:50px}
+ h1{font-size:clamp(16px,4.1vw,26px);max-width:13em}
+ .mark{display:none}
+ main{grid-template-columns:1fr;grid-template-rows:1fr auto}
+ #eye{min-height:clamp(223px,32dvh,425px)}
+ #graphic{height:54%;top:11%}
+ #cameraPanel{bottom:5%;gap:7px}
+ .camBtn{padding:10px 17px;min-height:42px}
+ #report{gap:clamp(10px,1.7dvh,16px)}
+ #question{gap:6px}
+ #report h2{font-size:clamp(29px,9vw,52px)}
+ .choice{min-height:clamp(67px,10dvh,116px)}
+ .choice svg{width:clamp(31px,4.6dvh,52px)}
+ .cta{min-height:clamp(54px,8dvh,85px);font-size:clamp(23px,5.6vw,33px)}
+ #eye.on #note{font-size:clamp(22px,6.6vw,38px)}
+}
+@media(orientation:portrait) and (max-height:625px){
+ #eye{min-height:203px}
+ #graphic{height:46%;top:13%}
+ .choice{min-height:58px;gap:4px}
+ #report{gap:8px}
+ .cta{min-height:46px}
+}
+@media(prefers-reduced-motion:no-preference){.choice{transition:background .15s,color .15s}}
+</style>
+<body>
+<div id="machine">
+<header>
+<a class="id" href="./" aria-label="Return to the Gumball Emotion Machine">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 12H3m8-8-8 8 8 8"/></svg>
+<span class="mark"></span><h1>GUMBALL EMOTION MACHINE</h1></a>
+<a class="hardware" href="hardware.html">Hardware <svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2.25"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
+</header>
+<main>
+<section id="eye" aria-label="Optional camera">
+<video id="camera" muted playsinline autoplay></video>
+<svg id="graphic" viewBox="0 0 310 215" aria-hidden="true">
+<g fill="none" stroke="#f6f2e8" stroke-width="2.5"><path d="M49 66V23H92 M218 23h43v43 M49 149v43H92 M261 149v43h-43"/></g>
+<circle cx="155" cy="108" r="86" fill="#d31634"/>
+<g fill="#f6f2e8"><ellipse cx="129" cy="88" rx="9" ry="19"/><ellipse cx="181" cy="88" rx="9" ry="19"/></g>
+<path d="M109 125Q155 177 201 125" stroke="#f6f2e8" stroke-linecap="round" fill="none" style="vector-effect:none" stroke-width="9"/>
+</svg>
+<div class="row"><span id="mode">CAMERA OFF</span><button id="privacy" aria-haspopup="dialog">Privacy</button></div>
+<button id="estimate" aria-pressed="false">+ Expression estimate</button>
+<div id="cameraPanel">
+<button class="camBtn" id="toggle" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 6h5l2-3h6l2 3h5v14H2Z"/><circle cx="12" cy="13" r="4"/></svg><span id="toggleText">Use front camera</span></button>
+<div id="note" role="status">Gestures stay on this device. No images saved.</div>
+</div>
+</section>
+<section id="report">
+<div id="question"><span class="caption">OPTIONAL · YOUR CHOICE</span><h2 id="ask">How do you feel?</h2></div>
+<div id="feelings" role="group" aria-labelledby="ask"></div>
+<button id="preview" class="cta" aria-haspopup="dialog">Preview one ball<svg viewBox="0 0 30 24" fill="none" stroke="currentColor" stroke-width="2.8"><path d="M2 12h25M17 2l10 10-10 10"/></svg></button>
+<div class="bottom">Simulation only. The motor requires manual confirmation.</div>
+</section>
+</main>
+</div>
+<dialog id="consent" aria-labelledby="about">
+<h2 id="about">Your gesture, your call.</h2>
+<p>The optional camera describes visible movements like a smile or raised brows. Tap + Expression estimate to try a separate classifier. It matches the visible expression to one of seven labels. It can be wrong. Only you choose how you feel.</p>
+<p>The first use downloads about 13 MiB from jsDelivr and Google Storage. Expression estimates add 1.6 MiB from jsDelivr. These services receive ordinary connection details. Video is processed on this device. No images or answers are saved or sent.</p>
+<p>Stopping the camera releases the stream. Opening a preview turns it off. Closing the preview clears your selection. Every choice, including Skip, gets the same preview.</p>
+<div class="bottom"><a href="./vision/README.md" target="_blank" rel="noopener">Model &amp; tests ↗</a><button id="okay" class="tool">Done</button></div>
+</dialog>
+<dialog id="film" aria-labelledby="filmStatus">
+<div id="filmTop"><div><span class="caption">SIMULATION</span><span id="filmStatus" role="status">Preparing one ball…</span></div>
+<button id="dismiss" class="tool" autofocus>Close ×</button></div>
+</dialog>
+<script type="module">
+const $=id=>document.getElementById(id)
+const eye=$('eye'),video=$('camera'),film=$('film')
+const states=[
+ ['Happy','M12 23Q20 33 28 23','M14 15v3M26 15v3'],
+ ['Calm','M15 25Q20 28 25 25','M10 16q4 4 8 0M22 16q4 4 8 0'],
+ ['Curious','M17 25q3-3 7-1','M11 12q4-4 7-2M14 16v3M26 16v3'],
+ ['Sad','M13 28Q20 20 27 28','M14 16v3M26 16v3'],
+ ['Angry','M14 27Q20 22 26 27','M10 13l7 3M23 16l7-3M15 18v1M25 18v1'],
+ ['Skip','M11 20h17m-6-6 6 6-6 6','']
+]
+function choose(which){
+ for(const el of $('feelings').children)el.setAttribute('aria-pressed',String(el===which))
+}
+for(const [name,mouth,eyes] of states){
+ const b=document.createElement('button')
+ b.className='choice'
+ b.innerHTML='<svg aria-hidden="true" viewBox="0 0 40 40" stroke="currentColor" stroke-width="2.3" fill="none" stroke-linecap="round"><circle cx="20" cy="20" r="18" '+(name==='Skip'?'stroke-dasharray="4 5"':'')+'/><path d="'+mouth+' '+eyes+'"/></svg>'+name
+ b.onclick=()=>choose(b.getAttribute('aria-pressed')==='true'?null:b)
+ $('feelings').append(b)
+}
+choose(null)
+$('privacy').onclick=()=>$('consent').showModal()
+$('okay').onclick=()=>$('consent').close()
+const idle=$('note').textContent
+let session
+const estimate=$('estimate')
+function clearEstimate(s){
+ s?.estimator?.stop()
+ if(s){s.estimator=null;s.estimating=false}
+ estimate.setAttribute('aria-pressed','false')
+ estimate.textContent='+ Expression estimate'
+}
+estimate.onclick=async()=>{
+ const s=session
+ if(!s)return
+ if(s.estimating){clearEstimate(s);return}
+ const token=s.estimating={}
+ function render(label){
+  if(session===s&&s.estimating===token){
+   const line='Expression estimate · '+label+'  ×'
+   if(estimate.textContent!==line)estimate.textContent=line
+  }
+ }
+ estimate.setAttribute('aria-pressed','true')
+ render('Loading…')
+ try{
+  const {startEstimator}=await import('./vision/expression.mjs')
+  if(session===s&&s.estimating===token)s.estimator=startEstimator(render)
+ }catch{render('Unavailable')}
+}
+function end(message=idle){
+ const s=session
+ session=null
+ clearEstimate(s)
+ s?.controller.abort()
+ s?.stop?.()
+ for(const track of s?.stream?.getTracks()||[])track.stop()
+ video.pause();video.srcObject=null
+ eye.classList.remove('on')
+ $('mode').textContent='CAMERA OFF'
+ $('toggleText').textContent='Use front camera'
+ $('toggle').setAttribute('aria-pressed','false')
+ $('note').textContent=message
+}
+function read(s,result){
+ if(session!==s)return
+ if(result.status==='error'){end('Camera unavailable. You can still choose by touch.');return}
+ const caption=result.detected?(result.status==='held'?'Gesture held':result.status==='rest'?'Try a smile or raise your brows':'Hold briefly'):result.faces>1?'One person at a time':'Face the camera'
+ if(s.label===result.label&&s.caption===caption)return
+ s.label=result.label;s.caption=caption
+ const sub=document.createElement('small')
+ sub.textContent=caption
+ $('note').replaceChildren(result.label,sub)
+}
+async function start(){
+ if(!navigator.mediaDevices?.getUserMedia){end('Camera needs HTTPS and a supported browser.');return}
+ const s=session={controller:new AbortController()}
+ $('mode').textContent='CAMERA REQUEST'
+ $('toggleText').textContent='Cancel'
+ $('toggle').setAttribute('aria-pressed','true')
+ $('note').textContent='Allow the front camera to try a gesture.'
+ try{
+  s.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'},width:{ideal:640},height:{ideal:480}},audio:false})
+  if(session!==s){s.stream.getTracks().forEach(track=>track.stop());return}
+  s.stream.getVideoTracks()[0].addEventListener('ended',()=>{if(session===s)end()},{once:true})
+  video.srcObject=s.stream
+  eye.classList.add('on')
+  $('mode').textContent='ON DEVICE'
+  $('toggleText').textContent='Stop camera'
+  $('note').textContent='Loading gestures…'
+  await video.play()
+  if(session!==s)return
+  const {createVision}=await import('./vision/vision.mjs')
+  if(session!==s)return
+  const stop=await createVision(video,r=>read(s,r),{signal:s.controller.signal,estimator:()=>s.estimator})
+  if(session===s)s.stop=stop
+  else stop()
+ }catch(e){
+  if(session===s)end(e.name==='NotAllowedError'?'Permission declined. Touch controls still work.':e.name==='NotFoundError'?'No camera found. Touch controls still work.':'Camera unavailable. Retry or use touch.')
+ }
+}
+$('toggle').onclick=()=>session?end():start()
+let frame=null,caught=false,warning
+function clearFilm(){
+ clearTimeout(warning)
+ frame?.remove();frame=null
+ caught=false;choose(null)
+}
+function dismiss(){
+ clearFilm()
+ if(film.open)film.close()
+}
+function preview(){
+ if(film.open||frame)return
+ end()
+ film.showModal()
+ $('filmStatus').textContent='Preparing one ball…'
+ frame=document.createElement('iframe')
+ frame.title='One simulated delivery'
+ frame.allow="camera 'none'; microphone 'none'"
+ frame.src='./?demo&embed'
+ frame.onload=()=>{if(frame&&!caught)$('filmStatus').textContent='One ball in motion'}
+ film.append(frame)
+ warning=setTimeout(()=>{
+  if(frame&&!caught)$('filmStatus').textContent='Catch unconfirmed'
+ },45000)
+}
+addEventListener('message',e=>{
+ if(!frame||e.source!==frame.contentWindow||e.origin!==location.origin||e.data?.type!=='caught'||caught)return
+ caught=true;clearTimeout(warning)
+ $('filmStatus').textContent='One ball caught'
+})
+const bench=window.parent!==window&&new URLSearchParams(location.search).has('bench')
+if(bench){
+ const title=document.querySelector('.id')
+ title.removeAttribute('href')
+ title.removeAttribute('aria-label')
+ title.querySelector('svg').remove()
+ const close=document.createElement('button')
+ close.className='hardware'
+ close.textContent='Close ×'
+ document.querySelector('.hardware').replaceWith(close)
+ $('preview').firstChild.textContent='Request one ball'
+ document.querySelector('#report .bottom').textContent='Manual confirmation required.'
+ $('consent').querySelectorAll('p')[2].textContent='Stopping the camera releases the stream. Requesting a ball turns it off and clears your choice. You must confirm delivery separately.'
+ function send(type){
+  end()
+  choose(null)
+  window.parent.postMessage({type},location.origin)
+ }
+ close.onclick=()=>send('rise-close')
+ $('preview').onclick=()=>send('rise-request')
+}else $('preview').onclick=preview
+$('dismiss').onclick=dismiss
+film.oncancel=e=>{e.preventDefault();dismiss()}
+film.onclose=()=>{if(!film.open)clearFilm()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)end()})
+addEventListener('pagehide',()=>{end();dismiss();choose(null)})
+</script>
+</body>
+</html>

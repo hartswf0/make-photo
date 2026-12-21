@@ -1,0 +1,88 @@
+[
+ {
+  "gear": "3648b.dat",
+  "separationMm": 16.0,
+  "sampleStepDegrees": 0.05,
+  "samples": [
+   {
+    "closureMm": 0,
+    "firstHitDegrees": null
+   },
+   {
+    "closureMm": 0.025,
+    "firstHitDegrees": null
+   },
+   {
+    "closureMm": 0.05,
+    "firstHitDegrees": 0.0
+   },
+   {
+    "closureMm": 0.075,
+    "firstHitDegrees": 0.0
+   },
+   {
+    "closureMm": 0.1,
+    "firstHitDegrees": 0.0
+   },
+   {
+    "closureMm": 0.125,
+    "firstHitDegrees": 0.0
+   },
+   {
+    "closureMm": 0.15,
+    "firstHitDegrees": 0.0
+   },
+   {
+    "closureMm": 0.175,
+    "firstHitDegrees": 0.0
+   },
+   {
+    "closureMm": 0.2,
+    "firstHitDegrees": 0.0
+   }
+  ]
+ },
+ {
+  "gear": "3649.dat",
+  "separationMm": 24.0,
+  "sampleStepDegrees": 0.05,
+  "samples": [
+   {
+    "closureMm": 0,
+    "firstHitDegrees": null
+   },
+   {
+    "closureMm": 0.025,
+    "firstHitDegrees": null
+   },
+   {
+    "closureMm": 0.05,
+    "firstHitDegrees": null
+   },
+   {
+    "closureMm": 0.075,
+    "firstHitDegrees": 0.0
+   },
+   {
+    "closureMm": 0.1,
+    "firstHitDegrees": 0.0
+   },
+   {
+    "closureMm": 0.125,
+    "firstHitDegrees": 0.0
+   },
+   {
+    "closureMm": 0.15,
+    "firstHitDegrees": 0.0
+   },
+   {
+    "closureMm": 0.175,
+    "firstHitDegrees": 0.0
+   },
+   {
+    "closureMm": 0.2,
+    "firstHitDegrees": 0.0
+   }
+  ]
+ }
+]

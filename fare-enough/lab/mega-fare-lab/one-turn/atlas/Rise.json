@@ -1,0 +1,73 @@
+{
+ "x": 600,
+ "z0": -460,
+ "z1": 940,
+ "y0": -648,
+ "y1": 760,
+ "phone": [
+  0,
+  34.3,
+  830
+ ],
+ "angle": 12,
+ "port": [
+  -120,
+  120
+ ],
+ "ys": -0.6092612129976018,
+ "parts": 5307,
+ "R": [
+  [
+   0.9781476007338057,
+   -0.20791169081775934,
+   0.0
+  ],
+  [
+   0.20791169081775934,
+   0.9781476007338057,
+   0.0
+  ],
+  [
+   0.0,
+   0.0,
+   1.0
+  ]
+ ],
+ "inner": [
+  "bridge",
+  "tread0",
+  "tread1",
+  "tread2",
+  "tread3",
+  "tread4",
+  "even",
+  "cam",
+  "ways",
+  "odd",
+  "journal",
+  "liftMotor",
+  "saddle",
+  "pinion",
+  "pickup",
+  "liftHub",
+  "bridgeLegs",
+  "lane",
+  "front",
+  "hold",
+  "motors",
+  "frontDrive",
+  "holdDrive",
+  "gateHub",
+  "laneLegs",
+  "flex",
+  "bed",
+  "deck",
+  "rear",
+  "rearMount",
+  "walls",
+  "deckStays",
+  "side-1",
+  "side1"
+ ],
+ "bin": 176
+}

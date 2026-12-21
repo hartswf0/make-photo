@@ -1,0 +1,124 @@
+{
+  "note": "The post-step geometry audit covers the stated intervals only. It supplements the original solver test and never replaces its outcome.",
+  "checks": [
+    {
+      "trial": "Y1",
+      "checkedThrough_s": 8,
+      "ball": 15,
+      "t_s": 4.2250000000000005,
+      "position_mm": {
+        "x": -9.141946792602539,
+        "y": 7.330222129821777,
+        "z": -23.1993465423584
+      },
+      "originalWholeRunMaxReported_mm": 0.9855,
+      "originalWholeRunReceipts": 300,
+      "deckManifoldDuringProbe_mm": 0.9855,
+      "analyticMaxDuringProbe_mm": 1.0039567142054882,
+      "pointProjectionAtPeak_mm": 1.0039574090698498,
+      "exceeds1mmInProbe": true
+    },
+    {
+      "trial": "Y5",
+      "checkedThrough_s": 5,
+      "ball": 46,
+      "t_s": 3.225,
+      "position_mm": {
+        "x": -33.58491134643555,
+        "y": 4.75091552734375,
+        "z": 44.88029479980469
+      },
+      "originalWholeRunMaxReported_mm": 0.9885,
+      "originalWholeRunReceipts": 300,
+      "deckManifoldDuringProbe_mm": 0.9885,
+      "analyticMaxDuringProbe_mm": 1.014148082719947,
+      "pointProjectionAtPeak_mm": 1.0141472386813497,
+      "exceeds1mmInProbe": true
+    },
+    {
+      "trial": "B",
+      "checkedThrough_s": 70,
+      "ball": 62,
+      "t_s": 2.4166666666666665,
+      "position_mm": {
+        "x": -22.916736602783203,
+        "y": 5.946654319763184,
+        "z": -31.49053192138672
+      },
+      "originalWholeRunMaxReported_mm": 0.8784,
+      "originalWholeRunReceipts": 300,
+      "deckManifoldDuringProbe_mm": 0.8784,
+      "analyticMaxDuringProbe_mm": 0.9400875843423755,
+      "pointProjectionAtPeak_mm": 0.9400869469738993,
+      "exceeds1mmInProbe": false
+    },
+    {
+      "trial": "A",
+      "checkedThrough_s": 66,
+      "ball": 46,
+      "t_s": 65.22291666666668,
+      "position_mm": {
+        "x": -38.157630920410156,
+        "y": 4.277803421020508,
+        "z": 40.80078125
+      },
+      "originalWholeRunMaxReported_mm": 0.8837,
+      "originalWholeRunReceipts": 300,
+      "deckManifoldDuringProbe_mm": 0.8837,
+      "analyticMaxDuringProbe_mm": 1.0066890814007294,
+      "pointProjectionAtPeak_mm": 1.0066883010995156,
+      "exceeds1mmInProbe": true
+    },
+    {
+      "trial": "S",
+      "checkedThrough_s": 25,
+      "ball": 22,
+      "t_s": 4.472916666666667,
+      "position_mm": {
+        "x": -39.493412017822266,
+        "y": 4.151166915893555,
+        "z": -6.575004577636719
+      },
+      "originalWholeRunMaxReported_mm": 0.9814,
+      "originalWholeRunReceipts": 300,
+      "deckManifoldDuringProbe_mm": 0.9814,
+      "analyticMaxDuringProbe_mm": 0.9930047131279345,
+      "pointProjectionAtPeak_mm": 0.9930043905944341,
+      "exceeds1mmInProbe": false
+    },
+    {
+      "trial": "L",
+      "checkedThrough_s": 2,
+      "ball": 7,
+      "t_s": 1.4833333333333334,
+      "position_mm": {
+        "x": -18.502586364746094,
+        "y": 5.878657341003418,
+        "z": -44.26506423950195
+      },
+      "originalWholeRunMaxReported_mm": 0.9377,
+      "originalWholeRunReceipts": 300,
+      "deckManifoldDuringProbe_mm": 0.8749,
+      "analyticMaxDuringProbe_mm": 0.8917103430500024,
+      "pointProjectionAtPeak_mm": 0.891709786745988,
+      "exceeds1mmInProbe": false
+    },
+    {
+      "trial": "E",
+      "checkedThrough_s": 25,
+      "ball": 23,
+      "t_s": 10.738888888888889,
+      "position_mm": {
+        "x": -9.950934410095215,
+        "y": 7.359350681304932,
+        "z": -2.1202027797698975
+      },
+      "originalWholeRunMaxReported_mm": 0.9463,
+      "originalWholeRunReceipts": 300,
+      "deckManifoldDuringProbe_mm": 0.8652,
+      "analyticMaxDuringProbe_mm": 0.8904254995160592,
+      "pointProjectionAtPeak_mm": 0.8904246047831794,
+      "exceeds1mmInProbe": false
+    }
+  ]
+}

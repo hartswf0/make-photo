@@ -1,0 +1,35 @@
+trial,status,solverHz,iterations,periodSeconds,shelfSetting,packing,seed,deckDegrees,catches,maxOverlapMm,deepestPair,contactPeakMNm,worstBankN,gateManifoldN,liftTurns,motionPct,trimmedOutputMNm,trimmedMarginMNm,trimmedStressMarginMNm
+A,complete,480,12,2,0,drop,1234,-6,300,0.8837,bin floor,49.518155,3.1448,3.2166,55,18.21519,60.026441,54.213559,3.098114
+B,complete,360,24,2,0,drop,1234,-6,300,0.8784,bin floor,41.953841,2.7927,1.7405,53,17.555563,52.462127,61.777873,14.365314
+C,penetration,360,24,2,60,drop,1234,-6,0,1.0222,relief shelf,102.66442,7.1091,0,,,,,
+D,penetration,480,12,2,72,drop,1234,-6,11,1.0281,relief shelf,78.970545,4.9725,1.4954,,,,,
+E,complete,360,24,2.5,0,drop,1234,-6,300,0.9463,bin right,41.966356,2.7923,1.8505,55,22.775795,51.897456,75.398544,28.0113
+F,penetration,480,12,2,0,drop,779,-6,0,1.0901,bin floor,0,0,0,,,,,
+G,penetration,480,12,2,-80,deck,1234,-6,2,1.1444,bin floor,29.076891,2.1667,1.6233,,,,,
+H,penetration,360,16,2,0,deck,1234,-8,18,1.178,bin floor,42.269584,2.6358,1.542,,,,,
+I,penetration,360,12,2,0,deck,1234,-6,0,1.0349,bin floor,0,0,0,,,,,
+J,penetration,480,12,2,0,deck,779,-6,0,1.0066,bin floor,8.519529,1.51,0,,,,,
+K,penetration,480,20,2,-80,deck,1234,-6,17,1.0034,bin left,28.624308,2.4382,1.8387,,,,,
+L,complete,480,12,2,0,deck,1234,-8,300,0.9377,bin left,41.291616,2.9646,2.9756,57,18.879251,51.799903,62.440097,8.864514
+M,penetration,480,16,2,0,deck,779,-6,0,1.0193,bin floor,0,0,0,,,,,
+N,penetration,480,12,5,0,drop,1234,-6,10,1.0432,bin floor,44.564638,2.7937,1.8939,,,,,
+O,penetration,360,24,5,0,drop,1234,-6,0,1.007,bin floor,37.062583,2.4968,0,,,,,
+P,penetration,480,16,5,0,drop,1234,-6,10,1.0435,bin floor,44.379442,2.7415,1.3821,,,,,
+Q,penetration,600,12,5,0,drop,1234,-6,0,1.2107,bin floor,43.58633,2.7182,0,,,,,
+R,penetration,480,24,5,0,drop,1234,-6,0,1.1151,bin floor,43.208354,2.8903,0,,,,,
+S,complete,480,16,5,0,drop,1234,-6,300,0.9814,bin floor,41.85972,2.6205,1.9122,51,42.008155,50.7958,134.273,92.27672
+T,penetration,480,12,5,0,deck,1234,-6,0,1.0008,bin left,39.832303,3.0623,0,,,,,
+U,penetration,360,16,5,0,drop,1234,-6,0,1.037,bin floor,40.756178,2.4893,0,,,,,
+V,penetration,480,12,5,0,drop,1234,-6,0,1.0167,bin left,48.347066,2.8198,0,,,,,
+W,penetration,480,12,5,0,drop,1234,-6,0,1.0232,spheres,0,0,0,,,,,
+X,penetration,360,12,5,0,drop,1234,-6,0,1.3024,spheres,0,0,0,,,,,
+Y,penetration,240,12,5,0,drop,1234,-6,0,1.8688,spheres,0,0,0,,,,,
+Z1,penetration,480,12,5,0,drop,1234,-6,0,1.3618,spheres,0,0,0,,,,,
+Z2,penetration,480,12,5,0,drop,1234,-6,5,1.186,bin floor,40.590804,2.8547,1.5726,,,,,
+Z3,penetration,480,12,5,0,deck,1234,-8,0,1.0413,bin floor,43.900407,2.7891,0,,,,,
+Z4,penetration,480,12,5,0,deck,1234,-6,0,1.0181,bin floor,0,0,0,,,,,
+Y1,complete,360,24,4,0,deck,1234,-6,300,0.9855,bin floor,40.183018,2.8927,1.6765,54,35.501179,49.347933,135.720867,83.337484
+Y2,penetration,360,24,4,0,drop,1234,-6,4,1.0178,bin floor,39.133205,2.7562,0.983,,,,,
+Y3,penetration,480,12,4,0,drop,1234,-6,0,1.0415,bin floor,48.051914,2.8577,0,,,,,
+Y4,penetration,480,12,5,0,drop,1234,-6,1,1.0683,bin floor,45.136262,2.7836,1.5959,,,,,
+Y5,complete,360,16,5,0,drop,1234,-6,300,0.9885,bin floor,39.046909,2.6654,2.0066,51,41.95517,47.982988,137.085812,90.83992
