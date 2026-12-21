@@ -107,7 +107,8 @@ by('fallback').href=by('original').href=target.href;
 function attach(){
  if(ready)return;
  const w=frame.contentWindow;
- if(!w?.yard)return;
+ // Some original levels unpack their studios asynchronously after load.
+ if(!w?.yard){setTimeout(attach,100);return}
  try{
   fleet=installFleet(w,host);fleet.fit(cars[fitted][0]);
   budget=driveBudget(w.yard);if(params.get('fast')==='1')budget.set(true);
