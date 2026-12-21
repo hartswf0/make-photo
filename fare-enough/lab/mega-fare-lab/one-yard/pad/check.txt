@@ -1,0 +1,23 @@
+390 844 {'min': 56, 'font': 16, 'view': [390, 535], 'clip': [], 'scroll': False}
+walk [1.1666666666666674, 15.474166666666665, -2.55, 21.794162435863022]
+844 390 {'min': 56, 'font': 16, 'view': [461, 276], 'clip': [], 'scroll': False}
+walk [2.33333333333333, 15.29833333333333, -2.55, 21.5986184891671]
+320 568 {'min': 56, 'font': 16, 'view': [320, 275], 'clip': [], 'scroll': False}
+568 320 {'min': 56, 'font': 16, 'view': [272, 204], 'clip': [], 'scroll': False}
+360 740 {'min': 56, 'font': 16, 'view': [360, 444], 'clip': [], 'scroll': False}
+740 360 {'min': 56, 'font': 16, 'view': [397, 246], 'clip': [], 'scroll': False}
+1280 720 {'min': 56, 'font': 16, 'view': [844, 593], 'clip': [], 'scroll': False}
+1 runner
+2 tow
+3 trash
+4 dig
+scoop {'dug': 0.397, 'bucket': 0.397, 'delivered': 0, 'returned': 0, 'air': 0, 'netCut': 0.39700000000000046, 'error': 4.440892098500626e-16, 'phase': 'Ready', 'tiles': 2}
+donkey [-8, 0, 37] [-7.055886120576934, 0, 37.292872614133636]
+slow [0, 0.45, False]
+full [0, 1, False]
+touch cancellation passed
+tow [-24, 16, 5.009999999999987, False, {'mode': 'Forge', 'assist': False, 'slowSteer': False, 'latched': False, 'x': 0, 'y': 0, 'depth': 0, 'peak': 0, 'direction': 0, 'manual': True, 'rate': 1, 'menu': ''}]
+stop / reverse 1.3390909090909093 1.5951515151515152
+bottom [0.6299999999999999, 2]
+bin and pickup [1, -33.61339932186625]
+errors []

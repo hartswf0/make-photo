@@ -2,6 +2,10 @@
 
 Paths are relative to the repo root. "Lab" means `fare-enough/lab/mega-fare-lab/`.
 
+## One Yard controller branch
+
+[One-Yard.html](pad/One-Yard.html) is a separate offline Cross Country build for W1. [controls.js](pad/controls.js) owns the shared verbs, thumb input and manual press stroke. [deck.html](pad/deck.html) lays out the controller. [build.py](pad/build.py) applies the hooks to a temporary copy of the original studio. See the [replay and gate report](pad/README.md) for scope and evidence. This copy does not replace any public route.
+
 ## Up Back frameworks
 
 | Build | Path | What it has | Notes |
