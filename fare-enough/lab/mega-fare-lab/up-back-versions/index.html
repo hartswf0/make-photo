@@ -38,7 +38,7 @@ p{color:var(--dim);margin:7px 0 12px;line-height:1.43;text-wrap:pretty}.line{mar
 <script src="../snapshots.js"></script>
 </head>
 <body>
-<nav><a href="../">← Mega F.A.R.E. Lab</a><a href="../#shots/yard">Screenshots</a><a href="../../../../">Make Photo →</a></nav>
+<nav><a href="../">← Mega F.A.R.E. Lab</a><a href="../#shots/yard">Screenshots</a><a href="../#architecture/breakaway/v2">Architecture</a><a href="../../../../">Make Photo →</a></nav>
 <main>
 <div id="browse">
  <div class="title"><h1>Up Back <span class="count" id="count"></span></h1><a class="hot" href="#compare/breakaway/v2">Compare A / B</a></div>
@@ -50,7 +50,7 @@ p{color:var(--dim);margin:7px 0 12px;line-height:1.43;text-wrap:pretty}.line{mar
 </div>
 <div id="compare" hidden>
  <div class="title"><h2 tabindex="-1">Compare</h2><div class="tools"><button id="copy">Copy link</button><button id="back">All versions</button></div></div>
- <div id="status" role="status"></div>
+ <div id="status" role="status"></div><a id="architecture" class="open" style="display:inline-flex;align-items:center;min-height:44px">Compare architecture →</a>
  <div id="pair"></div><div class="facts" id="facts"></div>
  <div class="choices" id="quick"><b>Try another pair</b><a href="#compare/breakaway/v2">Breakaway &amp; v2</a><a href="#compare/feeder/slop">Two Slopfeeders</a><a href="#compare/chorus/mountain">Chorus &amp; Mountain</a><a href="#compare/rain/country">Original &amp; Cross Country</a><a href="#compare/river/leonidas">Little River &amp; Leonidas</a><a href="#compare/porch/technic">Porch &amp; Technic</a></div>
 </div>
@@ -226,7 +226,7 @@ function panel(b,other,i){
  '<div class="screen">'+Snapshots.frame(b,i)+'</div>'+Snapshots.stepper(builds.indexOf(b),builds.length,i)+'<div class="actions"><a class="hot" href="'+b.url+'" target="_blank" rel="noopener">Open '+letter+' →</a><button>Run here</button></div></section>';
 }
 function compare(a,b){
- const pair=activePair=[a,b];
+ const pair=activePair=[a,b];$('architecture').href='../#architecture/'+a.id+'/'+b.id;
  $('pair').classList.remove('running');
  $('pair').innerHTML=panel(a,b,0)+panel(b,a,1);
  $('facts').innerHTML=[
