@@ -1,0 +1,555 @@
+{
+  "geometry": {
+    "references": 485,
+    "fixedBodyOverlap": [],
+    "studGraphCount": 446,
+    "motorFrontPins": 2,
+    "leadContacts": [
+      [
+        "scope",
+        "26912.dat"
+      ],
+      [
+        "motor",
+        "21980.dat"
+      ]
+    ],
+    "sweepSteps": 720,
+    "movingContacts": {
+      "bearing 6541.dat vs drive 32073.dat": [
+        0.0,
+        720
+      ],
+      "bearing 32000.dat vs drive 32073.dat": [
+        0.0,
+        720
+      ],
+      "motor 21980.dat vs drive 32073.dat": [
+        0.0,
+        720
+      ],
+      "bearing 6541.dat vs compound 3706.dat": [
+        0.0,
+        1440
+      ],
+      "window 6541.dat vs wheel 60485.dat": [
+        0.0,
+        720
+      ],
+      "back 6541.dat vs wheel 60485.dat": [
+        0.0,
+        720
+      ],
+      "bearing 6541.dat vs wheel 60485.dat": [
+        0.0,
+        720
+      ]
+    }
+  },
+  "runs": [
+    {
+      "n": 10,
+      "diam": 19.5,
+      "mu": 0.22,
+      "seed": 42,
+      "hz": 240,
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "film": true,
+      "accepted": true,
+      "catches": 10,
+      "maxOverlapMm": 0.9596145629882813,
+      "momentProxyNmm": 40.74160141910815
+    },
+    {
+      "n": 10,
+      "diam": 19,
+      "mu": 0.22,
+      "seed": 42,
+      "hz": 240,
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "film": true,
+      "accepted": false,
+      "catches": 10,
+      "maxOverlapMm": 1.203837585449219,
+      "momentProxyNmm": 46.62164054811542
+    },
+    {
+      "n": 10,
+      "diam": 18.5,
+      "mu": 0.22,
+      "seed": 42,
+      "hz": 240,
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "film": true,
+      "accepted": false,
+      "catches": 10,
+      "maxOverlapMm": 1.38656005859375,
+      "momentProxyNmm": 53.07334376052184
+    },
+    {
+      "n": 10,
+      "diam": 19.5,
+      "mu": 0.12,
+      "seed": 42,
+      "hz": 240,
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "film": true,
+      "accepted": true,
+      "catches": 10,
+      "maxOverlapMm": 0.756317138671875,
+      "momentProxyNmm": 37.36912672193864
+    },
+    {
+      "n": 6,
+      "diam": 19.5,
+      "mu": 0.22,
+      "seed": 42,
+      "hz": 240,
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "film": true,
+      "accepted": true,
+      "catches": 6,
+      "maxOverlapMm": 0.589227294921875,
+      "momentProxyNmm": 40.74160141910815
+    },
+    {
+      "n": 10,
+      "diam": 20,
+      "mu": 0.22,
+      "seed": 42,
+      "hz": 240,
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "film": true,
+      "accepted": false,
+      "catches": 10,
+      "maxOverlapMm": 1.1653533935546876,
+      "momentProxyNmm": 75.29992065522845
+    },
+    {
+      "n": 10,
+      "diam": 19.5,
+      "mu": 0.3,
+      "seed": 42,
+      "hz": 240,
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "film": true,
+      "accepted": false,
+      "catches": 10,
+      "maxOverlapMm": 1.3937637329101564,
+      "momentProxyNmm": 43.439581176843745
+    },
+    {
+      "n": 10,
+      "diam": 19.5,
+      "mu": 0.22,
+      "seed": 1981,
+      "hz": 240,
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "film": true,
+      "accepted": true,
+      "catches": 10,
+      "maxOverlapMm": 0.9859222412109375,
+      "momentProxyNmm": 39.116180848398116
+    },
+    {
+      "n": 10,
+      "diam": 19,
+      "mu": 0.22,
+      "seed": 1981,
+      "hz": 240,
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "film": true,
+      "accepted": false,
+      "catches": 10,
+      "maxOverlapMm": 1.2347381591796875,
+      "momentProxyNmm": 38.80115712501357
+    },
+    {
+      "n": 10,
+      "diam": 18.5,
+      "mu": 0.22,
+      "seed": 1981,
+      "hz": 240,
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "film": true,
+      "accepted": false,
+      "catches": 10,
+      "maxOverlapMm": 1.4492141723632814,
+      "momentProxyNmm": 38.72934381663295
+    },
+    {
+      "n": 10,
+      "diam": 19.5,
+      "mu": 0.12,
+      "seed": 1981,
+      "hz": 240,
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "film": true,
+      "accepted": true,
+      "catches": 10,
+      "maxOverlapMm": 0.6637802124023438,
+      "momentProxyNmm": 42.243228824548474
+    },
+    {
+      "n": 6,
+      "diam": 19.5,
+      "mu": 0.22,
+      "seed": 1981,
+      "hz": 240,
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "film": true,
+      "accepted": true,
+      "catches": 6,
+      "maxOverlapMm": 0.57022705078125,
+      "momentProxyNmm": 36.563957693920855
+    },
+    {
+      "n": 10,
+      "diam": 20,
+      "mu": 0.22,
+      "seed": 1981,
+      "hz": 240,
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "film": true,
+      "accepted": false,
+      "catches": 10,
+      "maxOverlapMm": 1.2236297607421875,
+      "momentProxyNmm": 87.59286698066843
+    },
+    {
+      "n": 10,
+      "diam": 19.5,
+      "mu": 0.3,
+      "seed": 1981,
+      "hz": 240,
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "film": true,
+      "accepted": false,
+      "catches": 10,
+      "maxOverlapMm": 1.4558593750000002,
+      "momentProxyNmm": 37.13207783511199
+    },
+    {
+      "n": 10,
+      "diam": 19.5,
+      "mu": 0.22,
+      "seed": 955,
+      "hz": 240,
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "film": true,
+      "accepted": true,
+      "catches": 10,
+      "maxOverlapMm": 0.825103759765625,
+      "momentProxyNmm": 33.95606546277608
+    },
+    {
+      "n": 10,
+      "diam": 19,
+      "mu": 0.22,
+      "seed": 955,
+      "hz": 240,
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "film": true,
+      "accepted": false,
+      "catches": 10,
+      "maxOverlapMm": 1.147576904296875,
+      "momentProxyNmm": 22.356576791977563
+    },
+    {
+      "n": 10,
+      "diam": 18.5,
+      "mu": 0.22,
+      "seed": 955,
+      "hz": 240,
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "film": true,
+      "accepted": false,
+      "catches": 10,
+      "maxOverlapMm": 1.4594940185546876,
+      "momentProxyNmm": 21.99534527986012
+    },
+    {
+      "n": 10,
+      "diam": 19.5,
+      "mu": 0.12,
+      "seed": 955,
+      "hz": 240,
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "film": true,
+      "accepted": true,
+      "catches": 10,
+      "maxOverlapMm": 0.6713500976562501,
+      "momentProxyNmm": 29.49421840259204
+    },
+    {
+      "n": 6,
+      "diam": 19.5,
+      "mu": 0.22,
+      "seed": 955,
+      "hz": 240,
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "film": true,
+      "accepted": true,
+      "catches": 6,
+      "maxOverlapMm": 0.770050048828125,
+      "momentProxyNmm": 31.04316435145575
+    },
+    {
+      "n": 10,
+      "diam": 20,
+      "mu": 0.22,
+      "seed": 955,
+      "hz": 240,
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "film": true,
+      "accepted": false,
+      "catches": 10,
+      "maxOverlapMm": 1.3177856445312501,
+      "momentProxyNmm": 81.85313506394704
+    },
+    {
+      "n": 10,
+      "diam": 19.5,
+      "mu": 0.3,
+      "seed": 955,
+      "hz": 240,
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "film": true,
+      "accepted": false,
+      "catches": 10,
+      "maxOverlapMm": 1.1587936401367187,
+      "momentProxyNmm": 36.26775996707075
+    },
+    {
+      "n": 10,
+      "diam": 19.5,
+      "mu": 0.22,
+      "seed": 42,
+      "hz": 480,
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "film": true,
+      "accepted": true,
+      "catches": 10,
+      "maxOverlapMm": 0.8847244262695313,
+      "momentProxyNmm": 70.0762416012885
+    },
+    {
+      "n": 10,
+      "diam": 19,
+      "mu": 0.22,
+      "seed": 42,
+      "hz": 480,
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "film": true,
+      "accepted": false,
+      "catches": 10,
+      "maxOverlapMm": 1.0048675537109375,
+      "momentProxyNmm": 64.34655868468157
+    },
+    {
+      "n": 10,
+      "diam": 18.5,
+      "mu": 0.22,
+      "seed": 42,
+      "hz": 480,
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "film": true,
+      "accepted": false,
+      "catches": 10,
+      "maxOverlapMm": 1.1677337646484376,
+      "momentProxyNmm": 97.53176796158809
+    },
+    {
+      "n": 10,
+      "diam": 19.5,
+      "mu": 0.12,
+      "seed": 42,
+      "hz": 480,
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "film": true,
+      "accepted": true,
+      "catches": 10,
+      "maxOverlapMm": 0.771514892578125,
+      "momentProxyNmm": 64.24217679513401
+    },
+    {
+      "n": 6,
+      "diam": 19.5,
+      "mu": 0.22,
+      "seed": 42,
+      "hz": 480,
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "film": true,
+      "accepted": true,
+      "catches": 6,
+      "maxOverlapMm": 0.5286422729492187,
+      "momentProxyNmm": 70.0762416012885
+    },
+    {
+      "n": 10,
+      "diam": 20,
+      "mu": 0.22,
+      "seed": 42,
+      "hz": 480,
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "film": true,
+      "accepted": false,
+      "catches": 10,
+      "maxOverlapMm": 1.1742309570312501,
+      "momentProxyNmm": 107.79923642535098
+    },
+    {
+      "n": 10,
+      "diam": 19.5,
+      "mu": 0.3,
+      "seed": 42,
+      "hz": 480,
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "film": true,
+      "accepted": false,
+      "catches": 10,
+      "maxOverlapMm": 1.5291702270507814,
+      "momentProxyNmm": 74.73243517852673
+    }
+  ]
+}

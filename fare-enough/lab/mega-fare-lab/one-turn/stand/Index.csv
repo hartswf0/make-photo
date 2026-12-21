@@ -1,0 +1,102 @@
+module,part,color,count,description
+back,3010.dat,1,1,Brick  1 x  4
+back,3010.dat,72,1,Brick  1 x  4
+back,3024.dat,1,2,Plate  1 x  1
+back,3710.dat,1,2,Plate  1 x  4
+back,3710.dat,72,2,Plate  1 x  4
+back,4477.dat,1,2,Plate  1 x 10
+back,4477.dat,72,1,Plate  1 x 10
+back,6111.dat,72,4,Brick  1 x 10
+back,6541.dat,71,1,Technic Brick  1 x  1 with Hole
+base,3028.dat,1,4,Plate  6 x 12
+base,3028.dat,72,12,Plate  6 x 12
+base,3032.dat,72,4,Plate  4 x  6
+base,3036.dat,72,4,Plate  6 x  8
+base,3958.dat,1,8,Plate  6 x  6
+battery,28738.dat,15,1,Electric Powered Up Hub
+bearing,3005.dat,1,8,Brick  1 x  1
+bearing,3009.dat,72,12,Brick  1 x  6
+bearing,32000.dat,71,1,Technic Brick  1 x  2 with Holes
+bearing,3622.dat,72,6,Brick  1 x  3
+bearing,3623.dat,1,1,Plate  1 x  3
+bearing,3623.dat,72,1,Plate  1 x  3
+bearing,3666.dat,1,2,Plate  1 x  6
+bearing,3666.dat,72,2,Plate  1 x  6
+bearing,63864.dat,14,1,Tile  1 x  3
+bearing,6541.dat,71,5,Technic Brick  1 x  1 with Hole
+bearing,6636.dat,14,2,Tile  1 x  6
+bridge,2431.dat,1,4,Tile  1 x  4 with Groove
+bridge,3024.dat,14,4,Plate  1 x  1
+bridge,3070b.dat,1,4,Tile  1 x  1 with Groove
+bridge,3710.dat,14,4,Plate  1 x  4
+catch,2431.dat,15,9,Tile  1 x  4 with Groove
+catch,3005.dat,1,6,Brick  1 x  1
+catch,3010.dat,1,6,Brick  1 x  4
+catch,3623.dat,14,2,Plate  1 x  3
+catch,3666.dat,14,2,Plate  1 x  6
+catch,6111.dat,1,6,Brick  1 x 10
+catch,6636.dat,14,2,Tile  1 x  6
+cheeks,3622.dat,1,6,Brick  1 x  3
+cheeks,3622.dat,14,6,Brick  1 x  3
+cheeks,3623.dat,1,2,Plate  1 x  3
+cheeks,3623.dat,14,2,Plate  1 x  3
+compound,3647.dat,71,1,Technic Gear  8 Tooth
+compound,3649.dat,14,1,Technic Gear 40 Tooth
+compound,3706.dat,0,1,Technic Axle  6
+compound,3713.dat,4,1,Technic Bush with Two Flanges
+compound,3713.dat,71,1,Technic Bush with Two Flanges
+cradle,3622.dat,1,12,Brick  1 x  3
+cradle,3622.dat,72,8,Brick  1 x  3
+drive,32073.dat,0,1,Technic Axle  5
+drive,3647.dat,71,1,Technic Gear  8 Tooth
+drive,3713.dat,4,1,Technic Bush with Two Flanges
+foot,3622.dat,1,6,Brick  1 x  3
+foot,3622.dat,72,9,Brick  1 x  3
+foot,3623.dat,1,2,Plate  1 x  3
+foot,3623.dat,72,3,Plate  1 x  3
+guard,3009.dat,1,6,Brick  1 x  6
+guard,3009.dat,47,14,Brick  1 x  6
+guard,3028.dat,47,1,Plate  6 x 12
+guard,3623.dat,47,6,Plate  1 x  3
+guard,3666.dat,14,3,Plate  1 x  6
+guard,4477.dat,47,6,Plate  1 x 10
+motor,21980.dat,71,1,Electric Power Functions 2.0 Medium Motor
+mount,2780.dat,0,2,Technic Pin with Friction and Slots
+plug,23816a.dat,47,2,Electric Power Functions 2.0 Plug
+rim,2431.dat,4,2,Tile  1 x  4 with Groove
+rim,3024.dat,14,2,Plate  1 x  1
+rim,3070b.dat,4,2,Tile  1 x  1 with Groove
+rim,3623.dat,14,2,Plate  1 x  3
+rim,3710.dat,14,2,Plate  1 x  4
+rim,63864.dat,4,2,Tile  1 x  3
+saddle,3009.dat,1,15,Brick  1 x  6
+saddle,3623.dat,72,6,Plate  1 x  3
+saddle,63864.dat,71,6,Tile  1 x  3
+scope,26912.dat,15,1,Electric Power Functions 2.0 Boost Colour & Distance Sensor
+scope,3003.dat,1,12,Brick  2 x  2
+tower,3005.dat,1,12,Brick  1 x  1
+tower,3005.dat,14,12,Brick  1 x  1
+tower,3005.dat,47,12,Brick  1 x  1
+tower,3005.dat,71,12,Brick  1 x  1
+tower,3010.dat,1,12,Brick  1 x  4
+tower,3010.dat,14,12,Brick  1 x  4
+tower,3010.dat,47,12,Brick  1 x  4
+tower,3010.dat,71,12,Brick  1 x  4
+tower,3622.dat,1,12,Brick  1 x  3
+tower,3622.dat,14,12,Brick  1 x  3
+tower,3622.dat,47,12,Brick  1 x  3
+tower,3622.dat,71,12,Brick  1 x  3
+wheel,32123b.dat,14,14,Technic Bush 1/2 Smooth with Axle Hole Semi-Reduced
+wheel,3649.dat,14,1,Technic Gear 40 Tooth
+wheel,3713.dat,4,2,Technic Bush with Two Flanges
+wheel,4519.dat,71,4,Technic Axle  3
+wheel,60485.dat,0,1,Technic Axle  9
+wheel,6632.dat,15,4,Technic Beam  3 x  0.5 Liftarm
+window,3005.dat,1,2,Brick  1 x  1
+window,3010.dat,47,1,Brick  1 x  4
+window,3024.dat,1,6,Plate  1 x  1
+window,3710.dat,47,2,Plate  1 x  4
+window,4477.dat,1,2,Plate  1 x 10
+window,4477.dat,72,1,Plate  1 x 10
+window,6111.dat,47,4,Brick  1 x 10
+window,6541.dat,71,1,Technic Brick  1 x  1 with Hole
