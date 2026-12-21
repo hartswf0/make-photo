@@ -2566,38 +2566,38 @@ function entry(id,group,title,path,img,summary,tryIt,kind='Play'){
 }
 const carve=['coast','jump','shock','old','cross','contact'];
 for(const [id,path,img,note,kind] of [
- ['coast','archive/Carve.html','coast','Double tap for boost. Slide the RS-74 across sand, then change worlds and try the same turn.'],
- ['jump','archive/Breakaway.html','jump','Choose Jump to repeat the approach. Freeze in the air, orbit and repair the truck.'],
- ['shock','archive/Aftershock.html','shock','Retake the crash. Step through the landing and follow the dirt displaced by the tires.'],
+ ['coast','archive/Carve.html','screens/coast.webp','Double tap for boost. Slide the RS-74 across sand, then change worlds and try the same turn.'],
+ ['jump','archive/Breakaway.html','screens/jump.webp','Choose Jump to repeat the approach. Freeze in the air, orbit and repair the truck.'],
+ ['shock','archive/Aftershock.html','screens/shock.webp','Retake the crash. Step through the landing and follow the dirt displaced by the tires.'],
  ['old','archive/Contact.html','old','Scrub between touchdown and impact. The two approaches use different speeds and angles.','Scrub'],
- ['cross','Crossing-Lab.html','crossing.jpg','Open Inputs. Keep the seed fixed and change the approach angle. Choose Drive to take the wheel.'],
+ ['cross','Crossing-Lab.html','screens/cross.webp','Open Inputs. Keep the seed fixed and change the approach angle. Choose Drive to take the wheel.'],
  ['contact','Crossing-Contact.html','contact','Choose Contact. Step forward to compare wheel loss and tilt in four runs at 70 km/h.','Scrub']
 ]){
  const [,g,t,d]=COLLECTION.links.find(x=>x[0]===path);entry(id,g,t.replace('CARVE · ',''),path,img,d,note,kind);
 }
-entry('one','One Yard','One Yard','one-yard/play.html','oneyard','Tow a wreck to the Forge. Switch between driving, walking and riding.','Start with Hook wreck. Use the guide to reach the bay, then try a manual stroke.');
-entry('forge','One Yard','Drive-through Forge','one-yard/play.html?forge','forge','Work the press from inside the yard.','Bring the wreck to the press. Change speed, stop the stroke and raise the platen.');
+entry('one','One Yard','One Yard','one-yard/play.html','screens/one.webp','Tow a wreck to the Forge. Switch between driving, walking and riding.','Start with Hook wreck. Use the guide to reach the bay, then try a manual stroke.');
+entry('forge','One Yard','Drive-through Forge','one-yard/play.html?forge','screens/forge.webp','Work the press from inside the yard.','Bring the wreck to the press. Change speed, stop the stroke and raise the platen.');
 entry('wheel','One Yard','The Last Wheel','one-yard/last-wheel.html','wheel','A 75-second choice between pressing a wheel and fitting it.','This is a separate mechanics sketch. Hook the loose wheel and decide which rig needs it.');
-entry('paris','F.A.R.E. Lab','Paris, 1914','../','paris','Reconstruct a collision from the cab and from above.','Freeze just before contact. Change your viewpoint, then move a car and compare the evidence.');
-entry('highway','F.A.R.E. Lab','Highway','../highway.html','highway','Run a crash test or take a vehicle onto the highway.','Choose Lounge truck and run Test with the belt on and off.');
-entry('truck','Highway','Lounge truck','../highway.html?rig=loungetrk&mode=free','highway','A rolling living room meets a fixed wall.','Press Test. Compare the occupant readings after changing the belts.');
-entry('impact','F.A.R.E. Lab','Impact','../impact.html','impact','Drive a proving ground with marked targets and replay.','Aim for the striped block. Try the same approach with a different steering input.');
-entry('exc','Highway','Excavator','../highway.html?rig=excavator','labdig','Lift and tip a load beside the highway.','Dig, swing and tip. Change the reach to shift the cutting radius.');
-entry('silt','Desert','SILT','silt/','silt','Drive a six-wheel research crawler in search of three wells.','Leave the crawler and explore on foot. Open Build to move a part.');
-entry('choir','Desert','Dust Choir','dust-choir/','dust-choir','Follow the singing locusts across the dunes.','Find the three gates and record your route.');
-entry('swarm','Desert','SILT · Swarm Attack','silt/attack/','silt-attack','Defend a moving crawler with 144 locusts.','Watch the swarm change shape as the crawler moves.');
-entry('attack','Desert','Dust Choir · Attack','dust-choir/attack/','dust-choir-attack','Defend the ridge through three waves.','Call the whale while holding the ridge.');
-entry('turn','One Turn','One Turn',turn,turn+'stand/machine.jpg','Inspect the mechanisms that dispense a single ball.','Tap a part to identify it. Use the bench to compare Rise and Orbit.','Explore');
-entry('orbit','One Turn','Orbit 08',turn+'shell/',turn+'stand/motor.jpg','Inspect the geared dispenser and its gates.','Compare the short wall and raised wall using the contact replays.','Inspect');
-entry('rise','One Turn','Rise 09',turn+'atlas/',turn+'stand/machine.jpg','Inspect the motor and lift assembly.','Open the production checks to examine the simulated drive.','Inspect');
-entry('bench','One Turn','Rise and Orbit',turn+'bench/',turn+'stand/motor.jpg','Two tabletop machines with different feed paths.','Compare the two mechanisms. Hardware reliability remains unverified.','Inspect');
-entry('office','Cerebro','Cerebro','cerebro/?take=sirens&mind=1&hall=1','office','Cut between two moving dollies in the office.','Follow the porters through the two lenses and compare the framing.','Direct');
-entry('road','Cerebro','Road test','cerebro/?take=sirens&mind=1&road=1','crossing.jpg','Stage a collision and film its aftermath.','Change the camera position while holding the crash setup fixed.','Direct');
+entry('paris','F.A.R.E. Lab','Paris, 1914','../','screens/paris.webp','Reconstruct a collision from the cab and from above.','Freeze just before contact. Change your viewpoint, then move a car and compare the evidence.');
+entry('highway','F.A.R.E. Lab','Highway','../highway.html','screens/highway.webp','Run a crash test or take a vehicle onto the highway.','Choose Lounge truck and run Test with the belt on and off.');
+entry('truck','Highway','Lounge truck','../highway.html?rig=loungetrk&mode=free','screens/truck.webp','A rolling living room meets a fixed wall.','Press Test. Compare the occupant readings after changing the belts.');
+entry('impact','F.A.R.E. Lab','Impact','../impact.html','screens/impact.webp','Drive a proving ground with marked targets and replay.','Aim for the striped block. Try the same approach with a different steering input.');
+entry('exc','Highway','Excavator','../highway.html?rig=excavator','screens/exc.webp','Lift and tip a load beside the highway.','Dig, swing and tip. Change the reach to shift the cutting radius.');
+entry('silt','Desert','SILT','silt/','screens/silt.webp','Drive a six-wheel research crawler in search of three wells.','Leave the crawler and explore on foot. Open Build to move a part.');
+entry('choir','Desert','Dust Choir','dust-choir/','screens/choir.webp','Follow the singing locusts across the dunes.','Find the three gates and record your route.');
+entry('swarm','Desert','SILT · Swarm Attack','silt/attack/','screens/swarm.webp','Defend a moving crawler with 144 locusts.','Watch the swarm change shape as the crawler moves.');
+entry('attack','Desert','Dust Choir · Attack','dust-choir/attack/','screens/attack.webp','Defend the ridge through three waves.','Call the whale while holding the ridge.');
+entry('turn','One Turn','One Turn',turn,'screens/turn.webp','Inspect the mechanisms that dispense a single ball.','Tap a part to identify it. Use the bench to compare Rise and Orbit.','Explore');
+entry('orbit','One Turn','Orbit 08',turn+'shell/','screens/orbit.webp','Inspect the geared dispenser and its gates.','Compare the short wall and raised wall using the contact replays.','Inspect');
+entry('rise','One Turn','Rise 09',turn+'atlas/','screens/rise.webp','Inspect the motor and lift assembly.','Open the production checks to examine the simulated drive.','Inspect');
+entry('bench','One Turn','Rise and Orbit',turn+'bench/','screens/bench.webp','Two tabletop machines with different feed paths.','Compare the two mechanisms. Hardware reliability remains unverified.','Inspect');
+entry('office','Cerebro','Cerebro','cerebro/?take=sirens&mind=1&hall=1','screens/office.webp','Cut between two moving dollies in the office.','Follow the porters through the two lenses and compare the framing.','Direct');
+entry('road','Cerebro','Road test','cerebro/?take=sirens&mind=1&road=1','screens/road.webp','Stage a collision and film its aftermath.','Change the camera position while holding the crash setup fixed.','Direct');
 entry('head','Motion studies','Head Butter','https://hartswf0.github.io/tractor-dce-gyo/head-butter/','head','Lean around a build and move stacks by hand.','Allow camera access if you want to try tracking.','Open');
 entry('jib','Cerebro','Traveling jib','https://hartswf0.github.io/tractor-field-notes/cerebro/?take=sirens&study=found&build=1&lot=1&bench=1&guided=1','jib','Build a camera on a traveling trolley.','Assemble the camera and examine its balance.','Build');
-entry('pilot','Second Impact','The Last Axle',second+'pilot.html',second+'film/pilot_spur_approach_A_clear_end.png','A 60-second recovery at Flooded Spur.','Follow the tow line. Compare the clear approach with the overpull in the trial ledger.');
+entry('pilot','Second Impact','The Last Axle',second+'pilot.html','screens/pilot.webp','A 60-second recovery at Flooded Spur.','Follow the tow line. Compare the clear approach with the overpull in the trial ledger.');
 entry('sled','Leonidas','Load transfer',c+'leonidas/',c+'leonidas/runs/sled/still-A.png','Follow the sled and shed trials in the verification viewer.','Compare the recorded passes with the run ledger.','Review');
-entry('reel','Bucket Bet','Bucket Bet · Field reel',c+'bucket-bet-reel/','@bet','Explore 100 paired trials from the shore experiments.','Open a pair and inspect the reference and test together.','Review');
+entry('reel','Bucket Bet','Bucket Bet · Field reel',c+'bucket-bet-reel/','screens/reel.webp','Explore 100 paired trials from the shore experiments.','Open a pair and inspect the reference and test together.','Review');
 for(const [id,name,family,path,focus,start,detail] of COLLECTION.yards){
  entry(id,family==='Film'?'Little River':family==='LDraw'?'LDraw':'Up Back',id==='breakaway'?'Up Back · Breakaway':name,path,'@'+id,focus,start);
  records[id].detail=detail;

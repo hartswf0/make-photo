@@ -30,10 +30,15 @@ p{color:var(--dim);margin:7px 0 12px;line-height:1.43;text-wrap:pretty}.line{mar
 @media(max-width:555px){.grid:not(.compact){grid-template-columns:1fr;row-gap:25px}h3{font-size:25px}}
 @media(max-width:680px){#compare .title{align-items:center}#compare .title .tools{gap:5px}#compare .title .tools button{white-space:nowrap;padding:8px}#compare .title h2{font-size:30px}.select select{font-size:15px}.fact strong{font-size:16px;display:block;line-height:1.1;margin-bottom:8px}}
 @media(prefers-reduced-motion:reduce){.photo img{transition:none}}
+#compare .side .select{display:flex;align-items:center;gap:4px;margin-bottom:6px}#compare .select b{margin:0}#status:empty{display:none}
+#compare .select select{min-height:44px;font-size:16px}
+@media(max-width:600px){#compare .title{margin:8px 0 12px}#compare .title h2{font-size:24px}#compare .tools{flex-wrap:nowrap}#compare .title .tools button{font-size:13px;padding:4px 6px;min-height:44px}nav{gap:5px;font-size:11px}nav a{min-height:32px;display:flex;align-items:center}.photo img{aspect-ratio:16/9;object-fit:contain}}
 </style>
+<link rel="stylesheet" href="../snapshots.css">
+<script src="../snapshots.js"></script>
 </head>
 <body>
-<nav><a href="../">← Mega F.A.R.E. Lab</a><a href="../../../../">Make Photo →</a></nav>
+<nav><a href="../">← Mega F.A.R.E. Lab</a><a href="../#shots/yard">Screenshots</a><a href="../../../../">Make Photo →</a></nav>
 <main>
 <div id="browse">
  <div class="title"><h1>Up Back <span class="count" id="count"></span></h1><a class="hot" href="#compare/breakaway/v2">Compare A / B</a></div>
@@ -162,7 +167,7 @@ const link=(url,name)=>'<a target="_blank" rel="noopener" href="'+url.replaceAll
 function extras(b){
  return '<div class="choices">'+Object.entries(b.links).map(([name,path])=>link(path.startsWith('?')?b.url+path:'../'+path,name)).join('')+'</div>'+link(source(b),'View source →');
 }
-function still(b){return '<img loading="lazy" alt="" src="'+b.img+'">'}
+function still(b){return '<img loading="lazy" alt="'+b.name+' screenshot" src="'+b.img+'">'}
 function card(b){
  return '<article data-id="'+b.id+'"><a class="photo" href="'+b.url+'" aria-label="Launch '+b.name+'">'+still(b)+'</a>'+
  '<div class="copy"><div class="kicker">'+b.group+'</div><h3><a class="label" href="'+b.url+'">'+b.name+'</a></h3><p>'+b.focus+'</p></div>'+
@@ -207,26 +212,33 @@ $('cards').onclick=e=>{
  else location.hash='compare/'+first+'/'+next;
 };
 $('cancel').onclick=()=>select(null);
+Snapshots.bind($('compare'),()=>activePair,(i,step)=>{
+ const ids=activePair.map(b=>b.id);
+ ids[i]=Snapshots.next(builds.map(b=>b.id),ids,i,step);
+ location.hash='compare/'+ids.join('/');
+});
+let activePair=[];
+$('pair').insertAdjacentHTML('afterend',Snapshots.tools);
 function panel(b,other,i){
  const letter=i?'B':'A';
  const opts=builds.map(item=>'<option value="'+item.id+'" '+(item===b?'selected':item===other?'disabled':'')+'>'+item.name+'</option>').join('');
- return '<section class="side"><label class="select"><b>'+letter+'</b><select aria-label="Version '+letter+'">'+opts+'</select></label>'+
- '<div class="screen">'+still(b)+'</div><div class="actions"><a class="hot" href="'+b.url+'" target="_blank" rel="noopener">Open '+letter+' →</a><button>Run here</button></div></section>';
+ return '<section class="side"><label class="select"><b>'+letter+'</b><span class="version-choice">'+b.name+'<select aria-label="Version '+letter+'">'+opts+'</select></span></label>'+
+ '<div class="screen">'+Snapshots.frame(b,i)+'</div>'+Snapshots.stepper(builds.indexOf(b),builds.length,i)+'<div class="actions"><a class="hot" href="'+b.url+'" target="_blank" rel="noopener">Open '+letter+' →</a><button>Run here</button></div></section>';
 }
 function compare(a,b){
- const pair=[a,b];
+ const pair=activePair=[a,b];
  $('pair').classList.remove('running');
  $('pair').innerHTML=panel(a,b,0)+panel(b,a,1);
  $('facts').innerHTML=[
- ['Focus',x=>'<strong>'+x.name+'</strong> '+x.focus],['Try first',x=>x.start],['Distinctive features',x=>x.change],
+ ['Focus',x=>x.focus],['Try first',x=>x.start],['Distinctive features',x=>x.change],
  ['Launch options',x=>extras(x)],['File',x=>'<span class="path">'+x.file+'</span>']
  ].map(([heading,fn])=>pair.map(x=>'<div class="fact"><div class="kicker">'+heading+'</div>'+fn(x)+'</div>').join('')).join('');
  for(const [i,side] of [...$('pair').children].entries()){
-  const button=side.querySelector('button'),screen=side.querySelector('.screen'),sel=side.querySelector('select');
+  const button=side.querySelector('.actions button'),screen=side.querySelector('.screen'),sel=side.querySelector('select');
   sel.onchange=()=>{if(sel.value===pair[1-i].id){sel.value=pair[i].id;return}const ids=pair.map(x=>x.id);ids[i]=sel.value;location.hash='compare/'+ids.join('/')};
   button.onclick=()=>{
    const active=screen.querySelector('iframe');
-   if(active){screen.innerHTML=still(pair[i]);button.textContent='Run here'}
+   if(active){screen.innerHTML=Snapshots.frame(pair[i],i);button.textContent='Run here'}
    else{
     const frame=document.createElement('iframe');
     frame.title=pair[i].name;frame.src=pair[i].url;frame.allowFullscreen=true;
@@ -256,7 +268,7 @@ $('copy').onclick=async()=>{
  try{await navigator.clipboard.writeText(url);$('status').textContent='Comparison link copied.'}
  catch{window.prompt('Copy comparison link',url)}
 };
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&e.target!==$('search')){if(first)select(null);else if(!$('compare').hidden)$('back').click()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('.inspection[open]')&&e.target!==$('search')){if(first)select(null);else if(!$('compare').hidden)$('back').click()}});
 window.addEventListener('hashchange',route);
 filter();route();
 </script>
