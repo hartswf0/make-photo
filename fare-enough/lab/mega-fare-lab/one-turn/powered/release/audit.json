@@ -1,0 +1,23 @@
+{
+ "parts": 406,
+ "connectedLaneBodies": 353,
+ "steps": 81,
+ "contacts": {
+  "lane 6541.dat vs frontDrive 3706.dat": 162,
+  "motors 26913.dat vs frontDrive 3706.dat": 81,
+  "lane 6541.dat vs holdDrive 3706.dat": 162,
+  "motors 26913.dat vs holdDrive 3706.dat": 81
+ },
+ "gates": {
+  "front": {
+   "strokeMm": 31,
+   "angleDeg": -145.3125,
+   "peakRPM": 211.34846410868835
+  },
+  "hold": {
+   "strokeMm": 16.4,
+   "angleDeg": -76.87499999999999,
+   "peakRPM": 62.89321230331127
+  }
+ }
+}

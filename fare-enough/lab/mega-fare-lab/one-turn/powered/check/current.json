@@ -1,0 +1,35 @@
+{
+  "masses": [
+    0.2632,
+    0.1831
+  ],
+  "drag": 1,
+  "eff": 0.7,
+  "torque": 40.8,
+  "start": 0.25,
+  "gravity": 12.2993,
+  "inertia": 5.1264,
+  "budget": 85.68,
+  "cases": [
+    {
+      "trial": 22,
+      "peakN": 2.8048,
+      "oneBank": 78.3025,
+      "bothBanks": 123.1793,
+      "margin": -37.4993,
+      "gearForceN": 12.8312,
+      "mountCoupleForceN": 3.6661,
+      "gateContactOnlyMNm": 23.5038
+    },
+    {
+      "trial": 23,
+      "peakN": 2.0504,
+      "oneBank": 66.2321,
+      "bothBanks": 99.0385,
+      "margin": -13.3585,
+      "gearForceN": 10.3165,
+      "mountCoupleForceN": 2.9476,
+      "gateContactOnlyMNm": 24.0453
+    }
+  ]
+}

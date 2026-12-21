@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+const get=i=>JSON.parse(readFileSync('flat'+i+'.json','utf8'))
+const low=get(7),small=get(11),slow=get(21)
+assert.equal(low.receipts.length,93)
+assert.equal(low.fault,'penetration')
+assert(low.audit.spheres.depth>1)
+assert.equal(small.starts.length,1)
+assert.equal(small.events.length,2)
+assert.equal(small.fault,'exit window or double')
+assert.equal(slow.receipts.length,66)
+assert.equal(slow.fault,'penetration')
+assert(slow.audit['bin right'].depth>1)
+assert(slow.audit.fingers.depth<1)
+console.log('Verified low-rate sphere overlap, wrong-size double and slow-case wall interference.')
