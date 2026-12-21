@@ -4,6 +4,8 @@
 
 A set of six digital test fixtures for inert balls. The main fixture connects the shell magazine to a ten-pocket inclined wheel and a tray. The five alternatives are independent experiments with their own exit boundaries. One shared color key identifies 30 emotions. A FIFO magazine cannot select an arbitrary emotion.
 
+![Shell magazine, wheel and gate timing](Orbit-07.svg)
+
 ## Shell geometry
 
 [ConstrucBIM’s Short](https://youtube.com/shorts/XwJaUpqoY8k) inspired the three controls. This adaptation holds the aperture width constant to enforce single file. It uses dimensional radius and rise instead of normalized biological parameters. The reference values are design choices.
