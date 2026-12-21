@@ -5,14 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#172321">
 <title>Open Road · Mega F.A.R.E. Lab</title>
-<link rel="stylesheet" href="road.css">
+<link rel="stylesheet" href="../dash.css">
+<link rel="stylesheet" href="road.css?v=garage1">
+<script defer src="../dash.js"></script>
 <script defer src="../dust-choir/three.min.js"></script>
 <script defer src="parts.js"></script>
 <script defer src="world.js"></script>
-<script defer src="road.js"></script>
+<script defer src="road.js?v=garage1"></script>
 </head>
 <body>
-<header><a href="../#architecture" aria-label="Back to architecture">‹ Lab</a><h1><i>///</i> Open Road</h1><button id="both">Test A/B</button><button id="mix" class="yellow">Compile</button></header>
+<header><a href="../#architecture" aria-label="Back to architecture">‹ Lab</a><h1><i>///</i> Open Road</h1><button id="both">Test A/B</button><button id="mix" class="yellow">Tune</button></header>
 <main>
 <canvas id="field" aria-label="Drive through connected regions. Drag to orbit."></canvas>
 <div id="hud"><div><b id="region"></b> <small id="distance"></small></div><div><b id="speed">0</b> km/h</div></div>
@@ -27,15 +29,18 @@
 <div id="pad"><button data-key="left" aria-label="Steer left">‹</button><button data-key="right" aria-label="Steer right">›</button><button data-key="tool">Boost</button><button data-key="back">Brake<small>Reverse</small></button><button data-key="gas" class="yellow">Gas</button></div>
 </footer>
 <dialog id="editor">
-<form method="dialog"><h2>Compile <span id="letter"></span></h2><button aria-label="Close">Close ×</button></form>
+<form method="dialog"><h2>Open Road</h2><span class="regplate" id="letter"></span><button aria-label="Close">×</button></form>
+<div id="exits"><a href="../garage/" id="native"></a><a href="../#dash">All lights ›</a></div>
 <div id="presets"></div>
 <div id="fields"></div>
+<div id="options" role="group"></div>
+<button id="apply" class="yellow">Compile &amp; drive</button>
 <div id="links"><button id="copy">Copy A/B link</button><button id="save">Save</button><button id="load">Load</button><input id="recipe" type="file" accept=".json,application/json" hidden><button id="reset">Restart</button></div>
 <details><summary>Source parts & controls</summary>
 <p>Hold Gas or W. Steer with A and D. Hold S to brake and reverse. Space uses the tool. Drag to look. C changes view. R repairs. Q switches builds.</p>
 <p>Test A/B runs both recipes from rest on a fresh road at full throttle. Time slows down near the first wall. Impact freezes both builds half a second after the first collision. Each drives its own simulation. Drive returns to your original run.</p>
 <p>Open Road blends the donor ground into a graded track. It links the selected handling to CARVE suspension and adapts One Yard’s dent and wheel logic to the fleet. Changing machines or damage modes restores the vehicle. The walls you break stay down for this drive. Heavy machines use four suspension contacts and do not shed tracks or wheels.</p>
 <div id="sources"></div></details>
-<button id="apply" class="yellow">Compile & drive</button>
+
 </dialog>
 </body></html>

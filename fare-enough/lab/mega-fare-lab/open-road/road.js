@@ -118,14 +118,31 @@ let drag;
 field.onpointerdown=e=>{if(trial)return;field.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,live.orbit,live.tilt]};
 field.onpointermove=e=>{if(!drag)return;live.orbit=drag[2]+(e.clientX-drag[0])*.01;live.tilt=clamp(drag[3]+(e.clientY-drag[1])*.006,-.29,1.5)};
 field.onlostpointercapture=()=>drag=null;
-const draft=()=>Object.fromEntries(entries.map(([k])=>[k,$('pick-'+k).value]));
-function fill(p){for(const [k] of entries)$('pick-'+k).value=p[k]}
-for(const [k,[label,values]] of entries){
- const l=document.createElement('label'),select=document.createElement('select');
- l.textContent=label;select.id='pick-'+k;
- for(const [id,name] of Object.entries(values))select.add(new Option(name,id));
- l.append(select);$('fields').append(l)
+const icons={rig:'wheel',world:'road',drive:'steering',damage:'damage',sky:'sky',view:'camera'};
+let channel='rig',config;
+const draft=()=>({...config});
+function fill(p){
+ config=Object.fromEntries(entries.map(([k])=>[k,p[k]]));
+ const car=D.VEHICLES.find(v=>v.id===config.rig);
+ $('native').href='../garage/?level=one&car='+(car?.id||'RS74');
+ $('native').innerHTML=Dash.svg('mount')+(car?.btn||'CARVE')+' in One Yard ›';
+ $('fields').innerHTML=entries.map(([k,[label,values]])=>{
+  const v=values[config[k]].split(' · ');
+  return '<button data-channel="'+k+'" aria-pressed="'+(k===channel)+'">'+Dash.svg(icons[k])+
+   '<small>'+label+'</small><b>'+v.at(-1)+'</b><span>'+(v.length>1?v[0]:'Open Road')+'</span></button>'
+ }).join('');
+ $('options').setAttribute('aria-label',schema[channel][0]);
+ $('options').innerHTML=Object.entries(schema[channel][1]).map(([k,v])=>
+  '<button data-value="'+k+'" aria-pressed="'+(config[channel]===k)+'" title="'+v+'">'+v.split(' · ').at(-1)+'</button>').join('')
 }
+$('fields').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ channel=b.dataset.channel;fill(config);$('fields').querySelector('[aria-pressed=true]').focus({preventScroll:true})
+};
+$('options').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ config[channel]=b.dataset.value;fill(config);$('options').querySelector('[aria-pressed=true]').focus({preventScroll:true})
+};
 for(const [name,fn] of [['CARVE',()=>recipes[0]],['Crossover',()=>recipes[1]],['SILT',()=>recipes[2]],['Clone '+(slot?'A':'B'),()=>plans[1-slot]]]){
  const b=document.createElement('button');b.textContent=name;b.onclick=()=>fill(fn());$('presets').append(b)
 }
@@ -133,7 +150,7 @@ for(const [file,title] of [['Crossing-Lab.html','CARVE · Fleet, driving, suspen
  const a=document.createElement('a');a.href='https://github.com/hartswf0/make-photo/blob/main/fare-enough/lab/mega-fare-lab/'+file;a.target='_blank';a.rel='noopener';a.textContent=title+' ↗';$('sources').append(a)
 }
 $('mix').onclick=()=>{
- stopTest();release();fill(plans[slot]);$('letter').textContent=slot?'B':'A';
+ stopTest();release();fill(plans[slot]);$('letter').textContent=slot?'OR-002':'OR-001';
  $('presets').lastChild.textContent='Clone '+(slot?'A':'B');$('copy').textContent='Copy A/B link';$('load').textContent='Load';
  editor.showModal();editor.scrollTop=0
 };

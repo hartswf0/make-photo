@@ -56,3 +56,22 @@ summary{padding:10px 0;cursor:pointer}
 
 @media(max-width:480px){#testbar{gap:4px;width:98%}#testbar button{min-width:0;padding:0 3px;flex:1;font-size:13px}#testbar #drive{flex:1.15}}
 @media(max-width:360px){#testbar button{font-size:12px}#profiles{gap:3px}}
+#editor{padding:10px 12px;background:linear-gradient(145deg,#28302f,#101616);width:min(97%,550px);margin:auto auto 0;border-radius:16px 16px 0 0;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+#editor form button{font-size:22px;border:none;background:none}
+#exits{display:flex;align-items:center;justify-content:space-between;gap:5px}
+#exits a{display:flex;gap:9px;align-items:center;color:#ffc34f;text-decoration:none;font-size:14px;min-height:44px}
+#exits svg{width:23px}
+#presets{margin:3px 0 9px}
+#fields,#options{display:grid;gap:5px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#fields button{min-width:0;padding:8px 2px;gap:3px;display:flex;flex-direction:column;background:linear-gradient(#18201f,#0c1211);color:#e9ebe2;border-radius:5px;box-shadow:inset 0 1px 4px #0007}
+#fields button[aria-pressed=true]{border-color:#ffbf51;background:#2b2418}
+#fields svg{width:28px;height:28px;color:#ffbf51;filter:drop-shadow(0 0 5px #ffae1750)}
+#fields small,#fields span{color:#b9beb4;font:11px monospace}
+#fields small{text-transform:uppercase;letter-spacing:.07em}
+#fields b{font-size:14px;line-height:1.1;overflow-wrap:anywhere}
+#options{margin-top:9px;grid-template-columns:repeat(auto-fit,minmax(92px,1fr))}
+#options button{font-size:13px;min-height:44px;padding:4px;overflow-wrap:anywhere}
+#options [aria-pressed=true]{background:#ffe7ad}
+#apply{position:static}
+@media(max-width:380px){#options{grid-template-columns:repeat(3,1fr)}#fields b{font-size:12px}#fields small,#fields span{font-size:10px}#editor{padding-inline:7px}}
+@media(orientation:landscape) and (max-height:520px){#editor[open]{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:min(98%,840px)}#editor form{grid-area:1/1}#exits{grid-area:1/2}#fields{grid-area:2/1/5/2}#editor #presets,#options,#links,#apply{margin:0}#editor details{grid-column:1/-1}#fields svg{width:23px;height:23px}#options{grid-template-columns:repeat(4,1fr)}}

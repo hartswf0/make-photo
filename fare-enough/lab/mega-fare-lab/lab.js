@@ -32,7 +32,7 @@ function hero(isArchive){
  (isArchive?side('coast','Original / 01','Coast &amp; Alpine','archive/Carve.html')+side('contact','Four takes / 06','Contact','Crossing-Contact.html'):side('one','Playtest','One Yard','one-yard/play.html')+side('country','18 versions','Up Back','up-back-versions/'))+'</div>';
 }
 function worlds(){
- return hero(false)+'<div class="jumpbar">'+meta('Quick starts')+link('open-road/','Drive Open Road','arrow')+link('#shots','All screenshots','arrow')+link('#architecture','Architecture','arrow')+link('one-yard/play.html?forge','Work the Forge','arrow')+link('carve/#fleet','Pick a CARVE car','arrow')+link('#directory','Full directory','arrow')+'</div>'+
+ return hero(false)+'<div class="jumpbar">'+meta('Quick starts')+link('garage/','CARVE in One Yard','arrow')+link('#dash','Dashboard','arrow')+link('open-road/','Drive Open Road','arrow')+link('#shots','All screenshots','arrow')+link('#architecture','Architecture','arrow')+link('one-yard/play.html?forge','Work the Forge','arrow')+link('carve/#fleet','Pick a CARVE car','arrow')+link('#directory','Full directory','arrow')+'</div>'+
  section('Roads & proving grounds',link('#physics','Physics tests','arrow'))+grid(['paris','impact','highway'])+
  section('The yard',link('up-back-versions/','Up Back archive','arrow'))+grid(['one','country','v2','mountain','bet','wheel'])+
  section('Desert crossings')+grid(['silt','choir','swarm','attack'],true)+
@@ -41,7 +41,7 @@ function worlds(){
  section('More from the lab')+actions(['Hand Butter','Cerebro','Odyssey','Film Butter','One Turn','Leonidas','Co-op'].map(n=>link(dir(n),n,'pill')).join(''))+directory(true)
 }
 function carveArchive(){
- return hero(true)+'<div class="jumpbar">'+link('open-road/?test&angle=side&b=RS74.road.carve.dent.clear.yard','Test One Yard damage','arrow')+link('#architecture/jump/shock','Architecture','arrow')+link('crossing.mp4','Watch the film','arrow')+link('#compare/jump/shock','Compare landings','arrow')+link('#compare/old/contact','Compare contact sheets','arrow')+link('#tests','Test data','arrow')+link('Crossing-Studio.zip','Studio ZIP','arrow')+'</div>'+
+ return hero(true)+'<div class="jumpbar">'+link('garage/','CARVE in One Yard','arrow')+link('#dash','Dashboard','arrow')+link('open-road/?test&angle=side&b=RS74.road.carve.dent.clear.yard','Test One Yard damage','arrow')+link('#architecture/jump/shock','Architecture','arrow')+link('crossing.mp4','Watch the film','arrow')+link('#compare/jump/shock','Compare landings','arrow')+link('#compare/old/contact','Compare contact sheets','arrow')+link('#tests','Test data','arrow')+link('Crossing-Studio.zip','Studio ZIP','arrow')+'</div>'+
  section('Six studies',link('#shots/carve','Compare screenshots','arrow'))+grid(carve)+section('Drive your own test')+fleet();
 }
 function pills(list,chosen,base){return '<div class="pills">'+list.map(([id,label])=>'<a href="#'+base+'/'+id+'" class="pill" aria-pressed="'+(id===chosen)+'">'+label+'</a>').join('')+'</div>'}
@@ -156,6 +156,19 @@ const galleries=[
 ];
 const shotOrder=galleries.flatMap(g=>g[2]);
 const shot=id=>({name:title(id),img:url(still(records[id].img))});
+function dashboard(key){
+ const filter=Dash.keys.includes(key)?key:'';
+ const all=[...Dash.mounts,...shotOrder.filter(id=>!Dash.mounts.includes(id))];
+ const list=all.filter(id=>!filter||Dash.spec(id).lights.includes(filter));
+ const switches=['','mount','hand','head','press','garage','coop','damage','pad','stick','touch','studs'].map(k=>
+  '<a href="#dash'+(k?'/'+k:'')+'" '+(filter===k?'aria-current="true"':'')+'>'+Dash.svg(k||'wheel')+(k?Dash.name(k):'All '+all.length)+'</a>').join('');
+ return heading('Motor pool / '+list.length+' builds','Dashboard','Tap a light to find matching builds. Pick two to compare.',link('garage/','Drive CARVE in One Yard','gold arrow'))+
+  '<div class="switches">'+switches+'</div><div class="gaugegrid">'+list.map(id=>{
+   const r=records[id],s=Dash.spec(id);
+   return '<article><a href="'+esc(url(r.path))+'">'+picture(r.img,r.title)+'<div>'+meta(s.make)+'<h3>'+esc(s.model)+'</h3></div></a>'+
+    Dash.badge(id)+'<div>'+(s.mount?link('garage/?level='+id,'Fit CARVE','swap'):link(r.path,'Open'))+pick(id)+'</div></article>'
+  }).join('')+'</div>'
+}
 function gallery(filter){
  const chosen=galleries.find(g=>g[0]===filter);
  const items=chosen?[chosen]:galleries;
@@ -176,7 +189,7 @@ function comparison(a,b){
  '<div class="arch-jump">'+link('#architecture/'+a+'/'+b,'Compare architecture →','arch-button')+'</div><div class="pair">'+list.map((id,i)=>{
   const r=records[id],letter=i?'B':'A';
   return '<section><label>'+meta(letter+' / '+r.group)+'<span class="version-choice">'+esc(r.title)+'<select aria-label="Version '+letter+'" data-index="'+i+'">'+options(choice.filter(o=>o[0]!==list[1-i]),id)+'</select></span></label><div class="screen">'+Snapshots.frame(shot(id),i)+'</div>'+Snapshots.stepper(order.indexOf(id),order.length,i)+actions('<a target="_blank" rel="noopener" class="solid arrow" href="'+esc(url(r.path))+'">Open '+letter+'</a>'+btn('data-run="'+id+'"','Run here','outline'))+'</section>'
- }).join('')+'</div>'+Snapshots.tools+fact('Focus',r=>'<p>'+esc(r.summary)+'</p>')+fact('Try first',r=>esc(r.tryIt))+fact('Explore',r=>link(dir(r.group==='CARVE'?'CARVE':r.group==='Desert'?r.title.split(' · ')[0]:r.group==='Little River'?'Little River':r.group==='F.A.R.E. Lab'?'Lab':r.group),'Related links','arrow'))+
+ }).join('')+'</div>'+Snapshots.tools+fact('Equipment',r=>Dash.badge(r.id))+fact('Focus',r=>'<p>'+esc(r.summary)+'</p>')+fact('Try first',r=>esc(r.tryIt))+fact('Explore',r=>link(dir(r.group==='CARVE'?'CARVE':r.group==='Desert'?r.title.split(' · ')[0]:r.group==='Little River'?'Little River':r.group==='F.A.R.E. Lab'?'Lab':r.group),'Related links','arrow'))+
  section('More comparisons')+actions(pairs.map(([x,y,t])=>link('#compare/'+x+'/'+y,t,'pill')).join(''))+actions(link('up-back-versions/','Up Back comparison archive','arrow'));
 }
 function run(el){
@@ -204,6 +217,7 @@ function show(){
  lastView=mode;lastHash=location.hash;
  let content;
  if(driveMode)content=drive(+left,+right);
+ else if(mode==='dash'){content=dashboard(left)}
  else if(mode==='architecture'){
   selection(null);
   const a=ids.includes(left)?left:archive?'jump':'country';
@@ -225,7 +239,7 @@ function show(){
  else if(mode==='evolution')content=evolution(left);
  else{lastView='worlds';query='';category='';content=worlds()}
  main.innerHTML=content;
- $('choose').hidden=mode==='shots';
+ $('choose').hidden=mode==='shots'||mode==='dash';
  if(first)selection(first);
  for(const a of document.querySelectorAll('nav a')){
   if(a.getAttribute('href')==='#'+lastView)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
@@ -248,7 +262,7 @@ function show(){
  if(focusSearch&&$('query')){$('query').focus();focusSearch=false}
 }
 function carShelf(){
- return '<div class="grid">'+COLLECTION.cars.map((car,i)=>'<article class="card"><button data-car="'+i+'" class="poster" aria-label="Select '+car[1]+'">'+picture('car'+i)+'</button>'+meta(car[1])+'<h3>'+btn('data-car="'+i+'"',car[2])+'</h3></article>').join('')+'</div>';
+ return '<div class="grid">'+COLLECTION.cars.map((car,i)=>'<article class="card"><button data-car="'+i+'" class="poster" aria-label="Select '+car[1]+'">'+picture('car'+i)+'</button>'+meta(car[1])+'<h3>'+btn('data-car="'+i+'"',car[2])+'</h3>'+link('garage/?level=one&car='+car[0],'Fit in One Yard','arrow')+'</article>').join('')+'</div>';
 }
 let vehicle=0,terrain=0,lastHash='';
 function choose(){

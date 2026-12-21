@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head>
+<base href="../">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101616">
+<title>Motor Pool · Mega F.A.R.E. Lab</title>
+<link rel="stylesheet" href="dash.css">
+<link rel="stylesheet" href="garage/panel.css">
+<script defer src="catalog.js?v=shots1"></script><script defer src="dash.js"></script>
+<script defer src="garage/carve.js"></script><script defer src="garage/speed.js"></script><script defer src="garage/panel.js"></script>
+</head>
+<body>
+<header>
+<button id="plate" aria-label="Choose world"></button>
+<button id="lamps" aria-label="Equipment and controls"></button>
+<button id="bay" aria-label="Change car"></button>
+</header>
+<main>
+<iframe id="level" title="Original level" allow="gamepad 'self'; fullscreen 'self'; camera 'self'" allowfullscreen></iframe>
+<div id="loading" role="status"><div id="outline"></div><b id="status">Starting engine</b><a id="fallback" hidden>Open original</a></div>
+</main>
+<dialog id="panel">
+<div id="handle"></div>
+<nav><button data-tab="cars">Cars</button><button data-tab="systems">Lights</button><button data-tab="worlds">Worlds</button><button id="back" aria-label="Back to drive">×</button></nav>
+<section id="cars">
+<div class="metal"><div class="row"><span id="tag"></span><div class="end"><small id="make"></small><strong id="model"></strong></div></div>
+<div class="rack"><button id="left" aria-label="Previous car">‹</button><img id="photo" alt=""><button id="right" aria-label="Next car">›</button></div>
+<div class="row"><div><small id="brand"></small><strong id="carName"></strong></div><button id="fit" class="hot">Fit</button></div></div>
+<div class="tools"><button id="fix">Repair</button><button id="fast"></button><button id="share">Copy link</button></div>
+<div class="row" id="line"><span id="condition"></span><span id="fps"></span></div>
+</section>
+<section id="systems" hidden><div id="features"></div><p>Amber means the level offers a feature. Gray means unlisted. Red means the car needs repair. Tracking needs camera permission.</p></section>
+<section id="worlds" hidden>
+<div id="filter"></div><div id="results"></div>
+</section>
+<footer><a href="./">Lab</a><a id="original">Original</a><a href="open-road/">Open Road</a><a href="./#architecture">Architecture</a></footer>
+</dialog>
+</body></html>

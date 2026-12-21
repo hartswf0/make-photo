@@ -103,7 +103,7 @@ const Architecture=(()=>{
  }
  function tile(id,letter){
   const r=db[id],entries=shotOrder.map(i=>[i,title(i)+' · '+records[i].group]);
-  return '<section><div class="stamp">'+letter+' / '+esc(records[id].group)+'</div><label class="version-choice">'+esc(title(id))+'<select data-arch="'+letter+'" aria-label="Build '+letter+'">'+options(entries,id)+'</select></label>'+Snapshots.frame(shot(id),letter==='A'?0:1)+'</section>';
+  return '<section><div class="stamp">'+letter+' / '+esc(records[id].group)+'</div><label class="version-choice">'+esc(title(id))+'<select data-arch="'+letter+'" aria-label="Build '+letter+'">'+options(entries,id)+'</select></label>'+Snapshots.frame(shot(id),letter==='A'?0:1)+Dash.badge(id)+'</section>';
  }
  function details(x,y,k,e){
   const a=db[x],b=db[y];
@@ -145,7 +145,9 @@ const Architecture=(()=>{
    silt:['Drive CARVE in SILT','PICKUP.silt.carve.dent.silt.CHASE']
   };
   const [label,plan]=choices[b]||choices[a]||choices.cross;
-  return '<div class="road-links">'+link('open-road/','Open Road · Compile','gold')+
+  const host=[b,a].find(id=>Dash.mounts.includes(id));
+  return '<div class="road-links">'+(host?link('garage/?level='+host,'Fit CARVE · '+Dash.spec(host).tag,'gold'):link('#dash/mount','CARVE swaps','gold'))+
+   link('#dash','Dashboard','arch-link')+
    link('open-road/?test&angle=side&b='+plan,label+' →','arch-link')+'</div>';
  }
  let currentLayer='control';
