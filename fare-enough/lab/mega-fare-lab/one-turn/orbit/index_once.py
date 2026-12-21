@@ -1,6 +1,6 @@
-# Orbit 04. City Hub with BOOST Interactive Motor on A. Prototype.
+# Orbit 05. City Hub with BOOST Interactive Motor on A. Prototype.
 # Align the empty wheel before starting. Terminal GO requests ONE half-turn.
-STEP, SPEED, ACCEL, TORQUE = 540, 300, 1000, 24
+STEP, SPEED, ACCEL, TORQUE = 1620, 440, 1600, 24
 MIN_MV, TOL = 7000, 2
 
 def index_once(motor, hub, clock, wait, read):
@@ -45,10 +45,10 @@ def index_once(motor, hub, clock, wait, read):
                 last, best = now, a
             if motor.stalled() or (a < STEP - 6 and now - last > 220):
                 return "STALL"
-            if now - start > 3200:
+            if now - start > 5000:
                 return "TIMEOUT"
             if motor.done():
-                if now - start < 1750 or abs(a - STEP) > TOL:
+                if now - start < 3500 or abs(a - STEP) > TOL:
                     return "POSITION"
                 motor.brake()
                 wait(450)
@@ -61,13 +61,13 @@ def index_once(motor, hub, clock, wait, read):
 
 def main():
     from pybricks.hubs import CityHub
-    from pybricks.parameters import Port
+    from pybricks.parameters import Port, Direction
     from pybricks.pupdevices import Motor
     from pybricks.tools import StopWatch, wait
     from usys import stdin
     from uselect import poll
     hub = CityHub()
-    motor = Motor(Port.A)
+    motor = Motor(Port.A, positive_direction=Direction.COUNTERCLOCKWISE)
     keys = poll()
     keys.register(stdin)
     def read():

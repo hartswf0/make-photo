@@ -1,8 +1,8 @@
 # One Turn
 
-[Motorized Orbit 04 · 451 pieces](orbit/) · [Watch two cycles](orbit/Orbit.mp4) · [Assembly](orbit/BUILD.md) · [Parts](orbit/Orbit.csv) · [LDraw](orbit/Orbit.mpd) · [Controller](orbit/index_once.py) · [Source and test records](orbit/Orbit.zip)
+[Motorized Orbit 05 · 500 pieces](orbit/) · [Jam replay](orbit/#jam) · [New feed](orbit/#fix) · [30 emotion balls](orbit/#balls) · [Loading card](orbit/Load.html) · [Film](orbit/Orbit.mp4) · [Build](orbit/BUILD.md) · [Parts](orbit/Orbit.csv) · [LDraw](orbit/Orbit.mpd) · [Controller](orbit/index_once.py) · [Test records](orbit/Trials.json) · [Kit](orbit/Orbit.zip)
 
-One 8T pinion drives a 24T gear and two-pocket wheel. The motor sits on a pedestal between two support walls. The three magazines hold 30 balls over a 24 × 24 stud base. The standard simulation delivered 30 singles with manual catch clearing. A higher-friction 30-ball trial missed six turns. Eight balls per column gave 24 singles under the same friction. Physical fit and endurance are untested.
+Two 8T to 24T stages drive a wheel with six curved exit slopes. The pinned motor sits between braced walls. Three full-load simulations with 20 mm balls at 0.22 and 0.28 friction delivered 90 singles in 90 turns with catch clearing. At 0.32, the front wall exceeded the contact tolerance. The 19 mm comparison also exceeded it. Nonclinical prototype. Physical performance is untested.
 
 [Compact Rise · 125 pieces](bench/?m=Rise) · [Orbit · 127 pieces](bench/?m=Orbit) · [Comparison video](bench/One-Turn-Bench.mp4) · [Build notes](bench/BUILD.md) · [Full kit and source](bench/One-Turn-Kit.zip)
 
