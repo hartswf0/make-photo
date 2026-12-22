@@ -1,0 +1,4 @@
+/* Compile tools/sea.c and write it into src/sea-wasm.js as base64. Needs: pip install ziglang */
+const {execFileSync}=require('child_process'),fs=require('fs'),path=require('path'),R=path.join(__dirname,'..'),o=path.join(require('os').tmpdir(),'sea-'+process.pid+'.wasm');
+execFileSync('python3',['-m','ziglang','cc','-target','wasm32-freestanding','-Os','-msimd128','-nostdlib','-Wl,--no-entry','-Wl,-s','-Wl,--export=ptr','-Wl,--export=sweepZ','-Wl,--export=sweepX','-Wl,--export=friction','-Wl,--export=feedRow','-Wl,--export=foamRows','-o',o,R+'/tools/sea.c'],{stdio:'inherit'});
+const b=fs.readFileSync(o);fs.unlinkSync(o);fs.writeFileSync(R+'/src/sea-wasm.js','/* Built from tools/sea.c by tools/build-sea.cjs. Do not edit. */\nD.seaWasm=\''+b.toString('base64')+'\';\n');console.log(b.length,'bytes');

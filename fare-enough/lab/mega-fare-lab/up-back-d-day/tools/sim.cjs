@@ -1,0 +1,6 @@
+/* Run the game's physics in Node with no drawing. const {load}=require('./sim.cjs'); const D=load({seed:1,only:[...]}) */
+const fs=require('fs'),vm=require('vm'),path=require('path'),R=path.join(__dirname,'..');
+exports.load=({query='',skip=[],init=true}={})=>{const w={console,Math,performance,URLSearchParams,setTimeout,Float32Array,Float64Array,Uint32Array,Uint16Array,Uint8Array,Int32Array,Int16Array,Uint8ClampedArray,Map,Set,WeakMap,location:{search:query}};w.window=w;w.self=w;w.globalThis=w;vm.createContext(w);
+ const run=f=>vm.runInContext(fs.readFileSync(f,'utf8'),w,{filename:f});run(R+'/vendor/three.min.js');if(!w.THREE)throw Error('three missing');
+ for(const n of JSON.parse(fs.readFileSync(R+'/src/manifest.json')))if(!skip.includes(n))run(R+'/src/'+n);w.D.THREE=w.THREE;if(init)w.D.init();return w.D};
+if(require.main===module){const D=exports.load({query:'?seed=5'});const t=process.hrtime.bigint();D.ctl.throttle=1;D.advance(14);console.log('craft',D.crafts[0].pos,'aground',D.crafts[0].aground);D.press('a',true);D.advance(4);D.ctl.throttle=1;D.advance(75);console.log('won',D.game.won,'person',D.people[0].pos,'hash',D.hash(),'ms/step',Number(process.hrtime.bigint()-t)/1e6/D.tick)}

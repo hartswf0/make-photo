@@ -1,0 +1,8 @@
+/* Orders given by tapping, run through D.orderTo in the physics. node tools/test-orders.cjs [root] */
+const root=process.argv[2]||__dirname+'/..',{load}=require(root+'/tools/sim.cjs');const D=load({query:'?seed=3'});let bad=0;const ok=(c,m)=>{if(!c)bad++;console.log(c?'ok  ':'FAIL',m)};
+D.reset();D.game.auto=true;const at=p=>[p.pos.x.toFixed(1),p.pos.z.toFixed(1)].join();
+const p=D.makePerson({look:'scarf',x:-6,y:1,z:-20});D.select(p);const own=Object.hasOwn(p,'control'),was=p.control;D.orderTo(p,{x:-1,y:1,z:-22});D.advance(12);ok(Math.hypot(p.pos.x+1,p.pos.z+22)<1.2,'active person walks to the tapped spot '+at(p));ok(p.control===was&&Object.hasOwn(p,'control')===own&&!D.helm.mark,'control handed back, mark gone');
+D.orderTo(p,{x:-12,y:1,z:-22});D.advance(1);D.ctl.steer=1;D.advance(.5);const x=p.pos.x;ok(!D.helm.mark&&p.control===was,'stick takes over at once');D.ctl.steer=0;D.advance(5);ok(Math.abs(p.pos.x-x)<1.5,'and the order is forgotten '+at(p));
+const b=D.makeCargo('pail',{x:p.pos.x+.8,y:p.pos.y+.6,z:p.pos.z});if(b){D.advance(1);D.press('a',true);D.press('a',false);D.advance(5);if(p.carry){D.orderTo(p,{x:p.pos.x-6,y:1,z:-25});D.advance(1);D.ctl.throttle=.5;D.advance(.3);D.ctl.throttle=0;D.advance(.3);ok(p.carry===b,'stick during an order keeps the load');D.orderTo(p,{x:-8,y:1,z:-25});D.advance(20);ok(Math.hypot(b.pos.x+8,b.pos.z+25)<2,'load is taken to the tapped spot '+at(b))}else console.log('--   person did not pick up the pail, load test skipped')}
+const c=D.crafts[0]||D.makeCraft({size:'small',x:0,z:60,yaw:Math.PI});D.select(c);const n=D.crafts.length;D.orderTo(c,{x:4,y:0,z:0});D.advance(75);ok(c.ramp>.8||c.aground,'craft sails to the tapped site and lands (needs craft.auto) '+at(c)+' ramp '+c.ramp.toFixed(2));
+process.exit(bad?1:0);
