@@ -123,7 +123,7 @@ class Beast{
   this.speed=b.vel.x*fx+b.vel.y*fy+b.vel.z*fz-(touch?vs/touch:0);
   this.water(dt);
   // engine
-  const live=!this.drowned&&!this.toppled,ask=live?clamp(this.thr,-1,1):0;this.pw=Math.abs(ask)<.05?0:D.damp(this.pw||0,ask,4,dt);const thr=ask?Math.sign(ask)*Math.max(.06,Math.abs(this.pw)*(this.pw*ask>0)):0,   // the engine takes a quarter second to answer
+  const live=!this.drowned&&!this.toppled,ask=live?clamp(this.thr,-1,1):0;this.pw=Math.abs(ask)<.05?0:D.damp(this.pw||0,ask,11,dt);const thr=ask?Math.sign(ask)*Math.max(.06,Math.abs(this.pw)*(this.pw*ask>0)):0,   // the engine takes a quarter second to answer
    sp=this.speed,winching=this.rope&&!this.rope.gone&&this.rope.rate;let Nd=1,umax=0,slip=0;for(const u of us)if(u.drive)Nd+=u.N;
   const park=Math.abs(thr)<.05&&(Math.abs(sp)<.5||winching)&&this.afloat<.7,against=thr*sp<0&&Math.abs(sp)>.5;
   for(const u of us){const x=u.w.x;u.goal=0;u.brake=park?60000:against?u.N*.8:Math.abs(thr)<.05?u.N*.22+250:0;

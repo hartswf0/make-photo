@@ -401,7 +401,7 @@ function dispatch(){const free=[],items=[];
  if(D.tick%60===7)meet();
  if(!items.length)return;const aboard=items.some(i=>i.c);items.sort((a,b)=>a.r-b.r||a.b.id-b.b.id);
  for(const p of D.people){if(p.task||p===D.active||p.alive===false||p.carry||p.climb||p.afloat||p.state===DOWN||p.fall>.2||(p.rest||0)>D.time)continue;const c=craftOf(p.sup);if(c&&!rampOpen(c))continue;const t=p.job;if(!t||IDLE.has(t.type))free.push(p)}
- for(const it of items){if(!free.length)return;const b=it.b;if(!it.c){const s=D.sea.sample(b.pos.x,b.pos.z,sBuf);if(s.depth>(aboard?.12:.5)||hypot(b.vel.x,b.vel.z)>1.2)continue}
+ for(const it of items){if(!free.length)return;const b=it.b;if(!it.c){const s=D.sea.sample(b.pos.x,b.pos.z,sBuf);/* the yard cannot run without these two, so people wade back for them */if(s.depth>(it.r<11?.75:aboard?.12:.5)||hypot(b.vel.x,b.vel.z)>1.2)continue}
   let men=D.people.filter(p=>{const t=p.task||p.job;return t&&t.type==='carry'&&t.body===b});
   /* hands standing in the same boat take over from people still running down the beach */
   if(it.c&&men.some(m=>!m.task&&m.sup!==it.c.body)){let here=0,n=0;for(const p of free)if(p.sup===it.c.body&&n<4){here+=p.strength;n++}if(here*(n>1?1.3:1)>=b.mass){for(const m of men)if(!m.task&&m.sup!==it.c.body){drop(m);m.job=null;free.push(m)}men=men.filter(m=>m.job||m.task)}}let sum=0;for(const m of men)sum+=m.strength;const cap=()=>men.length>1?sum*1.3:sum;const pick=[];

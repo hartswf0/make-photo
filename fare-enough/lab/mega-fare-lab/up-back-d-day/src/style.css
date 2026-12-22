@@ -86,3 +86,7 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:sq
  #card.load .side button.main{min-height:56px}
 }
 #app.carded #hud{display:none}
+
+/* before the tide starts, the clock's place holds the horn */
+#hud.prep #goal{height:56px;padding-right:112px}#hud.prep #clock{width:104px;height:56px;background:var(--o);color:#000;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;padding:0}#hud.prep #clock svg{width:26px;height:26px}
+@media (orientation:landscape){#hud.prep #goal{height:auto;padding-right:4px}#hud.prep #clock{width:auto;margin:6px 8px 0}}

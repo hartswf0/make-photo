@@ -118,7 +118,7 @@ D.makeCraft=(o={})=>{
   if(c.assist==='back'){if(backOff(dt))c.assist=null;return}
   const O=c.order,P=b.pos;if(!O){c.phase='idle';c.steer=0;c.throttle=c.ramp>.5&&c.aground?.3:0; // hold the bow on the sand, or lie to an anchor
    if(!c.aground&&c.rampGoal===0){if(!anchor||hypot(P.x-anchor.x,P.z-anchor.z)>9)anchor={x:P.x,z:P.z};const k=b.mass*.12,m=b.mass*.45,fx=D.clamp((anchor.x-P.x)*k-b.vel.x*k,-m,m),fz=D.clamp((anchor.z-P.z)*k-b.vel.z*k,-m,m);b.toWorld(v1.set(0,-.3,q.L*.4),v2);push.call(b,fx,0,fz,v2.x,v2.y,v2.z)}else anchor=null;return}
-  anchor=null;timer+=dt;if(O!==c.lastOrder){c.lastOrder=O;tries=0;next(O.home?(c.aground?'back':'home'):'sail')}
+  anchor=null;timer+=dt;if(O!==c.lastOrder){c.lastOrder=O;tries=0;next(O.home?(c.aground||b.pos.z<36&&Math.cos(b.yaw)<0?'back':'home'):'sail')}
   switch(c.phase){
    case'sail':{c.rampGoal=0;const e=steerTo(offX(lane(O.x)),-16);c.throttle=.95*(e>.7?.6:1);
     for(const k of D.crafts)if(k!==c&&!k.sunk){const dx=k.pos.x-P.x,dz=P.z-k.pos.z;if(dz>2&&dz<18&&abs(dx)<(W+k.W)/2+1.5&&hypot(k.body.vel.x,k.body.vel.z)<hypot(b.vel.x,b.vel.z))c.throttle=min(c.throttle,.25)}
@@ -226,12 +226,13 @@ D.makeCraft=(o={})=>{
   if(quiet>1.2){const y=b.yaw,s=solidAt;if(!s||abs(s.x-b.pos.x)+abs(s.z-b.pos.z)>.2||abs(D.wrap(s.yaw-y))>.05||abs(s.y-b.pos.y)>.08){solidAt={x:b.pos.x,y:b.pos.y,z:b.pos.z,yaw:y};const e=b.rot.elements,hy=abs(e[3])*W/2+abs(e[5])*q.L/2;D.sea.solid(b.id,{x:b.pos.x,z:b.pos.z,yaw:y,hx:W/2-.25,hz:q.L/2-.4,top:b.pos.y+(e[4]>0?rimY:cg.y)*max(.35,abs(e[4])),bottom:b.pos.y-cg.y})}}
   else if(solidAt&&quiet===0&&hypot(solidAt.x-b.pos.x,solidAt.z-b.pos.z)>.3||solidAt&&!c.aground&&!c.sunk){solidAt=null;D.sea.solid(b.id,null)}
   if(c.sunk&&quiet>2.5)b.sleep=true};
- /* hard knocks open seams */
+ /* hard knocks open seams. Beam crosses and stakes do it at any real speed: that is what they are for, and why a lane is worth clearing. */
+ c.rip=(o,speed)=>{if(q.foam||speed<1.8||D.time-(c.ripT??-9)<1)return;c.ripT=D.time;c.holes=min(.16,c.holes+.012*speed);D.events.emit('holed',{pos:{x:o.pos.x,y:o.pos.y,z:o.pos.z},impulse:speed*2000,entity:c,by:o.obstacle})};
  c.knock=e=>{const dv=e.impulse/b.mass;if(dv>1.3&&!q.foam){c.holes=min(.12,c.holes+(dv-1)*.012)}};
  if(D.scene&&D.craftModel)D.craftModel(c,q,h);
  D.crafts.push(c);return c};
 D.craftSizes=SIZES;
-D.events.listen('hit',e=>{for(const c of D.crafts)if(e.a===c.body||e.b===c.body)c.knock(e)});
+D.events.listen('hit',e=>{for(const c of D.crafts)if(e.a===c.body||e.b===c.body){c.knock(e);const o=e.a===c.body?e.b:e.a;if((o?.obstacle==='cross'||o?.obstacle==='stake')&&!o.gone&&e.impulse>200)c.rip(o,Math.hypot(c.body.vel.x,c.body.vel.z))}});
 /* A boat that is home and empty leaves the game: body, floor, walls and collision go at once, the picture fades. */
 const fading=[];
 const retire=c=>{c.alive=false;c.order=null;c.rpm=c.load=0;const b=c.body,i=D.deck.list.indexOf(c.deck);if(i>=0)D.deck.list.splice(i,1);b.walls=[];b.spheres=[];D.removeBody(b);D.crafts.splice(D.crafts.indexOf(c),1);if(c.mesh){c.fade=1;c.mesh.traverse(o=>{if(o.material&&o!==c.parts.mask){o.material=o.material.clone();o.material.transparent=true;o.castShadow=false}});c.parts.mask.visible=false;fading.push(c)}};

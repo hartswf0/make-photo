@@ -13,7 +13,7 @@ const I={
  dig:'M14 3l7 7M17 6L9 14M5 12l7 7-5 3-5-5z',push:'M3 12h11M10 7l5 5-5 5M19 4v16',haul:'M21 12H9M13 7l-5 5 5 5M4 4v16',feed:'M4 13h16l-3 7H7zM9 10c0-3 6-3 6-7',board:'M3 20h12M5 20v-6h4V9h4V4h7M17 4v8',swim:'M2 17c3-4 5 4 9 0s6 4 11 0M7 12l5-5 5 3',horn:'M3 10h5l9-5v14l-9-5H3zM20 9v6',cut:'M4 4l13 13M4 20L17 7M17 17h3v3M17 7h3V4',anchor:'M12 6v14M9 3h6v3H9zM4 13c0 9 16 9 16 0M8 10h8',
  aground:'M3 6h18l-3 8H6zM2 19h4l2-2h8l2 2h4',stuck:'M8 5h8v8H8zM3 13h5v5h8v-5h5M6 21h12',afloat:'M2 10c3-4 5 4 9 0s6 4 11 0M2 17c3-4 5 4 9 0s6 4 11 0',flooded:'M3 6v14h18V6M3 13c3-3 5 3 9 0s6 3 9 0',sunk:'M12 3v10M7 9l5 5 5-5M2 19c3-3 5 3 9 0s6 3 11 0',carry:'M6 3h12v9H6zM4 12v6h16v-6M8 18v3M16 18v3',
  pump:'M5 21V9h8v12zM5 13h8M9 9V4h9v7M15 11h6',engine:'M4 9h3l2-3h7v3h4v8h-4l-2 3H9l-2-3H4zM1 13h3M11 6V3',
- menu:'M4 6h16M4 12h16M4 18h16',more:'M9 5l7 7-7 7',act:'M12 4v16M4 12h16',flag:'M6 21V3h13l-4 5 4 5H6'};
+ horn:'M3 10v4h4l9 5V5L7 10zM19 9q3 3 0 6',menu:'M4 6h16M4 12h16M4 18h16',more:'M9 5l7 7-7 7',act:'M12 4v16M4 12h16',flag:'M6 21V3h13l-4 5 4 5H6'};
 /* an unknown icon name falls back to a word in the label, then to a plain mark: the label always carries the meaning */
 const alias={generator:'power',crew:'person',stores:'crate',kitchen:'griddle',hands:'person',tyres:'drum',bale:'crate',scrap:'crate',boat:'craft',lower:'drop',release:'drop',climb:'board',hook:'tow',jaw:'bite',shovel:'dig',tamp:'crush',reel:'winch',paddle:'swim',quack:'horn',bray:'horn',bark:'horn',stern:'astern',back:'astern',reverse:'astern',place:'drop',put:'drop',throw:'throttle',take:'grab',pick:'grab',go:'throttle',plates:'plate'};
 const iconName=(n,label='')=>{if(I[n])return n;if(alias[n])return alias[n];for(const w of String(label).toLowerCase().split(/\W+/)){if(I[w])return w;if(alias[w])return alias[w]}return'act'};
@@ -75,7 +75,7 @@ const cycle=d=>{const L=roster();if(!L.length)return;const i=L.indexOf(D.active)
 const U={goal:'',tide:null,time:null,items:[],msg:null,msgT:0};
 D.hud={state:U,pick:null,icons:I,
  message(text,sec=4){U.msg=text;U.msgT=sec;H.dirty=true},
- set(o={}){for(const k of['goal','tide','time','items'])if(o[k]!==undefined)U[k]=o[k];H.dirty=true},
+ set(o={}){for(const k of['goal','tide','time','items','horn'])if(o[k]!==undefined)U[k]=o[k];H.dirty=true},
  /* card(null) closes. {title,lines,buttons:[{label,run,main,icon,on}],kind,...}. kind 'load' draws the deck plan and tray.
     A button closes the card unless its run() opened another or returned true. */
  card(c){if(H.inMenu){H.inMenu=false;D.paused=H.was||false}const was=H.card;H.card=c||null;H.page=0;if(H.card&&!was)releaseAll();if(H.card&&was?.kind!==H.card.kind)H.focus=-1;showCard()},
@@ -145,8 +145,11 @@ const paintChips=()=>{const L=roster(),box=$.chips,W=box.clientWidth,Hh=box.clie
 let chipActive;
 const paintActs=()=>{const V=verbs();for(const b of $.act){const k=b.dataset.k,v=V.find(v=>v&&v.key===k),h=live[k],sig=v?v.label+'|'+v.icon+'|'+(v.on!==false)+'|'+(h?h.mode:''):'none';if(actSig[k]===sig)continue;actSig[k]=sig;const big=k==='a';
   b.className='act '+(big?'big':'small')+(v?v.on!==false?' ready':' off':' none')+(h?' down':'');b.disabled=!v;b.innerHTML=v?svg(v.icon,v.label)+`<span>${esc(v.label)}</span>`:'';b.setAttribute('aria-label',v?v.label:'No action here')}};
+/* The horn asks once more before it starts the clock. */
+let sureHorn=0,hornShown='';const tapHorn=()=>{if(!U.horn)return;if(sureHorn){sureHorn=0;const f=U.horn;U.horn=null;releaseAll();f()}else{sureHorn=1;setTimeout(()=>{sureHorn=0},3000)}};
 const paintStatus=()=>{const g=U.msgT>0?U.msg:U.goal;if(goalShown!==g){goalShown=g;$.goal.textContent=g||'';}$.goal.classList.toggle('msg',U.msgT>0);
- if(U.tide!=null)$.tide.style.transform=`scaleX(${D.clamp(U.tide)})`;$.clock.style.visibility=U.time==null?'hidden':'';if(U.time!=null){const s=Math.max(0,Math.ceil(U.time));$.time.textContent=(s/60|0)+':'+String(s%60).padStart(2,'0')}
+ if(U.tide!=null)$.tide.style.transform=`scaleX(${D.clamp(U.tide)})`;{const h=!!U.horn;if(!h)sureHorn=0;$.hud.classList.toggle('prep',h);const t=h?(sureHorn?'Sure?':'Horn'):'';if(hornShown!==t){hornShown=t;$.clock.innerHTML=h?svg('horn')+`<b>${t}</b>`:'<span>Tide</span><b id="time"></b>';$.time=document.getElementById('time')||$.time;$.clock.setAttribute('role',h?'button':'group');$.clock.setAttribute('aria-label',h?'Sound the horn and start the tide':'Time left')}}
+ $.clock.style.visibility=U.time==null&&!U.horn?'hidden':'';if(U.time!=null){const s=Math.max(0,Math.ceil(U.time));$.time.textContent=(s/60|0)+':'+String(s%60).padStart(2,'0')}
  const sig=JSON.stringify(U.items);if(sig!==itemSig){itemSig=sig;$.items.innerHTML=(U.items||[]).map(i=>`<span class="${i.have>=i.need?'ok':''}" role="img" aria-label="${esc(i.label||i.icon)} ${i.have} of ${i.need}">${svg(i.icon,i.label)}${Math.min(i.have,99)}/${i.need}</span>`).join('')}
  const e=D.active,st=stateOf(e),w=e?`${esc(e.name||e.kind)}${st?` <em>${esc(st[1])}</em>`:follow?.e===e?' <em>under orders</em>':''}`:'';if(w!==whoSig){whoSig=w;$.who.innerHTML=w}};
 const paintStick=()=>{const r=$.stick.getBoundingClientRect();if(!r.width)return;const R=56,home={x:r.width/2-2,y:Math.max(r.height-R-8,r.height*.56)-2};const c=stick.id!=null?{x:stick.cx,y:stick.cy}:home;$.base.style.transform=`translate(${c.x}px,${c.y}px)`;const y=stick.y||stick.latch;$.knob.style.transform=`translate(${stick.x*34}px,${-y*34}px)`;$.stick.classList.toggle('on',stick.id!=null);$.stick.classList.toggle('latch',!!stick.latch)};
@@ -154,6 +157,7 @@ const landscape=()=>innerWidth>innerHeight;
 const measure=()=>{const c=$.view;H.view.w=c.clientWidth;H.view.h=c.clientHeight};
 /* ---------- wiring ---------- */
 const wire=()=>{
+ $.clock.addEventListener('click',tapHorn);addEventListener('keydown',e=>{if(e.code==='KeyH'&&!e.repeat)tapHorn()});
  // stick: the base jumps to the thumb, kept inside its zone
  const z=$.stick;z.addEventListener('pointerdown',e=>{if(stick.id!=null)return;e.preventDefault();stick.id=e.pointerId;try{z.setPointerCapture(e.pointerId)}catch{}const r=z.getBoundingClientRect();stick.cx=D.clamp(e.clientX-r.left,58,Math.max(58,r.width-62));stick.cy=D.clamp(e.clientY-r.top,58,Math.max(58,r.height-62));stick.moved=false;move(e)});
  const move=e=>{if(e.pointerId!==stick.id)return;const r=z.getBoundingClientRect();let x=(e.clientX-r.left-stick.cx)/50,y=-(e.clientY-r.top-stick.cy)/50;const m=Math.hypot(x,y);if(m>1){x/=m;y/=m}const foot=D.active?.kind==='person'||D.active?.kind==='animal';
@@ -193,7 +197,7 @@ D.events.listen('select',()=>{ // a new body in hand: let go of the old one, and
  for(const k of Object.keys(live))finish(k,true);stopFollow();stick.latch=0;mute=stick.id!=null||Object.keys(keys).length?.5:0;driven.s=driven.t=0;H.dirty=true});
 let slowT=0;
 D.mod({name:'helm',order:70,
- init(){if(!D.gfx)return;for(const n of['app','view','goal','clock','time','items','chips','stick','who','base','knob','acts','card'])$[n]=document.getElementById(n);$.tide=document.getElementById('tidefill');$.act=[...$.acts.children];wire();measure();new ResizeObserver(()=>{measure();chipSig=''}).observe($.view);paintStick()},
+ init(){if(!D.gfx)return;for(const n of['app','hud','view','goal','clock','time','items','chips','stick','who','base','knob','acts','card'])$[n]=document.getElementById(n);$.tide=document.getElementById('tidefill');$.act=[...$.acts.children];wire();measure();new ResizeObserver(()=>{measure();chipSig=''}).observe($.view);paintStick()},
  reset(){stopFollow();for(const k of Object.keys(live))delete live[k];U.msg=null;U.msgT=0;U.items=[];H.dirty=true;if(H.inMenu){H.inMenu=false;D.paused=false}H.card=null;releaseAll();showCard()},
  frame(dt){if(!$.view)return;readPad(dt);
   for(const k of Object.keys(live)){const h=live[k];if(h.entity!==D.active||h.verb.hold&&!find(k))finish(k,true)}
