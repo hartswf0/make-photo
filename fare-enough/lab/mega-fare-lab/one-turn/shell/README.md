@@ -1,6 +1,8 @@
 # Orbit 07 · Shell feeder
 
-[Open the test stand](https://hartswf0.github.io/make-photo/fare-enough/lab/mega-fare-lab/one-turn/shell/) · [Drive](https://hartswf0.github.io/make-photo/fare-enough/lab/mega-fare-lab/one-turn/shell/#shell-20-motor) · [Test 19 mm](https://hartswf0.github.io/make-photo/fare-enough/lab/mega-fare-lab/one-turn/shell/#shell-19-run) · [STL](Shell-23.stl) · [Earlier Orbit 06](../orbit/)
+[One Turn index](../) · [Orbit 08 LEGO workshop](./)
+
+[Open the test stand](https://hartswf0.github.io/make-photo/fare-enough/lab/mega-fare-lab/one-turn/shell/lab.html) · [Drive](https://hartswf0.github.io/make-photo/fare-enough/lab/mega-fare-lab/one-turn/shell/lab.html#shell-20-motor) · [Test 19 mm](https://hartswf0.github.io/make-photo/fare-enough/lab/mega-fare-lab/one-turn/shell/lab.html#shell-19-run) · [STL](Shell-23.stl) · [Earlier Orbit 06](../orbit/)
 
 A set of six digital test fixtures for inert balls. The main fixture connects the shell magazine to a ten-pocket inclined wheel and a tray. The five alternatives are independent experiments with their own exit boundaries. One shared color key identifies 30 emotions. A FIFO magazine cannot select an arbitrary emotion.
 
@@ -60,3 +62,4 @@ node --expose-gc batch.mjs merge 20 passive
 Keys are shell, auger, disc, rotor, merge and drums. Size 0 alternates 19 and 20. Batch output includes JSON plus compressed interleaved 16 bit XYZ triples for 30 IDs, 0.1 mm units, X = 32767 after removal. Ball IDs in the event arrays are zero based. A failed acceptance check returns status 1 after writing the files.
 
 Mechanism references include [Engineezy’s sorter](https://www.youtube.com/watch?v=lDw0dpjH_HI), [disc](https://www.youtube.com/watch?v=1S8mjZo8tJo), [opposing spiral](https://www.youtube.com/watch?v=L-nDIIqNfVs) and [stream gate](https://www.youtube.com/watch?v=JuT-ZfVuxrA). The models interpret the supplied brief independently. The reference videos’ proposed performance numbers are not used as test results.
+

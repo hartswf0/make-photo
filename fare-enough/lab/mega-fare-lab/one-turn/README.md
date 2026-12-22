@@ -1,5 +1,7 @@
 # One Turn
 
+[**Open the index**](https://hartswf0.github.io/make-photo/fare-enough/lab/mega-fare-lab/one-turn/) · [Seven mechanisms](./#models) · [17 contact replays](./#trials) · [Archive and tools](./#archive)
+
 [Orbit 08 · LEGO workshop](shell/) · [Motor mount](shell/#guard-20-drive) · [Spiral](shell/#coil-20) · [Escape replay](shell/#seam-19) · [Design files](shell/Orbit-08.zip) · [Bench notes](shell/BUILD.md)
 
 Seven LDraw studies. The raised-wall dispenser uses 743 references, including a pinned 21980 and a two-stage reduction. Compare 30-ball contact replays with the short wall. Physical reliability is open.
@@ -34,7 +36,7 @@ The Relay bench tests a separate outlet and controlled arrivals. Upstream pickup
 
 **A prompt is a design hypothesis. Count what comes out.**
 
-[Watch the LDraw machines](index.html) · [Open the earlier arena](trials.html) · [Give the order](Leonidas.md) · [Inspect the prompt comparison](Replication.md) · [Phone](motor/phone.html)
+[Watch the LDraw machines](viewer.html) · [Open the earlier arena](trials.html) · [Give the order](Leonidas.md) · [Inspect the prompt comparison](Replication.md) · [Phone](motor/phone.html)
 
 A LEGO Technic Gumball Emotion Machine with a nominal 300-ball reserve. The behavior to breed is one ball per intentional request, followed by successful reloading. A visitor can choose a feeling or skip. The phone changes its own rhythm and never sends an emotion label. Inspired by [GEM](https://gumball-emotion-machine.webflow.io/), the visitor controls disclosure.
 
@@ -42,7 +44,7 @@ A LEGO Technic Gumball Emotion Machine with a nominal 300-ball reserve. The beha
 
 ## Flow and drive tests
 
-[Watch the unprimed test](index.html?flow&xray) · [See the scorecard](flow/index.html) · [Reproduce the selection](flow/method.md)
+[Watch the unprimed test](viewer.html?flow&xray) · [See the scorecard](flow/index.html) · [Reproduce the selection](flow/method.md)
 
 **Hold the powered build.** The S1 motor housing has gaps above both cradle rails. The original and bred drawers both starve in unprimed simulations. Neither passes the mechanical checks. The wider open outlets have no meter. The earlier staged view demonstrates the mechanism with balls already in place.
 
@@ -113,3 +115,4 @@ python3 motor/test_stirred.py
 [Rattle](rattle/README.md) expresses integer guards for one acknowledged cycle and closed-pocket fit. Generated JavaScript and Python passed differential cases. Native compilation and AnTT proofs are pending. The [Sand3D](sand/README.md) scripts produce jointed assemblies. Surface intersection checks sample poses and exclude the illustrative stock. The LEGO cassette MPDs use official part references. Neither geometric test verifies clutch, backlash, structure or build tolerances.
 
 The local browser runtime includes Three.js (MIT) and Rapier (Apache 2.0). See the license files under vendor. Rebuild the rendering bundle with `npx esbuild lib.mjs --format=esm --bundle --minify --outfile=vendor/visual.mjs`. Copy the locked Rapier package's dist/rapier.mjs into vendor.
+

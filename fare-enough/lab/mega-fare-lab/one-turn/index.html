@@ -1,70 +1,235 @@
 <!doctype html>
-<html lang=en><head><meta charset=utf-8>
-<meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>One Turn · LDraw</title>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One Turn · LEGO mechanism index</title>
+<meta name="theme-color" content="#f8f8f3">
+<meta name="description" content="Explore all seven Orbit 08 LEGO mechanisms, 17 simulated runs, earlier Rise and Orbit builds, and the LDraw files.">
+<script>
+const old=new URLSearchParams(location.search)
+if(['flow','model','detail','xray','light','ball','explode'].some(k=>old.has(k)))location.replace('viewer.html'+location.search+location.hash)
+</script>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}body{--ink:#18242e;--muted:#5a666b;--tint:#ffffffb8;--line:#25354528;--focus:#c93813;--pale:#f7f6ef;--shadow:0 5px 24px #20353612;background:radial-gradient(ellipse at 54% 26%,#faf9f4,#e7e8e2 78%,#d5d9d7);color:var(--ink);font:15px/1.25 Arial,sans-serif;user-select:none}
-body.x{--ink:#ecf9ff;--muted:#a6c9db;--tint:#10293dda;--line:#83cbf13d;--pale:#0b1b2c;--focus:#65e4ff;background:radial-gradient(ellipse at center,#12344e,#071522 77%)}canvas{display:block;touch-action:none;width:100%;height:100%;cursor:grab}canvas:active{cursor:grabbing}button,a,select,input{font:inherit;cursor:pointer;color:inherit;touch-action:manipulation}button,select,a{border:none;background:none;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;font-weight:600;gap:6px;height:42px;padding:0 13px;border-radius:12px}button:hover,a:hover{background:#84929d1a}button[aria-pressed=true],.active,.active:hover{background:var(--ink);color:var(--pale)}svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}button:focus-visible,a:focus-visible{outline:3px solid #298edc}header,footer,aside,.tray,.bubble,#badge,#readout{position:absolute}header,footer,.group,.row,.buttons,.names{display:flex;align-items:center}header,footer{justify-content:space-between}header{top:max(18px,env(safe-area-inset-top));left:3vw;right:3vw;pointer-events:none}header>*{pointer-events:auto}
-strong{letter-spacing:-1px;font-size:23px}small,.mono{font:600 11px/1.4 ui-monospace,monospace;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}.mark{display:grid;grid-template-columns:repeat(2,10px);gap:3px;margin-right:10px}.mark i{border-radius:50%;height:10px;background:#145bb9;box-shadow:inset 0 -1.5px 0 #0002}.mark i:nth-child(2){background:#ffac04}.mark i:nth-child(3){background:#e53315}.mark i:nth-child(4){background:#009487}
-.brand small{display:block;font-size:10px}.group,.bubble,.tray{background:var(--tint);border:1px solid var(--line);box-shadow:var(--shadow);backdrop-filter:blur(17px);border-radius:16px;padding:4px}
-.buttons{gap:10px}aside{right:3vw;top:50%;transform:translateY(-50%);display:grid!important;gap:4px}.icon{padding:0;width:44px}.icon svg{width:22px;height:22px}
-footer{bottom:max(22px,env(safe-area-inset-bottom));left:3vw;right:3vw;gap:12px;pointer-events:none}footer>*{pointer-events:auto}
-#name{font-size:clamp(27px,3vw,50px);font-weight:700;letter-spacing:-.065em;line-height:1.1;margin:3px 0}.group#controls{gap:3px;padding:6px}
-#controls input{appearance:none;width:clamp(110px,16vw,300px);background:linear-gradient(90deg,var(--focus) var(--progress,0%),var(--line) 0);border-radius:6px;height:5px;margin:0 10px}input::-webkit-slider-thumb{appearance:none;width:15px;height:15px;border-radius:50%;background:var(--focus)}input::-moz-range-thumb{background:var(--focus);border:none;border-radius:50%}
-#run{border-radius:50%;background:var(--ink);color:var(--pale)}#run svg{fill:currentColor;width:16px}
-#switch{gap:2px}#switch button{font-size:13px;padding:0 11px}
-#part{bottom:110px;left:3vw;max-width:360px;gap:10px;align-items:center;padding:10px;display:flex}#part b{font-size:14px;display:block;margin:2px 0}
-.tray{top:78px;right:3vw;padding:9px;z-index:4;width:min(280px,94vw);max-height:76vh;overflow:auto}.tray>*{display:flex;justify-content:space-between;font-size:14px;width:100%}.tray small{padding:8px 12px;font-size:10px}.tray a{padding:0 12px}.tray p{padding:2px 12px;font-size:12px;color:var(--muted);display:block}
-#badge{top:104px;left:3vw;pointer-events:none;display:grid;gap:3px}#badge b{font-size:18px;letter-spacing:-.03em}#badge small{font-size:10px}#loadtext{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);text-align:center;pointer-events:none}.dot{display:inline-block;width:8px;height:8px;background:var(--focus);border-radius:50%;margin-right:6px}#meter{height:42px;min-width:51px;font:bold 13px monospace}#info{padding:0}#info span{color:var(--muted)}#focus{position:relative}.names{display:block;min-width:175px}
+*{box-sizing:border-box}
+:root{--paper:#f8f8f3;--ink:#172331;--blue:#1645b2;--line:#cdd3d4;--dim:#506171;--amber:#9e3e12;scroll-padding-top:20px}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.45 Inter,"Helvetica Neue",Arial,sans-serif}
+.wrap{width:min(1160px,92%);margin:auto}
+header,footer,nav,.brand,.files,.actions,.heading,.routes{display:flex;align-items:center}
+header,footer{gap:36px;padding:20px 0;border-bottom:1px solid var(--ink)}
+.brand{margin-right:auto;font-size:25px;font-weight:800;letter-spacing:-1.35px;gap:10px;color:var(--ink)}
+a{color:var(--blue);text-underline-offset:4px;text-decoration:none;font-weight:600}
+a:hover{text-decoration:underline}
+a:focus-visible,input:focus-visible{outline:3px solid #d05a18;outline-offset:3px}
+nav{gap:26px;font-size:15px}
+nav a,footer a{padding:8px 0;color:inherit}
+.kit,.go{display:inline-flex;padding:11px 16px;border-radius:7px;color:white;background:var(--ink);font-size:15px;align-items:center;justify-content:center}
+.kit:hover,.go:hover{background:#103279;text-decoration:none}
+.go{background:var(--blue);padding:14px 21px;font-size:16px}
+small,.plate span,.plate b,caption{font:600 12px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--dim);letter-spacing:.035em}
+.hero{display:grid;grid-template-columns:43% 1fr;gap:5%;align-items:center;padding:28px 0 10px}
+.plate{display:grid;position:relative;place-items:center;overflow:hidden;border-radius:12px;background:radial-gradient(#899da937 .7px,transparent 1px) 0 0/16px 16px,linear-gradient(138deg,#edf1f1,#e0e6e8)}
+.plate img{width:100%;height:100%;position:absolute;object-fit:contain;filter:drop-shadow(0 12px 9px #06254923)}
+.plate span,.plate b{position:absolute;top:13px;color:#3c546a;background:#e9eef0;border-radius:4px;padding:2px 5px}
+.plate span{left:10px}
+.plate b{right:10px}
+.hero .plate{grid-column:2;grid-row:1;height:clamp(375px,38vw,466px);background:radial-gradient(#3a649b38 .75px,transparent 1px) 0 0/19px 19px,linear-gradient(120deg,#eef2f5,#dbe4f3)}
+.hero .plate img{filter:drop-shadow(0 21px 14px #0625492e);transform:scale(1.07)}
+.hero .plate b,.hero .plate span{font-size:14px;background:#ffffff85;padding:3px 7px}
+@media(prefers-reduced-motion:no-preference){.plate img{transition:scale .26s ease}.card:hover img,.plate:hover img{scale:1.035}}
+.intro{padding-left:2px}
+.eyebrow{color:var(--blue);text-transform:uppercase;letter-spacing:.13em}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(65px,8vw,102px);letter-spacing:-.085em;line-height:1.04;margin:11px 0 17px;font-weight:740}
+em{font-style:normal;color:var(--blue)}
+p{color:var(--dim)}
+.intro p{max-width:420px;font-size:clamp(17px,1.55vw,20px);line-height:1.42;letter-spacing:-.018em}
+.actions{gap:22px;flex-wrap:wrap;margin:27px 0}
+.intro .files{max-width:420px}
+.heading{justify-content:space-between;gap:12px;flex-wrap:wrap;margin:32px 0 18px}
+h2{font-size:clamp(26px,3vw,37px);line-height:1.1;letter-spacing:-.055em}
+.heading p{font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px 23px}
+article,.card{display:flex;flex-direction:column}
+.card{flex:1;color:var(--ink);font-weight:400}
+.card:hover{text-decoration:none;color:var(--blue)}
+.card .plate{aspect-ratio:1.55;margin-bottom:15px}
+h3{font-size:23px;line-height:1.17;letter-spacing:-.045em}
+i{font-size:20px;color:var(--blue);float:right;font-style:normal;font-weight:500}
+.card p{margin:7px 0 17px;max-width:36ch}
+.files{border-top:1px solid var(--line);gap:17px;padding:10px 0;flex-wrap:wrap}
+.files small{margin-right:auto}
+.files a{font-size:14px;padding:5px 0}
+section+section{margin-top:42px;border-top:1px solid var(--ink)}
+.trialgrid{display:grid;grid-template-columns:32% 1fr;gap:6%;align-items:start;margin-bottom:18px}
+.explain{padding-top:9px}
+.explain a{display:block;padding:9px 0}
+.explain p:first-child{font-size:18px;color:var(--ink);margin-bottom:16px}
+.explain p:last-child{font-size:15px;margin-top:18px}
+caption{text-align:left;padding-bottom:10px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th{text-align:left}
+tr{border-bottom:1px solid var(--line)}
+td,th{padding:7px 0}
+td,thead th:not(:first-child){text-align:center;width:20%}
+td{padding:3px}
+td a{display:block;background:#e5ebf4;border-radius:5px;padding:7px 0;font-size:16px}
+td a.alert{background:#f8e9dd;color:var(--amber)}
+table small{display:block;font-weight:400;font-size:12px;letter-spacing:0}
+.alert small{color:inherit}
+.entry{display:grid;grid-template-columns:32% 1fr;align-items:center;gap:6%;border-top:1px solid var(--line);padding:21px 0}
+.entry h3{font-size:20px}
+.entry p{font-size:14px;margin-top:4px}
+.routes{flex-wrap:wrap;gap:2px 21px}
+.routes a{padding:8px 0;font-size:15px}
+input{font:inherit;border:1px solid #a9b6c3;border-radius:7px;color:inherit;background:white;padding:10px 14px;width:min(100%,285px)}
+footer{border-top:1px solid var(--ink);margin-top:28px;gap:24px;font-size:14px}
+footer a:first-child{margin-right:auto}
 [hidden]{display:none!important}
-@media(max-width:1010px){footer{display:grid;grid-template-columns:1fr auto;gap:12px}#controls{grid-area:2/1/3/3;width:100%}#controls input{flex:1;width:0}#switch{justify-self:end}#name{font-size:28px}#part{bottom:180px}}
-@media(max-width:640px){header{top:max(10px,env(safe-area-inset-top))}.brand strong{font-size:18px}.brand small{font-size:9px}.mark{margin-right:7px;grid-template-columns:repeat(2,7px)}.mark i{height:7px}.group{border-radius:14px;padding:3px}.buttons{gap:5px}button,a,select{height:39px;font-size:13px;padding:0 10px}.icon{width:39px}.icon svg{width:20px;height:20px}#switch{justify-self:stretch;justify-content:space-between}#switch button{flex:1;font-size:12px;padding:0 6px}footer{display:flex;flex-direction:column;align-items:stretch;gap:7px;bottom:max(12px,env(safe-area-inset-bottom))}.names{display:flex;align-items:center;justify-content:space-between}#name{font-size:24px;margin:0}#num{display:none}#info{font-size:10px}#badge{top:73px}#badge b{font-size:15px}#badge small{font-size:9px}aside{top:70px;transform:none;display:flex!important;gap:0}#part{bottom:174px;max-width:94vw}#part b{font-size:12px}#part small{font-size:10px}.tray{top:62px}#controls input{margin:0 7px}.view svg{display:none}}
-@media(max-height:540px){header{top:6px}.names{display:none}footer{bottom:6px;display:flex;flex-direction:row;align-items:center}#controls{flex:1;min-width:0}.group#controls{padding:3px}#controls input{min-width:32px}#badge{top:62px}#part{bottom:72px}.brand strong{font-size:18px}aside{top:50%;transform:translateY(-50%)}}
-body.detail::before{content:"";position:absolute;inset:0 0 auto 0;height:155px;background:linear-gradient(var(--pale),transparent);pointer-events:none}body.detail .brand, body.detail #badge{background:var(--pale);box-shadow:0 0 14px 9px var(--pale);border-radius:5px}#lab,#relay{pointer-events:auto;font-size:13px;height:34px;background:var(--ink);color:var(--pale);margin-top:6px;justify-self:start;border-radius:10px}body.lab #badge{background:var(--pale);padding:7px 9px;border-radius:11px;box-shadow:0 0 12px var(--pale)}body.lab #badge small{max-width:178px}body.lab .names{min-width:0}body.lab #name{font-size:clamp(21px,2.4vw,34px)}body.lab #switch button{padding:0 9px}body.lab #info{letter-spacing:0}body.lab #switch{gap:0}body.lab #controls input{max-width:16vw}#status{font:600 11px/1.4 monospace;color:var(--muted)}
-@media(max-width:1090px){body.lab footer{display:flex;flex-wrap:wrap;justify-content:space-between}body.lab #controls{order:3;width:100%}body.lab #controls input{flex:1;max-width:none}}
-@media(max-width:640px){body.lab #name{font-size:19px}body.lab #switch button{padding:0 4px}body.lab #controls{order:0}body.lab #info{font-size:10px}body.lab #badge{top:62px}body.lab #badge small{font-size:8px}body.lab #badge b{font-size:13px}body.lab #status{font-size:10px}#lab,#relay{height:29px;font-size:11px}body.lab .brand small{font-size:8px}}
-@media(max-height:540px){body.lab #controls{width:48%}body.lab footer{flex-wrap:nowrap}body.lab #switch button{font-size:11px;padding:0 7px}}
-</style></head>
-<body>
-<canvas id=scene aria-label="Animated LDraw construction. Drag to orbit, pinch to zoom, tap a piece to identify it."></canvas>
-<header>
-<div class="row brand"><div class=mark><i></i><i></i><i></i><i></i></div><div><strong>One Turn</strong><small>LEONIDAS / LDraw</small></div></div>
-<div class=buttons>
-<div class="group view"><button id=solid aria-pressed=true>Regular</button><button id=xray aria-pressed=false><svg viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7L12 2ZM3 7l9 5 9-5m-9 5v10M3 17l9-5v-10m0 10 9 5"/></svg>X-ray</button></div>
-<div class=group><button class=icon id=menu title="Files and tools" aria-label="Files and tools" aria-expanded=false><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div></div></header>
-<div id=badge><small>300 balls · staged replay</small><b id=count></b><div style="display:flex;gap:4px"><a id=lab href="?flow&amp;xray">Test funnels ↗</a><a id=relay href="orbit/">Orbit 06 ↗</a></div></div>
-<aside class=group>
-<button class=icon id=focus title="Meter close-up" aria-label="Meter close-up" aria-pressed=false><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6M7 10h6M10 7v6"/></svg></button>
-<button class=icon id=split title="Explode assembly" aria-label="Explode assembly" aria-pressed=false><svg viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7l10-5ZM2 12l10 5 10-5M2 17l10 5 10-5"/></svg></button>
-<button class=icon id=home title="Reset camera" aria-label="Reset camera"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><circle cx="12" cy="12" r="3"/></svg></button>
-</aside>
-<footer>
-<div class=names><small id=num></small><div id=name></div><small id=info></small></div>
-<div class=group id=controls>
-<button class=icon id=run aria-label="Pause"></button>
-<input id=time type=range min=0 max=3200 value=0 step=1 aria-label="Scrub cycle">
-<button id=meter title="Playback speed">½×</button>
-<button class=icon id=again title="Replay" aria-label="Replay"><svg viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 2 8M4 4v6h6"/></svg></button>
-</div>
-<div class=group id=switch><button data-key=S1>Drawer</button><button data-key=D6>Shallow</button><button data-key=G>Gates</button><button data-key=R>Rotor</button></div>
-</footer>
-<div class=bubble id=part hidden><div><small id=pid></small><b id=pname></b><small id=module></small></div><a id=source title="Official LDraw part" target=_blank rel=noopener>↗</a><button id=clear aria-label="Clear selection">✕</button></div>
-<div class=tray id=files hidden>
-<a href="shell/">Orbit 08 · LEGO workshop <span>↗</span></a>
-<a href="orbit/">Motorized Orbit · 613 pcs <span>↗</span></a>
-<a href="bench/">Compact Rise + Orbit <span>↗</span></a>
-<a href="atlas/">Powered Rise 09 <span>↗</span></a>
-<a href="scout/#sources">Patent and film desk ↗</a>
-<a href="flow/">Fitness &amp; loads <span>↗</span></a><a id=back href="?model=S1">Staged demos <span>↗</span></a><small id=caption></small><a download id=mpd>Assembly .mpd <span>↓</span></a><a download id=bom>Parts .csv <span>↓</span></a>
-<button id=size>Ball diameter <span>18.5 mm</span></button>
-<a href="ldraw/turn.gif">Side by side <span>↗</span></a><a href="ldraw/parts.html">Parts &amp; motion <span>↗</span></a><a href="trials.html">Prompt breeder <span>↗</span></a><a href="motor/phone.html">Phone controller <span>↗</span></a>
-<a href="One-Turn.zip" download>Original kit <span>↓</span></a><p>Simulated turn. Tap a part to identify it. These assemblies have no verified hardware cycles.</p>
-</div>
-<div id=loadtext class=mono>Loading LDraw…</div>
-<script type=module>
-function fallback(){
- document.body.innerHTML='<main style="display:grid;place-items:center;align-content:center;height:100%;gap:14px"><img style="display:block;max-width:100%;max-height:75vh" src="ldraw/turn.gif" alt="LDraw crank drawer. Regular and X-ray replay."><span class="mono">Replay · WebGL viewer unavailable</span><a href="orbit/">Motorized Orbit ↗</a><a href="bench/">Rise + Orbit ↗</a><a href="ldraw/parts.html">LDraw assemblies ↗</a></main>'
+@media(max-width:990px){
+.grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.hero{grid-template-columns:47% 1fr;gap:3%}
+.actions{gap:14px;font-size:15px}
+.trialgrid,.entry{grid-template-columns:35% 1fr;gap:4%}
 }
-window.addEventListener('viewer-failed',fallback,{once:true});
-import('./ldraw/show.mjs').catch(e=>{console.error(e);fallback()});
-</script></body></html>
+@media(max-width:740px){
+header{gap:8px 4px;flex-wrap:wrap;padding:14px 0 7px}
+.brand{font-size:23px}
+nav{order:3;width:100%;justify-content:space-evenly;border-top:1px solid var(--line)}
+nav a{padding:10px 0 3px}
+.kit{font-size:14px}
+.hero{display:flex;flex-direction:column;gap:20px;padding-top:14px}
+.hero .plate{width:100%;height:clamp(232px,70vw,355px)}
+.intro,.intro .files,.intro p{width:100%;max-width:none}
+h1{font-size:60px;margin:4px 0 10px}
+.actions{margin:19px 0;gap:17px}
+.go{padding:13px 17px}
+.heading{margin:23px 0 15px;gap:9px}
+.trialgrid,.entry{display:block}
+.explain{padding:0 0 20px}
+.explain p:first-child{font-size:16px;margin-bottom:10px}
+.explain p:last-child{margin-top:10px}
+.grid{gap:22px 16px}
+.routes{gap:2px 18px}
+.entry{padding:18px 0 10px}
+.entry p{margin-bottom:6px}
+section+section{margin-top:28px}
+#searchbox,input{width:100%}
+footer{font-size:13px;gap:13px}
+}
+@media(max-width:620px){
+.grid{grid-template-columns:1fr}
+.hero .plate img{transform:scale(1)}
+.hero .plate b,.hero .plate span{font-size:12px}
+.card .plate{aspect-ratio:1.7}
+.card p{max-width:none;margin-bottom:12px}
+table th{font-size:14px}
+table td{width:20%;padding:2px}
+td a{font-size:14px}
+table small{font-size:11px}
+.files{gap:13px}
+}
+@media(max-width:365px){.actions,.files{gap:10px}.go,.actions a,.files a{font-size:13px}.go{padding:13px}.files small{font-size:11px}footer{font-size:12px;gap:10px}}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<header id="top"><a class="brand" href="#top"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="17" fill="#214bb2"/><g fill="#f8f8f3"><circle cx="18" cy="7" r="3.2"/><circle cx="18" cy="29" r="3.2"/><circle cx="7" cy="18" r="3.2"/><circle cx="29" cy="18" r="3.2"/><circle cx="10.25" cy="10.25" r="3.2"/><circle cx="10.25" cy="25.75" r="3.2"/><circle cx="25.75" cy="25.75" r="3.2"/><circle cx="25.75" cy="10.25" r="3.2"/></g><circle cx="18" cy="18" r="4" fill="#ffca38"/></svg>One Turn</a>
+<nav aria-label="Sections"><a href="#models">Models</a><a href="#trials">Replays</a><a href="#archive">Archive</a></nav><a class="kit" href="shell/Orbit-08.zip" download>Orbit 08 kit ↓</a></header>
+<main>
+<section id="models">
+<div class="hero">
+ <a class="plate" href="shell/#guard-20" aria-label="Open the Orbit 08 wheel"><span>01</span><img width="1180" height="950" src="plates/guard.webp" alt="Inclined LEGO wheel with eight pockets, a raised wall and colored balls"><b>743 pcs</b></a>
+ <div class="intro"><small class="eyebrow">LEGO mechanism index</small>
+ <h1>Orbit <em>08</em></h1>
+ <p>One motor turns eight pockets through a 25∶1 reduction. Watch the wheel pick up a ball at the bottom and release it at the top.</p>
+ <div class="actions"><a class="go" href="shell/#guard-20">Open in 3D ↗</a><a href="shell/#guard-20-drive">Motor &amp; gears ↗</a></div>
+ <div class="files"><small>Inclined wheel</small><a download href="shell/guard.mpd" aria-label="Download guard LDraw assembly">MPD ↓</a><a download href="shell/guard.csv" aria-label="Download guard parts list">Parts CSV ↓</a></div>
+ </div>
+</div>
+<div class="heading"><h2>Six more mechanisms</h2><p>Separate LEGO studies. Only Orbit has 30-ball replays here.</p></div>
+<div class="grid"><article><a class="card" href="shell/#coil-20">
+ <div class="plate"><span>02</span><img width="780" height="570" src="plates/coil.webp" alt=""><b>70 pcs</b></div>
+ <h3>Spiral funnel<i>↗</i></h3>
+ <p>Five slopes feed six half-turn slides wrapped around a central mast.</p></a>
+ <div class="files"><small>Gravity feed</small><a download href="shell/coil.mpd" aria-label="Download coil LDraw assembly">MPD ↓</a><a download href="shell/coil.csv" aria-label="Download coil parts list">Parts CSV ↓</a></div></article>
+<article><a class="card" href="shell/#auger-20">
+ <div class="plate"><span>03</span><img width="780" height="570" src="plates/auger.webp" alt=""><b>152 pcs</b></div>
+ <h3>Stepped auger<i>↗</i></h3>
+ <p>Offset plates turn on a long axle to advance balls along a trough.</p></a>
+ <div class="files"><small>Direct drive</small><a download href="shell/auger.mpd" aria-label="Download auger LDraw assembly">MPD ↓</a><a download href="shell/auger.csv" aria-label="Download auger parts list">Parts CSV ↓</a></div></article>
+<article><a class="card" href="shell/#cam-20">
+ <div class="plate"><span>04</span><img width="780" height="570" src="plates/cam.webp" alt=""><b>661 pcs</b></div>
+ <h3>Cam disc<i>↗</i></h3>
+ <p>A stepped guide reaches over the wheel just before the outlet.</p></a>
+ <div class="files"><small>Geared drive</small><a download href="shell/cam.mpd" aria-label="Download cam LDraw assembly">MPD ↓</a><a download href="shell/cam.csv" aria-label="Download cam parts list">Parts CSV ↓</a></div></article>
+<article><a class="card" href="shell/#pair-20">
+ <div class="plate"><span>05</span><img width="780" height="570" src="plates/pair.webp" alt=""><b>60 pcs</b></div>
+ <h3>Counter-rotors<i>↗</i></h3>
+ <p>Two meshed 40-tooth gears turn adjacent paddles in opposite directions.</p></a>
+ <div class="files"><small>Hand drive</small><a download href="shell/pair.mpd" aria-label="Download pair LDraw assembly">MPD ↓</a><a download href="shell/pair.csv" aria-label="Download pair parts list">Parts CSV ↓</a></div></article>
+<article><a class="card" href="shell/#zipper-20">
+ <div class="plate"><span>06</span><img width="780" height="570" src="plates/zipper.webp" alt=""><b>572 pcs</b></div>
+ <h3>Zipper funnel<i>↗</i></h3>
+ <p>Eight entry lanes merge in stages until only one lane remains.</p></a>
+ <div class="files"><small>Gravity feed</small><a download href="shell/zipper.mpd" aria-label="Download zipper LDraw assembly">MPD ↓</a><a download href="shell/zipper.csv" aria-label="Download zipper parts list">Parts CSV ↓</a></div></article>
+<article><a class="card" href="shell/#drum-20">
+ <div class="plate"><span>07</span><img width="780" height="570" src="plates/drum.webp" alt=""><b>88 pcs</b></div>
+ <h3>Open tumbler<i>↗</i></h3>
+ <p>Two toothed rings carry eight rows of scoops around an open center.</p></a>
+ <div class="files"><small>Rotor only</small><a download href="shell/drum.mpd" aria-label="Download drum LDraw assembly">MPD ↓</a><a download href="shell/drum.csv" aria-label="Download drum parts list">Parts CSV ↓</a></div></article></div>
+</section>
+<section id="trials">
+<div class="heading"><h2>Contact replays</h2><small>17 runs · Friction 0.32</small></div>
+<div class="trialgrid">
+<div class="explain">
+<p>Open a run to see which balls reached the tray. Each load starts with 30 balls. “Multi” counts turns with multiple exits.</p>
+<a href="shell/#seam-19">Watch ball 24 escape ↗</a>
+<a href="shell/#guard-20-peak">Inspect the fence at 5.40 s ↗</a>
+<a href="shell/#slow-20-peak">Compare the slower drive ↗</a>
+<p>Millimeters show peak simulated overlap. Orange flags a missed ball, multiple exits or overlap above 1 mm. The tray clears after each catch. Physical reliability is untested.</p>
+</div>
+<table><caption>Orbit 08 · Simulated catches by ball diameter</caption><thead><tr><th scope="col">Setup</th><th scope="col">19 mm</th><th scope="col">20 mm</th><th scope="col">Mixed</th></tr></thead><tbody><tr><th scope="row">Raised wall<small>743 pieces</small></th><td><a aria-label="Raised wall, 19 mm, 30 catches, 0.72 mm" href="shell/#guard-19" class="">30/30<small>0.72 mm</small></a></td><td><a aria-label="Raised wall, 20 mm, 30 catches, 1.08 mm" href="shell/#guard-20-peak" class="alert">30/30<small>1.08 mm</small></a></td><td><a aria-label="Raised wall, mixed diameters, 30 catches, 0.76 mm" href="shell/#guard-0" class="">30/30<small>0.76 mm</small></a></td></tr>
+<tr><th scope="row">Slower index<small>4.2 s per turn</small></th><td aria-label="No simulation">·</td><td><a aria-label="Slower index, 20 mm, 30 catches, 0.98 mm" href="shell/#slow-20" class="">30/30<small>0.98 mm</small></a></td><td aria-label="No simulation">·</td></tr>
+<tr><th scope="row">Short wall<small>Escape in 19 mm</small></th><td><a aria-label="Short wall, 19 mm, 29 catches, 1 lost" href="shell/#seam-19" class="alert">29/30<small>1 lost</small></a></td><td><a aria-label="Short wall, 20 mm, 30 catches, 0.96 mm" href="shell/#seam-20" class="">30/30<small>0.96 mm</small></a></td><td><a aria-label="Short wall, mixed diameters, 30 catches, 0.89 mm" href="shell/#seam-0" class="">30/30<small>0.89 mm</small></a></td></tr>
+<tr><th scope="row">Original pickup<small>Pile stalls</small></th><td><a aria-label="Original pickup, 19 mm, 17 catches, Stall" href="shell/#small-19" class="alert">17/30<small>Stall</small></a></td><td><a aria-label="Original pickup, 20 mm, 16 catches, Stall" href="shell/#small-20" class="alert">16/30<small>Stall</small></a></td><td><a aria-label="Original pickup, mixed diameters, 17 catches, Stall" href="shell/#small-0" class="alert">17/30<small>Stall</small></a></td></tr>
+<tr><th scope="row">Wide pockets<small>Multiple exits</small></th><td><a aria-label="Wide pockets, 19 mm, 30 catches, 8 multi" href="shell/#wide-19" class="alert">30/30<small>8 multi</small></a></td><td><a aria-label="Wide pockets, 20 mm, 30 catches, 5 multi" href="shell/#wide-20" class="alert">30/30<small>5 multi</small></a></td><td><a aria-label="Wide pockets, mixed diameters, 29 catches, 7 multi" href="shell/#wide-0" class="alert">29/30<small>7 multi</small></a></td></tr>
+<tr><th scope="row">Outboard pockets<small>Larger wheel</small></th><td aria-label="No simulation">·</td><td><a aria-label="Outboard pockets, 20 mm, 30 catches, 0.57 mm" href="shell/#pitch-20" class="">30/30<small>0.57 mm</small></a></td><td aria-label="No simulation">·</td></tr>
+<tr><th scope="row">Merged faces<small>Seams omitted</small></th><td><a aria-label="Merged faces, 19 mm, 30 catches, 0.82 mm" href="shell/#inner-19" class="">30/30<small>0.82 mm</small></a></td><td><a aria-label="Merged faces, 20 mm, 30 catches, 0.75 mm" href="shell/#inner-20" class="">30/30<small>0.75 mm</small></a></td><td><a aria-label="Merged faces, mixed diameters, 30 catches, 0.87 mm" href="shell/#inner-0" class="">30/30<small>0.87 mm</small></a></td></tr></tbody></table>
+</div>
+<div class="routes"><a href="shell/BUILD.md">Test notes</a><a href="shell/tests.json" download>Runs JSON ↓</a><a href="shell/checks.json" download>Joints JSON ↓</a><a href="shell/Orbit-08.zip" download>All Orbit 08 files ↓</a></div>
+</section>
+<section id="archive">
+<div class="heading"><h2>Build archive</h2><label hidden id="searchbox"><input id="find" type="search" placeholder="Find a build or tool" aria-label="Filter the archive"></label></div>
+<div class="entry"><div><h3>Orbit 08 CAD</h3><p>Earlier pocket and wall variants in LDraw</p></div><div class="routes"><a href="shell/small.mpd">Original MPD</a><a href="shell/small.csv">Original CSV</a><a href="shell/wide.mpd">Wide MPD</a><a href="shell/wide.csv">Wide CSV</a><a href="shell/pitch.mpd">Outboard MPD</a><a href="shell/pitch.csv">Outboard CSV</a><a href="shell/inner.mpd">Short wall MPD</a><a href="shell/inner.csv">Short wall CSV</a></div></div>
+<div class="entry"><div><h3>Orbit 07</h3><p>Custom shell and five alternative mechanisms</p></div><div class="routes"><a href="shell/lab.html#shell-20">Shell</a><a href="shell/lab.html#shell-20-motor">Drive</a><a href="shell/lab.html#shell-20-run">Run test</a><a href="shell/lab.html#auger-20">Auger</a><a href="shell/lab.html#disc-20">Disc</a><a href="shell/lab.html#rotor-20">Rotor</a><a href="shell/lab.html#merge-20">Merge</a><a href="shell/lab.html#drums-20">Drums</a><a href="shell/Shell-23.stl">STL</a></div></div>
+<div class="entry"><div><h3>Orbit 06</h3><p>613 pieces · Six stacks of five balls</p></div><div class="routes"><a href="orbit/">Machine</a><a href="orbit/#mount">Mount</a><a href="orbit/#fix">Split feed</a><a href="orbit/#jam">19 mm jam</a><a href="orbit/#wall">20 mm escape</a><a href="orbit/#balls">Emotion balls</a><a href="orbit/Load.html">Load card</a><a href="orbit/Orbit.mp4">Film</a><a href="orbit/Orbit.mpd">MPD</a><a href="orbit/Orbit.csv">Parts</a><a href="orbit/Orbit.zip">Kit</a></div></div>
+<div class="entry"><div><h3>Rise 09 &amp; 05</h3><p>Compare two gear trains for the step lift</p></div><div class="routes"><a href="atlas/?gear=g9">9∶1 drive</a><a href="atlas/?gear=g5">5∶1 drive</a><a href="atlas/?gear=g9&amp;build">Assembly</a><a href="atlas/production/compare.html">Comparison</a><a href="atlas/Rise9.mpd">Rise 09 MPD</a><a href="atlas/Rise.mpd">Rise 05 MPD</a><a href="atlas/tests.html">Tests</a><a href="atlas/phone.html">Camera</a><a href="atlas/hardware.html">Motor bench</a><a href="atlas/Rise.zip">Kit</a></div></div>
+<div class="entry"><div><h3>Tabletop machines</h3><p>Compact, hand-operated builds</p></div><div class="routes"><a href="bench/?m=Rise">Rise · 125 pcs</a><a href="bench/?m=Orbit">Orbit · 127 pcs</a><a href="bench/One-Turn-Bench.mp4">Film</a><a href="bench/One-Turn-Kit.zip">Kit</a></div></div>
+<div class="entry"><div><h3>Powered machines</h3><p>High-capacity studies and controls</p></div><div class="routes"><a href="powered/">Rise</a><a href="powered/?wheel">Wheel</a><a href="powered/Powered.zip">Both builds</a><a href="stand/">Motor stand</a><a href="stand/guide.html">Mechanical checks</a><a href="stand/phone.html">Stand phone</a><a href="kiosk/">Emotion kiosk</a><a href="kiosk/phone.html">Phone mirror</a></div></div>
+<div class="entry"><div><h3>Feed comparison</h3><p>Six earlier pickup concepts</p></div><div class="routes"><a href="field/#riser">Rise</a><a href="field/#step">Stairs</a><a href="field/#brick">Wheel</a><a href="field/#drum">Disc</a><a href="field/#mag">Cells</a><a href="field/#top">Suction</a><a href="field/results.html">Results</a><a href="Contenders.zip">Kit</a></div></div>
+<div class="entry"><div><h3>Original One Turn</h3><p>Four staged crank demonstrations</p></div><div class="routes"><a href="viewer.html?model=S1">Drawer</a><a href="viewer.html?model=D6">Shallow drawer</a><a href="viewer.html?model=G">Twin gates</a><a href="viewer.html?model=R">Pocket rotor</a><a href="ldraw/parts.html">Parts &amp; motion</a><a href="viewer.html?xray">X-ray</a><a href="One-Turn.zip">Original kit</a></div></div>
+<div class="entry"><div><h3>Flow &amp; control</h3><p>Separate the queue from the outlet</p></div><div class="routes"><a href="viewer.html?flow&amp;xray">Unprimed test</a><a href="flow/">Scorecard</a><a href="scout/">Relay</a><a href="scout/#tests">Pressure</a><a href="scout/#sources">Patents &amp; film</a><a href="motor/phone.html">Phone controller</a><a href="trials.html">Prompt breeder</a></div></div>
+<div class="entry"><div><h3>Early builds</h3><p>Fabricated gates and drive studies</p></div><div class="routes"><a href="build/Assembly.html">Crank</a><a href="build/D6.html">Shallow</a><a href="gate/Gate-Core.svg">Gate pattern</a><a href="gate/gates.glb">Cassette</a><a href="gate/L264.glb">65°</a><a href="gate/L216.glb">55°</a><a href="gate/L192.glb">45°</a><a href="build/Trials.csv">Trial sheet</a></div></div>
+<p id="empty" role="status" hidden>No matching builds. Try “Rise” or “drawer”.</p>
+</section>
+</main>
+<footer><a href="../#machines">Mega F.A.R.E. Lab</a><a href="https://github.com/hartswf0/make-photo/tree/main/fare-enough/lab/mega-fare-lab/one-turn">GitHub ↗</a><a href="#top">Back to top ↑</a></footer>
+</div>
+<script>
+const input=document.querySelector('#find'),entries=[...document.querySelectorAll('.entry')]
+function filterArchive(){
+ const q=input.value.trim().toLowerCase().split(/\s+/)
+ for(const el of entries){
+  const words=[...el.querySelectorAll('h3,p,a')].map(x=>x.textContent).join(' ').toLowerCase()
+  el.hidden=!q.every(w=>words.includes(w))
+ }
+ document.querySelector('#empty').hidden=entries.some(el=>!el.hidden)
+}
+document.querySelector('#searchbox').hidden=false
+input.addEventListener('input',filterArchive)
+addEventListener('pageshow',filterArchive)
+</script>
+</body>
+</html>
