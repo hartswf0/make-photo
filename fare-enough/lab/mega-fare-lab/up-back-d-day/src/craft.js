@@ -172,7 +172,7 @@ D.makeCraft=(o={})=>{
   over=e[4]<.1?over+dt:0;if(over>1&&!c.capsized){c.capsized=true;D.events.emit('capsize',{pos:{x:b.pos.x,y:b.pos.y,z:b.pos.z},entity:c})}
   if(c.capsized&&q.foam){if(e[4]<.8){const s=b.mass*4*(e[3]*1||.1);v1.set(0,0,1);b.dirWorld(v1,v2);const roll=-sign(b.dirLocal(v3.set(0,1,0),v1).x||1)*b.mass*5;b.T.addScaledVector(v2,roll)}else c.capsized=false} // foam high in the sides turns the workboat back up
   /* the water adds its mass, and shares its stillness with the boat */
-  c.flood=V;const was=b.mass,open=c.sunk?min(1,(c.gutted=(c.gutted||0)+dt/5)):0,now=q.mass+RHO*(V+c.bilge)*(1-open);m.keep=1-.96*open;if(abs(now-was)>1e-6){const g=now/was;b.mass=now;b.inertia.multiplyScalar(g);if(g>1){b.vel.multiplyScalar(1/g);b.ang.multiplyScalar(1/g)}}
+  c.flood=V;const was=b.mass,open=c.sunk?min(1,(c.gutted=(c.gutted||0)+dt/5)):0,now=q.mass+(c.extra||0)+RHO*(V+c.bilge)*(1-open);m.keep=1-.96*open;if(abs(now-was)>1e-6){const g=now/was;b.mass=now;b.inertia.multiplyScalar(g);if(g>1){b.vel.multiplyScalar(1/g);b.ang.multiplyScalar(1/g)}}
   /* slosh: the pool's centre chases the low end like a pendulum with the pool's own period */
   ax+=((b.vel.x-px)/dt-ax)*.15;az+=((b.vel.z-pz)/dt-az)*.15;px=b.vel.x;pz=b.vel.z;const u=b.dirLocal(v1.set(D.clamp(ax,-4,4),G,D.clamp(az,-4,4)),v2),uy=max(1,u.y),sx=D.clamp(-u.x/uy,-2,2),sz=D.clamp(-u.z/uy,-2,2);depth=V/area;
   if(V<.003){slosh.x=slosh.z=slosh.vx=slosh.vz=slosh.sx=slosh.sz=0;return}
@@ -271,7 +271,9 @@ const build=(size,q,h)=>{const P=new Pile(7+size.length),dk=q.deck,L=q.L,cg=h.cg
   const y0=Math.min(...poly.map(p=>p[1])),y1=Math.max(...poly.map(p=>p[1]));for(let r=Math.floor((y0-wl-.1)/course);r<=Math.floor((y1-wl-.1)/course);r++){const a=wl+.1+r*course,row=cut(cut(poly,1,a,1),1,a+course,-1);if(row.length<3)continue;const za=Math.min(...row.map(p=>p[2])),zb=Math.max(...row.map(p=>p[2])),off=(r&1)*len/2;
    for(let k=Math.floor((za-off)/len);k<=Math.floor((zb-off)/len);k++){const br=row.length>2?cut(cut(row,2,k*len+off,1),2,(k+1)*len+off,-1):[];if(br.length<3)continue;const x=Math.abs(Math.sin(k*12.9898+r*78.233+(poly[0][0]>0?3:0))*43758.5)%1;const isO=Math.abs(a+course/2-stripe)<course/2,c=isO?lit(ORANGE,.94+x*.1):r<0?lit(WET,.8+x*.4):lit(x>.93?RUST:x>.5?IRON:IRON2,.88+x*.2);for(let i=1;i<br.length-1;i++)P.tri(br[0],br[i],br[i+1],c)}}}
  /* inner walls and gunwale cap with studs */
- for(let s=0;s<top.st.length-1;s++)for(const e of[-1,1]){const [za,ya,wa]=top.st[s],[zb,yb,wb]=top.st[s+1],k=ya.length-1,xi=dk.x,cap=big?.34:tiny?.2:.24;
+ /* seams where a side can tear, so a torn panel ends in a clean edge */
+ const seam=(()=>{const h0=q.house,n=big?5:tiny?3:4,z0=h0.z+h0.d/2+.2,z1=L/2-(big?1.7:1.1),Z=top.st.map(s=>s[0]);for(let i=0;i<=n;i++)Z.push(D.mix(z0,z1,i/n));Z.sort((a,b)=>a-b);const out=[];for(const z of Z){if(out.length&&z-out.at(-1)[0]<.02)continue;let i=0;while(i<top.st.length-2&&z>top.st[i+1][0])i++;const A=top.st[i],B=top.st[i+1],t=D.clamp((z-A[0])/(B[0]-A[0]));out.push([z,A[1].map((v,k)=>D.mix(v,B[1][k],t)),A[2].map((v,k)=>D.mix(v,B[2][k],t))])}return out})();
+ for(let s=0;s<seam.length-1;s++)for(const e of[-1,1]){const [za,ya,wa]=seam[s],[zb,yb,wb]=seam[s+1],k=ya.length-1,xi=dk.x,cap=big?.34:tiny?.2:.24;
 P.hexa([[e*xi,dk.y-.05,za],[e*(xi+.06),dk.y-.05,za],[e*(xi+.06),dk.y-.05,zb],[e*xi,dk.y-.05,zb],[e*xi,ya[k],za],[e*(xi+.06),ya[k],za],[e*(xi+.06),yb[k],zb],[e*xi,yb[k],zb]],lit(DARK,1.2));
   const r=(z,y,w)=>[[e*(w+.05),y-.06,z],[e*(w+.05-cap),y-.06,z],[e*(w+.05-cap),y+.07,z],[e*(w+.05),y+.07,z]];P.hexa([...r(za,ya[k],wa[k]),...r(zb,yb[k],wb[k])],IRON2);
   const n=Math.round((zb-za)/(sr*3.2));for(let i=0;i<n;i++){const t=(i+.5)/n;P.stud(e*(D.mix(wa[k],wb[k],t)+.05-cap/2),D.mix(ya[k],yb[k],t)+.07,D.mix(za,zb,t),sr*.8,IRON2,.06,6)}}

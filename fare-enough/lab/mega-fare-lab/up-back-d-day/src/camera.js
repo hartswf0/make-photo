@@ -44,14 +44,16 @@ const main=dt=>{const e=D.active,f={...FRAME[e?.kind]||FRAME.none},o=C.orbit,cam
   if(e.kind==='craft'){const s=Math.max(1,L/11);f.w*=s;f.h*=s}
   want.set(e.pos.x+Math.sin(y)*L*.28+v.x*ahead,0,e.pos.z+Math.cos(y)*L*.28+v.z*ahead);
   // on the way in, open the view so the beach ahead and the landing posts are in the picture, then close in as she arrives
-  if(e.kind==='craft'&&Math.cos(y)<-.2&&!(e.ramp>.1)){const k=D.sm(24,46,e.pos.z)*D.sm(110,90,e.pos.z),h=Math.min(66,e.pos.z+8);if(k>0){want.z=D.mix(want.z,e.pos.z-h*.36,k);want.x=D.mix(want.x,(e.pos.x+(e.site??e.pos.x))/2,k);f.h=D.mix(f.h,h,k);f.w=D.mix(f.w,Math.max(24,2*Math.abs(e.pos.x-(e.site??e.pos.x))+12),k)}}
+  if(e.kind==='craft'&&Math.cos(y)<-.2&&!(e.ramp>.1)){const k=D.sm(24,46,e.pos.z)*D.sm(110,90,e.pos.z),h=Math.min(66,e.pos.z+8);if(k>0){const o=(e.site??e.pos.x)-e.pos.x;want.z=D.mix(want.z,e.pos.z-h*.12,k);want.x=D.mix(want.x,e.pos.x+o*.25,k);f.h=D.mix(f.h,h*1.15,k);f.w=D.mix(f.w,Math.max(24,1.5*Math.abs(o)+12),k)}}
   // keep both the thing and its contact inside: open the frame if they are far apart
   const dx=Math.abs(C.contact.x-want.x),dz=Math.abs(C.contact.z-want.z);f.w=Math.max(f.w,2*dx+4);f.h=Math.max(f.h,2*dz+6);
   want.y=Math.max(D.sea?.level??0,D.beachProfile?D.beachProfile(want.x,want.z):0)+.4;if(e.kind!=='craft')want.y=e.pos.y+.7}
  else want.set(0,0,10);
  if(o.idle<3)o.idle+=dt;else{o.yaw=D.damp(o.yaw,0,.45,dt);o.pitch=D.damp(o.pitch,0,.45,dt)}
  const pitch=D.clamp(f.pitch*rad+o.pitch,28*rad,76*rad),tan=Math.tan(C.fov*rad/2)*2;
- const need=Math.min(150,Math.max(f.w/(tan*cam.aspect),f.h*Math.sin(f.pitch*rad)/tan)*C.zoom);
+ // the whole screen is picture; an open card covers part of it, so fit what is left
+ const vw=D.helm?.view||{w:390,h:844},cw=Math.max(.3,1-shift.r/(vw.w||1)),ch=Math.max(.3,1-shift.b/(vw.h||1));
+ const need=Math.min(150,Math.max(f.w/(tan*cam.aspect*cw),f.h*Math.sin(f.pitch*rad)/(tan*ch))*C.zoom);
  const r=snap?1e3:D.mix(1.6,3.4,C.ease);
  C.target.x=D.damp(C.target.x,want.x,r,dt);C.target.z=D.damp(C.target.z,want.z,r,dt);C.target.y=D.damp(C.target.y,want.y,snap?1e3:.8,dt);
  C.dist=D.damp(C.dist,need,snap?1e3:o.idle<1?6:1.8,dt);C.pitch=D.damp(C.pitch,pitch,snap?1e3:7,dt);C.yaw=D.damp(C.yaw,YAW+o.yaw,snap?1e3:9,dt);snap=false;
@@ -72,6 +74,10 @@ C.toSand=c=>{const s=speedOf(c);if(s<.8)return null;const y=heading(c),fx=Math.s
  for(let d=0;d<s*4+1;d+=1){const q=D.sea.sample(c.pos.x+fx*(L+d),c.pos.z+fz*(L+d));if((D.sea.level??q.eta)-q.bed<draft)return d/s}return null};
 const watch=()=>{const c=D.active;if(!c||c.kind!=='craft'||C.mode!=='main'||!c.body)return;
  if(c.pos.z>40)armed=true;if(armed&&!c.aground&&c.pos.z<48){const t=C.toSand(c);if(t!==null&&t<3.2){armed=false;C.shot('surf',Math.min(4.2,t+1))}}};
+/* the picture fills the screen, so slide it: what you control sits a little above centre, clear of the thumbs, and clear of any open card */
+const shift={b:0,r:0};
+const offset=dt=>{const v=D.helm?.view,i=D.helm?.inset||shift,cam=D.camera;if(!v?.w)return;shift.b=D.damp(shift.b,i.b,7,dt);shift.r=D.damp(shift.r,i.r,7,dt);const rest=C.mode==='main'&&!i.b?.05*v.h:0;C.lift=D.damp(C.lift||0,rest,5,dt);
+ cam.setViewOffset(v.w,v.h,Math.round(shift.r/2),Math.round(shift.b/2+C.lift),v.w,v.h)};
 /* ---------- each frame ---------- */
 const step=dt=>{const cam=D.camera;if(!cam)return;C.t+=dt;if(!D.paused&&(poll+=dt)>.1){poll=0;watch()}
  const a=D.active;if(a?.kind==='craft'){const r=a.ramp||0;if(wasRamp<.04&&r>=.04&&a.rampGoal>.5&&wasRamp>=0)C.shot('ramp',2.1);wasRamp=r}else wasRamp=-1;
@@ -83,7 +89,7 @@ const step=dt=>{const cam=D.camera;if(!cam)return;C.t+=dt;if(!D.paused&&(poll+=d
   let x=0,n=1;for(const b of D.cargo||[])if(b.pos.z<-18){x+=b.pos.x;n++}const d=D.clamp(48/Math.min(1,cam.aspect)*1.25,60,96);place(tmp.set(x/n*.6,1,-10),d,YAW+.75*Math.sin(C.t*.055),(40+6*Math.sin(C.t*.04))*rad);over=true}
  if(C.mode==='main'&&!over)place(C.target,C.dist,C.yaw,C.pitch);
  const floor=(D.ground?.sample?.(eye.x,eye.z)?.y??0)+1;if(eye.y<floor)eye.y=floor;
- cam.up.set(0,1,0);cam.position.copy(eye);cam.lookAt(aim);if(Math.abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix()}cam.updateMatrixWorld();
+ cam.up.set(0,1,0);cam.position.copy(eye);cam.lookAt(aim);if(Math.abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix()}offset(dt);cam.updateMatrixWorld();
  if(D.look){D.look.focus=D.look.focus||V();D.look.focus.copy(C.mode==='main'&&D.active?C.contact:aim);
   // the band that stays sharp sits on the same point (0 bottom .. 1 top of the picture)
   if('focusY'in D.look){tmp.copy(D.look.focus).project(cam);D.look.focusY=D.damp(D.look.focusY,D.clamp(tmp.y*.5+.5,.2,.8),4,dt)}}};
@@ -106,7 +112,7 @@ const layout=()=>{const L=[],k=D.helm.view,ct=C.project(C.contact.x,C.contact.y,
  L.sort((p,q)=>(q.e===D.active)-(p.e===D.active)||p.e.id-q.e.id);const T=[];
  for(const t of L){const m=T.find(m=>Math.abs(m.x-t.x)<TAG+6&&Math.abs(m.y-t.y)<TAG+6);if(m){m.n++;m.all.push(t.e)}else T.push(t)}
  // stay on the picture and off the contact point: slide sideways, on the side the tag already leans to
- for(const t of T){const w=t.w=TAG+(t.n>1?(t.n>10?34:24):0),R=30;t.x=D.clamp(t.x,TAG/2+3,k.w-w+TAG/2-3);t.y=Math.max(TAG/2+3,t.y);const l=t.x-TAG/2,r=l+w;
+ for(const t of T){const w=t.w=TAG+(t.n>1?(t.n>10?34:24):0),R=30;t.x=D.clamp(t.x,TAG/2+3,k.w-w+TAG/2-3);t.y=Math.max(TAG/2+36,t.y);const l=t.x-TAG/2,r=l+w;
   if(ct.x>l-R&&ct.x<r+R&&Math.abs(ct.y-t.y)<TAG/2+R){const right=ct.x<(l+r)/2;t.x=right?ct.x+R+TAG/2:ct.x-R-w+TAG/2;if(t.x<TAG/2+3)t.x=ct.x+R+TAG/2;if(t.x+w-TAG/2>k.w-3)t.x=ct.x-R-w+TAG/2}}
  // what moved may now sit on a neighbour: fold those in too
  const O=[];for(const t of T){const m=O.find(m=>t.x-TAG/2<m.x-TAG/2+m.w+2&&m.x-TAG/2<t.x-TAG/2+t.w+2&&Math.abs(m.y-t.y)<TAG+2);if(m){m.n+=t.n;m.all.push(...t.all);m.w=TAG+(m.n>10?34:24)}else O.push(t)}

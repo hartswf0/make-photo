@@ -3,17 +3,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <!--STYLE--></head><body>
-<!-- The picture is one box, the controls are another. style.css decides where each sits. Nothing scrolls. -->
+<!-- The picture fills the screen. The controls float over it and nothing scrolls. -->
 <div id="app">
  <div id="stage"><canvas id="view"></canvas><canvas id="tags" aria-hidden="true"></canvas></div>
  <div id="hud">
   <div id="gauge" role="img" aria-label="Tide"><i id="tidefill"></i></div>
+  <div id="top"><div id="items"></div><b id="time" role="timer" aria-label="Time left"></b></div>
   <div id="goal" aria-live="polite"></div>
-  <div id="clock"><span>Tide</span><b id="time"></b></div>
-  <div id="items"></div>
+  <div id="held" hidden></div>
+  <div id="stick" aria-hidden="true"><i id="hint"></i><div id="base"><div id="knob"></div></div></div>
   <div id="chips" role="group" aria-label="Who you are"></div>
-  <div id="stick" role="group" aria-label="Move"><div id="who"></div><div id="base"><i class="v"></i><i class="h"></i><div id="knob"></div></div></div>
-  <div id="acts"><button class="act small" data-k="c"></button><button class="act small" data-k="b"></button><button class="act big" data-k="a"></button></div>
+  <button id="horn" type="button" hidden></button>
+  <div id="acts"><div id="build" hidden><button type="button" aria-label="Turn"></button><button type="button" aria-label="Drop"></button></div><div id="more"><button type="button" id="pop" hidden aria-label="Pop"></button><button type="button" class="act small" data-k="c"></button><button type="button" class="act small" data-k="b"></button></div><button type="button" class="act big" data-k="a"></button></div>
  </div>
  <div id="card" role="dialog" hidden></div>
 </div>

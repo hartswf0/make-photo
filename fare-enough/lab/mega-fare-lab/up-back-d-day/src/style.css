@@ -1,92 +1,76 @@
-/* Black, white, one orange. Square corners. 16 px is the smallest text, 56 px the smallest target. */
+/* The picture is the whole screen and the controls float over it. Black, white, one orange. Square corners, except the thumb ring.
+   Text is 16 px or more; the small names under icons are 12. No target is under 56 px. */
 *{box-sizing:border-box;margin:0;border-radius:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:#000;color:#fff;font:600 16px/1.25 "IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,"DejaVu Sans Mono",monospace;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
 [hidden]{display:none!important}
-#app{--o:#f26a1b;--g:6px;--pad:clamp(148px,24vh,210px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--b:env(safe-area-inset-bottom,0px);
- position:fixed;inset:0;height:100dvh;display:flex;flex-direction:column;background:#000;overflow:hidden}
-#stage{position:relative;flex:1 1 0;min-height:0;min-width:0;overflow:hidden;touch-action:none;padding-top:env(safe-area-inset-top,0px)}
-#view,#tags{display:block;width:100%;height:100%;touch-action:none}
-#tags{position:absolute;inset:0;pointer-events:none}
-button{font:inherit;color:#fff;background:#000;border:2px solid #fff;padding:0;min-width:56px;min-height:56px;display:flex;align-items:center;justify-content:center;touch-action:none;cursor:pointer;text-align:center}
+#app{--o:#f26a1b;--l:calc(8px + env(safe-area-inset-left,0px));--r:calc(8px + env(safe-area-inset-right,0px));--b:calc(8px + env(safe-area-inset-bottom,0px));--t:env(safe-area-inset-top,0px);
+ --line:0 0 2px #000,1px 1px 0 #000,-1px 1px 0 #000,1px -1px 0 #000,-1px -1px 0 #000,0 2px 3px #000;position:fixed;inset:0;height:100dvh;background:#000;overflow:hidden}
+#stage,#hud{position:absolute;inset:0}
+#view,#tags{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
+#tags,#hud{pointer-events:none}
+button{font:inherit;color:#fff;background:#000;border:2px solid #fff;padding:0;min-width:56px;min-height:56px;display:flex;align-items:center;justify-content:center;touch-action:none;cursor:pointer;text-align:center;pointer-events:auto}
 button:focus{outline:none}
 button:focus-visible,button.focus{outline:3px solid var(--o);outline-offset:1px}
 svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:square;stroke-linejoin:miter;flex:none}
-/* ---- controls, portrait ---- */
-#hud{flex:none;display:grid;gap:var(--g) 8px;background:#000;padding:0 calc(8px + var(--r)) calc(8px + var(--b)) calc(8px + var(--l));
- grid-template-columns:minmax(0,.44fr) minmax(0,.56fr);grid-template-areas:"gauge gauge" "goal goal" "items items" "chips chips" "stick acts"}
-#gauge{grid-area:gauge;height:10px;margin:0 calc(-8px - var(--r)) 0 calc(-8px - var(--l));border-bottom:2px solid #fff;position:relative;overflow:hidden}
-#tidefill{position:absolute;inset:0;background:var(--o);transform-origin:0 50%;transform:scaleX(0)}
-#goal{grid-area:goal;height:40px;padding-right:78px;display:flex;align-items:center;overflow:hidden}
-#goal.msg{color:var(--o)}
-#clock{grid-area:goal;justify-self:end;width:70px;height:40px;text-align:right;line-height:20px}#clock span,#clock b{display:block}#clock b{font-size:20px}
-#items{grid-area:items;height:24px;display:flex;justify-content:space-between;overflow:hidden}
-#items span{display:flex;align-items:center;gap:3px;white-space:nowrap}#items svg{width:24px;height:24px}#items .ok{color:var(--o)}
-#chips{grid-area:chips;display:flex;gap:6px;height:56px;overflow:hidden}
-.chip{position:relative;width:56px;height:56px;flex:none}
-.chip>svg,.chip>.face{width:44px;height:44px}
-.chip>.face{stroke:#000;stroke-width:2.5}
-.chip.on{background:var(--o);color:#000;border-color:var(--o)}
-.chip .n{position:absolute;left:3px;bottom:0;font-size:16px;line-height:18px}
-.chip .st{position:absolute;right:-2px;top:-2px;width:24px;height:24px;background:#fff;color:#000;border:2px solid #000}.chip .st svg{width:20px;height:20px}
-.chip.lead::before{content:"";position:absolute;left:0;top:0;border:7px solid;border-color:currentColor transparent transparent currentColor}
-#stick{grid-area:stick;position:relative;height:var(--pad);border:2px solid #fff;overflow:hidden;touch-action:none}
-#who{position:absolute;left:6px;right:4px;top:3px;line-height:18px;max-height:36px;overflow:hidden;pointer-events:none}#who em{font-style:normal;color:var(--o)}
-#base{position:absolute;left:0;top:0;width:112px;height:112px;margin:-56px 0 0 -56px;border:2px solid #fff;pointer-events:none}
-#base i{position:absolute;background:#fff}#base .v{left:50%;top:0;bottom:0;width:2px;margin-left:-1px}#base .h{top:50%;left:0;right:0;height:2px;margin-top:-1px}
-#knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;background:#fff;border:2px solid #000;outline:2px solid #fff}
-#stick.on #knob,#stick.latch #knob{background:var(--o)}
-#acts{grid-area:acts;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(60px,.42fr) minmax(80px,1fr);gap:8px;height:var(--pad)}
-.act{flex-direction:column;line-height:1.05;padding:2px;overflow:hidden;min-height:0;height:100%}
-.act.small{line-height:1;gap:1px;padding:0 2px}.act.small svg{width:18px;height:18px}
-.act.big{grid-column:1/3;font-size:20px;gap:6px}.act.big svg{width:38px;height:38px}
-.act.big.ready{background:var(--o);color:#000;border-color:var(--o)}
-.act.none{visibility:hidden}.act.big.none{visibility:visible;border-style:dashed}
-.act.off{border-style:dashed}
-.act.down,.act.big.down{background:#fff;color:#000;border:6px solid var(--o)}
-/* ---- cards: take the place of the controls, so the picture stays in view ---- */
-#card{flex:none;background:#000;border-top:2px solid #fff;padding:8px calc(8px + var(--r)) calc(8px + var(--b)) calc(8px + var(--l));display:flex;flex-direction:column;gap:8px;max-height:100%;overflow:hidden}
-#card h1{font-size:22px;line-height:26px}#card p{line-height:20px}
-#card .lines{display:flex;flex-direction:column;gap:4px}#card .lines p{display:flex;gap:8px;align-items:center}#card .lines svg{width:24px;height:24px}
-#card .btns{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}#card .btns.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-#card .btns button{min-height:60px;font-size:18px;padding:4px 6px;gap:8px;line-height:1.15}#card .btns svg{width:28px;height:28px}
-#card button.main{background:var(--o);color:#000;border-color:var(--o)}
-#card button.tog{justify-content:space-between;padding:4px 10px;font-size:16px;text-align:left}
-#card .box{width:26px;height:26px;border:2px solid #fff;flex:none}#card .on>.box{background:var(--o);box-shadow:inset 0 0 0 3px #000}
-#card.load{gap:6px}#card.load h1{font-size:20px;line-height:24px}#card.load .lines{gap:0}
-.pack{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;min-height:0}
-.deck{position:relative;padding:16px 5px 5px;border:2px solid #fff;border-top:0;display:grid;gap:4px;align-content:stretch;grid-auto-rows:minmax(56px,1fr)}
-.deck>svg{position:absolute;left:-2px;top:0;width:calc(100% + 4px);height:14px;overflow:visible}
-.deck button{width:60px;height:100%}.deck button svg{width:36px;height:36px}
-.deck button.empty{border-style:dashed}.deck button.full{background:#fff;color:#000}
-.deck.wide button{width:56px}
-.side{display:flex;flex-direction:column;gap:6px;min-width:0}
-.tray{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px;grid-auto-rows:minmax(58px,1fr)}
-.tray button{flex-direction:column;align-items:stretch;justify-content:space-between;padding:2px 3px;line-height:17px;text-align:left;min-height:58px}
-.tray .kg{display:flex;align-items:center;gap:3px;height:20px}.tray svg{width:20px;height:20px}
-.tray .pips{margin-left:auto;display:flex;gap:2px}.tray .pips i{width:8px;height:12px;background:var(--o)}
-.tray button.off{border-style:dashed}
-.side button.main{min-height:56px;font-size:20px;width:100%}
-/* ---- landscape: controls at the left and right edges, picture between ---- */
-@media (orientation:landscape){
- #app{--w:clamp(184px,23vw,264px);--pad:clamp(152px,calc(100dvh - 208px),250px);flex-direction:row}
- #stage{margin-left:calc(var(--w) + var(--l));margin-right:calc(var(--w) + var(--r));padding-top:0}
- #hud{position:absolute;inset:0;pointer-events:none;background:none;padding:0 var(--r) 0 var(--l);gap:0;
-  grid-template-columns:var(--w) minmax(0,1fr) var(--w);grid-template-rows:auto auto auto minmax(0,1fr) auto;align-items:start;
-  grid-template-areas:"goal . gauge" "goal . clock" "items . clock" "items . chips" "stick . acts"}
- #hud>*{pointer-events:auto}
- #hud::before,#hud::after{content:"";background:#000;grid-row:1/6;margin:0}#hud::before{grid-column:1;margin-left:calc(-1*var(--l));border-right:2px solid #fff}#hud::after{grid-column:3;margin-right:calc(-1*var(--r));border-left:2px solid #fff;z-index:-1}#hud::before{z-index:-1}#hud{z-index:0}
- #gauge{margin:0 calc(-1*var(--r)) 0 2px}
- #goal{height:auto;min-height:84px;max-height:104px;padding:8px 6px 4px 8px;align-items:flex-start}
- #clock{grid-area:clock;width:auto;height:28px;justify-self:stretch;padding:4px 8px;display:flex;justify-content:space-between;line-height:22px}
- #items{height:auto;flex-wrap:wrap;gap:4px 8px;justify-content:flex-start;align-content:flex-start;padding:0 8px}
- #chips{flex-wrap:wrap;height:auto;align-content:flex-end;padding:6px 6px 8px 8px;gap:4px;min-height:0}
- #chips{align-self:end}#stick{margin:0 8px calc(8px + var(--b))}#acts{margin:0 8px calc(8px + var(--b)) 10px}
- #card{width:clamp(400px,54%,500px);border-top:0;border-left:2px solid #fff;padding:8px calc(8px + var(--r)) calc(8px + var(--b)) 8px;justify-content:center}
- #app.carded #stage{margin-left:0;margin-right:0}
- #card.load .side button.main{min-height:56px}
-}
 #app.carded #hud{display:none}
-
-/* before the tide starts, the clock's place holds the horn */
-#hud.prep #goal{height:56px;padding-right:112px}#hud.prep #clock{width:104px;height:56px;background:var(--o);color:#000;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;padding:0}#hud.prep #clock svg{width:26px;height:26px}
-@media (orientation:landscape){#hud.prep #goal{height:auto;padding-right:4px}#hud.prep #clock{width:auto;margin:6px 8px 0}}
+/* ---- top edge: what is still needed, and the time ---- */
+#gauge{position:absolute;left:0;right:0;top:0;height:4px}#tidefill{position:absolute;inset:0;background:var(--o);transform-origin:0 50%;transform:scaleX(0)}
+#top{position:absolute;left:var(--l);right:var(--r);top:calc(9px + var(--t));height:24px;display:flex;justify-content:space-between;align-items:center;text-shadow:var(--line)}
+#items{display:flex;gap:12px}#items>span{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.ic{position:relative;display:block;width:24px;height:24px;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)}.ic svg{width:24px;height:24px}
+.ic .fill{position:absolute;inset:0;color:var(--o)}.ic .fill svg{fill:var(--o);stroke-width:3}#items .ok{color:var(--o)}
+#time{font-size:20px;line-height:24px}
+#goal,#held{position:absolute;left:var(--l);right:var(--r);text-align:center;text-shadow:var(--line);text-wrap:balance}
+#goal{top:calc(42px + var(--t));font-size:20px;line-height:24px}#goal.long{font-size:18px;line-height:22px}
+#held{top:calc(92px + var(--t));color:var(--o);line-height:20px}
+/* ---- the ring ---- */
+#hint{position:absolute;left:calc(var(--l) + 8px);bottom:calc(var(--b) + 8px);width:40px;height:40px;border:2px solid #fff;border-radius:50%;opacity:.4}
+#base{position:absolute;left:0;top:0;width:104px;height:104px;margin:-52px 0 0 -52px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #000,inset 0 0 0 1px #000;display:none}
+#knob{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;background:var(--o);border:2px solid #000;border-radius:50%}
+#stick.on #base{display:block}#stick.on #hint,#hud.open #hint{display:none}
+/* ---- who you are ---- */
+#chips{position:absolute;left:calc(var(--l) + 66px);bottom:var(--b);display:flex;gap:6px}
+#hud.open #chips{left:var(--l)}#hud.open #acts{display:none}
+.chip,.act.small,#horn,#pop,#build button{position:relative;width:56px;height:56px;flex:none;flex-direction:column;gap:1px;font-size:12px;line-height:12px;overflow:hidden}
+.chip{overflow:visible}.chip>svg,.chip>.face{width:34px;height:34px}.chip>.face{stroke:#000;stroke-width:2.5}
+.chip .nm{height:12px;white-space:nowrap}
+.chip.who{border-color:var(--o)}
+.chip .st{position:absolute;right:-4px;top:-4px;width:22px;height:22px;background:#fff;color:#000;border:2px solid #000}.chip .st svg{width:18px;height:18px}
+.chip.lead::before{content:"";position:absolute;left:0;top:0;border:6px solid;border-color:var(--o) transparent transparent var(--o)}
+/* ---- actions ---- */
+#acts{position:absolute;right:var(--r);bottom:var(--b);display:grid;gap:6px;grid-template-areas:". more" "build big";justify-items:end;align-items:end}
+#more{grid-area:more;display:flex;flex-direction:column;gap:6px}#build{grid-area:build;display:flex;flex-direction:column;gap:6px}
+.act.big{grid-area:big;width:92px;height:72px;flex-direction:column;gap:2px;line-height:16px;letter-spacing:-.03em;overflow:hidden;background:#000}.act.big svg{width:28px;height:28px}
+.act.small svg,#horn svg,#pop svg,#build svg{width:24px;height:24px}
+.act.small span{letter-spacing:-.03em}
+.act.big.ready,#horn{background:var(--o);color:#000;border-color:#000}
+.act.off{border-style:dashed}.act.none{display:none}
+.act.down,.act.big.down{background:#fff;color:#000;border:5px solid var(--o)}
+#horn{position:absolute;right:var(--r);top:50%;margin-top:-28px}#horn.sure{background:#fff;border:4px solid var(--o)}
+/* ---- cards: a sheet at the bottom, or at the right in landscape. The picture stays in view beside it. ---- */
+#card{position:absolute;left:0;right:0;bottom:0;max-height:45%;background:#000;border-top:2px solid #fff;padding:6px var(--r) max(6px,env(safe-area-inset-bottom,0px)) var(--l);display:flex;flex-direction:column;gap:6px;overflow:hidden;
+ opacity:.999} /* looks solid; stops some browsers from clipping the picture canvas wrongly under a solid layer */
+#card h1{font-size:18px;line-height:22px}#card p{line-height:19px}
+#card .lines{display:flex;flex-direction:column}#card .lines p{display:flex;gap:8px;align-items:center}#card .lines svg{width:22px;height:22px}
+#card .btns{display:grid;gap:6px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#card .btns button{padding:4px 6px;gap:8px;line-height:1.15}#card .btns svg{width:26px;height:26px}
+#card button.main{background:var(--o);color:#000;border-color:var(--o);font-size:18px;line-height:20px}
+#card button.tog{justify-content:space-between;padding:4px 10px;text-align:left}
+#card .box{width:26px;height:26px;border:2px solid #fff;flex:none}#card .on>.box{background:var(--o);box-shadow:inset 0 0 0 3px #000}
+#card.load h1{font-size:16px;line-height:19px;color:var(--o)}
+.pack{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px;min-height:0}
+.deck{position:relative;padding:12px 3px 3px;border:2px solid #fff;border-top:0;display:grid;gap:3px;align-content:stretch;grid-auto-rows:minmax(56px,1fr)}
+.deck>svg{position:absolute;left:-2px;top:0;width:calc(100% + 4px);height:11px;overflow:visible}
+.deck button{width:56px;height:100%}.deck button svg{width:34px;height:34px}
+.deck button.empty{border-style:dashed}.deck button.full{background:#fff;color:#000}
+.side>.deck{flex:1}.side{display:flex;flex-direction:column;gap:4px;min-width:0;justify-content:space-between}
+.tray{display:grid;grid-template-columns:repeat(auto-fit,minmax(68px,1fr));gap:4px;grid-auto-rows:56px}
+.tray button{position:relative;flex-direction:column;align-items:flex-start;justify-content:flex-start;padding:1px 2px;font-size:12px;line-height:12px;text-align:left;min-width:0;letter-spacing:-.06em}
+.tray .kg{display:flex;align-items:center;gap:1px;height:20px}.tray svg{width:18px;height:18px}
+.tray .pips{position:absolute;left:2px;bottom:2px;display:flex;gap:3px}.tray .pips i{width:12px;height:4px;background:var(--o)}
+.tray button.off{border-style:dashed}#card .pack button.main{align-items:center;justify-content:center;text-align:center;padding:0;font-size:16px;line-height:17px}
+@media (orientation:landscape){
+ #acts{display:flex;align-items:flex-end}#more,#build{flex-direction:row}
+ #goal{left:15%;right:15%}#held{left:15%;right:15%;top:calc(68px + var(--t))}
+ #card{left:auto;top:auto;max-height:100%!important;width:min(40%,400px);border-left:2px solid #fff;padding:6px var(--r) var(--b) 6px;justify-content:center}
+}

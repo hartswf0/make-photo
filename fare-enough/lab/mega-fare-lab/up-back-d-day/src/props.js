@@ -50,7 +50,7 @@ const rest=b=>{const S=b.S,p=b.pos;b.sleep=true;b.vel.set(0,0,0);b.ang.set(0,0,0
 const lift=b=>{if(b.laid){b.laid=false;b.spheres=b.S.spheres;D.ground.cover(b.id,null)}};
 /* flattening keeps every kilogram: the pieces weigh what the obstacle weighed */
 const crush=(b,f)=>{if(b.gone||!b.S.into)return null;b.damage+=Math.max(0,f/b.S.crush-.35);if(f<b.S.crush&&b.damage<1){return null}
- const p=b.pos.clone(),yaw=b.yaw,out=[];D.removeProp(b);b.S.into.forEach(([k,m],i)=>{const big=b.S.big,a=big?(i-1.5)*1.9:i?1.5:0,side=big?(i&1?.8:-.8):i?.6:0,x=p.x+Math.sin(yaw)*a+Math.cos(yaw)*side,z=p.z+Math.cos(yaw)*a-Math.sin(yaw)*side;
+ const p=b.pos.clone(),yaw=b.yaw,out=[];if(D.shatter){D.removeProp(b);out.push(...D.shatter(b,f>1e6?6:2));D.events.emit('crush',{pos:{x:p.x,y:p.y,z:p.z},impulse:f*.05,what:b.obstacle,pieces:out});return out}D.removeProp(b);b.S.into.forEach(([k,m],i)=>{const big=b.S.big,a=big?(i-1.5)*1.9:i?1.5:0,side=big?(i&1?.8:-.8):i?.6:0,x=p.x+Math.sin(yaw)*a+Math.cos(yaw)*side,z=p.z+Math.cos(yaw)*a-Math.sin(yaw)*side;
   const c=D.makeCargo(k,{x,y:D.ground.sample(x,z,go).y+SPEC[k].sit+.05+i*.02,z,yaw:yaw+(i?.5*i:0),mass:m});c.scrapOf=b.obstacle;c.vel.y=.4;out.push(c)});
  D.events.emit('crush',{pos:{x:p.x,y:p.y,z:p.z},impulse:f*.05,what:b.obstacle,pieces:out});return out};
 /* a craft (over 6 t) that rams an obstacle hard flattens it (8 t into a cross: at about 3.5 m/s, not at 2).  Queued, because hits arrive in the middle of the collision loop. */

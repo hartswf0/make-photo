@@ -82,10 +82,10 @@ class Beast{
  setDry(m){this.dry=m;this.settle()}               // change the machine's own mass, keeping what it carries
  /* mass, centre of mass and inertia of machine plus loads. Moves the body origin to the new centre without moving the machine. */
  settle(){const b=this.body,s=this.spec,o=this.off;let M=this.dry,x=s.com.x*M,y=s.com.y*M,z=s.com.z*M;for(const l of this.loads){const m=l.body.mass;M+=m;x+=l.p.x*m;y+=l.p.y*m;z+=l.p.z*m}
-  x/=M;y/=M;z/=M;_a.set(x-o.x,y-o.y,z-o.z);b.dirWorld(_a,_b);b.pos.add(_b);_c.crossVectors(b.ang,_b);b.vel.add(_c);o.set(x,y,z);
+  x/=M;y/=M;z/=M;_a.set(x-o.x,y-o.y,z-o.z);b.dirWorld(_a,_b);b.pos.add(_b);_c.crossVectors(b.ang,_b);b.vel.add(_c);const ox=x-o.x,oy=y-o.y,oz=z-o.z;o.set(x,y,z);
   b.setMass(this.dry,s.size);const I=b.inertia,add=(m,p)=>{const X=p.x-x,Y=p.y-y,Z=p.z-z;I.x+=m*(Y*Y+Z*Z);I.y+=m*(X*X+Z*Z);I.z+=m*(X*X+Y*Y)};add(this.dry,s.com);for(const l of this.loads){add(l.body.mass,l.p);I.x+=l.body.inertia.x;I.y+=l.body.inertia.y;I.z+=l.body.inertia.z}b.mass=M;
   b.spheres=s.spheres.map(q=>({x:q[0]-x,y:q[1]-y,z:q[2]-z,r:q[3]}));for(const l of this.loads)for(const q of l.body._free?.spheres||[]){_a.copy(q).applyQuaternion(l.q);b.spheres.push({x:_a.x+l.p.x-x,y:_a.y+l.p.y-y,z:_a.z+l.p.z-z,r:q.r})}b.reach=null;
-  this.hullPts=s.hull.map(q=>v(q[0]-x,q[1]-y,q[2]-z));for(const w of this.wheels){w.lx=w.x-x;w.ly=w.y-y;w.lz=w.z-z}b.lamps=this.lamps.map(l=>v(l.x-x,l.y-y,l.z-z));this.beams=b.lamps.slice(0,2)}
+  this.hullPts=s.hull.map(q=>v(q[0]-x,q[1]-y,q[2]-z));for(const w of this.wheels){w.lx=w.x-x;w.ly=w.y-y;w.lz=w.z-z}b.lamps=this.lamps.map(l=>v(l.x-x,l.y-y,l.z-z));this.beams=b.lamps.slice(0,2);D.bitsMoved?.(this,ox,oy,oz)}
  at(p,o){_a.set(p.x-this.off.x,p.y-this.off.y,p.z-this.off.z);return this.body.toWorld(_a,o)}       // machine frame to world
  from(p,o){this.body.toLocal(p,o);return o.add(this.off)}
  take(b,p){if(b.mass>LIFT_MAX||!D.takeBody(b,this))return null;const m=this.body.mass/(this.body.mass+b.mass);this.body.vel.multiplyScalar(m);
@@ -116,6 +116,7 @@ class Beast{
     if(w.press!==undefined)k=w.press;w.sink=D.damp(w.sink,Math.min(.2,k),6,dt);
     // rolling resistance grows with the root of the sink depth over the length of the footprint; a track spreads it along two metres
     w.rr=.02+.42*Math.sqrt(w.sink/(U.track?2.2:w.r*2));w.mu=clamp((U.track?.88:D.mix(.62,.76,pack))*(f.friction??1),.3,1.1)}
+   if(w.off){w.mu=.22;w.rr=.45}   // a bare hub drags
    if(!D.ground.press)w.qy-=w.sink;w.ok=true;if(w.N>10){touch++;vs+=w.vx*fx+w.vz*fz}N+=w.N;U.N+=w.N;if(w.comp>w.x0+.2)belly=true;
    if(this.spade>.5&&U.track&&!w.deck)w.mu*=1.55}                                                        // the winch spade bites the sand behind the tracks
   this.lights=this.drowned?false:this.beams;
@@ -419,6 +420,7 @@ const beltPath=(()=>{const P=[[-2.15,.34],[-.75,.34],[-1.45,.98]],r=.31,out=[];f
  const len=[0];for(let i=0;i<out.length;i++){const a=out[i],b=out[(i+1)%out.length];len.push(len[i]+hyp(b[0]-a[0],b[1]-a[1]))}const L=len[len.length-1];
  return{L,at(s,o){s=((s%L)+L)%L;let i=0;while(len[i+1]<s)i++;const a=out[i],b=out[(i+1)%out.length],t=(s-len[i])/(len[i+1]-len[i]||1);o.z=a[0]+(b[0]-a[0])*t;o.y=a[1]+(b[1]-a[1])*t;o.a=Math.atan2(b[1]-a[1],b[0]-a[0]);return o}}})();
 
+const NIL=new THREE.Vector3(.001,.001,.001);
 const drawBeast=m=>{
  if(!MAT){MAT=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.68,metalness:.12});GLOW=new THREE.MeshStandardMaterial({color:0xfff4da,emissive:0xffe2a0,emissiveIntensity:1.6,roughness:.4})}
  const root=new THREE.Group(),geo=new THREE.Group();root.add(geo);geo.add(BUILD[m.type]().mesh());const lamps=lampMesh(m.lamps,m.type==='duck'?.09:.11);geo.add(lamps);D.scene.add(root);
@@ -430,7 +432,7 @@ const drawBeast=m=>{
   const t=new Bricks(15);t.box(0x33363a,0,0,0,.42,.05,.15).box(0x24272a,0,.045,0,.42,.05,.05).box(0x3d4145,.13,-.02,0,.05,.09,.09).box(0x3d4145,-.13,-.02,0,.05,.09,.09);P.n=30;P.links=new THREE.InstancedMesh(t.mesh().geometry,MAT,60);P.links.castShadow=true;P.links.frustumCulled=false;geo.add(P.links)}
  if(m.type==='croc'){P.up=BUILD.crocUpper().mesh();P.lo=BUILD.crocLower().mesh();P.eye=new Bricks(24).cyl(0xffffff,.5,.5,.38,.135,.26,'x',12).cyl(0xffffff,.44,.56,.38,.12,.1,'y',12).mesh(new THREE.MeshStandardMaterial({color:0xd06a08,emissive:0xff6a00,emissiveIntensity:1,roughness:.3}));P.up.add(P.eye);geo.add(P.up,P.lo)}
  P.pose=(dt,t)=>{const b=m.body;root.position.copy(b.pos);root.quaternion.copy(b.quat);geo.position.set(-m.off.x,-m.off.y,-m.off.z);lamps.visible=m.lights&&!m.drowned;
-  round.forEach((i,k)=>{const w=m.wheels[i],u=m.units[w.u],y=clamp(w.comp-w.x0,-.14,.2);q.setFromAxisAngle(Y,u.steer?-m.st:0);q2.setFromAxisAngle(X,u.turn/w.r);q.multiply(q2);wheels.setMatrixAt(k,M.compose(p.set(w.x,w.y+y,w.z),q,one))});wheels.instanceMatrix.needsUpdate=true;
+  round.forEach((i,k)=>{const w=m.wheels[i],u=m.units[w.u],y=clamp(w.comp-w.x0,-.14,.2);q.setFromAxisAngle(Y,u.steer?-m.st:0);q2.setFromAxisAngle(X,u.turn/w.r);q.multiply(q2);wheels.setMatrixAt(k,M.compose(p.set(w.x,w.y+y,w.z),q,w.off?NIL:one))});wheels.instanceMatrix.needsUpdate=true;
   if(P.boom){P.boom.rotation.x=D.mix(-.1,.98,m.boom);boomTip(m,p);P.hook.position.copy(p);P.hook.visible=!m.rope;P.hook.position.y-=.75;P.hook.rotation.set(Math.sin(t*1.7)*.05,0,Math.sin(t*1.3)*.05);P.spade.position.set(0,D.mix(.85,.12,m.spade),-2.72);
    for(let k=0;k<60;k++){const side=k<30?1:-1,u=m.units[side>0?2:3];beltPath.at(k%30/30*beltPath.L-u.turn,o);q.setFromAxisAngle(X,-o.a);P.links.setMatrixAt(k,M.compose(p.set(side*.86,o.y,o.z),q,one))}P.links.instanceMatrix.needsUpdate=true}
   if(P.up){const j=m.parts.jaw,a=-m.lift*.5,y=1+m.lift*.3,ex=m.rpm*.012*Math.sin(t*40);P.up.visible=P.lo.visible=j;P.up.position.set(0,y,1.75);P.lo.position.set(0,y,1.75);P.up.rotation.x=a-m.jaw*.55+ex;P.lo.rotation.x=a+m.jaw*.42-ex;P.eye.material.emissiveIntensity=m.drowned?.05:.62+.2*Math.sin(t*2.2)+(m.crushT>0||m.bite?.7:0)}};

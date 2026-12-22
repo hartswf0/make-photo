@@ -394,7 +394,7 @@ const IDLE=new Set(['go','warm','meet','bail']);
 function meet(){for(const c of D.crafts||[]){if(c.sunk||!c.order||c.order.home||c.rampGoal||c.order.x===undefined||c.body.pos.z>90)continue;let want=0,have=0;for(const b of D.cargo||[])if(b&&!b.gone&&USEFUL.has(b.cargo)&&craftUnder(b)===c)want+=helpers(b);if(!want)continue;
   for(const p of D.people)if(p.sup===c.body||p.job&&p.job.type==='meet'&&p.job.craft===c)have++;want=min(want,6)-have;if(want<=0)continue;let z=-20;while(z<30&&D.ground.sample(c.order.x,z,gBuf).y>D.sea.level-.15)z+=1;
   for(const p of D.people.filter(p=>!p.task&&p!==D.active&&!p.sup&&!p.carry&&!p.afloat&&p.state!==DOWN&&p.pos.z<20&&(!p.job||p.job.type==='go'||p.job.type==='warm')).sort((a,b)=>abs(a.pos.x-c.order.x)-abs(b.pos.x-c.order.x))){if(want--<=0)break;const s=p.id%2?1:-1;p.job={type:'meet',craft:c,x:c.order.x+s*((c.W||3.3)/2+1.4+(p.id%3)*.8),z,t0:D.time,for:45}}}}
-const RANK={generator:0,griddle:1,crate:2,drum:3,plate:4,pail:5};
+const RANK={generator:0,griddle:1,crate:2,drum:3,plate:4,pail:5,bit:6};
 function dispatch(){const free=[],items=[];
  for(const b of D.cargo||[]){if(!b||b.gone||b.fixed||b.mass>330||b.pos.y<-12||!USEFUL.has(b.cargo)||safe(b))continue;const L=lifts.get(b);if(b.held&&!L||L&&L.up&&b.mass<=muscle(L))continue;const c=craftUnder(b);
   if(c){if(!rampOpen(c)||!c.aground&&c.phase&&c.phase!=='wait')continue;items.push({b,c,r:RANK[b.cargo]})}else items.push({b,c:null,r:10+RANK[b.cargo]*.5+hypot(b.pos.x,b.pos.z+20)*.1})}
@@ -408,7 +408,7 @@ function dispatch(){const free=[],items=[];
   while(cap()<b.mass&&men.length<4){let best=null,bs=1e9;for(const p of free){if(pick.includes(p))continue;const d=hypot(p.pos.x-b.pos.x,p.pos.z-b.pos.z),c=craftOf(p.sup);if(d>75||c&&c!==it.c&&items.some(i=>i.c===c))continue;const q=d-(it.c&&c===it.c?25:0)-(p.K.likes[b.cargo]||0)*.4+(p.strength<b.mass*.3?4:0);if(q<bs){bs=q;best=p}}if(!best)break;pick.push(best);men.push(best);sum+=best.strength}
   /* half a team is no use, except for the two heavy things: there the first ones wait for more */
   if(!pick.length||cap()<b.mass*.85&&it.r>1)continue;const old=men.find(m=>!pick.includes(m)),to=(old&&(old.task||old.job).to)||dropSpot(pick[0],b);for(const p of pick){p.job={type:'carry',body:b,to,t0:D.time};free.splice(free.indexOf(p),1)}}}
-/* scrap slabs and bales are left for machines */const USEFUL=new Set(['pail','crate','plate','generator','griddle','drum']);
+/* scrap slabs and bales are left for machines */const USEFUL=new Set(['bit','pail','crate','plate','generator','griddle','drum']);
 const claimed=(fn,p)=>{let n=0;for(const q of D.people)if(q!==p){const t=q.task||q.job;if(t&&fn(t))n++}return n};
 function decide(p){const P=p.pos,c=craftOf(p.sup),H=p.height;
  if(p.afloat){/* swim for the shallows; a craft within reach is better than a long swim */const s=D.sea.sample(P.x+4,P.z,sBuf).bed-D.sea.sample(P.x-4,P.z,sBuf).bed;return{type:'go',x:P.x+clamp(s*2,-3,3),z:P.z-6,for:1.2}}
