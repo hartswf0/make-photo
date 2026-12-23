@@ -3,6 +3,9 @@
 const shore=api.shore=(()=>{
  const OZ=SHORE.oz,Y0=SHORE.y0,G=new T.Group();G.position.set(0,Y0,OZ);scene.add(G);
  D.mods.sort((a,b)=>(a.order||50)-(b.order||50));for(const m of D.mods){D.scene=m.name==='beach'?undefined:G;m.init&&m.init()}D.scene=G;
+ /* the crew can walk inland: past the beach their ground is the yard's */
+ {const s0=D.ground.sample,w0=D.sea.sample,E=.3;D.ground.sample=(x,z,o={})=>{const Z=z+OZ;if(Z>111.5)return s0(x,z,o);const y=ground(x,Z),dx=(ground(x+E,Z)-ground(x-E,Z))/(2*E),dz=(ground(x,Z+E)-ground(x,Z-E))/(2*E),l=1/Math.sqrt(1+dx*dx+dz*dz);o.y=y-Y0;o.nx=-dx*l;o.ny=l;o.nz=-dz*l;o.pack=.9;o.wet=0;o.friction=1;o.cover=0;o.body=null;return o};
+  D.sea.sample=(x,z,o={})=>{if(z>-29)return w0(x,z,o);const f=ground(x,z+OZ)-Y0,wet=pond(x,z+OZ)<1;o.eta=wet?waterY-Y0:f-1;o.bed=f;o.depth=wet?Math.max(0,waterY-Y0-f):0;o.u=o.w=o.v=0;o.foam=0;return o}}
  const v=new V(),so={},out={};
  /* ---------- sand from the yard's last metre to under the sea ---------- */
  const axis=(L)=>{const a=[L[0][0]];for(const [f,t,s] of L){const n=Math.round((t-f)/s);for(let i=1;i<=n;i++)a.push(f+(t-f)*i/n)}return a};
@@ -54,8 +57,8 @@ const shore=api.shore=(()=>{
   if(foot&&foot.z>OZ-22){const d=under(foot.x,foot.z);if(d&&d.craft){foot.x+=d.vx*dt;foot.z+=d.vz*dt}}};
  const depth=(x,z)=>{if(z<OZ-30||abs(x)>47)return z>OZ+20?2:0;D.sea.sample(x,z-OZ,so);return so.depth};
  let acc=0,awake=true,seen=0;const step=dt=>{carry(dt);acc+=dt;let n=0;while(acc>=D.DT&&n<3){if(awake)D.step();acc-=D.DT;n++}if(n===3)acc=0};
- const frame=dt=>{const near=camera.position.z>38||api.all?.whole||D.crafts.some(c=>c.order&&c.phase!=='wait'||Math.hypot(c.body.vel.x,c.body.vel.z)>.4);awake=near;G.visible=sand.visible=near||camera.position.z>-10;if(!near)return;
-  for(const m of D.mods)if(m.name!=='beach'&&m.frame)m.frame(dt,D.time);wu.t.value+=dt;wu.fogD.value=scene.fog.density*.62;if((seen++&1)===0||dt>.03)flood();if(markT&&++markN%6===0){markT=false;tracks.needsUpdate=true}};
+ const frame=dt=>{const near=camera.position.z>38||api.hurt?.wake||api.all?.crewSoul||api.all?.whole||D.crafts.some(c=>c.order&&c.phase!=='wait'||Math.hypot(c.body.vel.x,c.body.vel.z)>.4);awake=near;G.visible=sand.visible=near||camera.position.z>-10;if(!near)return;
+  api.hurt?.frame();for(const m of D.mods)if(m.name!=='beach'&&m.frame)m.frame(dt,D.time);wu.t.value+=dt;wu.fogD.value=scene.fog.density*.62;if((seen++&1)===0||dt>.03)flood();if(markT&&++markN%6===0){markT=false;tracks.needsUpdate=true}};
  const boat=(o)=>{const c=D.makeCraft(o);boats.push(c);return c};
  const load=(m,c,lz=0)=>{const p=c.body.toWorld({x:0,y:c.deckY,z:lz},v);m.x=p.x;m.z=p.z+OZ;m.yaw=c.body.yaw;m.v=m.side=m.steer=m.angular=0;m.alt=m.road=p.y+Y0;m.nose=m.roll=0;m.root.position.set(m.x,m.alt,m.z);m.root.rotation.set(0,m.yaw,0,'YXZ')};
  return {OZ,Y0,G,step,frame,boat,load,boats,mark,depth,under,sand,water,get awake(){return awake},height(x,z,y){const d=under(x,z,y);return d?d.y+Y0:-1e9},world:p=>new V(p.x,p.y+Y0,p.z+OZ),reset(){D.reset();boats.length=0;D.sea.surf=.72}}
