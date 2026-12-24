@@ -96,9 +96,15 @@ Rule: no menu, panel or card is ever drawn over the world. Anything you can choo
 
 - **Hold a finger on anything** (truck, animal, water animal, Slopfeeder with something on) and the view comes closer while its pieces float out round it (`SPACE.open`). Pull one out of the air and put it on anything. Truck parts come off the truck; animal parts are copies, so the animal stays whole. Touch elsewhere and they go back.
 - **Two fingers**, or the wheel, go closer and further: one part, the body, the garage, the yard, the whole map. `SPACE.glide` moves the camera between views without a cut. **A finger on open ground** looks round.
-- You start on land beside the garage. Drive in from either side and it stops you on the stand. Push the left thumb left, right, up or down to drive out that way. Touch another body in the yard to swap it onto the stand.
-- In the garage the left edge holds whose parts (tools, bricks, animals) and the right edge the parts. Tap one or pull it in. Pull a part off an animal on the stand to get a copy.
-- A part you touch gets three rings (turn, tilt, roll) and a ball (size), in the world. Drag the part to slide it; pull it clear to take it off.
+- You land on the beach. Building works everywhere: beach, yard or garage, with the same right edge.
+- **The right edge** (`SHOP.paint`, `spots`, `listOf`) is one rolling strip. Slide up or down it, or use the wheel over it. Touch the top piece to see every kind (bricks, tools, paint, each animal); touch a kind to open it. Tap a piece to put it on what you are; pull it in to place it yourself.
+- Under the strip: the orange tool takes things apart, and the piece with the curved arrow is the last one you added; touch it and it goes back.
+- **Paint** (`dye`): pull a pot onto a piece you added. **Mirror** (in tools): what goes on one side goes on the other.
+- **The left edge** is who you can be. In the garage, touching one drives it onto the stand while the other rolls off.
+- Nothing appears or vanishes: pieces grow out of the edge into your hand (`outOf`), overshoot and settle when they click on (`it.pop`), and shrink back into the edge (`back`). Trucks roll aside (`roll1`), the roof lifts (`roof`), and the camera swings round what it looks at (`SPACE.glide`).
+- In the garage, push the left thumb left, right, up or down to drive out that way.
+- Sound: no noise bed. The engine is silent when parked, the air is heard only at speed, and a compressor stops clipping (end of `quiet.py`).
+- A part you touch gets three rings (turn, tilt, roll) and a ball (size), in the world. Drag the part to slide it; pull it clear to take it off. This works outside the garage too.
 - The arm is its own handle: drag it to swing, tap it to centre, tap what hangs from it to let go.
 - Casting: what the hook will take is outlined and named before you let go. Hold REEL to wind in, pull and let go to SLING.
 - `wide.js`: full-screen button, and keys. WASD or arrows move, Space is the tool (move the mouse while holding it to aim), G garage, F full screen, C camera, X drop, Shift jump. The wheel zooms; Shift and the wheel turn a part. In the garage Q/E turn, R/T tilt, Z/X roll, +/- size, M mirror, Delete off, wheel turns.

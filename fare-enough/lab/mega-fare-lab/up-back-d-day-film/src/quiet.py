@@ -44,3 +44,13 @@ rx("if(far_<40)beep(150+rand()*60,.03)","if(far_<14)knock(m.x,m.z,2)")
 rx("beep(180+rand()*160,.05)}","knock(m.x,m.z,3)}")
 rx("const g0=clamp(1-far/110);if(g0>0){steam(.16*q*g0,.35+.3*q,Math.max(260,1500-420*q));if(p>1.2)steam(.1*q*g0,.7+.3*q,3600)}","const g0=clamp(1-far/60)**2;if(g0>.02&&(clock-(SPL_t.t??-9)>.22||clock<SPL_t.t||p>1.6)){SPL_t.t=clock;steam(.12*q*g0,.35+.3*q,Math.max(240,900-260*q));if(p>1.6)steam(.05*q*g0,.7+.3*q,2200)}")
 rx(" const SPL=(()=>{"," const SPL_t={};const SPL=(()=>{")
+
+# no steady hiss and no buzz: the engine is heard when it works, the air only at speed, and nothing clips
+r("const ctx=new (window.AudioContext||window.webkitAudioContext)(),mix","const ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'playback'}),windG=ctx.createGain(),press=ctx.createDynamicsCompressor(),mix")
+r("idle.type='sawtooth';idle.frequency.value=34;power.gain.value=.07;","idle.type='triangle';idle.frequency.value=48;power.gain.value=0;windG.gain.value=0;press.threshold.value=-20;press.ratio.value=8;press.attack.value=.004;press.release.value=.18;")
+r("for(let i=0;i<samples.length;i++)samples[i]=Math.random()*.12-.06;","{let b=0;const n=samples.length;for(let i=0;i<n;i++){b=(b+.03*(Math.random()*2-1))/1.03;samples[i]=b*1.6}for(let i=0,m=4000;i<m;i++){const k=i/m;samples[n-m+i]=samples[n-m+i]*(1-k)+samples[i]*k*0+samples[0]*k}}")
+r("filter.type='bandpass';","filter.type='lowpass';")
+r("wind.connect(filter).connect(mix);wind.start();mix.gain.value=.001;mix.connect(ctx.destination);audio={ctx,mix,idle,power,filter}","wind.connect(filter).connect(windG).connect(mix);wind.start();mix.gain.value=.001;mix.connect(press).connect(ctx.destination);audio={ctx,mix,idle,power,filter,windG}")
+i=s.index("power.gain.setTargetAtTime(");j=s.index(",n,.08)",i)
+s=s[:i]+"power.gain.setTargetAtTime(watch||foot||api.donkey?.ridden||still||api.all?.soulQ||api.all?.bench||v<.5&&!m.stage&&!crush?0:Math.min(.075,.03+.003*v)"+s[j:].replace(",n,.08)",",n,.16);audio.windG.gain.setTargetAtTime(Math.min(.12,Math.max(0,v-7)*.014),n,.4)",1)
+r("31+m.i*4+45*","46+m.i*4+45*")

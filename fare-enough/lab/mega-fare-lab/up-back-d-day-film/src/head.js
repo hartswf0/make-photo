@@ -72,12 +72,8 @@ const all=api.all=(()=>{
   demo={pin:{g:b.g,i:b.i},t:0,x0:slots[0].x,y0:slots[0].y};studs.set(false);return true};
  const demoStep=dt=>{const d=demo;if(!d)return;if(sticks_.size||part||touch||film){demo=null;return}d.t+=dt;if(d.t>1.75&&!d.done){d.done=true;studs.set(true);studs.equip('brick');if(studs.tap(0,0,d.pin))built++;studs.set(false)}if(d.t>2.5)demo=null};
  const quietNow=()=>bench&&!film||(!aboard||aboard.sub?.build)&&!(war||choosing)&&!whole&&!drag&&!aim&&!film&&!tether.held&&!helm&&(part||demo||hold||shelf||(soul?(soul.q?(soul.q.a.speed||0)<.3:Math.hypot(soul.p.rv.x,soul.p.rv.z)<.3)&&!ragOf():abs(driver.v)<2.2)&&![...sticks_.values()].some(s=>s.moved));
- const paintParts=(w,h,dt)=>{if(bench){partsA=0;slots.length=0;whos.length=0;return}const quiet=quietNow();casting();paintWho(w,h,dt,quiet&&!part);partsA=clamp(partsA+(quiet?dt*3:-dt*4));slots.length=0;if(partsA<.02)return;
-  /* the shelf rolls: drag along it to see more, pull across to take one */
-  const wide=w>h,s=wide?Math.min(56,h*.1+14):62,n=wide?4:5,gap=s*(wide?1:1.12),y0=wide?h*.07+s/2:h*.17,N=SHELF.length;roll+=rollV*dt;rollV*=Math.exp(-dt*5);if(!shelf&&abs(rollV)<.6)roll+=(Math.round(roll)-roll)*Math.min(1,dt*10);
-  for(let k=0;k<N;k++){let u=((k-roll)%N+N)%N;if(u>N-1)u-=N;if(u>n-.05)continue;const e=clamp(Math.min(u+1,n-u)*1.3);if(e<.05)continue;slots.push({k:SHELF[k],x:w-s*.6+(1-partsA)*s,y:y0+u*gap,s:s*(.55+.45*e),a:e})}
-  slots.push({k:'tool',x:w-s*.6+(1-partsA)*s,y:y0+n*gap+s*.12,s,a:1});
-  for(const q of slots){const up=shelf?.k===q.k&&!shelf.rolling?1.12:1;drawPart(q.k,q.x,q.y,q.s*up,(part&&part.k===q.k?.35:1)*partsA*q.a)}
+ const paintParts=(w,h,dt)=>{const quiet=quietNow();casting();paintWho(w,h,dt,quiet&&!part);partsA=clamp(partsA+(quiet?dt*3:-dt*4));slots.length=0;SHOP.paint(w,h,part&&part.k!=='tool'?0:partsA);if(partsA<.02)return;
+  const wide=w>h,s=wide?Math.min(56,h*.1+14):62;
   if(part){const r=ink.getBoundingClientRect(),X=part.x-r.left,Y=part.y-r.top;if(part.k==='tool'){drawPart('tool',X+8,Y+16,s*1.15,1);if(part.tg)word(part.tg.name||'This',X,Math.max(30,Y-44),1,true,18);return}
    const L=studs.spots;let n=0;for(const c of L){if(!studs.fits(c.g))continue;const x=c.u*w,y=(1-c.v)*h,d=Math.hypot(x-X,y-Y);if(d>150||n++>160)continue;g.globalAlpha=.95*(1-d/190);g.fillStyle='#ffe2a8';g.beginPath();g.arc(x,y,clamp(c.screenPitch*.14,1.4,4),0,7);g.fill()}g.globalAlpha=1;if(part.w){const o=part.over;if(o)word(part.set?DOES[part.set](kitOf(part.src).name):'Stitch',X,Math.max(30,Y-40),1,true,20);else if(!part.set&&part.L.length>1)word(String(part.L.length),X+34,Y-22,.9,false,15);return}if(part.pc)return;if(!part.pin)drawPart(part.k,X,Y,s*1.1,1);else if(part.k==='wings'||part.k==='spring')drawPart(part.k,X,Y-30,s,.8)}
 };
