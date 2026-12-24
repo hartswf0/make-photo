@@ -1,7 +1,7 @@
 /* HURT. Everything alive is solid. A slow touch moves it aside; a hard one takes its legs away and the ragdoll has it until it can stand. */
 const hurt=api.hurt=(()=>{
  const TALL=[2.7,2.8,2.7,1.8],boxes=machines.map(m=>({m})),v=new V(),n=new V(),c0=new V(),OZ=SHORE.oz,Y0=SHORE.y0,live=[];let tick=0,wake=false;
- const gather=()=>{for(const b of boxes){const m=b.m,s=sin(m.yaw),c=cos(m.yaw);b.on=!m.slung&&m.root.visible&&!api.all?.together?.far(m);b.x=m.x;b.z=m.z;b.s=s;b.c=c;b.w=m.w*.47;b.l=m.l*.48;b.lo=m.alt+.4+(m.lastL||0);b.hi=m.alt+TALL[m.i]+(m.lastL||0);b.vx=s*(m.v||0)+c*(m.side||0);b.vz=c*(m.v||0)-s*(m.side||0);b.sp=length(b.vx,b.vz)}};
+ const gather=()=>{for(const b of boxes){const m=b.m,s=sin(m.yaw),c=cos(m.yaw);b.far=!!api.all?.together?.far(m);b.on=!m.slung&&m.root.visible;b.x=m.x;b.z=m.z;b.s=s;b.c=c;b.w=m.w*.47;b.l=m.l*.48;b.lo=m.alt+.4+(m.lastL||0);b.hi=m.alt+TALL[m.i]+(m.lastL||0);b.vx=s*(m.v||0)+c*(m.side||0);b.vz=c*(m.v||0)-s*(m.side||0);b.sp=length(b.vx,b.vz)}};
  /* what one ragdoll can touch */
  const env={ground:(x,z,y)=>api.foot?api.foot(x,z,y-.3):ground(x,z,y),water:(x,z)=>z>OZ-25?(shore.depth(x,z)>.15?seaTop(x,z):-99):pond(x,z)<1?waterY:-99,near:[],posts:[],balls:[],push(a,r,b,h){
   for(const B of env.near){const dx=a.x-B.x,dz=a.z-B.z,rx=B.c*dx-B.s*dz,fz=B.s*dx+B.c*dz,px=B.w+r-abs(rx),pz=B.l+r-abs(fz);if(px<=0||pz<=0)continue;const top=B.hi+r-a.y,bot=a.y-B.lo+r;if(top<=0||bot<=0)continue;const k=Math.min(px,pz,top,bot);let nx=0,ny=0,nz=0;if(k===top)ny=1;else if(k===bot)ny=-1;else if(k===px){const s=Math.sign(rx)||1;nx=B.c*s;nz=-B.s*s}else{const s=Math.sign(fz)||1;nx=B.s*s;nz=B.c*s}
@@ -36,7 +36,7 @@ const hurt=api.hurt=(()=>{
    const me=own(q),into=-(me.x*dx+me.z*dz)/d,light=(t.mass||1)<.35+q.mass*1.6;if(a.drive&&into>.6&&light&&!t.held&&!t.anchored){const f=into*(a.leap?1.7:1.05);tether.launch(t,new V(-dx/d*f,a.leap?1.6:.12,-dz/d*f));t.velocity.set(-dx/d*f,a.leap?1.6:.12,-dz/d*f)}
    shift(q,dx/d*(R-d),dz/d*(R-d))}};
  const at=x=>x.q?x.q.root.position:v.set(x.p.pos.x,x.p.pos.y+Y0+.4,x.p.pos.z+OZ);
- const pairs=()=>{live.length=0;for(const q of herd.targets())if(!q.a.apart&&!q.a.seat&&!q.held&&!api.all?.together?.far(q))live.push({q,r:q.donkey?.42:q.radius*.8,m:q.mass,down:!!q.rag});for(const p of D.people)if(!p.seat&&!api.all?.together?.far(p))live.push({p,r:.27,m:2,down:!!p.rag});for(const x of live){const p=at(x);x.x=p.x;x.y=p.y;x.z=p.z}
+ const pairs=()=>{live.length=0;for(const q of herd.targets())if(!q.a.apart&&!q.a.seat&&!q.held&&!api.all?.together?.far(q))live.push({q,r:q.donkey?.42:q.radius*.8,m:q.mass,down:!!q.rag});for(const p of D.people)if(!p.seat&&!api.all?.together?.far(p))live.push({p,r:p.br?p.br*.85:.27,m:2,down:!!p.rag});for(const x of live){const p=at(x);x.x=p.x;x.y=p.y;x.z=p.z}
   for(let i=0;i<live.length;i++)for(let j=i+1;j<live.length;j++){const a=live[i],b=live[j],dx=b.x-a.x,dz=b.z-a.z,R=a.r+b.r;if(abs(dx)>R||abs(dz)>R||abs(a.y-b.y)>.9||a.p&&b.p&&!a.down&&!b.down)continue;const d=length(dx,dz);if(d>=R||d<1e-4)continue;
    if(a.down||b.down){if(a.down&&b.down)continue;const f=a.down?a:b,s=a.down?b:a,G=(f.q||f.p).rag;G.vel(c0);const sp=c0.length();if(sp>2.6&&(s.p||!(s.q.cool>.3))){const V_=c0.clone().multiplyScalar(.75*Math.min(1.2,f.m/s.m+.35)).setY(1.1+sp*.12);s.q?strike(s.q,V_):fell(s.p,V_)}continue}
    const k=(R-d)/d,w=b.m/(a.m+b.m),mv=(o,x,z)=>{if(o.q)shift(o.q,x,z);else{o.p.pos.x+=x;o.p.pos.z+=z}};mv(a,-dx*k*w,-dz*k*w);mv(b,dx*k*(1-w),dz*k*(1-w));
@@ -50,10 +50,10 @@ const hurt=api.hurt=(()=>{
  const person=(p,dt)=>{if(p.seat)return;const x=p.pos.x,z=p.pos.z+OZ,y=p.pos.y+Y0;
   if(p.rag){const G=p.rag,c=run(G);p.pos.x=c.x;p.pos.z=c.z-OZ;p.pos.y=ground(c.x,c.z,c.y+.6)-Y0;p.last.x=p.pos.x;p.last.y=p.pos.y;p.last.z=p.pos.z;p.rv.x=p.rv.z=p.vy=0;
    if((G.t>.6&&G.calm>.6||G.t>7)&&!p.limp){const hip=G.p[0].clone().add(G.p[1]).multiplyScalar(.5),sh=G.p[2].clone().add(G.p[3]).multiplyScalar(.5),dx=sh.x-hip.x,dz=sh.z-hip.z,l=length(dx,dz)||1,e=G.body().elements,up=e[9]>0;p.fdir.x=dx/l;p.fdir.z=dz/l;p.yaw=up?Math.atan2(-dx,-dz):Math.atan2(dx,dz);p.pos.x=hip.x;p.pos.z=hip.z-OZ;p.pos.y=ground(hip.x,hip.z,hip.y+.6)-Y0;p.last.x=p.pos.x;p.last.y=p.pos.y;p.last.z=p.pos.z;p.py=hip.y-Y0;p.fall=1;p.timer=.35;p.fresh=true;p.rag=null;for(const F of p.feet){const a=G.p[11+F.i];F.x=a.x;F.y=a.y-Y0;F.z=a.z-OZ;F.down=false;F.free=true}}return}
-  for(const B of boxes){if(!B.on||abs(B.x-x)>7||abs(B.z-z)>7||y>B.hi-.2||y+1.5<B.lo)continue;const k=inside(B,x,z,.24);if(!k)continue;const rel=(B.vx-p.rv.x)*n.x+(B.vz-p.rv.z)*n.z;
-   if(B.sp>1.5&&rel>1.3){fell(p,new V(B.vx*.86+n.x*.9,clamp(.6+B.sp*.2,.8,4),B.vz*.86+n.z*.9));B.m.v*=.93;impact=Math.max(impact,.22);beep(120,.1);return}p.pos.x+=n.x*k;p.pos.z+=n.z*k}
+  for(const B of boxes){if(!B.on||abs(B.x-x)>7||abs(B.z-z)>7||y>B.hi-.2||y+1.5<B.lo)continue;const k=inside(B,x,z,p.br||.24);if(!k)continue;const rel=(B.vx-p.rv.x)*n.x+(B.vz-p.rv.z)*n.z;
+   if(B.sp>1.5&&rel>1.3){fell(p,new V(B.vx*.86+n.x*.9,clamp(.6+B.sp*.2,.8,4),B.vz*.86+n.z*.9));if(!B.far){B.m.v*=p.br?1-.16*p.br:.93;B.m.tilt=clamp(B.m.v*.012,-.08,.08)}impact=Math.max(impact,B.m===driver||p===api.all?.soulQ?.p?.26:.08);beep(120,.1);if(p.tt)p.tt.sv=-6;return}p.pos.x+=n.x*k;p.pos.z+=n.z*k}
   for(const t of tether.bodies){const o=t.root.position,dx=x-o.x,dz=z-o.z,R=.24+(t.radius||.5)*.86;if(abs(dx)>R||abs(dz)>R||!cargo(t)||y>o.y+(t.halfY||.5)*1.8||y+1.7<o.y)continue;const d=length(dx,dz);if(d>=R||d<1e-4)continue;const w=t.velocity,rel=(w.x*dx+w.z*dz)/d;if(rel>2.2){fell(p,new V(w.x*.8+dx/d*.6,1.3,w.z*.8+dz/d*.6));return}p.pos.x+=dx/d*(R-d);p.pos.z+=dz/d*(R-d)}
-  if(z<112){const q=separate(x,z,.22);p.pos.x+=q[0]-x;p.pos.z+=q[1]-z}};
+  if(z<112){const q=separate(x,z,Math.min(.4,p.br||.22));p.pos.x+=q[0]-x;p.pos.z+=q[1]-z}};
  /* ---------- a few people live in the yard ---------- */
  const crew=()=>{for(const [x,z,look] of[[4.2,-3.5,'cook'],[-5.4,7.5,'pail'],[6.5,20,'quick'],[-7,-14,'wide']]){const p=D.makePerson({look,x,y:ground(x,z)-Y0,z:z-OZ});p.home_=[x,z];p.rest=1e12;p.next=clock+1+rand()*6}api.castCrew?.()};
  const wander=()=>{for(const p of D.people)if(p.home_&&!api.all?.together?.far(p)&&!p.rag&&!p.task&&!p.seat&&!p.rider&&p!==D.active&&clock>p.next){p.next=clock+5+rand()*11;const a=rand()*tau_,r=2+rand()*5;p.give({type:'go',x:clamp(p.home_[0]+sin(a)*r,-30,30),z:p.home_[1]+cos(a)*r-OZ,stop:.4})}},tau_=pi*2;

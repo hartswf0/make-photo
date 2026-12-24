@@ -90,4 +90,12 @@ This replaces the water animals described above.
 - In a match an Animal can press FLY to become a bird and GROUND to go back. From more than two metres up, everyone on that side sees where the other side is.
 - `quiet.py` patches the sound: bricks, boards and distant fish no longer beep. Knocks are short and low, only heard close by, and never more than a few a second.
 
-This is the last version of Up Back: D-Day.
+## The garage, body parts, casting, wide screens (`shop.js`, `power.js`, `wide.js`)
+
+- You start on land beside the garage. Drive in from either side and it stops you on the stand; the OUT buttons drive you off left or right. The arrows at the top change who is on the stand: trucks, animals, Slopfeeders.
+- `shop.js` cuts every animal, on land and in the water, into parts (head, body, tail, legs, wings, fins, back). A part is a kit item of kind `limb`, id `l<uid>.<n>.<animal>-<part>`, and it sits at any place, angle and size on any body. Tap to put one on, or drag it. Drag a placed part to slide it; the dial turns, tilts, rolls or resizes it round the joint. Copy, Mirror, Flip, Off.
+- TAKE IT APART on an animal throws its parts on the floor to build with. The animal grows them back.
+- On the road the jaws bite what is in front, tails wag, legs step, and a pair of wings lets a truck fly.
+- Casting: what the hook will take is outlined and named before you let go. Hold REEL to wind in, pull and let go to SLING, DROP lets go. The ARM pad swings a fitted arm all the way round; tap it to centre.
+- `wide.js`: full-screen button, and keys. WASD or arrows move, Space is the tool (move the mouse while holding it to aim), G garage, F full screen, C camera, X drop, Shift jump. In the garage Q/E turn, R/T tilt, Z/X roll, +/- size, M mirror, Delete off, wheel turns.
+- Another player's truck now hits your characters, and the four Slopfeeders are as wide as they look.

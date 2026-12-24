@@ -9,7 +9,7 @@ const all=api.all=(()=>{
  #aInk{inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
  .aBar{left:0;right:0;height:0;background:#000;transition:height .7s cubic-bezier(.3,0,.2,1);z-index:7;pointer-events:none}
  #aTop{top:0}#aBot{bottom:0}body.aFilm .aBar{height:11.5%}@media(orientation:landscape){body.aFilm .aBar{height:9%}}
- #aSay{left:8%;right:8%;bottom:max(5.5%,calc(env(safe-area-inset-bottom) + 14px));z-index:8;pointer-events:none;text-align:center;font:500 18px/1.35 Georgia,'Times New Roman',serif;text-shadow:0 1px 2px #000,0 0 10px #000a;opacity:0;transition:opacity .5s}body.pow:not(.war):not(.bench):not(.aFilm) #aSay{right:30%;left:4%}body.bench:not(.aFilm) #aSay{left:14px!important;right:104px!important;text-align:left}body.war:not(.bench) #aSay{bottom:auto!important;top:84px!important;text-shadow:0 1px 3px #000,0 0 12px #000}body.bench #aSay{bottom:auto!important;top:14px!important}
+ #aSay{left:8%;right:8%;bottom:max(5.5%,calc(env(safe-area-inset-bottom) + 14px));z-index:8;pointer-events:none;text-align:center;font:500 18px/1.35 Georgia,'Times New Roman',serif;text-shadow:0 1px 2px #000,0 0 10px #000a;opacity:0;transition:opacity .5s}body.pow:not(.war):not(.bench):not(.aFilm) #aSay{right:47%;left:4%}body.bench:not(.aFilm) #aSay{left:14px!important;right:104px!important;text-align:left}body.war:not(.bench) #aSay{bottom:auto!important;top:84px!important;text-shadow:0 1px 3px #000,0 0 12px #000}body.bench #aSay{bottom:auto!important;top:14px!important}
  #aSay.on{opacity:1}
  #aTitle{inset:0;z-index:8;display:grid;place-content:center;text-align:center;pointer-events:none;opacity:0;transition:opacity 1.4s;font:600 clamp(34px,11vw,72px)/1 system-ui,sans-serif;letter-spacing:.24em;padding-left:.24em;text-shadow:0 2px 24px #0007}
  #aTitle small{display:block;font-size:.34em;letter-spacing:.5em;margin-top:1.1em;padding-left:.2em}#aTitle.on{opacity:1}`;
@@ -72,7 +72,7 @@ const all=api.all=(()=>{
   demo={pin:{g:b.g,i:b.i},t:0,x0:slots[0].x,y0:slots[0].y};studs.set(false);return true};
  const demoStep=dt=>{const d=demo;if(!d)return;if(sticks_.size||part||touch||film){demo=null;return}d.t+=dt;if(d.t>1.75&&!d.done){d.done=true;studs.set(true);studs.equip('brick');if(studs.tap(0,0,d.pin))built++;studs.set(false)}if(d.t>2.5)demo=null};
  const quietNow=()=>bench&&!film||(!aboard||aboard.sub?.build)&&!(war||choosing)&&!whole&&!drag&&!aim&&!film&&!tether.held&&!helm&&(part||demo||hold||shelf||(soul?(soul.q?(soul.q.a.speed||0)<.3:Math.hypot(soul.p.rv.x,soul.p.rv.z)<.3)&&!ragOf():abs(driver.v)<2.2)&&![...sticks_.values()].some(s=>s.moved));
- const paintParts=(w,h,dt)=>{const quiet=quietNow();casting();paintWho(w,h,dt,quiet&&!part);partsA=clamp(partsA+(quiet?dt*3:-dt*4));slots.length=0;if(partsA<.02)return;
+ const paintParts=(w,h,dt)=>{if(bench){partsA=0;slots.length=0;whos.length=0;return}const quiet=quietNow();casting();paintWho(w,h,dt,quiet&&!part);partsA=clamp(partsA+(quiet?dt*3:-dt*4));slots.length=0;if(partsA<.02)return;
   /* the shelf rolls: drag along it to see more, pull across to take one */
   const wide=w>h,s=wide?Math.min(56,h*.1+14):62,n=wide?4:5,gap=s*(wide?1:1.12),y0=wide?h*.07+s/2:h*.17,N=SHELF.length;roll+=rollV*dt;rollV*=Math.exp(-dt*5);if(!shelf&&abs(rollV)<.6)roll+=(Math.round(roll)-roll)*Math.min(1,dt*10);
   for(let k=0;k<N;k++){let u=((k-roll)%N+N)%N;if(u>N-1)u-=N;if(u>n-.05)continue;const e=clamp(Math.min(u+1,n-u)*1.3);if(e<.05)continue;slots.push({k:SHELF[k],x:w-s*.6+(1-partsA)*s,y:y0+u*gap,s:s*(.55+.45*e),a:e})}
