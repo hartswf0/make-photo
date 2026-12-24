@@ -1,0 +1,33 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>Take Over · Cerebro</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#101820;color:#fff;font:15px system-ui;overflow:hidden}
+#wrap{position:relative;width:100%;height:100vh;height:100dvh;min-height:300px;isolation:isolate;overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+button{font:bold 11px ui-monospace,monospace;text-transform:uppercase;letter-spacing:.04em;color:inherit;min-width:42px;min-height:44px;background:none;border:0;padding:0 9px;cursor:pointer;text-shadow:0 2px 5px #07131a}
+button:active,button:focus-visible{background:#ffffff24;border-radius:14px}
+header,footer{display:flex;z-index:1;position:absolute;left:0;right:0;align-items:center;justify-content:space-between;padding:0 max(9px,3vw);pointer-events:none}
+header{top:0;padding-top:max(5px,env(safe-area-inset-top));background:linear-gradient(#0510207a,transparent)}
+footer{bottom:0;padding-bottom:max(3px,env(safe-area-inset-bottom))}
+button{pointer-events:auto;touch-action:manipulation}
+#goal{font:500 clamp(18px,3.15vmin,32px)/1.13 Georgia,serif;position:absolute;text-shadow:0 2px 5px #000a;bottom:max(53px,11%);left:50%;transform:translateX(-50%);width:min(93%,650px);text-align:center;pointer-events:none;text-wrap:balance}
+#job{font:bold clamp(10px,2.54vw,13px) ui-monospace,monospace;letter-spacing:.04em;text-transform:uppercase;text-shadow:0 2px 5px #0008;pointer-events:auto}
+#film{font:20px system-ui}#mode{white-space:nowrap}#mode.on{color:#94ffce}
+#go{font-size:16px}#rig{font-size:11px}#pin{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;pointer-events:none;gap:7px}
+#pin b{width:10px;height:10px;border-radius:50%;border:1px solid #f3f5eea0;box-shadow:0 1px 3px #0008}
+#pin b.f{background:#ffc054;border-color:#ffe49f}
+#tray{position:absolute;display:none;inset:0;background:#081522f5;z-index:4;align-content:center;padding:max(8px,3vmin);grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(6,minmax(34px,13%)) 42px;gap:3px}
+#tray button{border-radius:5px;background:#203344;min-width:0;min-height:0;font-size:clamp(11px,2.1vmin,17px);padding:3px}#tray .here{background:#ffe2a5;color:#051523;text-shadow:none}
+#tray [data-special]{grid-column:span 1;font-size:10px}
+@media(max-height:430px){#goal{bottom:42px;font-size:17px}header{padding-top:0}footer{padding-bottom:0}}
+#world{position:absolute;inset:0;pointer-events:none}
+#set{position:absolute;inset:0;background:linear-gradient(180deg,#040d1844,transparent 23%,transparent 61%,#03091533 72%,#020916ed)}
+#goal{bottom:max(71px,12%);font-size:clamp(19px,3.55vmin,34px);max-width:680px}
+#action{position:absolute;bottom:max(48px,8%);text-align:center;width:100%;font:600 12px system-ui;letter-spacing:.02em;text-shadow:0 2px 5px #000;pointer-events:none;color:#ffeca9}
+#hand.on,#mode.on{color:#83ffd3;text-decoration:underline;text-underline-offset:6px}
+header span{display:flex}#job{padding:0;text-align:left}
+#tray{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(10,1fr) 1fr;padding-top:max(14px,env(safe-area-inset-top));padding-bottom:max(14px,env(safe-area-inset-bottom))}
+#tray button{font:600 clamp(10px,1.6vmin,14px) system-ui;text-transform:none;line-height:1.1}
+@media(max-height:540px){#tray{grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(6,1fr)}#goal{bottom:47px;font-size:17px}#action{bottom:27px;font-size:11px}#pin{display:none}}
+@media(max-width:375px){header span button{padding:0 5px;min-width:33px}#job{font-size:9px}}
+</style></head><body><main id="wrap"><canvas id="world" aria-hidden="true"></canvas><canvas id="set" aria-label="Move the camera and act on the scene"></canvas><header><button id="job" aria-label="Choose one of thirty scenes"></button><span><button id="mode" aria-label="Start or stop local head tracking">Head</button><button id="hand" aria-label="Start or stop hand tracking">Hand</button><button id="film" aria-label="Watch film or take over">▶</button></span></header><div id="action"></div><div id="goal" role="status">Building the first set…</div><footer><div><button id="back" aria-label="Previous game">◀</button><button id="rig" aria-label="Change viewing angle">Cerebro</button></div><div id="pin"><b></b><b></b><b></b></div><div><button id="go" aria-label="Retry">↻</button><button id="next" aria-label="Next game">▶</button></div></footer><nav id="tray"></nav></main><script src="three.min.js"></script><script src="game.js"></script></body></html>
