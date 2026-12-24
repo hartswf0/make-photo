@@ -40,8 +40,6 @@ rx("step.t=clock+.045;beep(520+rand()*420,.02)","step.t=clock+.09;knock(o.x.x,o.
 rx("beep(o.wood?170+rand()*90:420+rand()*520,.03)","knock(A.x,A.z,-o.v.y,o.big>.6)")
 rx("if(!b){beep(420,.03);return}const crunch=()=>{impact=Math.max(impact,.1+pw*.03);beep(120,.09);steam(.07,.1,900)}","const nr=me_?1:clamp(1-dist(me(),s)/22);if(!b)return;const crunch=()=>{if(nr<=.05)return;impact=Math.max(impact,(.1+pw*.03)*nr);if(nr>.4)beep(120,.09);steam(.07*nr,.1,700)}")
 rx("if(dist(mine,f.p)<80)beep(48,.16)","if(dist(mine,f.p)<26)beep(48,.16)")
-rx("if(far_<40)beep(150+rand()*60,.03)","if(far_<14)knock(m.x,m.z,2)")
-rx("beep(180+rand()*160,.05)}","knock(m.x,m.z,3)}")
 rx("const g0=clamp(1-far/110);if(g0>0){steam(.16*q*g0,.35+.3*q,Math.max(260,1500-420*q));if(p>1.2)steam(.1*q*g0,.7+.3*q,3600)}","const g0=clamp(1-far/60)**2;if(g0>.02&&(clock-(SPL_t.t??-9)>.22||clock<SPL_t.t||p>1.6)){SPL_t.t=clock;steam(.12*q*g0,.35+.3*q,Math.max(240,900-260*q));if(p>1.6)steam(.05*q*g0,.7+.3*q,2200)}")
 rx(" const SPL=(()=>{"," const SPL_t={};const SPL=(()=>{")
 
@@ -54,3 +52,6 @@ r("wind.connect(filter).connect(mix);wind.start();mix.gain.value=.001;mix.connec
 i=s.index("power.gain.setTargetAtTime(");j=s.index(",n,.08)",i)
 s=s[:i]+"power.gain.setTargetAtTime(watch||foot||api.donkey?.ridden||still||api.all?.soulQ||api.all?.bench||v<.5&&!m.stage&&!crush?0:Math.min(.075,.03+.003*v)"+s[j:].replace(",n,.08)",",n,.16);audio.windG.gain.setTargetAtTime(Math.min(.12,Math.max(0,v-7)*.014),n,.4)",1)
 r("31+m.i*4+45*","46+m.i*4+45*")
+
+# every voice comes from voice.js
+r("function animalCall(q,action='launch'){\n","function animalCall(q,action='launch'){\n if(api.vox)return api.vox(q,action);\n")

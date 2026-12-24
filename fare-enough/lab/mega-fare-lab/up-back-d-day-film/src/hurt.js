@@ -37,7 +37,7 @@ const hurt=api.hurt=(()=>{
    shift(q,dx/d*(R-d),dz/d*(R-d))}};
  const at=x=>x.q?x.q.root.position:v.set(x.p.pos.x,x.p.pos.y+Y0+.4,x.p.pos.z+OZ);
  const pairs=()=>{live.length=0;for(const q of herd.targets())if(!q.a.apart&&!q.a.seat&&!q.held&&!api.all?.together?.far(q))live.push({q,r:q.donkey?.42:q.radius*.8,m:q.mass,down:!!q.rag});for(const p of D.people)if(!p.seat&&!api.all?.together?.far(p))live.push({p,r:p.br?p.br*.85:.27,m:2,down:!!p.rag});for(const x of live){const p=at(x);x.x=p.x;x.y=p.y;x.z=p.z}
-  for(let i=0;i<live.length;i++)for(let j=i+1;j<live.length;j++){const a=live[i],b=live[j],dx=b.x-a.x,dz=b.z-a.z,R=a.r+b.r;if(abs(dx)>R||abs(dz)>R||abs(a.y-b.y)>.9||a.p&&b.p&&!a.down&&!b.down)continue;const d=length(dx,dz);if(d>=R||d<1e-4)continue;
+  for(let i=0;i<live.length;i++)for(let j=i+1;j<live.length;j++){const a=live[i],b=live[j],dx=b.x-a.x,dz=b.z-a.z,R=a.r+b.r;if(abs(dx)>R||abs(dz)>R||abs(a.y-b.y)>.9||a.p&&b.p&&!a.p.br&&!b.p.br&&!a.down&&!b.down)continue;const d=length(dx,dz);if(d>=R||d<1e-4)continue;
    if(a.down||b.down){if(a.down&&b.down)continue;const f=a.down?a:b,s=a.down?b:a,G=(f.q||f.p).rag;G.vel(c0);const sp=c0.length();if(sp>2.6&&(s.p||!(s.q.cool>.3))){const V_=c0.clone().multiplyScalar(.75*Math.min(1.2,f.m/s.m+.35)).setY(1.1+sp*.12);s.q?strike(s.q,V_):fell(s.p,V_)}continue}
    const k=(R-d)/d,w=b.m/(a.m+b.m),mv=(o,x,z)=>{if(o.q)shift(o.q,x,z);else{o.p.pos.x+=x;o.p.pos.z+=z}};mv(a,-dx*k*w,-dz*k*w);mv(b,dx*k*(1-w),dz*k*(1-w));
    const leaper=a.q?.a.leap?a:b.q?.a.leap?b:null,hit=leaper===a?b:a;if(leaper&&!leaper.q.a.leap.done&&leaper.m>hit.m*.32){leaper.q.a.leap.done=true;const L=leaper.q.a.leap,V_=new V(L.vx*.9,1.8,L.vz*.9);hit.q?strike(hit.q,V_):fell(hit.p,V_)}}};

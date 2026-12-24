@@ -109,3 +109,9 @@ Rule: no menu, panel or card is ever drawn over the world. Anything you can choo
 - Casting: what the hook will take is outlined and named before you let go. Hold REEL to wind in, pull and let go to SLING.
 - `wide.js`: full-screen button, and keys. WASD or arrows move, Space is the tool (move the mouse while holding it to aim), G garage, F full screen, C camera, X drop, Shift jump. The wheel zooms; Shift and the wheel turn a part. In the garage Q/E turn, R/T tilt, Z/X roll, +/- size, M mirror, Delete off, wheel turns.
 - Another player's truck now hits your characters, and the four Slopfeeders are as wide as they look.
+
+## Voices and sloplings (`voice.js`, `cast.js`)
+
+- `VOX` gives every land animal, water animal and slopling its own voice, made in the browser from a buzz, moving mouth resonances and breath. They speak when hit, scared, jumping, biting, picked up, landing or when you become them, and now and then when you are close. One idle voice at a time, 4 to 10 seconds apart.
+- Sloplings are solid (`bump`): trucks, trains, junk, loose bricks, walls, animals, people and each other. A slow truck shoves them, a fast one sends them flying and loses a little speed.
+- There are 18, not 63. Touching one makes it hop and talk; it no longer multiplies. Extra ones from a train wreck leave after about 14 seconds, and there are never more than about 26.
