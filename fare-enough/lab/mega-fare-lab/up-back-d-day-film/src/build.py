@@ -1,7 +1,7 @@
 # Builds ../index.html from the Breakaway yard, the D-Day sea and the files beside this one.
 import os
 B=M=os.path.dirname(os.path.abspath(__file__))+'/';LAB=B+'../../'
-MOVIE=(open(M+'head.js').read()+open(M+'apart.js').read()+open(M+'who.js').read()+open(M+'weave.js').read()+open(M+'kit.js').read()+open(M+'mount.js').read()+open(M+'net.js').read()+open(M+'tail.js').read())
+MOVIE=(open(M+'head.js').read()+open(M+'apart.js').read()+open(M+'who.js').read()+open(M+'weave.js').read()+open(M+'kit.js').read()+open(M+'mount.js').read()+open(M+'roll.js').read()+open(M+'net.js').read()+open(M+'bench.js').read()+open(M+'tail.js').read())
 import json,re
 s=open(LAB+'up-back-cerebro/breakaway-v2-leonidas.html').read();n0=len(s)
 def r(a,b,c=1,must=1):
@@ -66,7 +66,7 @@ r("   const item=new T.Color(color);item.turn=turn;\n","   const item=new T.Colo
 r("   heldTile={color:item.getHex(),type:item.gear?.type||'brick'};","   heldTile={color:item.getHex(),type:item.gear?.type||'brick',kind:item.kind};")
 r("   bricks.count=0;bricks.visible=ghost.visible=false;pair(false);","   for(const K of kinds){K.n=0;K.mesh.count=0}kind=null;bricks.count=0;bricks.visible=ghost.visible=false;pair(false);")
 r(" return {props:{geometry,"," return {top:topOf,get kind(){return kind},set kind(k){kind=k},props:{geometry,plastic,")
-r("      const g=a.root,p=g.position,off=a.phase;","      const g=a.root,p=g.position,off=a.phase;if(a.apart){g.visible=false;continue}if(a.seat&&a.name!=='Donkey'){a.fear=a.speed=0;if(a.shadow)a.shadow.position.y=-50;if(a.bird){a.trip=0;a.wait=3;a.pose(t,0,0,0,0,0)}else a.pose(t);continue}")
+r("      const g=a.root,p=g.position,off=a.phase;","      const g=a.root,p=g.position,off=a.phase;if(a.hush&&!a.bird)continue;if(a.apart){g.visible=false;continue}if(a.seat&&a.name!=='Donkey'){a.fear=a.speed=0;if(a.shadow)a.shadow.position.y=-50;if(a.bird){a.trip=0;a.wait=3;a.pose(t,0,0,0,0,0)}else a.pose(t);continue}")
 r("for(const a of api.animals)a.root.visible=cone","for(const a of api.animals)a.root.visible=!a.root.userData.apart&&cone")
 r("function collisions(m,dt){\n","function collisions(m,dt){\n if((m.hop?.y||0)>1.1)return;\n")
 # bricks do not bend: a crash takes parts off, and loose things are solid bodies
