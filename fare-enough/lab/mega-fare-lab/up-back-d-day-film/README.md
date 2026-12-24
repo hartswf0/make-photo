@@ -10,7 +10,16 @@ The Breakaway yard and the D-Day sea in one world. It opens on the landing, then
 - Bricks on an animal or a person click onto their studs, square, one size for that body, stud on stud. Free studs light up while you hold a piece.
 - A claw, tow arm or digger arm works on anyone. What it reaches is marked Grab or Hook. Tap right to take it, tap again to let go.
 - As an animal or a person, go up to any loose wheel and tap right to get on. Push up to roll, pull back before you tip. The big yellow and red wheel in the yard takes you inside: run and it runs, and it breaks what it hits.
-- The garage mark beside the lens takes whatever you are to the builder's garage by the crusher. It holds still, drag goes round it, and the shelf adds claws, tow arms, digger arms and wheels. Colours, Undo, Mirror and Drive out are along the bottom.
+- The flag starts Junkyard War: people against animals, each with a Back full of junk, a crusher, a build pad and a boat. First clear side wins; five minutes at most. An empty side is played by the computer. The shared `?with=` code opens straight into it.
+- The big button is what you can do: the tow truck casts its hook, the garbage truck gulps, the digger scoops, the pickup dashes, a claw grabs, hands carry. Press again to throw. Ride another player and you work their arms while they steer.
+- The picture opens in the diorama view: a long lens from high at the corner, always the same side of the world, with a miniature blur. It steps round trees and rocks. The left thumb points where to go, trucks included; straight back reverses. The lens at the top right steps to behind, side, above, low, front and its eyes.
+- The pond and the sea have a world under them. A yellow submarine waits in each: touch SUB, steer with the left thumb, press the big button to dive. There is gold to find, 5 pieces in the pond and 12 in the sea, a shipwreck, coral, weed, fish that scatter, and a whale.
+- Hold the big button and pull to aim: dots show the arc and a ring shows where it lands. Let go. The garbage truck sprays while you hold. The tow truck's winch hooks junk, yanks trucks, and pulls itself to trees, rocks and the bridge.
+- Boats go where you point too, and back off the sand when you pull away from it. The bridge legs are solid. So are the railway's posts and low decks; where the line is low you can drive across.
+- Big hits slow down and the picture goes wide for a second (no slowing down when others are playing).
+- Over the tracks on the east side is the desert: red rock, cactus, tumbleweed and a town. Touch SALOON when you are near, from a truck or on foot, or walk through the doors; the roof lifts off. Chairs, tables, barrels and cactus can be picked up, thrown and knocked down. The train stops there.
+- The railroad runs round the whole place: over the old stone viaduct at the north end, down a tall trestle to the pond, and across the sea. Touch Train at the left, or the TRAIN button beside it, to get on as anyone. Push up to go faster, down to slow and back up; the big button whistles. Trucks and junk ride the flat cars, and in the war it delivers your junk to the other side. Left alone, it runs itself and makes five stops.
+- The garage mark takes you to the builders pad by the crusher. Touch a part on the shelf and it goes on; touch an arm, legs, wings, head or tail again and it comes off. Push the left thumb, press GO, or touch the garage mark again to leave from where you stand.
 - The lens at the top right, or C, steps the camera: behind, low, side, front, above, eyes. Drag turns it, pinch comes closer.
 - Hold still and touch Play together for a QR code. Up to four phones share the yard. `?with=ABCDE` (any five letters except I, L and O) is a standing code: the first to open it keeps the yard, the rest join. Phones connect directly, with the PeerJS server making the introduction.
 - Add `?yard` to the address to skip the landing.
@@ -23,7 +32,14 @@ The Breakaway yard and the D-Day sea in one world. It opens on the landing, then
 | `kit.js` | Trucks cut into named parts, the hand, the green outline, bricks, crashes. |
 | `mount.js` | Stud grids on the living, and arms that work. |
 | `roll.js` | Riding wheels: balance on top, run inside. |
-| `bench.js` | The builder's garage: the stand, spare parts, colours, undo, mirror. |
+| `bench.js` | The builder's garage: the stand, spare parts, animal parts, colours, undo. |
+| `power.js` | The big button: taking, casting, throwing. |
+| `war.js` | Junkyard War: the ground, the junk, the sides, the computer's team, the score. |
+| `smoke.js` | Smoke, steam, exhaust and dust, all in one draw. |
+| `desert.js` | The desert and the saloon town. |
+| `cine.js` | Bridge and boat collisions, steering a boat, aiming, the winch, slow moments, the saloon button. |
+| `water.js` | The pond, the sea floor, fish, the whale, the submarines. |
+| `rail.js` | The railroad: track, bridges, stations, the train, riding, cargo. |
 | `net.js` | Playing together: who runs what, and the ways phones reach each other. |
 | `weave.js` | Traded limbs and what they can do, riding and driving. |
 | `apart.js` | Animals and scenery taken to pieces. |
@@ -31,3 +47,37 @@ The Breakaway yard and the D-Day sea in one world. It opens on the landing, then
 | `head.js`, `tail.js` | The picture: shelf, touch, camera, captions. |
 | `shore.js` | Joins the sea to the yard. |
 | `beast_*.js`, `beasts.py` | The animals. |
+
+## The cast and the thirteen passes (`cast.js`)
+From Slopfeeder (`hartswf0/bolas/paeleo/slopfeeder`). Everything is drawn here in code; no footage is used.
+
+- **Yellow, Orange, Purple and Black** are people in the game's sense: be them, lift them, put them on the train. Eyes turn before feet; a planted foot stays planted.
+- **The workforce.** Touch a worker and the group doubles. Drag one to carry it. Drive into them and they scatter. They queue on the pier, wait on platforms and ride in the coach. They are local to each phone and are not sent in multiplayer.
+- **Vehicles look back**: engine, four machines, boats, submarines. Their eyes are placed by casting a ray at the bodywork.
+- **The tower** walks on six legs beyond the bridge. **One passenger**: Yellow in a bucket; bring a boat or the submarine alongside and take it ashore.
+- **The eyes at the top right** step through the passes, 00 to 13. The world keeps its place; the light, colour and what is present change. `?pass=8` opens on one. Each pass keeps what the earlier ones added: figures from 04, faces on vehicles from 05, the city from 08, workers from 09, the hand and the bucket from 10, the tower from 12, the pier line in 13. Pass 03 marks where each body's weight is.
+
+## Train, lake and fish
+- `rail.js`: engine 2027 (12.6 m), tender, two flat cars, boxcar, tank car, coach, caboose. Rods and crossheads are worked out from the crank. Tightest curve 19 m. Trees are kept 9.5 m from the line.
+- `water.js`: the lake (`LAKE`, `LAKEP` in build.py) is about 40 by 56 m and just under 5 m deep, with an island, a jetty, a boathouse and a waterfall. Fish are lofted bodies that bend as they swim and school by keeping together, keeping apart and turning together. Shark, rays, turtle, jellyfish, whale.
+
+## In the water, and breaking (`swim.js`, `break.js`)
+- **Be a fish, an alligator, a shark or the Lake Thing.** Touch one, or pick it at the left edge when you are near water. Touch any schooling fish to be that kind. They share the submarine's seat, camera and network messages (`BIO`, `bios`).
+- Hold LEAP to go down, let go to fly out. BITE or GRAB takes hold of a worker, knocks people and animals over, and breaks track, bridge piers and submarines. Fish and sharks eat what is smaller and grow. The alligator and the Lake Thing walk on land.
+- **Swim** as any person: hold DIVE to go down, let go to come up and out. Four-legged animals paddle.
+- **Fish** as any person at the water's edge: FISH, wait, PULL when the float goes under, hold REEL and ease off while it runs. In the lake the alligator sometimes takes it.
+- **Splashes** (`SPL`): a torn crown, drops, a column after a big one, foam and drops on the lens. Anything that goes through the surface makes one (`wetWatch`).
+- **The railroad breaks** in lengths of four metres (`SEGS`), into the pieces it was built from (`SHARD`). A fast truck, the digger, something heavy thrown, a boat hard against a pier, a bite, or the orange tool will do it. The level crossing is spared.
+- The train stops for a gap when nobody is driving. If it cannot, or somebody drives it on, it wrecks and is lifted back on after about 17 seconds. MEND puts track back at once; otherwise a crew does after 17 seconds.
+- **The submarines break** after three knocks, one very hard one, or two bites, and rebuild in 15 seconds.
+- Fishing is local to each phone. Animals, breaks, wrecks and mends are sent.
+
+## Water animals you build, and a world that comes apart (`aqua.js`, `bio.js`, `works.js`, `town.js`)
+This replaces the water animals described above.
+- **`aqua.js`** makes each animal from brick panels: a head with a working jaw, a body in three lengths, a stem in two, a tail, fins and a back piece. Any head goes on any body (`PRE` holds the ready-made ones, `PARTS_` the choices). The Lake Thing is an original design.
+- **`bio.js`** runs them. A spine of seven points bends, trails and collides with people, trucks, boats, fish, junk and each other, and goes limp when thrown. DOWN and UP change depth. BITE eats what is small enough, holds people and junk, and tears bricks off anything else. Hurt animals lose the bricks nearest the blow and regrow them by eating.
+- BUILD swaps parts and colours; bricks from the shelf click onto the plate on the back. Your build is remembered on that device.
+- The camera goes under the surface with you (`wetCam`), for animals, swimmers and submarines.
+- **`works.js`** knows every brick of the town, stations, train cars, reef, lake shore and garage. `smash` knocks bricks out and what they held up falls; `bit` pulls one out by hand; `mendNear` puts them back. Bricks can be built onto any of it.
+- **`town.js`**: five buildings you can enter: saloon, general store, jail, bank and livery stable.
+- Two players see the same builds, damage and mending. A brick pulled out by hand shows only as missing on the other phone.

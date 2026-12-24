@@ -55,7 +55,7 @@ const hurt=api.hurt=(()=>{
   for(const t of tether.bodies){const o=t.root.position,dx=x-o.x,dz=z-o.z,R=.24+(t.radius||.5)*.86;if(abs(dx)>R||abs(dz)>R||!cargo(t)||y>o.y+(t.halfY||.5)*1.8||y+1.7<o.y)continue;const d=length(dx,dz);if(d>=R||d<1e-4)continue;const w=t.velocity,rel=(w.x*dx+w.z*dz)/d;if(rel>2.2){fell(p,new V(w.x*.8+dx/d*.6,1.3,w.z*.8+dz/d*.6));return}p.pos.x+=dx/d*(R-d);p.pos.z+=dz/d*(R-d)}
   if(z<112){const q=separate(x,z,.22);p.pos.x+=q[0]-x;p.pos.z+=q[1]-z}};
  /* ---------- a few people live in the yard ---------- */
- const crew=()=>{for(const [x,z,look] of[[4.2,-3.5,'cook'],[-5.4,7.5,'pail'],[6.5,20,'quick'],[-7,-14,'wide']]){const p=D.makePerson({look,x,y:ground(x,z)-Y0,z:z-OZ});p.home_=[x,z];p.rest=1e12;p.next=clock+1+rand()*6}};
+ const crew=()=>{for(const [x,z,look] of[[4.2,-3.5,'cook'],[-5.4,7.5,'pail'],[6.5,20,'quick'],[-7,-14,'wide']]){const p=D.makePerson({look,x,y:ground(x,z)-Y0,z:z-OZ});p.home_=[x,z];p.rest=1e12;p.next=clock+1+rand()*6}api.castCrew?.()};
  const wander=()=>{for(const p of D.people)if(p.home_&&!api.all?.together?.far(p)&&!p.rag&&!p.task&&!p.seat&&!p.rider&&p!==D.active&&clock>p.next){p.next=clock+5+rand()*11;const a=rand()*tau_,r=2+rand()*5;p.give({type:'go',x:clamp(p.home_[0]+sin(a)*r,-30,30),z:p.home_[1]+cos(a)*r-OZ,stop:.4})}},tau_=pi*2;
  const step=dt=>{tick++;gather();wake=false;for(const p of D.people){if(abs(p.pos.x-camera.position.x)<50&&abs(p.pos.z+OZ-camera.position.z)<50)wake=true;person(p,dt)}if(tick%3===0)pairs();if(tick%45===0)wander()};
  const frame=()=>{for(const p of D.people)if(p.rag)p.ragPts=p.rag.p.map((a,i)=>{const o=p.ragPts?.[i]||[0,0,0];o[0]=a.x;o[1]=a.y-Y0;o[2]=a.z-OZ;return o});else p.ragPts=null};

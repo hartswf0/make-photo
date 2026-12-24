@@ -1,7 +1,7 @@
 # Builds ../index.html from the Breakaway yard, the D-Day sea and the files beside this one.
 import os
 B=M=os.path.dirname(os.path.abspath(__file__))+'/';LAB=B+'../../'
-MOVIE=(open(M+'head.js').read()+open(M+'apart.js').read()+open(M+'who.js').read()+open(M+'weave.js').read()+open(M+'kit.js').read()+open(M+'mount.js').read()+open(M+'roll.js').read()+open(M+'net.js').read()+open(M+'bench.js').read()+open(M+'tail.js').read())
+MOVIE=(open(M+'head.js').read()+open(M+'apart.js').read()+open(M+'who.js').read()+open(M+'weave.js').read()+open(M+'kit.js').read()+open(M+'mount.js').read()+open(M+'roll.js').read()+open(M+'net.js').read()+open(M+'power.js').read()+open(M+'bench.js').read()+open(M+'smoke.js').read()+open(M+'rail.js').read()+open(M+'war.js').read()+open(M+'desert.js').read()+open(M+'town.js').read()+open(M+'cine.js').read()+open(M+'water.js').read()+open(M+'aqua.js').read()+open(M+'swim.js').read()+open(M+'bio.js').read()+open(M+'break.js').read()+open(M+'works.js').read()+open(M+'cast.js').read()+open(M+'tail.js').read())
 import json,re
 s=open(LAB+'up-back-cerebro/breakaway-v2-leonidas.html').read();n0=len(s)
 def r(a,b,c=1,must=1):
@@ -27,15 +27,37 @@ rb(" put('torso',O[0],O[1],O[2],X,U,Z,k*bw"," {const f=p.fr||(p.fr=new Float32Ar
 rb("for(const F of p.feet){const w=.9*k*(.55+.45*bw);","for(const F of p.feet){if(p.noLegs)break;const w=.9*k*(.55+.45*bw);")
 rb("put('head',N1[0],N1[1],N1[2],hX,hU,hZ,hs,hs,hs,K.mask);","if(!p.noHead)put('head',N1[0],N1[1],N1[2],hX,hU,hZ,hs,hs,hs,K.mask);")
 rb("hat=(kind,y,z,sc,col)=>{","hat=(kind,y,z,sc,col)=>{if(p.noHead)return;")
+rb("function pose(p,dt){","function pose(p,dt){mute=p.toon!==undefined;pose_(p,dt);mute=false}\nfunction pose_(p,dt){")
+rb("let sink=null,yo=0;","let sink=null,yo=0,mute=false;")
+rb(" const m=byKind[kind],i=m.count;if(i>=CAP[kind])return;"," if(mute)return;const m=byKind[kind],i=m.count;if(i>=CAP[kind])return;")
 dd=open(B+'solid.js').read()+'\n'+open(B+'rag.js').read()+'\n'+'\n'.join('/* D-Day: '+f+' */\n'+parts_[f] for f in man).replace('</script','<\\/script')
-r("<script>\n(async()=>{\n'use strict';","<script>\n"+dd+"\nwindow.SHORE={oz:140,y0:-2.95};\n</script>\n<script>\n(async()=>{\n'use strict';")
+r("<script>\n(async()=>{\n'use strict';","<script>\n"+dd+"\nwindow.SHORE={oz:140,y0:-2.95};\nwindow.RC=[[48,-30],[48,-15],[47.5,0],[47,16],[47,32],[48,50],[47,70],[47,90],[47,110],[48,130],[46,152],[36,168],[18,174],[0,175],[-18,174],[-36,168],[-46,152],[-48,130],[-47,110],[-47,90],[-48,70],[-50,50],[-50,30],[-50.5,10],[-51.5,-10],[-53.5,-30],[-57,-48],[-62,-66],[-68,-83],[-70,-98],[-66.7,-110.5],[-57.5,-119.6],[-45,-123],[-32,-123],[-18,-123],[-6,-123],[6,-123],[18,-123],[32,-123],[45,-123],[57.5,-119.6],[66.7,-110.5],[70,-98],[68,-84],[61.5,-70],[54.5,-57],[50,-44]];\nwindow.LINE=(x,z)=>{let m=1e9;for(let i=0;i<RC.length;i++){const [ax,az]=RC[i],[bx,bz]=RC[(i+1)%RC.length],dx=bx-ax,dz=bz-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz)));m=Math.min(m,Math.hypot(x-ax-dx*t,z-az-dz*t))}return m};\nwindow.LAKE=(x,z)=>{const u=(x-35)/20,v=(z+59)/28,a=Math.atan2(v,u);return Math.hypot(u,v)/(1+.09*Math.sin(3*a+1.1)+.05*Math.sin(5*a+.4))};\nwindow.LAKEP=(a,k)=>{const r=k*(1+.09*Math.sin(3*a+1.1)+.05*Math.sin(5*a+.4));return[35+Math.cos(a)*20*r,-59+Math.sin(a)*28*r]};\n</script>\n<script>\n(async()=>{\n'use strict';")
 # ground: the hill at the far end opens, and the road runs down to the beach
 r("+sm(58,100,z)*(6+5*cos(x*.08))","+sm(58,100,z)*sm(44,84,abs(x))*(6+5*cos(x*.08))")
-r("function relief(x,z){\n","function relief(x,z){\n if(z>84){const D_=window.D,a=abs(x),b=SHORE.y0+D_.beachProfile(x,z-SHORE.oz)+D_.duneHeight(x,z-SHORE.oz)*(1-sm(90,100,z)*0),cliff=sm(58,86,a)*(9+6*sin(x*.07+z*.05)+3*sin(z*.17))*(1-sm(176,226,z)),c=b+cliff;return z>=98?c:mix(relief0(x,z),c,sm(84,98,z))}return relief0(x,z)}\nfunction relief0(x,z){\n")
+r("function relief(x,z){\n","function relief(x,z){\n if(z>84){const D_=window.D,a=abs(x),b=SHORE.y0+D_.beachProfile(x,z-SHORE.oz)+D_.duneHeight(x,z-SHORE.oz)*(1-sm(90,100,z)*0)-sm(180,206,z)*4.2,cliff=sm(58,86,a)*(9+6*sin(x*.07+z*.05)+3*sin(z*.17))*(1-sm(176,226,z)),c=b+cliff;return z>=98?c:mix(relief0(x,z),c,sm(84,98,z))}return relief0(x,z)}\nfunction relief0(x,z){\n")
 r("function ground(x,z){\n","function ground(x,z,top){\n if(z>112){const S=api.shore;let y=z<SHORE.oz+60&&abs(x)<47&&S?D.ground.sample(x,z-SHORE.oz,SHORE).y+SHORE.y0:relief(x,z);if(S&&abs(x)<49)y=Math.max(y,S.height(x,z,top));return y}\n")
 r(" const height=(x,z)=>{\n"," const height=(x,z)=>{\n   if(z>112)return ground(x,z);\n")
 s=s.replace(",-148,92)",",-148,196)").replace("||b>92)return false","||b>196)return false").replace("||z>91||","||z>195||").replace("wet=pond(m.x,m.z)<1","wet=(m.z>112?(api.shore?.depth(m.x,m.z)>.1?0:9):pond(m.x,m.z))<1")
 r(" if(abs(x)<6.8+p||pond"," if(z>90+3*sin(x*.3)&&abs(x)<70||abs(x)<6.8+p||pond")
+r("function relief0(x,z){\n","function desD(x,z){return Math.max(abs(x-86)-22,abs(z-38)-30)}\nfunction relief0(x,z){\n",1)
+r(" return y+1.85*sm(-54,-65,z)"," if(x>38&&z>-6&&z<84){const c=sm(5,15,abs(z-38)),t=mix(.55,2.2,sm(46,64,x));if(x<72)y=mix(t,y,c+(1-c)*(1-sm(40,46,x)));const q=desD(x,z);if(q<13){const flat=sm(6,14,Math.max(abs(x-80)-22,abs(z-33)-8));y=mix(2.2+flat*(.55*sin(x*.19+z*.12)+.4*sin(z*.27-x*.08)),y,sm(0,13,q))}}\n return y+1.85*sm(-54,-65,z)")
+r("  data[i]=mix(78+bare*50,144+13*a,m)*shade;","  {const q=window.LAKE(x,z);if(q<1.3){const t=1-sm(1.06,1.24,q+w*.07),g_=sm(.94,1.04,q),O=[mix(78+bare*50,144+13*a,m),mix(89+bare*9,111+8*a,m),mix(50+bare*11,79+7*a,m)].map(v=>v*shade),S=[mix(92,172,g_),mix(92,148,g_),mix(62,106,g_)],h=1+a*.05+s*.12;for(let k=0;k<3;k++)data[i+k]=mix(O[k],S[k]*h,t);data[i+3]=255;continue}}\n  {const dq=x>38&&z>-14?Math.max(1-sm(-1,12,desD(x,z)+w*7),(1-sm(3,8,abs(z-38)+w*3))*sm(43,58,x)):0;if(dq>0){const h=(1+a*.05+s*.1+.05*b)*(1+.05*sin((x+z*.6)*1.3+a*2)),rk=sm(-3,9,desD(x,z)+w*4),O=[mix(78+bare*50,144+13*a,m),mix(89+bare*9,111+8*a,m),mix(50+bare*11,79+7*a,m)].map(v=>v*shade),S=[mix(188,164,rk),mix(126,78,rk),mix(76,46,rk)];for(let k=0;k<3;k++)data[i+k]=mix(O[k],S[k]*h,dq);data[i+3]=255;continue}}\n  data[i]=mix(78+bare*50,144+13*a,m)*shade;")
+r("c=mix(vec3(l),c,1.012);","c=mix(vec3(l),c,1.012+film.y);c+=film.y*mix(vec3(-.13,.02,.15),vec3(.17,.05,-.16),smoothstep(.12,.78,l))*.55;shade-=film.y*1.7*dot(q,q)*(1.+dot(q,q));")
+r("optics.tune.value.set(-.07,.16,.16);","{const d_=api.all?.dio;optics.tune.value.set(d_?0:-.07,d_?.72:.16,d_?.2:.16)}")
+r("optics.iris.value=","optics.iris.value=(api.all?.dio?1.35:1)*")
+r("optics.film.value.set(1.035,0);","optics.film.value.set(api.all?.dio?1.05:1.035,api.all?.dio?.15:0);")
+r("pond=(x,z)=>Math.hypot((x-35)/11,(z+42)/8)","pond=window.LAKE")
+r("[35,-42,16,14],","")
+r("Math.hypot((x-35)/11,(z+42)/8)<1.2","window.LAKE(x,z)<1.02")
+r("Math.hypot((p.x-35)/11,(p.z+42)/8)<1.2","window.LAKE(p.x,p.z)<1.02")
+r("-1.28*(1-sm(.7,1.18,pond(x,z)))","")
+r(" return y+1.85*sm(-54,-65,z)"," {const q=window.LAKE(x,z);if(q<1.8){y=mix(waterY+.4,y,sm(1.04,1.7,q));y-=1.35*(1-sm(.9,1.07,q))+3.9*(1-sm(.22,.95,q));y=mix(y,waterY+1,1-sm(2.4,7,Math.hypot(x-28,z+68)))}}\n return y+1.85*sm(-54,-65,z)")
+r("const rings=Array.from({length:9}","const rings=api.rings=Array.from({length:9}")
+r("abs(z+123)<4+p||abs(z+42)<3+p","abs(z+123)<4+p||window.LINE(x,z)<(p>1?9.5:2.2+p)||abs(z+42)<3+p")
+r("iris:{value:1}, tune:{value:new THREE.Vector3()}, film:{value:new THREE.Vector2()}","iris:{value:1}, tune:{value:new THREE.Vector3()}, film:{value:new THREE.Vector2()},ga:{value:new THREE.Color(0)},gb:{value:new THREE.Color(.5,.5,.5)},gc:{value:new THREE.Color(1,1,1)},gp:{value:new THREE.Vector4(0,1,1,1)}")
+r("  const lensPass=new THREE.ShaderMaterial({","  window.GRADE=optics;\n  const lensPass=new THREE.ShaderMaterial({")
+r("    uniform float iris;\n","    uniform float iris;uniform vec3 ga,gb,gc;uniform vec4 gp;\n")
+r("      c+=(seed-.5)*.010;","      {float g0=clamp(dot(c,vec3(.27,.62,.11)),0.,1.);vec3 rm=g0<.5?mix(ga,gb,smoothstep(0.,1.,g0*2.)):mix(gb,gc,g0*2.-1.);c=mix(vec3(g0),c,gp.y);c=mix(c,rm+(c-g0)*.82,gp.x);c=((c-.46)*gp.z+.46)*gp.w;}\n      c+=(seed-.5)*.010;")
 # the yard's soil turns to sand
 r("data[i]=mix(78+bare*50,144+13*a,m)*shade;","if(z>78&&abs(x)<76+w*8){const q2=sm(84,99,z+w*5)*(1-sm(56,72,abs(x)+w*8)),h=215+18*a;data[i]=mix(mix(78+bare*50,144+13*a,m)*shade,h*.98,q2);data[i+1]=mix(mix(89+bare*9,111+8*a,m)*shade,h*.82,q2);data[i+2]=mix(mix(50+bare*11,79+7*a,m)*shade,h*.6,q2);data[i+3]=255;continue}\n  data[i]=mix(78+bare*50,144+13*a,m)*shade;")
 r("function scar(x,z,r,color='#39221495'){","function scar(x,z,r,color='#39221495'){if(z>127)return api.shore?.mark(x,z,r,'#4a35205c');")
@@ -52,8 +74,8 @@ r("resetPlay(){leonidas.clear();","resetPlay(){api.shore?.reset();api.all?.reset
 r("else if(k==='m')panel();","else if(k==='m')api.all.setWhole(!api.all.whole);")
 r("<title>Up Back · Breakaway v2</title>","<title>Up Back · D-Day</title>\n<meta name=\"claude:search\" content=\"A 3D brick salvage-yard game for a phone browser. Trucks land from boats, crash into real parts and go back together by pulling each part to its green outline. Build with bricks, trade parts with animals, ride and drive anything. Also a LEGO-like physics sandbox, demolition and building game.\">")
 r("UP BACK   /   BREAKAWAY  02","UP BACK")
-r("distanceToPoint(camera.position)<132","distanceToPoint(camera.position)<(api.all?.whole?999:132)")
-r("(api.studs?.active?0:aperture)","(api.studs?.active||api.all?.whole?0:aperture)")
+r("distanceToPoint(camera.position)<132","distanceToPoint(camera.position)<(api.all?.whole?999:api.all?.dio?172:132)")
+r("(api.studs?.active?0:aperture)","(api.studs?.active||api.all?.whole?0:aperture*(api.all?.wet?.22:1))")
 r(" return {tap,undo,reset,update,stacks:occupied,"," return {props:{geometry,wings,wingMat,coilShape,springMat},get spots(){return eligible||[]},fits:g=>tool==='brick'||animalHosts.has(g.host),tap,undo,reset,update,stacks:occupied,")
 # any piece can be a brick
 r(" const cap=512, height=1.18;"," const cap=2048, height=1.18,topOf=s=>{let y=0;if(s)for(const it of s.items)y+=it.kind?it.h:height;return y},kinds=new Set();let kind=null;\n const putKind=(it,m)=>{const K=it.kind;let M=K.mesh;if(!M||K.n>=K.cap){const c=(K.cap||16)*2,N=new T.InstancedMesh(K.geo,K.mat,c);N.setColorAt(0,new T.Color(1,1,1));N.frustumCulled=false;N.castShadow=N.receiveShadow=true;N.name='Placed pieces';if(M){for(let i=0;i<K.n;i++){M.getMatrixAt(i,kt);N.setMatrixAt(i,kt);M.getColorAt(i,kc);N.setColorAt(i,kc)}scene.remove(M);M.dispose()}K.cap=c;K.mesh=M=N;scene.add(M);kinds.add(K)}kt.copy(m).scale(ks.setScalar(it.s));M.setMatrixAt(K.n,kt);M.setColorAt(K.n++,K.white?kw:it)},kt=new T.Matrix4(),ks=new V(),kc=new T.Color(),kw=new T.Color(1,1,1),endKinds=()=>{for(const K of kinds){K.mesh.count=K.n;K.mesh.visible=K.n>0;if(K.n)K.mesh.instanceMatrix.needsUpdate=K.mesh.instanceColor.needsUpdate=true}};")
@@ -90,4 +112,7 @@ cut("     if(q.cool>0){q.cool-=dt;continue}\n","toss(p,9,2.25,0xcfab79);beep(159
 r(" return {targets:()=>bodies,step,reset,bindSaddles}"," return {targets:()=>bodies,suspend,resume,step,reset,bindSaddles}")
 r("     q.held=false;q.foe=null;\n     const a=q.a;","     q.held=false;q.foe=null;q.rag=null;q.dangling=false;\n     const a=q.a;a.drive=a.leap=null;a.limp=a.apart=false;")
 r("stepPlay(dt){api.shore?.step(dt);","stepPlay(dt){api.shore?.step(dt);api.all?.pre(dt);api.hurt?.step(dt);")
+r("function separate(x,z,pad){\n for(let b of obstacles){","""const obsG={m:new Map(),n:-1,t:-9},NONE_=[],obsNear=(x,z)=>{if(obsG.n!==obstacles.length||clock-obsG.t>.8||clock<obsG.t){obsG.n=obstacles.length;obsG.t=clock;obsG.m.clear();for(const o of obstacles){const R=Math.max(abs(o.r),o.R||0)+2.6;if(!(R<99))continue;for(let i=Math.floor((o.x-R)/4);i<=Math.floor((o.x+R)/4);i++)for(let j=Math.floor((o.z-R)/4);j<=Math.floor((o.z+R)/4);j++){const k=i*4096+j;let L=obsG.m.get(k);if(!L)obsG.m.set(k,L=[]);L.push(o)}}}return obsG.m.get(Math.floor(x/4)*4096+Math.floor(z/4))||NONE_};
+function separate(x,z,pad){
+ for(let b of pad>2.5?obstacles:obsNear(x,z)){""")
 open(B+'../index.html','w').write(s);print(n0,len(s))
