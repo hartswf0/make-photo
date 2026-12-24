@@ -1,7 +1,7 @@
 /* HURT. Everything alive is solid. A slow touch moves it aside; a hard one takes its legs away and the ragdoll has it until it can stand. */
 const hurt=api.hurt=(()=>{
  const TALL=[2.7,2.8,2.7,1.8],boxes=machines.map(m=>({m})),v=new V(),n=new V(),c0=new V(),OZ=SHORE.oz,Y0=SHORE.y0,live=[];let tick=0,wake=false;
- const gather=()=>{for(const b of boxes){const m=b.m,s=sin(m.yaw),c=cos(m.yaw);b.on=!m.slung&&m.root.visible;b.x=m.x;b.z=m.z;b.s=s;b.c=c;b.w=m.w*.47;b.l=m.l*.48;b.lo=m.alt+.4+(m.lastL||0);b.hi=m.alt+TALL[m.i]+(m.lastL||0);b.vx=s*(m.v||0)+c*(m.side||0);b.vz=c*(m.v||0)-s*(m.side||0);b.sp=length(b.vx,b.vz)}};
+ const gather=()=>{for(const b of boxes){const m=b.m,s=sin(m.yaw),c=cos(m.yaw);b.on=!m.slung&&m.root.visible&&!api.all?.together?.far(m);b.x=m.x;b.z=m.z;b.s=s;b.c=c;b.w=m.w*.47;b.l=m.l*.48;b.lo=m.alt+.4+(m.lastL||0);b.hi=m.alt+TALL[m.i]+(m.lastL||0);b.vx=s*(m.v||0)+c*(m.side||0);b.vz=c*(m.v||0)-s*(m.side||0);b.sp=length(b.vx,b.vz)}};
  /* what one ragdoll can touch */
  const env={ground,water:(x,z)=>z>OZ-25?(shore.depth(x,z)>.15?seaTop(x,z):-99):pond(x,z)<1?waterY:-99,near:[],posts:[],balls:[],push(a,r,b,h){
   for(const B of env.near){const dx=a.x-B.x,dz=a.z-B.z,rx=B.c*dx-B.s*dz,fz=B.s*dx+B.c*dz,px=B.w+r-abs(rx),pz=B.l+r-abs(fz);if(px<=0||pz<=0)continue;const top=B.hi+r-a.y,bot=a.y-B.lo+r;if(top<=0||bot<=0)continue;const k=Math.min(px,pz,top,bot);let nx=0,ny=0,nz=0;if(k===top)ny=1;else if(k===bot)ny=-1;else if(k===px){const s=Math.sign(rx)||1;nx=B.c*s;nz=-B.s*s}else{const s=Math.sign(fz)||1;nx=B.s*s;nz=B.c*s}
@@ -23,7 +23,7 @@ const hurt=api.hurt=(()=>{
   if(!G.up0||G.t<G.upAt+.8)return true;
   a.ragSkin(G);q.root.updateWorldMatrix(true,false);a.ragKeep?.();const e=G.body().elements;a.yaw=Math.atan2(e[8],e[10]);p.set(c.x,ground(c.x,c.z)+q.offset,c.z);q.root.rotation.set(0,a.yaw,0,q.order);q.rag=null;a.ragEnd();q.velocity.set(0,-1,0);q.spin=0;q.hops=99;return true};
  const dangle=q=>{const a=q.a;if(!a.ragStart)return;const G=q.rag||begin(q);q.dangling=true;G.pin=G.pin||new V();G.pin.copy(q.root.position);G.up=0;run(G)};
- const strike=(q,V_,spin=1,foe)=>{api.all?.unride?.(q);herd.suspend(q);q.velocity.copy(V_);q.rag=null;q.spin=spin;if(foe&&(q.name==='Dog'||q.name==='Raccoon')&&!q.a.drive)q.foe=foe;if(q.donkey)api.donkey.bray();animalCall(q);if(q.wings||q.mutant.wing)q.gliding=true};
+ const strike=(q,V_,spin=1,foe)=>{api.all?.unride?.(q);api.all?.together?.claim(q);herd.suspend(q);q.velocity.copy(V_);q.rag=null;q.spin=spin;if(foe&&(q.name==='Dog'||q.name==='Raccoon')&&!q.a.drive)q.foe=foe;if(q.donkey)api.donkey.bray();animalCall(q);if(q.wings||q.mutant.wing)q.gliding=true};
  const shift=(q,dx,dz)=>{const p=q.root.position;if(q.donkey){const S=api.donkey.state;S.x+=dx;S.z+=dz}else{p.x+=dx;p.z+=dz}};
  const inside=(B,x,z,r)=>{const dx=x-B.x,dz=z-B.z,rx=B.c*dx-B.s*dz,fz=B.s*dx+B.c*dz,px=B.w+r-abs(rx),pz=B.l+r-abs(fz);if(px<=0||pz<=0)return 0;if(px<pz){const s=Math.sign(rx)||1;n.set(B.c*s,0,-B.s*s);return px}const s=Math.sign(fz)||1;n.set(B.s*s,0,B.c*s);return pz};
  const own=q=>{const a=q.a,s=a.speed||(q.donkey?api.donkey.state.speed||0:0);return v.set(sin(a.yaw)*s,0,cos(a.yaw)*s)};
@@ -36,14 +36,14 @@ const hurt=api.hurt=(()=>{
    const me=own(q),into=-(me.x*dx+me.z*dz)/d,light=(t.mass||1)<.35+q.mass*1.6;if(a.drive&&into>.6&&light&&!t.held&&!t.anchored){const f=into*(a.leap?1.7:1.05);tether.launch(t,new V(-dx/d*f,a.leap?1.6:.12,-dz/d*f));t.velocity.set(-dx/d*f,a.leap?1.6:.12,-dz/d*f)}
    shift(q,dx/d*(R-d),dz/d*(R-d))}};
  const at=x=>x.q?x.q.root.position:v.set(x.p.pos.x,x.p.pos.y+Y0+.4,x.p.pos.z+OZ);
- const pairs=()=>{live.length=0;for(const q of herd.targets())if(!q.a.apart&&!q.a.seat&&!q.held)live.push({q,r:q.donkey?.42:q.radius*.8,m:q.mass,down:!!q.rag});for(const p of D.people)if(!p.seat)live.push({p,r:.27,m:2,down:!!p.rag});for(const x of live){const p=at(x);x.x=p.x;x.y=p.y;x.z=p.z}
+ const pairs=()=>{live.length=0;for(const q of herd.targets())if(!q.a.apart&&!q.a.seat&&!q.held&&!api.all?.together?.far(q))live.push({q,r:q.donkey?.42:q.radius*.8,m:q.mass,down:!!q.rag});for(const p of D.people)if(!p.seat&&!api.all?.together?.far(p))live.push({p,r:.27,m:2,down:!!p.rag});for(const x of live){const p=at(x);x.x=p.x;x.y=p.y;x.z=p.z}
   for(let i=0;i<live.length;i++)for(let j=i+1;j<live.length;j++){const a=live[i],b=live[j],dx=b.x-a.x,dz=b.z-a.z,R=a.r+b.r;if(abs(dx)>R||abs(dz)>R||abs(a.y-b.y)>.9||a.p&&b.p&&!a.down&&!b.down)continue;const d=length(dx,dz);if(d>=R||d<1e-4)continue;
    if(a.down||b.down){if(a.down&&b.down)continue;const f=a.down?a:b,s=a.down?b:a,G=(f.q||f.p).rag;G.vel(c0);const sp=c0.length();if(sp>2.6&&(s.p||!(s.q.cool>.3))){const V_=c0.clone().multiplyScalar(.75*Math.min(1.2,f.m/s.m+.35)).setY(1.1+sp*.12);s.q?strike(s.q,V_):fell(s.p,V_)}continue}
    const k=(R-d)/d,w=b.m/(a.m+b.m),mv=(o,x,z)=>{if(o.q)shift(o.q,x,z);else{o.p.pos.x+=x;o.p.pos.z+=z}};mv(a,-dx*k*w,-dz*k*w);mv(b,dx*k*(1-w),dz*k*(1-w));
    const leaper=a.q?.a.leap?a:b.q?.a.leap?b:null,hit=leaper===a?b:a;if(leaper&&!leaper.q.a.leap.done&&leaper.m>hit.m*.32){leaper.q.a.leap.done=true;const L=leaper.q.a.leap,V_=new V(L.vx*.9,1.8,L.vz*.9);hit.q?strike(hit.q,V_):fell(hit.p,V_)}}};
  /* ---------- people ---------- */
  const RP=[.1,.1,.11,.11,.12,.15,.1,.07,.07,.06,.06,.06,.06,.05,.05];
- const fell=(p,V_,spin=.9)=>{api.all?.unride?.(p);if(p.rag){p.rag.add(V_);return}const {parts}=D.crewPose(p,0),k=p.height/1.75,bw=p.bulk,t=parts.find(q=>q.kind==='torso').m,un=(i,s)=>new V(t[i]/s,t[i+1]/s,t[i+2]/s),X=un(0,k*bw),U=un(3,k),Z=un(6,k*(.45+.55*bw)),O=new V(t[9],t[10]+Y0,t[11]+OZ),w=(x,y,z)=>O.clone().addScaledVector(X,x*k).addScaledVector(U,y*k).addScaledVector(Z,z*k),hx=.105*(.6+.4*bw),sx=.315*bw;
+ const fell=(p,V_,spin=.9)=>{api.all?.unride?.(p);api.all?.together?.claim(p);if(p.rag){p.rag.add(V_);return}const {parts}=D.crewPose(p,0),k=p.height/1.75,bw=p.bulk,t=parts.find(q=>q.kind==='torso').m,un=(i,s)=>new V(t[i]/s,t[i+1]/s,t[i+2]/s),X=un(0,k*bw),U=un(3,k),Z=un(6,k*(.45+.55*bw)),O=new V(t[9],t[10]+Y0,t[11]+OZ),w=(x,y,z)=>O.clone().addScaledVector(X,x*k).addScaledVector(U,y*k).addScaledVector(Z,z*k),hx=.105*(.6+.4*bw),sx=.315*bw;
   const rest=[w(hx,0,0),w(-hx,0,0),w(sx,.41,0),w(-sx,.41,0),w(0,.25,-.15),w(0,.72,.02),w(0,.7,.17),w(hx,-.4,0),w(-hx,-.4,0),w(sx,.11,0),w(-sx,.11,0),w(hx,-.79,0),w(-hx,-.79,0),w(sx,-.15,0),w(-sx,-.15,0)],now=rest.map(q=>q.clone()),by=(kind,i)=>parts.filter(q=>q.kind===kind)[i]?.m,o=(m,e)=>m&&new V(m[9]-(e?m[3]:0),m[10]-(e?m[4]:0)+Y0,m[11]-(e?m[5]:0)+OZ);
   for(let i=0;i<2;i++){now[7+i]=o(by('shin',i))||now[7+i];now[11+i]=o(by('shin',i),1)||now[11+i];now[9+i]=o(by('fore',i))||now[9+i];now[13+i]=o(by('fore',i),1)||now[13+i]}
   if(p.carry)p.give(null);p.rag=new Rag(now,rest,RP.map(x=>x*k));p.rag.kick(V_,spin);p.task=p.job=null;p.sup=null;p.climb=null;p.state='down';beep(190,.07);const s=['Rude.','Ow.','Really?','My hat.'];if(rand()<.5)p.say?.(s[Math.floor(rand()*4)])};
@@ -56,7 +56,7 @@ const hurt=api.hurt=(()=>{
   if(z<112){const q=separate(x,z,.22);p.pos.x+=q[0]-x;p.pos.z+=q[1]-z}};
  /* ---------- a few people live in the yard ---------- */
  const crew=()=>{for(const [x,z,look] of[[4.2,-3.5,'cook'],[-5.4,7.5,'pail'],[6.5,20,'quick'],[-7,-14,'wide']]){const p=D.makePerson({look,x,y:ground(x,z)-Y0,z:z-OZ});p.home_=[x,z];p.rest=1e12;p.next=clock+1+rand()*6}};
- const wander=()=>{for(const p of D.people)if(p.home_&&!p.rag&&!p.task&&!p.seat&&!p.rider&&p!==D.active&&clock>p.next){p.next=clock+5+rand()*11;const a=rand()*tau_,r=2+rand()*5;p.give({type:'go',x:clamp(p.home_[0]+sin(a)*r,-30,30),z:p.home_[1]+cos(a)*r-OZ,stop:.4})}},tau_=pi*2;
+ const wander=()=>{for(const p of D.people)if(p.home_&&!api.all?.together?.far(p)&&!p.rag&&!p.task&&!p.seat&&!p.rider&&p!==D.active&&clock>p.next){p.next=clock+5+rand()*11;const a=rand()*tau_,r=2+rand()*5;p.give({type:'go',x:clamp(p.home_[0]+sin(a)*r,-30,30),z:p.home_[1]+cos(a)*r-OZ,stop:.4})}},tau_=pi*2;
  const step=dt=>{tick++;gather();wake=false;for(const p of D.people){if(abs(p.pos.x-camera.position.x)<50&&abs(p.pos.z+OZ-camera.position.z)<50)wake=true;person(p,dt)}if(tick%3===0)pairs();if(tick%45===0)wander()};
  const frame=()=>{for(const p of D.people)if(p.rag)p.ragPts=p.rag.p.map((a,i)=>{const o=p.ragPts?.[i]||[0,0,0];o[0]=a.x;o[1]=a.y-Y0;o[2]=a.z-OZ;return o});else p.ragPts=null};
  return {step,frame,fly,dangle,touch,strike,fell,crew,boxes,get wake(){return wake}}

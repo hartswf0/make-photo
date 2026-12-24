@@ -1,7 +1,7 @@
 # Builds ../index.html from the Breakaway yard, the D-Day sea and the files beside this one.
 import os
 B=M=os.path.dirname(os.path.abspath(__file__))+'/';LAB=B+'../../'
-MOVIE=(open(M+'head.js').read()+open(M+'apart.js').read()+open(M+'who.js').read()+open(M+'weave.js').read()+open(M+'kit.js').read()+open(M+'tail.js').read())
+MOVIE=(open(M+'head.js').read()+open(M+'apart.js').read()+open(M+'who.js').read()+open(M+'weave.js').read()+open(M+'kit.js').read()+open(M+'mount.js').read()+open(M+'net.js').read()+open(M+'tail.js').read())
 import json,re
 s=open(LAB+'up-back-cerebro/breakaway-v2-leonidas.html').read();n0=len(s)
 def r(a,b,c=1,must=1):
@@ -77,6 +77,11 @@ r("   if(!t||t.kind!=='cargo'||blocked(t)||t===held&&!release)return false;\n","
 r(" return {step,reset,down,up,cancel,\n"," return {step,reset,down,up,cancel,damage,\n")
 r("   t.cooldown=Math.max(0,(t.cooldown||0)-dt);\n   if(t.wasHeld){","   if(api.kit?.ruin(t,dt))return;\n   t.cooldown=Math.max(0,(t.cooldown||0)-dt);\n   if(t.wasHeld){")
 r(" function parked(t){\n"," function parked(t){\n   if(api.kit)return;\n")
+# together: the libraries the yard already carries, and scenery that breaks the same way for everyone
+r("  ondata:null,onchange:null};","  ondata:null,onchange:null,peer:()=>peerLibrary(),code:()=>qrLibrary()};")
+r("   impact=Math.max(impact,.2);reclaim(t);return true\n","   all.slice(-binsUsed.length).forEach((o,j)=>o.nid=t.nid+'.'+j);impact=Math.max(impact,.2);reclaim(t);api.all?.together?.netSplit(t,speed,contactPoint);return true\n")
+r(" return {targets:()=>all,ram,"," return {releasePart,split,targets:()=>all,ram,")
+r(" api.hands?.leave();unride();release();still=false;foot=null;driver=machines[i];"," {const o=api.all?.together?.taken(machines[i]);if(o){api.all.busy(o);return}}\n api.hands?.leave();unride();release();still=false;foot=null;driver=machines[i];")
 # animals: the ragdoll takes over from the old wobble, and every machine and thing is solid to them
 r("     if(q.held)continue;\n     if(a.airborne){","     if(a.apart||a.seat)continue;if(q.held){api.hurt?.dangle(q);continue}\n     if(a.airborne){")
 r("   q.age+=dt;\n   const s=q.mutant,glide=","   q.age+=dt;\n   if(api.hurt?.fly(q,dt)&&q.rag)return;\n   const s=q.mutant,glide=")
