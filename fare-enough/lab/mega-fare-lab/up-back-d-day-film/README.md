@@ -10,7 +10,7 @@ The Breakaway yard and the D-Day sea in one world. It opens on the landing, then
 - Bricks on an animal or a person click onto their studs, square, one size for that body, stud on stud. Free studs light up while you hold a piece.
 - A claw, tow arm or digger arm works on anyone. What it reaches is marked Grab or Hook. Tap right to take it, tap again to let go.
 - As an animal or a person, go up to any loose wheel and tap right to get on. Push up to roll, pull back before you tip. The big yellow and red wheel in the yard takes you inside: run and it runs, and it breaks what it hits.
-- The flag starts Junkyard War: people against animals, each with a Back full of junk, a crusher, a build pad and a boat. First clear side wins; five minutes at most. An empty side is played by the computer. The shared `?with=` code opens straight into it.
+- **The match: Slopfeeders against Animals.** Each side has a Back with 14 pieces of junk and a crusher. First to empty their own Back wins; after five minutes, fewest left wins. As soon as a friend joins by link or QR code, both phones ask for a side, then count down 3, 2, 1. Both show the winner, and either player can press PLAY AGAIN. The flag starts it alone, against the computer. "Just the yard, no match" skips it.
 - The big button is what you can do: the tow truck casts its hook, the garbage truck gulps, the digger scoops, the pickup dashes, a claw grabs, hands carry. Press again to throw. Ride another player and you work their arms while they steer.
 - The picture opens in the diorama view: a long lens from high at the corner, always the same side of the world, with a miniature blur. It steps round trees and rocks. The left thumb points where to go, trucks included; straight back reverses. The lens at the top right steps to behind, side, above, low, front and its eyes.
 - The pond and the sea have a world under them. A yellow submarine waits in each: touch SUB, steer with the left thumb, press the big button to dive. There is gold to find, 5 pieces in the pond and 12 in the sea, a shipwreck, coral, weed, fish that scatter, and a whale.
@@ -81,3 +81,13 @@ This replaces the water animals described above.
 - **`works.js`** knows every brick of the town, stations, train cars, reef, lake shore and garage. `smash` knocks bricks out and what they held up falls; `bit` pulls one out by hand; `mendNear` puts them back. Bricks can be built onto any of it.
 - **`town.js`**: five buildings you can enter: saloon, general store, jail, bank and livery stable.
 - Two players see the same builds, damage and mending. A brick pulled out by hand shows only as missing on the other phone.
+
+## Up high, and quiet (`high.js`, `quiet.py`)
+
+- `high.js` draws the top of everything that stands still, from above, into two height maps (the top surface, and the floors near the ground), 25 cm a cell. It redraws a tile when something there breaks or is mended.
+- Birds land on roofs and signs, fly over what is ahead of them, and walk in through doors when pushed gently. Tap to climb higher; let go to settle on the nearest perch.
+- Cat, raccoon, squirrel and rat: tap facing a wall and they climb it. Walk off a roof and they fall.
+- In a match an Animal can press FLY to become a bird and GROUND to go back. From more than two metres up, everyone on that side sees where the other side is.
+- `quiet.py` patches the sound: bricks, boards and distant fish no longer beep. Knocks are short and low, only heard close by, and never more than a few a second.
+
+This is the last version of Up Back: D-Day. The next one starts in a new folder.

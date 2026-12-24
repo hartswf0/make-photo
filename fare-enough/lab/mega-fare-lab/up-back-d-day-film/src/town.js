@@ -30,5 +30,5 @@
     /* anvil and horseshoes */B.box(.5,.5,.5,X-1,.27,Z-1.2,W2,F);B.box(.7,.18,.26,X-1,.62,Z-1.2,IR,F);B.box(.3,.2,.2,X-1,.5,Z-1.2,IR,F);for(let i=0;i<4;i++)U.put(new T.TorusGeometry(.13,.035,6,12,4.6),0x8d9196,U.at(-X+.18,1.7,Z-1-i*.5,pi/2,0,-.7).premultiply(F))}});
   function w_(X){return X*2-.4}
   mill.bank=bank}
- const townIn=(p,no)=>{if(no)return null;for(const h of HOUSES)if(abs(p.x-h.cx)<h.w/2+.2&&(h.saloon?p.z-h.cz<h.d/2+1.4&&p.z-h.cz>-h.d/2:abs(p.z-h.cz)<h.d/2+(soul?.6:0)))return h;return null};
+ const townIn=(p,no)=>{if(no)return null;for(const h of HOUSES)if(!(p.y>h.y+2.75)&&abs(p.x-h.cx)<h.w/2+.2&&(h.saloon?p.z-h.cz<h.d/2+1.4&&p.z-h.cz>-h.d/2:abs(p.z-h.cz)<h.d/2+(soul?.6:0)))return h;return null};
  let hinNow=null;const townStep=(dt,h)=>{hinNow=h;for(const q of HOUSES)q.lid.visible=q!==h;if(!gates.length)return;const L=alive_();for(const d of gates){let k=0;for(const h of L){if(h.on||riders.has(h))continue;const o=posOf(h);if(abs(o.x-d.x)>d.w+.2||abs(o.z-d.z)>1.1)continue;const s=Math.sign(d.z-o.z)||1,q=(1.1-abs(d.z-o.z))*1.5;if(q>abs(k))k=q*s*d.f}d.v+=((k*d.e*-1-d.a)*(k?60:30)-d.v*(k?9:2.8))*dt;d.a+=d.v*dt;d.o.rotation.y=clamp(d.a,-1.8,1.8);if(abs(d.v)>2.2&&!(d.c>clock)){d.c=clock+.5;beep(180,.03)}}};

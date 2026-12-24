@@ -3,7 +3,7 @@ const hurt=api.hurt=(()=>{
  const TALL=[2.7,2.8,2.7,1.8],boxes=machines.map(m=>({m})),v=new V(),n=new V(),c0=new V(),OZ=SHORE.oz,Y0=SHORE.y0,live=[];let tick=0,wake=false;
  const gather=()=>{for(const b of boxes){const m=b.m,s=sin(m.yaw),c=cos(m.yaw);b.on=!m.slung&&m.root.visible&&!api.all?.together?.far(m);b.x=m.x;b.z=m.z;b.s=s;b.c=c;b.w=m.w*.47;b.l=m.l*.48;b.lo=m.alt+.4+(m.lastL||0);b.hi=m.alt+TALL[m.i]+(m.lastL||0);b.vx=s*(m.v||0)+c*(m.side||0);b.vz=c*(m.v||0)-s*(m.side||0);b.sp=length(b.vx,b.vz)}};
  /* what one ragdoll can touch */
- const env={ground,water:(x,z)=>z>OZ-25?(shore.depth(x,z)>.15?seaTop(x,z):-99):pond(x,z)<1?waterY:-99,near:[],posts:[],balls:[],push(a,r,b,h){
+ const env={ground:(x,z,y)=>api.foot?api.foot(x,z,y-.3):ground(x,z,y),water:(x,z)=>z>OZ-25?(shore.depth(x,z)>.15?seaTop(x,z):-99):pond(x,z)<1?waterY:-99,near:[],posts:[],balls:[],push(a,r,b,h){
   for(const B of env.near){const dx=a.x-B.x,dz=a.z-B.z,rx=B.c*dx-B.s*dz,fz=B.s*dx+B.c*dz,px=B.w+r-abs(rx),pz=B.l+r-abs(fz);if(px<=0||pz<=0)continue;const top=B.hi+r-a.y,bot=a.y-B.lo+r;if(top<=0||bot<=0)continue;const k=Math.min(px,pz,top,bot);let nx=0,ny=0,nz=0;if(k===top)ny=1;else if(k===bot)ny=-1;else if(k===px){const s=Math.sign(rx)||1;nx=B.c*s;nz=-B.s*s}else{const s=Math.sign(fz)||1;nx=B.s*s;nz=B.c*s}
    const d=Math.min(k,.16);a.x+=nx*d;a.y+=ny*d;a.z+=nz*d;b.x+=nx*d;b.y+=ny*d;b.z+=nz*d;const vn=((a.x-b.x)*nx+(a.y-b.y)*ny+(a.z-b.z)*nz)/h,want=B.vx*nx+B.vz*nz,j=Math.max(0,want-vn)*h;b.x-=nx*j;b.y-=ny*j;b.z-=nz*j;if(ny>0){b.x+=(a.x-b.x-B.vx*h)*.25;b.z+=(a.z-b.z-B.vz*h)*.25}}
   for(const o of env.posts){const dx=a.x-o.x,dz=a.z-o.z,R=o.r+r,d=length(dx,dz);if(d>=R||d<1e-5)continue;const k=(R-d)/d;a.x+=dx*k;a.z+=dz*k;b.x+=dx*k*.85;b.z+=dz*k*.85}
@@ -21,7 +21,7 @@ const hurt=api.hurt=(()=>{
   if(!q.held&&!G.up0&&(G.t>.5&&G.calm>.55||G.t>6.5)&&!a.limp){G.up0=true;G.up=.75;G.upAt=G.t}
   if(G.up0&&a.limp)G.up0=false,G.up=0;
   if(!G.up0||G.t<G.upAt+.8)return true;
-  a.ragSkin(G);q.root.updateWorldMatrix(true,false);a.ragKeep?.();const e=G.body().elements;a.yaw=Math.atan2(e[8],e[10]);p.set(c.x,ground(c.x,c.z)+q.offset,c.z);q.root.rotation.set(0,a.yaw,0,q.order);q.rag=null;a.ragEnd();q.velocity.set(0,-1,0);q.spin=0;q.hops=99;return true};
+  a.ragSkin(G);q.root.updateWorldMatrix(true,false);a.ragKeep?.();const e=G.body().elements;a.yaw=Math.atan2(e[8],e[10]);p.set(c.x,(api.foot?api.foot(c.x,c.z,c.y):ground(c.x,c.z))+q.offset,c.z);q.root.rotation.set(0,a.yaw,0,q.order);q.rag=null;a.ragEnd();q.velocity.set(0,-1,0);q.spin=0;q.hops=99;return true};
  const dangle=q=>{const a=q.a;if(!a.ragStart)return;const G=q.rag||begin(q);q.dangling=true;G.pin=G.pin||new V();G.pin.copy(q.root.position);G.up=0;run(G)};
  const strike=(q,V_,spin=1,foe)=>{api.all?.unride?.(q);api.all?.together?.claim(q);herd.suspend(q);q.velocity.copy(V_);q.rag=null;q.spin=spin;if(foe&&(q.name==='Dog'||q.name==='Raccoon')&&!q.a.drive)q.foe=foe;if(q.donkey)api.donkey.bray();animalCall(q);if(q.wings||q.mutant.wing)q.gliding=true};
  const shift=(q,dx,dz)=>{const p=q.root.position;if(q.donkey){const S=api.donkey.state;S.x+=dx;S.z+=dz}else{p.x+=dx;p.z+=dz}};

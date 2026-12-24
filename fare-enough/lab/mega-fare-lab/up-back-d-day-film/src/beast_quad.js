@@ -26,17 +26,18 @@
     a.root.userData.partOf=i=>{const w=joint[i*3+2]>.5?joint[i*3+1]:joint[i*3];return w===23&&data[i*3+2]>-.2?0:w};
     let oldW=null;a.ragKeep=()=>{oldW=a.root.matrixWorld.clone();mtx.forEach((m,i)=>old[i].copy(m))};
     a.ragEnd=()=>{if(!oldW)return;a.root.updateWorldMatrix(true,false);rI.copy(a.root.matrixWorld).invert().multiply(oldW);old.forEach(m=>m.premultiply(rI));fade=1;init=false;act='look';actT=actD=0;for(const k in Q)Q[k]=dQ[k]=0};
-    a.go=(t,dt,alert)=>{if(a.drive){a.drive.alive=true;alert=false;a.fear=0}const p=a.root.position,dr=a.drive;if(dr){a.tx=p.x+sin(dr.h)*dr.s*6;a.tz=p.z+cos(dr.h)*dr.s*6;if(dr.s>.05)a.wait=3;else if(a.wait<2&&a.wait>0)a.wait=2}const ax=a.tx-p.x,az=a.tz-p.z,dist=Math.hypot(ax,az),run=a.fear>0;let turn=Math.atan2(ax,az)-a.yaw;turn=Math.atan2(sin(turn),cos(turn));const far=far_=dist>.22*s+.1;
+    a.go=(t,dt,alert)=>{if(a.drive){a.drive.alive=true;alert=false;a.fear=0}const p=a.root.position,dr=a.drive;if(api.foot&&(a.gy===undefined||Math.abs(p.y-a.h-(a.leap?.y||0)-a.gy)>.9))a.gy=api.foot(p.x,p.z,p.y);if(dr){a.tx=p.x+sin(dr.h)*dr.s*6;a.tz=p.z+cos(dr.h)*dr.s*6;if(dr.s>.05)a.wait=3;else if(a.wait<2&&a.wait>0)a.wait=2}const ax=a.tx-p.x,az=a.tz-p.z,dist=Math.hypot(ax,az),run=a.fear>0;let turn=Math.atan2(ax,az)-a.yaw;turn=Math.atan2(sin(turn),cos(turn));const far=far_=dist>.22*s+.1;
       let up=1-cl((Q.hip+abs2(Q.sh))/(legH*.7)),want=dr?(far?dr.s*a.run*(a.skate?1.9:a.noLegs?1.3:1)*(mouse?1.15:1)*(.25+.75*max(0,cos(turn))):0):far?Math.min(dist*2.2,a.run*(a.skate?1.8:1)*(run?1:mouse?.3:.21))*Math.max(run?.25:.06,cos(turn))*(run?Math.max(.4,up):up*up):0;
       a.speed+=(want-a.speed)*min(1,dt*(run||dr?11:4.5));if(!far&&a.speed<.03)a.speed=0;
       if(far)a.yaw+=Math.max(-1,Math.min(1,turn*(run?3:1.6)))*dt*(run||dr?8:mouse?5:2.9)*(run||dr?1:up);
       if(a.speed>0){p.x+=sin(a.yaw)*a.speed*dt;p.z+=cos(a.yaw)*a.speed*dt}
-      const J=a.leap;if(J){J.vy=a.wing?Math.max(-2.2,J.vy-(J.vy<0?3.4:6)*dt):J.vy-11*dt;J.y+=J.vy*dt;p.x+=J.vx*dt;p.z+=J.vz*dt;if(J.y<=0&&J.vy<0){a.leap=null;init=false}}
-      if(api.clearBody&&!(J&&J.y>.8)){const q=api.clearBody(p.x,p.z,.16*a.L);p.x=q[0];p.z=q[1]}
-      a.root.rotation.set(0,a.yaw,0);a.pose(t)};
+      const J=a.leap;if(J?.clm){J.vx=J.vz=0;J.vy=3.3+11*dt}if(J){J.vy=a.wing?Math.max(-2.2,J.vy-(J.vy<0?3.4:6)*dt):J.vy-11*dt;J.y+=J.vy*dt;p.x+=J.vx*dt;p.z+=J.vz*dt;if(J.y<=0&&J.vy<0){a.leap=null;init=false}}
+      if(api.clearBody&&!(J&&(J.y>.8||J.clm))&&!(a.gy>ground(p.x,p.z)+1.2)){const q=api.clearBody(p.x,p.z,.16*a.L);p.x=q[0];p.z=q[1]}
+      if(api.foot&&!a.seat){const L=a.leap,g0=a.gy??ground(p.x,p.z),H=g0+(L?Math.max(L.y,0):0),g=api.foot(p.x,p.z,H-(L?.12:0));if(L){L.y+=g0-g;if(L.clm&&H>L.clm+.1){L.clm=0;L.vy=2.6;L.vx=sin(a.yaw)*3;L.vz=cos(a.yaw)*3}}else if(g<g0-.45)a.leap={y:g0-g,vy:0,vx:sin(a.yaw)*a.speed,vz:cos(a.yaw)*a.speed,done:true};a.gy=g}
+      a.root.rotation.order=a.leap?.clm?'YXZ':'XYZ';a.root.rotation.set(a.leap?.clm?-1.2:0,a.yaw,0);a.pose(t)};
     const abs2=v=>v<0?-v:0;
     const norm2=v=>v-Math.floor(v);
-    const gnd=(x,z)=>a.seat?a.seat.y:ground(x,z)+(a.lift||0),hideParts=()=>{if(a.noLegs)for(const l of limbs)for(let k=0;k<4;k++){const m=mtx[l.id+k];u1.copy(l.Av).applyMatrix4(mtx[l.front?0:23]);m.makeScale(0,0,0).setPosition(u1)}if(a.noHead){u1.copy(NP).applyMatrix4(mtx[0]);for(const k of[1,3,4])mtx[k].makeScale(0,0,0).setPosition(u1)}};a.root.userData.bind=()=>({data,cols,idx,limbs,mat:pelts,neck:NP,nose:NB,tail0:TB[0],tail1:TB[3]});
+    const gnd=(x,z)=>a.seat?a.seat.y:(()=>{if(!api.foot||a.gy===undefined)return ground(x,z);const y=api.foot(x,z,a.gy);return y<a.gy-.5?a.gy:y})()+(a.lift||0),hideParts=()=>{if(a.noLegs)for(const l of limbs)for(let k=0;k<4;k++){const m=mtx[l.id+k];u1.copy(l.Av).applyMatrix4(mtx[l.front?0:23]);m.makeScale(0,0,0).setPosition(u1)}if(a.noHead){u1.copy(NP).applyMatrix4(mtx[0]);for(const k of[1,3,4])mtx[k].makeScale(0,0,0).setPosition(u1)}};a.root.userData.bind=()=>({data,cols,idx,limbs,mat:pelts,neck:NP,nose:NB,tail0:TB[0],tail1:TB[3]});
     a.pose=(t)=>{
       let dt=oldTime<0?0:min(.05,max(0,t-oldTime));oldTime=t;tick++;
       const r=a.root,P=r.position,leap=a.leap?.y||0,off_=a.airborne||a.actor?.recover>0,air=off_||leap>.02,Y=off_?0:r.rotation.y,cy=cos(Y),sy=sin(Y),off=t+a.phase*3.27;
