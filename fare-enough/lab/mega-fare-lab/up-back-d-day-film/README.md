@@ -90,4 +90,4 @@ This replaces the water animals described above.
 - In a match an Animal can press FLY to become a bird and GROUND to go back. From more than two metres up, everyone on that side sees where the other side is.
 - `quiet.py` patches the sound: bricks, boards and distant fish no longer beep. Knocks are short and low, only heard close by, and never more than a few a second.
 
-This is the last version of Up Back: D-Day. The next one starts in a new folder.
+This is the last version of Up Back: D-Day.
