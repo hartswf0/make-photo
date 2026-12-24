@@ -19,5 +19,5 @@
   addEventListener('keyup',e=>{const k=e.key.toLowerCase(),m=MAP[k]||k;if(k===' '&&sp){sp=false;stop(e);const A=aimP;if(A?.id!=='key')return;const a=aimTo();aimP=null;if(A.len<16||!a){if(G_loaded())return;if(!A.sp)press_()}else if(!A.sp)shoot(a);return}if(kb[m]!==undefined)kb[m]=0},true);
   addEventListener('blur',()=>{for(const k in kb)kb[k]=0;if(sp){sp=false;if(aimP?.id==='key')aimP=null}});
   /* the wheel turns what you are placing */
-  view.addEventListener('wheel',e=>{if(!bench||!SHOP.sel)return;stop(e);SHOP.turnBy(Math.sign(e.deltaY)*(SHOP.sel.kind==='brick'||SHOP.sel.P?46:14))},{capture:true,passive:false});
+  view.addEventListener('wheel',e=>{if(!bench||!SHOP.sel||!e.shiftKey)return;stop(e);SHOP.turnBy(Math.sign(e.deltaY||e.deltaX)*(SHOP.sel.kind==='brick'||SHOP.sel.P?46:14))},{capture:true,passive:false});
   return{paint,kb,toggle,fine,can,get full(){return isF()}}})();

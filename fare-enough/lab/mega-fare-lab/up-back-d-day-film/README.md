@@ -19,7 +19,7 @@ The Breakaway yard and the D-Day sea in one world. It opens on the landing, then
 - Big hits slow down and the picture goes wide for a second (no slowing down when others are playing).
 - Over the tracks on the east side is the desert: red rock, cactus, tumbleweed and a town. Touch SALOON when you are near, from a truck or on foot, or walk through the doors; the roof lifts off. Chairs, tables, barrels and cactus can be picked up, thrown and knocked down. The train stops there.
 - The railroad runs round the whole place: over the old stone viaduct at the north end, down a tall trestle to the pond, and across the sea. Touch Train at the left, or the TRAIN button beside it, to get on as anyone. Push up to go faster, down to slow and back up; the big button whistles. Trucks and junk ride the flat cars, and in the war it delivers your junk to the other side. Left alone, it runs itself and makes five stops.
-- The garage mark takes you to the builders pad by the crusher. Touch a part on the shelf and it goes on; touch an arm, legs, wings, head or tail again and it comes off. Push the left thumb, press GO, or touch the garage mark again to leave from where you stand.
+- The garage mark takes you to the builders stand by the crusher. Push the left thumb, or touch the mark again, to leave.
 - The lens at the top right, or C, steps the camera: behind, low, side, front, above, eyes. Drag turns it, pinch comes closer.
 - Hold still and touch Play together for a QR code. Up to four phones share the yard. `?with=ABCDE` (any five letters except I, L and O) is a standing code: the first to open it keeps the yard, the rest join. Phones connect directly, with the PeerJS server making the introduction.
 - Add `?yard` to the address to skip the landing.
@@ -90,12 +90,16 @@ This replaces the water animals described above.
 - In a match an Animal can press FLY to become a bird and GROUND to go back. From more than two metres up, everyone on that side sees where the other side is.
 - `quiet.py` patches the sound: bricks, boards and distant fish no longer beep. Knocks are short and low, only heard close by, and never more than a few a second.
 
-## The garage, body parts, casting, wide screens (`shop.js`, `power.js`, `wide.js`)
+## One space: pieces, garage, casting, wide screens (`space.js`, `shop.js`, `power.js`, `wide.js`)
 
-- You start on land beside the garage. Drive in from either side and it stops you on the stand; the OUT buttons drive you off left or right. The arrows at the top change who is on the stand: trucks, animals, Slopfeeders.
-- `shop.js` cuts every animal, on land and in the water, into parts (head, body, tail, legs, wings, fins, back). A part is a kit item of kind `limb`, id `l<uid>.<n>.<animal>-<part>`, and it sits at any place, angle and size on any body. Tap to put one on, or drag it. Drag a placed part to slide it; the dial turns, tilts, rolls or resizes it round the joint. Copy, Mirror, Flip, Off.
-- TAKE IT APART on an animal throws its parts on the floor to build with. The animal grows them back.
-- On the road the jaws bite what is in front, tails wag, legs step, and a pair of wings lets a truck fly.
-- Casting: what the hook will take is outlined and named before you let go. Hold REEL to wind in, pull and let go to SLING, DROP lets go. The ARM pad swings a fitted arm all the way round; tap it to centre.
-- `wide.js`: full-screen button, and keys. WASD or arrows move, Space is the tool (move the mouse while holding it to aim), G garage, F full screen, C camera, X drop, Shift jump. In the garage Q/E turn, R/T tilt, Z/X roll, +/- size, M mirror, Delete off, wheel turns.
+Rule: no menu, panel or card is ever drawn over the world. Anything you can choose is a piece at the left or right edge, or a thing in the world.
+
+- **Hold a finger on anything** (truck, animal, water animal, Slopfeeder with something on) and the view comes closer while its pieces float out round it (`SPACE.open`). Pull one out of the air and put it on anything. Truck parts come off the truck; animal parts are copies, so the animal stays whole. Touch elsewhere and they go back.
+- **Two fingers**, or the wheel, go closer and further: one part, the body, the garage, the yard, the whole map. `SPACE.glide` moves the camera between views without a cut. **A finger on open ground** looks round.
+- You start on land beside the garage. Drive in from either side and it stops you on the stand. Push the left thumb left, right, up or down to drive out that way. Touch another body in the yard to swap it onto the stand.
+- In the garage the left edge holds whose parts (tools, bricks, animals) and the right edge the parts. Tap one or pull it in. Pull a part off an animal on the stand to get a copy.
+- A part you touch gets three rings (turn, tilt, roll) and a ball (size), in the world. Drag the part to slide it; pull it clear to take it off.
+- The arm is its own handle: drag it to swing, tap it to centre, tap what hangs from it to let go.
+- Casting: what the hook will take is outlined and named before you let go. Hold REEL to wind in, pull and let go to SLING.
+- `wide.js`: full-screen button, and keys. WASD or arrows move, Space is the tool (move the mouse while holding it to aim), G garage, F full screen, C camera, X drop, Shift jump. The wheel zooms; Shift and the wheel turn a part. In the garage Q/E turn, R/T tilt, Z/X roll, +/- size, M mirror, Delete off, wheel turns.
 - Another player's truck now hits your characters, and the four Slopfeeders are as wide as they look.
