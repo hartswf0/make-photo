@@ -74,5 +74,6 @@ All files share one closure, so names must not clash. The order is in `build.py`
 
 ## Known limits
 
+- `check/` is a page that tells whether a phone's network reaches the message services.
 - The two-phone test runs on one computer. It has not been run on two real phones on different networks.
-- The second road runs through two public message services (broker.emqx.io, broker.hivemq.com). They are free, promise nothing, and anyone could read what passes: where the trucks are. Nothing personal is sent. Our own relay would be better.
+- The second road runs through three public message services (mqtt.eclipseprojects.io, broker.emqx.io, broker.hivemq.com). They are free, promise nothing, and anyone could read what passes: where the trucks are. Nothing personal is sent. Our own relay would be better.

@@ -4,7 +4,7 @@
 <script>
  /* ================= THE SECOND ROAD. Some networks let two phones find each other and then refuse to let them talk. Both can still dial out, so both dial the same
     public message service (MQTT over a secure websocket) and it hands the messages across. Smallest client that will do: connect, subscribe, publish, ping. ================= */
- const RELAYS=()=>{const q=new URLSearchParams(location.search).get('mq');return q==='off'?[]:q?[q]:['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt']};
+ const RELAYS=()=>{const q=new URLSearchParams(location.search).get('mq');return q==='off'?[]:q?[q]:['wss://mqtt.eclipseprojects.io:443/mqtt','wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt']};
  const dialUp=(url,{subs,will,up,msg,down,again})=>{const te=new TextEncoder(),td=new TextDecoder(),str=s=>{const b=te.encode(s);return[b.length>>8,b.length&255,...b]},pack_=(h,body)=>{const L=[];let n=body.length;do{let b=n%128;n=n>>7;L.push(n?b|128:b)}while(n);const o=new Uint8Array(1+L.length+body.length);o[0]=h;o.set(L,1);o.set(body,1+L.length);return o};
   const R={up:false,dead:false,ws:null,at:0,pub(t,m){if(!R.up)return;const a=str(t),b=te.encode(JSON.stringify(m)),o=new Uint8Array(a.length+b.length);o.set(a);o.set(b,a.length);try{R.ws.send(pack_(0x30,o))}catch{}},load:()=>R.ws?.bufferedAmount||0,/* the phone was put away: the old line is dead even if it does not know it yet */wake(){if(R.up&&performance.now()-R.at>17000)try{R.ws.send(new Uint8Array([0xC0,0]));const at=R.at,w=R.ws;setTimeout(()=>{if(R.at===at&&R.ws===w){w.onclose?.();try{w.close()}catch{}}},2500)}catch{}},close(){if(R.dead)return;R.dead=true;clearInterval(ping);try{if(R.up)R.ws.send(new Uint8Array([0xE0,0]));R.ws.close()}catch{}R.up=false}};
   let buf=new Uint8Array(0);const ping=setInterval(()=>{if(!R.up)return;if(performance.now()-R.at>50000){try{R.ws.close()}catch{}return}try{R.ws.send(new Uint8Array([0xC0,0]))}catch{}},15000);
@@ -14,9 +14,8 @@
      if(h===2){if(p[1]){R.dead=true;try{ws.close()}catch{}return}const s=[0,1];for(const t of subs)s.push(...str(t),0);ws.send(pack_(0x82,new Uint8Array(s)))}else if(h===9){clearTimeout(slow);R.up=true;up?.(R)}else if(h===3){const l=p[0]<<8|p[1];try{msg(td.decode(p.subarray(2,2+l)),JSON.parse(td.decode(p.subarray(2+l))),R)}catch(e){console.warn('together',e)}}}};
    ws.onclose=ws.onerror=()=>{clearTimeout(slow);end()}};
   const lost_=was=>{if(R.dead)return;if(was)down?.(R);if(again&&!R.dead)setTimeout(go,2500)};go();return R};
-
- const o=document.getElementById('o'),sum=document.getElementById('sum'),names=['Message service 1','Message service 2'];let good=0;
+ const o=document.getElementById('o'),sum=document.getElementById('sum'),names=['Message service 1','Message service 2','Message service 3'];let good=0;
  RELAYS().forEach((u,i)=>{const p=document.createElement('p');p.textContent=names[i]+': trying';o.append(p);const t='upback/check/'+Math.random().toString(36).slice(2);let t0=0,done=false,n=0;const T0=performance.now();
   const r=dialUp(u,{subs:[t],up:r=>{t0=performance.now();r.pub(t,['ping'])},msg:()=>{if(++n<5){r.pub(t,['ping',n]);return}done=true;good++;p.className='ok';p.textContent=names[i]+': works';const s=document.createElement('small');s.textContent='Connected in '+Math.round(t0-T0)+' ms. A message takes '+Math.round((performance.now()-t0)/5)+' ms there and back.';p.append(s);sum.className='ok';sum.textContent='Yes. This phone can play together.';r.close()}});
-  setTimeout(()=>{if(!done){p.className='bad';p.textContent=names[i]+': no answer';r.close()}if(i===1&&!good){sum.className='bad';sum.textContent='No. This network blocks both services. Try another Wi-Fi, or mobile data.'}},10000)});
+  setTimeout(()=>{if(!done){p.className='bad';p.textContent=names[i]+': no answer';r.close()}if(i===names.length-1&&!good){sum.className='bad';sum.textContent='No. No message service answers from here. Try another Wi-Fi, or mobile data.'}},10000)});
 </script></html>
