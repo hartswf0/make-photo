@@ -2,7 +2,7 @@
 
 [Play](https://hartswf0.github.io/make-photo/take-over/) · [Watch and take over](https://hartswf0.github.io/make-photo/take-over/?film) · [All 60 editable scenes](./Take-Over-60.zip)
 
-Start at the Pearl Court. Tap when the pearl reaches the open claw. The two red teeth close, then the arm carries the captured pearl. An early snap drops it back into its pan. The next shot puts a stamp in your hand at Passport Control. Each of the 30 chapters now plays in two worlds. A is the opening world. B is the everyday job. Clear either scene to advance or use the arrows at any time. The title opens the chapter list and the MPD download of the current pose.
+Start at the Pearl Court. Tap when the pearl reaches the open claw. The two red teeth close, then the arm carries the captured pearl. An early snap drops it back into its pan. Catch one to advance. The other claw gets a faster second chance. Land both and the crown flips. The next shot puts a stamp in your hand at Passport Control. Each of the 30 chapters now plays in two worlds. A is the opening world. B is the everyday job. Clear either scene to advance or use the arrows at any time. The title opens the chapter list and the MPD download of the current pose.
 
 - [01A · Pearl Court](./#01A) Time the pincers.
 - [06A · Silent Garage](./#06A) Roll the motorcycle past the sleeping dog.
@@ -12,6 +12,10 @@ Start at the Pearl Court. Tap when the pearl reaches the open claw. The two red 
 - [30B · Tape Library](./#30B) Replay the sequence on the tape deck.
 
 ## Controls
+
+After a win or miss, pull left across the stage to wind back the last ten seconds. Move either way to find a contact. Release to run forward with the original timing. You can repeat this until you tap to continue. Reviewing an ending leaves the outcome and saved take intact.
+
+Sound begins on the first tap or key press. Use the scene title to toggle sound. Heavy impacts give a short vibration on supported devices during manual play. Reduced motion disables that vibration and the camera kick.
 
 Tap or drag the scene. Use the triangle at top right for film. Touch the film to take over at that instant. The director supplies the same controls as a player. Successful takes under about 116 seconds can replay locally. Returning after a win cycles through three rounds. The two dots show the active world and which side of this chapter you have cleared.
 
@@ -25,7 +29,7 @@ Links accept #01A through #30B. Legacy #10 opens the job side of chapter ten. Us
 
 The 60 source stages in stage.gz are the moving models. The game loads the original type 1 rows from each stage, splits the moving parts into named groups and attaches pivots. The same WebGL scene holds the set, characters and playable pieces. Color cues, placement and poses can change during play. The train gains a two-plate footboard, Opening Night adds a sliding footlight and Packing Line gains a two-plate hanger.
 
-machines.js contains the motion rules, camera framing, director inputs and MPD writer. game.js applies rigid transforms to each group and maps touches to projected objects or a continuous axis. Contact sounds in studs.wav use seven plastic Foley cuts mixed by impulse and mass. Time advances in fixed 1/120 second increments.
+machines.js contains the motion rules, camera framing, director inputs and MPD writer. game.js applies rigid transforms to each group and maps touches to projected objects or a continuous axis. contact.js mixes seven plastic contacts from studs.wav with 20 original generated Foley cuts in foley.mp3. The material changes with the scene. Moving parts trigger short sounds at travel intervals. Impulse, mass and lateral position control gain, speed and stereo pan. On rewind the contact samples reverse. The current pose and light values are replayed from the simulation. Time advances in fixed 1/120 second increments.
 
 The title menu pauses the action. Choose **↓ MPD** to save the displayed pose, including the transformations inherited from other parts. Lighting effects and changes in ice transparency are renderer effects. The archive contains the 60 first-round models at their source placements, grouped for editing, plus links, parts inventories and test results. Use an LDraw editor with the official parts library.
 

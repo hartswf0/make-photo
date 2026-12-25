@@ -61,7 +61,7 @@ function buildMachine(i,round=0,sound=()=>{}){
   if(!groups[key])throw Error('Missing group '+key+' in '+i);
   poses[key]=[x,h,z,yaw,roll,pitch];
  }
- const d={i,name,round,groups,poses,take,pivot,lights,light,group,part,brick,plate,tile,pose,t:0,finish:null,hit:(x=0,f=2,m=1,k=1)=>sound(x,f,m,k)};
+ const d={i,name,round,groups,poses,take,pivot,lights,light,group,part,brick,plate,tile,pose,t:0,finish:null,hit:(x=0,f=2,m=1,k=1,cue)=>sound(x,f,m,k,cue)};
  function end(v,s){if(d.finish===null){d.finish=v;d.result=s||(v?'Locked.':'Try again.')}} 
  d.win=s=>end(true,s);d.fail=s=>end(false,s);
  Object.assign(d,make(d));
@@ -124,40 +124,65 @@ function mpd(a,placement=null){
    }
    take('eye'+j,crab,r=>r[2]===16*j&&r[4]<0, .8*j,16.25,-.5);
   }
-  take('pearl',scales,r=>r[14]==='32474.dat'&&r[2]*s>0);
-  groups.pearl.parent='arm'+s;
-  // Turn the two hanging links across the bowl. The back of the pan
-  // stays clear for the pearl to rise toward the open pincer.
-  const origin=.5+s*3;
-  take('links',scales,r=>r[14]==='87994.dat'&&r[2]*s>0,origin,9.5,-4.5);
-  pose('links',0,0,0,90);
-  const period=[3.55,3.1,2.7][d.round];
-  let at=null,held=false,lock=0,clack=false;
-  return {input:'tap',hint:()=>at===null?'Tap when the pearl reaches the open claw.':held?'The king lifts his prize.':'The pearl slips through.',
+  take('crown',crab,r=>r[14]==='71015.dat');
+  const period=[3.55,3.1,2.7][d.round],second=period*.72;
+  const arms=[s,-s].map((side,k)=>{
+   const name=k?'otherPearl':'pearl',origin=.5+3*side;
+   take(name,scales,r=>r[14]==='32474.dat'&&r[2]*side>0);
+   groups[name].parent='arm'+side;
+   take('links'+side,scales,r=>r[14]==='87994.dat'&&r[2]*side>0,origin,9.5,-4.5);
+   pose('links'+side,0,0,0,90);
+   take('diver'+side,'Divers',r=>r[2]*side>0,5*side,0,-1.8);
+   return {side,name,origin,at:null,ok:false,pop:false,snap:false,back:false}
+  });
+  const [first,bonus]=arms;
+  function reach(a,t,h,fire,ready){
+   const {name,side:j,origin}=a;
+   if(ready&&a.at===null){
+    if(h>.07&&!a.pop){a.pop=true;hit(j*3,.35,.45,0,'bubble')}
+    if(h<.03&&a.pop){a.pop=false;hit(j*3,.65,.72,0,'drop')}
+    if(fire){
+     a.at=t;a.lock=h;a.ok=h>.89;
+     hit(j*2,.55,.62,0,'pin')
+    }
+   }
+   const elapsed=a.at===null?0:t-a.at;
+   const close=S(elapsed/.19),lift=a.ok?S((elapsed-.18)/.58):0;
+   const rise=a.at===null?h:a.ok?mix(a.lock,1,close):a.lock*(1-S(elapsed/.56));
+   const k=1-(1-rise)**2;
+   const dip=-14+22*k,angle=dip*PI/180,co=cos(angle),si=sin(angle);
+   const H=(29-87)*(1-rise)+rise*(23*co-70.4*si);
+   const Z=(90-1.6)*(1-k)+k*(23*si+70.4*co);
+   const bounce=!a.ok&&a.lock?sin(PI*clamp((elapsed-.56)/.17))*a.lock:0;
+   pose(name,(1.575*j-origin)*k,(H*co+Z*si+58)/8+bounce,(88.4+H*si-Z*co)/20);
+   const hinge=a.ok?close:close*(1-S((elapsed-.36)/.45));
+   const kick=a.ok?sin(PI*clamp((elapsed-.55)/.32)):0;
+   pose('arm'+j,0,0,0,-j*(26*lift+4*kick),0,mix(dip,-36,lift)-kick*6);
+   const open=ready?51:25+sin(t*5)*9;
+   pose('inside'+j,0,0,0,j*mix(open,a.ok?17:5,hinge));
+   pose('outside'+j,0,0,0,-j*mix(open,a.ok?22.4:5,hinge));
+   light('inside'+j,rise>.89&&a.at===null?.48:0);
+   light('outside'+j,rise>.89&&a.at===null?.48:0);
+   const leap=a.ok?sin(PI*clamp((elapsed-.27)/.48)):0;
+   pose('diver'+j,0,leap*2.6,0,-j*18*leap,7*leap*j);
+   if(elapsed>.18&&!a.snap){hit(j*2.5,3.1,1.65,1,a.ok?'claw':'chop');a.snap=true}
+   if(!a.ok&&elapsed>.56&&!a.back){a.back=true;hit(j*3,1.3,.87,0,'drop')}
+   if(a.ok&&elapsed>.75&&!a.back){a.back=true;hit(j*4,.75,.88,0,'land')}
+  }
+  let crowned=false;
+  return {input:'tap',hint:()=>first.at===null?'Tap when the pearl reaches the open claw.':!first.ok?'It slipped.':bonus.at===null?'Other claw! Catch the second pearl.':bonus.ok?'Two claws, two pearls!':'One safe in the claw.',
    tick(t,u,fire){
-    const height=sin(PI*t/period)**2;
-    if(at===null&&fire){at=t;lock=height;held=height>.9;hit(s*2,.6,.62,0)}
-    const elapsed=at===null?0:t-at;
-    const close=S(elapsed/.235),lift=held?S((elapsed-.23)/.62):0;
-    let rise=at===null?height:held?mix(lock,1,close):lock*(1-S(elapsed/.7));
-    const k=1-(1-rise)**2;
-    // Solve the pearl's world path in shoulder space until the two teeth seat.
-    const dip=-14+22*k,angle=dip*PI/180,co=cos(angle),si=sin(angle);
-    const H=(29-87)*(1-rise)+rise*(23*co-70.4*si);
-    const Z=(90-1.6)*(1-k)+k*(23*si+70.4*co);
-    pose('pearl',(1.575*s-origin)*k,(H*co+Z*si+58)/8,(88.4+H*si-Z*co)/20);
-    const hinge=held?close:close*(1-S((elapsed-.4)/.45));
-    pose('arm'+s,0,0,0,-s*26*lift,0,mix(dip,-36,lift));
-    pose('inside'+s,0,0,0,s*mix(51,held?17:3,hinge));
-    pose('outside'+s,0,0,0,-s*mix(51,held?22.4:4,hinge));
-    const waiting=sin(t*2.7)*4;
-    pose('arm'+(-s),0,0,0,-s*waiting*.45,0,waiting);
-    pose('inside'+(-s),0,0,0,-s*(15+waiting));pose('outside'+(-s),0,0,0,s*(14+waiting));
-    for(const j of [-1,1])pose('eye'+j,0,0,0,-s*(15+lift*22),0,20*(rise-.65));
-    light('inside'+s,rise>.9?.29:0);light('outside'+s,rise>.9?.29:0);
-    if(elapsed>.216&&!clack){hit(s*2.5,3.1,1.65,1);clack=true}
-    if(elapsed>1.08)held?d.win('The king keeps the pearl.'):d.fail('The pearl fell back.')
-   },auto:t=>[s*.35,pulse(t,period*.485)]}
+    reach(first,t,sin(PI*t/period)**2,fire,true);
+    const age=first.ok?t-first.at-.58:-1;
+    reach(bonus,t,sin(PI*clamp(age/second))**2,fire&&age>.08,age>=0);
+    const since=bonus.at===null?-1:t-bonus.at;
+    const hop=bonus.ok?clamp((since-.39)/.54):0;
+    pose('crown',0,4*4.5*hop*(1-hop),0,360*hop,15*sin(hop*PI*2));
+    for(const j of [-1,1])pose('eye'+j,0,sin(hop*PI)*1.4,0,s*(age<0?-26:23),0,-12*cos(t*4));
+    if(hop>=1&&!crowned){crowned=true;hit(0,2,.48,0,'crown')}
+    if(first.at!==null&&!first.ok&&t-first.at>.88)d.fail('The pearl fell back.')
+    if(since>1.13||bonus.at===null&&age>second+.05)d.win(bonus.ok?'Double catch!':'One pearl for the king.')
+   },auto:t=>[first.ok?-s*.35:s*.35,first.at===null?pulse(t,period*.485):pulse(t,first.at+.58+second*.49)]}
  });
  machine(2,'The third explorer',d=>{
   const {take,pose,hit,light,groups}=d;
@@ -224,11 +249,14 @@ function mpd(a,placement=null){
   groups.ink.parent=groups.seal.parent='paper';
   d.focus=[0,11,-1.7,15.7,12];d.view=[9,27];
   const freq=1.75+.34*d.round;
-  let at=-1,x=0,good=false,clack=false;
+  let at=-1,x=0,good=false,clack=false,over=false;
   return {input:'tap',hint:'Tap when the red stamp is over its dot.',
    tick(t,u,fire){
     if(at<0){
      x=1.1+2.05*cos(t*freq);
+     const lined=abs(x)<.5;
+     if(lined&&!over)hit(1.5,.72,.52,0,'pin');
+     over=lined;
      if(fire){at=t;good=abs(x)<.5;hit(x,1.1,1)}
     }
     const e=at<0?0:t-at,press=S(e/.21)-S((e-.36)/.32),pass=good?S((e-.7)/.67):0;
@@ -808,7 +836,7 @@ machine(39,'Brake the trolley',d=>{
   d.view=[-5,23];d.focus=[0,14,0,18,15];
   for(let j=2;j>=0;j--)take('key'+j,'Falling keys',(_,i)=>i===2*j||i===2*j+1);
   // Three falling keys oscillate with a shared beat. Stop them as they flatten into one bank.
-  const period=3.6-r*.4;
+  const period=3.6-r*.4;let aligned=false;
   function keys(t){
    let bend=sin(t*PI*2/period),fall=(1-cos(t*PI*2/period))/2;
    for(let j=0;j<3;j++){
@@ -820,6 +848,8 @@ machine(39,'Brake the trolley',d=>{
   }
   return play('Tap when the three falling keys form a row.','tap',timed(1.5*period),(t,u,f,a,dt,end)=>{
    let fall=keys(t);
+   if(fall>.925&&!aligned)hit(-3,1,.86,3,'glass');
+   aligned=fall>.925;
    if(f){
     let ok=fall>.925;hit(-3,2,.85);
     end(t,ok,ok?'The organ sings again.':'The keys are still falling.',v=>{
@@ -856,9 +886,11 @@ machine(39,'Brake the trolley',d=>{
   take('astronaut','EVA warning',(_,i)=>i<13);
   take('signal','Oxygen tank and signal',(_,i)=>i===14||i===15);
   take('rails','Magnetic launch rails',a=>a[14]==='2431.dat');
-  let cycle=3.95-.45*r;
+  let cycle=3.95-.45*r,open=false;
   return play('Tap to launch when the rails flash.','tap',timed(cycle),(t,u,f,a,dt,end)=>{
    let clear=cos(2*PI*(t-cycle)/cycle)>.61&&t>cycle/2;
+   if(clear!==open)hit(0,1,.7,3,clear?'latch':'pin');
+   open=clear;
    light('signal',clear?0:.45+pulse(t));light('rails',clear?.88:0);
    pose('astronaut',0,clear?.55:0,0,clear?-50:-25);
    if(f){

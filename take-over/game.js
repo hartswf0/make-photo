@@ -286,7 +286,7 @@ function mount(a){
  yaw=(a.view?.[0]??12)*rad;el=(a.view?.[1]??27)*rad;
 }
 let reach=0;
-function show(a,dt){
+function show(a,dt,kick=0){
  for(let [n,{p,c,v}] of Object.entries(units)){
    const [x,h,z,y,r,b]=a.poses[n]||[0,0,0,0,0,0];
    p.position.copy(v);p.position.x+=x;p.position.y+=h*.4;p.position.z-=z;
@@ -317,7 +317,7 @@ function show(a,dt){
  const dist=viewWidth/aspect/(2*Math.tan(cam.fov*rad/2));
  cam.position.set(dist*cos(el)*sin(yaw),dist*sin(el),dist*cos(el)*cos(yaw)).add(target);
  cam.far=max(150,dist+80);cam.near=.45;
- cam.lookAt(target);cam.updateProjectionMatrix();
+ cam.zoom=1+kick;cam.lookAt(target);cam.updateProjectionMatrix();
  cam.projectionMatrix.elements[9]=aspect<.9?-.036:-.044;
  scene.fog.near=dist+3;scene.fog.far=dist+32;
  reach=W/2*w/viewWidth;
@@ -373,9 +373,62 @@ function resize(){
 function filmIcon(){
  $('film').textContent=watch?'Ⅱ':'▷';$('film').setAttribute('aria-label',watch?'Take over':'Watch film')
 }
+// A short strip of actual poses. No physics or scoring runs a second time.
+// Poses are replaced, never edited in place. Keep ten seconds at 30 Hz.
+let reel=[],pending=[],stepNo=0,playhead=null,impact=0,impactWhen=-9;
+const gentle=matchMedia('(prefers-reduced-motion: reduce)');
+function touchSound(x,f,m,k,cue){
+ const event=[x,f,m,cl(k,0,6),cue];
+ pending.push(event);
+ clicks.hit(...event);
+ if(f>=1.7){
+  impactWhen=sceneT;impact=min(1,f/3.6);
+  if(!watch&&doing&&f>=2.45&&!gentle.matches&&navigator.userActivation?.hasBeenActive)navigator.vibrate?.(11)
+ }
+}
+function printFrame(){
+ if(++stepNo%4!==0&&A.finish===null)return;
+ reel.push({poses:{...A.poses},lights:{...A.lights},t:A.t,thaw:A.thaw,hits:pending});
+ pending=[];
+ if(reel.length>300)reel.shift()
+}
+function seek(target){
+ if(reel.length<2)return;
+ target=cl(target,0,reel.length-1);
+ const from=Math.round(playhead??(reel.length-1)),to=Math.round(target);
+ playhead=target;
+ if(from===to)return;
+ const dir=from<to?1:-1;
+ if(finger&&floor(from/6)!==floor(to/6))clicks.play(3,0,.095,dir<0?.93:1.24,0,false,.08);
+ let sounded=0;
+ for(let j=from;j!==to;j+=dir){
+  const shot=reel[dir<0?j:j+dir];
+  for(const event of shot.hits)if(sounded++<3){
+   if(typeof event[0]==='string')clicks.play(...event,0,dir<0,.29);
+   else clicks.hit(...event,dir<0)
+  }
+ }
+}
+function wind(e){
+ const p=finger,dx=e.clientX-p.x;
+ if(!p.after||reel.length<2||!p.pull&&dx>-10)return;
+ if(!p.pull){p.pull=true;clicks.stop()}
+ seek(p.origin+dx*reel.length/(W*.64));winTime=0
+}
+function livePose(){
+ if(playhead===null)return A;
+ return {...A,...reel[Math.round(playhead)]}
+}
+function shove(){
+ if(gentle.matches||playhead!==null)return 0;
+ const elapsed=sceneT-impactWhen;
+ return elapsed>.3?0:impact*.022*Math.sin(21*elapsed)*Math.exp(-elapsed*10)
+}
+
 function start(i,r){
  if(r===undefined)r=watch?Math.max(0,(wins[i]||1)-1):(wins[i]||0)%3;
- A=buildMachine(i,r,(x,f,m,k)=>clicks.hit(x,f,m,cl(k,0,6)));stage.mount(A);
+ reel=[];pending=[];stepNo=0;playhead=null;impact=0;clicks.enter(i);
+ A=buildMachine(i,r,touchSound);stage.mount(A);
  bank=winTime=until=manual=raw=0;lastFire=-1;doing=armed=nod=false;finger=null;keys.clear();active=[];replay=null;
  if(watch)try{const frames=JSON.parse(localStorage.getItem('world60-'+i+'-'+r));if(frames?.length>0)replay=frames}catch{}
  $('job').textContent=code(i)+'  '+stage.title(i)+'  ⌄';
@@ -414,18 +467,24 @@ function setHand(e){
 canvas.onpointerdown=e=>{
  if(finger||nav||!A)return;
  canvas.setPointerCapture(e.pointerId);
- let after=A.finish!==null,take=watch;user();
- finger={id:e.pointerId,x:e.clientX,y:e.clientY,after,take};
- if(!after)setHand(e);
+ let after=A.finish!==null,take=watch;
+ if(take&&after){watch=false;filmIcon();replay=null}else user();
+ finger={id:e.pointerId,x:e.clientX,y:e.clientY,after,take,origin:playhead??(reel.length-1)};
+ if(!after){
+  setHand(e);
+  if(!take)clicks.play('pin',raw,.155,A.input==='tap'?1.21:.9)
+ }
 };
 canvas.onpointermove=e=>{
- if(finger?.id===e.pointerId&&!finger.after)setHand(e)
+ if(finger?.id===e.pointerId)finger.after?wind(e):setHand(e)
 };
 canvas.onpointerup=e=>{
  if(finger?.id!==e.pointerId)return;
+ if(finger.after)wind(e);
  const p=finger;finger=null;
  const dx=e.clientX-p.x,dy=e.clientY-p.y;
  if(abs(dy)>max(70,abs(dx)*1.6)){start(nextId(A.i,dy<0?1:-1));return}
+ if(p.pull){winTime=0;return}
  if(p.after){start(A.finish?nextId(A.i):A.i);return}
  if(p.take&&abs(dx)+abs(dy)<9){nod=false;return}
  setHand(e);nod=true;
@@ -437,7 +496,7 @@ function side(which){
 }
 function toggleTray(force=!nav){
  nav=force;$('tray').style.display=nav?'grid':'none';finger=null;nod=false;
- if(nav)side(A.i>30?1:0);
+ if(nav){side(A.i>30?1:0);clicks.stop()}
  if(nav)for(const b of $('tray').querySelectorAll('[data-i]')){
   const id=+b.dataset.i;b.className=(id===A.i?'here ':'')+(wins[id]?'done':'')
  }
@@ -464,15 +523,16 @@ function draw(dt){
  // Leave the existing WebGL canvas on screen while loading vision or waiting
  // for the first tracking sample. The separate HUD and video still update.
  const idleCamera=profile!=='touch'&&!watch&&!finger&&(opening||!tracking)&&manual<performance.now();
- if(!idleCamera||lastSet!==A||lastTick!==A.t||lastWidth!==W||lastHeight!==H||lastLens!==lens){
-  stage.show(A,dt);lastSet=A;lastTick=A.t;lastWidth=W;lastHeight=H;lastLens=lens
+ if(!idleCamera||playhead!==null||lastSet!==A||lastTick!==A.t||lastWidth!==W||lastHeight!==H||lastLens!==lens){
+  stage.show(livePose(),dt,shove());lastSet=A;lastTick=playhead===null?A.t:-1;lastWidth=W;lastHeight=H;lastLens=lens
  }
  g.clearRect(0,0,W,H);
  const sensor=profile!=='touch'&&!watch&&!finger&&manual<performance.now();
  let msg=typeof A.hint==='function'?A.hint():A.hint;
  let tip=watch?'Touch to take over':A.input==='tap'?(A.lanes?'Tap a piece':'Tap to act'):(A.tip||'Drag left or right');
  if(A.finish!==null){
-  msg=A.result;tip=A.finish?'Next · '+stage.title(nextId(A.i)):'Tap to retry'
+  msg=A.result;tip=watch?'':A.finish?'Tap for next · Pull left to replay':'Tap to retry · Pull left to replay';
+  if(playhead!==null){msg='';tip=finger?'Release to play':''}
  }else if(sensor){
   if(!tracking||!camReady){
    msg=opening?'Allow the front camera to play.':profile==='tilt'?'Hold the phone steady.':handOn()?'Point with an open hand.':'Look straight ahead to center.';
@@ -497,21 +557,32 @@ function frame(ms){
   if(keys.has('arrowright')||keys.has('d'))raw=cl(raw+8*dt,-5.4,5.4);
   const paused=profile!=='touch'&&!watch&&!finger&&manual<ms&&(!tracking||!armed);
   if(A.finish!==null){
-   winTime+=dt;
-   if(winTime>(watch?1.85:2.3)&&!finger)start(A.finish?nextId(A.i):A.i)
+   if(playhead!==null){
+    if(!finger){
+     seek(playhead+dt*30);
+     if(playhead>=reel.length-1){playhead=null;winTime=0}
+    }
+   }else if(!finger){
+    winTime+=dt;
+    if(winTime>(watch?1.65:A.finish?2.7:1.85))start(A.finish?nextId(A.i):A.i)
+   }
   }else if(!paused){
     bank+=dt;
     while(bank>=STEP&&A.finish===null){
      let u=cl(raw/5.4,-1,1),fire=nod,on=armed;
      if(watch){
       if(replay&&active.length<replay.length){[u,fire,on]=replay[active.length]}
-      else{[u,fire]=A.auto(A.t);on=true}
+      else if(replay&&A.i===1){
+       // A one-pearl take from the earlier version has no bonus input.
+       u=0;fire=false;on=false
+      }else{[u,fire]=A.auto(A.t);on=true}
       raw=u*5.4
      }
      if(active.length<15000)active.push([u,+!!fire,+!!on]);
      if(fire)lastFire=sceneT;
      advance(A,u,fire,on);nod=false;bank-=STEP;
-     if(A.finish!==null)remember()
+     const grain=clicks.travel(A);if(grain)pending.push(grain);printFrame();
+     if(A.finish!==null){clicks.end(A.finish);remember()}
     }
   }
   draw(dt)
