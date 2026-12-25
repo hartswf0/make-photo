@@ -459,8 +459,15 @@ function keydown(e){
   if(['1','2','3'].includes(k)){raw=(+k-2)*3.54;nod=true}
  }
 }
+let lastSet, lastTick, lastWidth, lastHeight, lastLens;
 function draw(dt){
- stage.show(A,dt);g.clearRect(0,0,W,H);
+ // Leave the existing WebGL canvas on screen while loading vision or waiting
+ // for the first tracking sample. The separate HUD and video still update.
+ const idleCamera=profile!=='touch'&&!watch&&!finger&&(opening||!tracking)&&manual<performance.now();
+ if(!idleCamera||lastSet!==A||lastTick!==A.t||lastWidth!==W||lastHeight!==H||lastLens!==lens){
+  stage.show(A,dt);lastSet=A;lastTick=A.t;lastWidth=W;lastHeight=H;lastLens=lens
+ }
+ g.clearRect(0,0,W,H);
  const sensor=profile!=='touch'&&!watch&&!finger&&manual<performance.now();
  let msg=typeof A.hint==='function'?A.hint():A.hint;
  let tip=watch?'Touch to take over':A.input==='tap'?(A.lanes?'Tap a piece':'Tap to act'):(A.tip||'Drag left or right');
