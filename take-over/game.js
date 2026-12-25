@@ -1,16 +1,16 @@
 'use strict';
 const $=s=>document.getElementById(s),cl=(v,l=0,h=1)=>Math.min(h,Math.max(l,v)),mix=(a,b,u)=>a+(b-a)*u,mod=(v,n)=>(v%n+n)%n,pi=Math.PI,{sin,cos,abs,floor,round,min,max}=Math;
-const games=`Passport control|Pearl Court|stop|Stamp when the paper crosses the red die.|Cleared for the train.|The seal missed. The runner lost time.
+const games=`Passport control|Pearl Court|stop|Stamp when the red and yellow tiles line up.|Cleared for the train.|The seal missed. The runner lost time.
 Last train|Third Expedition|gate|Depart after the last runner boards.|All aboard.|A passenger missed the train.
 Clock shop|Brass Witness|pick|Find the gear with the bent axle.|The wobble is gone.|That gear runs true.
-Opening night|Temple of Noon|track|Keep the dancer inside the spotlight.|Her mother saw the bow.|She disappeared into the wings.
+Opening night|Temple of Noon|track|Slide the lamp under the dancer.|Her mother saw the bow.|She disappeared into the wings.
 Lost property|Chocolate Trail|pick|Follow the wet footprints to a suitcase.|Wet boots inside.|That case is dry.
 Bike desk|Silent Garage|pick|Match a rider’s jersey to the bike.|Back on the road.|Wrong team colors.
 A place kept|Last Saloon|pick|Deliver the letter to the empty chair.|His place stays set.|Someone else opened it.
 Paper route|Paper Wing|track|Keep the letter under the umbrella.|Dry ink. The address survived.|The ink ran.
 Baggage transfer|Between the Rules|stop|Stop the cart in the striped bay.|The belt is clear.|The cart blocks the belt.
-Packing line|Two Minutes Below|catch|Catch the falling tin in the cart.|No dents.|The tin hit the floor.
-One bar left|One Ember Left|pick|Choose the longest message the battery can send.|The whole message arrived.|The last word went missing.
+Packing line|Two Minutes Below|catch|Center the cart. Catch the red brick.|Locked on the studs.|The brick bounced out.
+One bar left|One Ember Left|pick|Match the white studs to the yellow ones.|The whole message arrived.|The last word went missing.
 Repair shift|Three Harvests|pick|Find the wheel that stopped turning.|The line runs again.|That one was moving.
 Alterations|Twelve-Pearl Cut|stop|Cut on the golden bead.|Two sleeves fit.|The cloth came up short.
 Ferry landing|Flood Brothers|catch|Bring the boat under the passenger.|A dry landing.|The passenger waits for another boat.
@@ -24,11 +24,11 @@ Freight balance|Gate in the Clouds|balance|Balance the orange load against the b
 Tracking shot|A Desert Made by Hand|track|Keep the actor in the camera’s light.|A clean take.|She left the frame.
 Color proof|Spore Archive|pick|Match the three colors on the top print.|The batch is ready.|The colors are reversed.
 Line check|Heartbeat Exchange|pick|Find the pulse in sync with the top lamp.|A live connection.|The rhythms drift apart.
-Documentary|Who Filmed the Dig?|track|Keep the cue card in frame as the director moves.|The audience saw who wrote it.|The answer looked spontaneous.
+Documentary|Who Filmed the Dig?|track|Slide the white cue block under the director.|The audience saw who wrote it.|The answer looked spontaneous.
 The interview|Seven Seats to Shore|track|Follow the speaker with the microphone.|All three stories were recorded.|A voice went unheard.
 Glaze test|Glass Ship|pick|Break the test piece with no gold trim.|The vase survived.|A finished vase broke.
-Shared water|Last Cistern|balance|Match the water to both yellow marks.|Both gardens have water.|One tank came up short.
-Resale stall|Penny Fair|pick|Pay one coin less than the last buyer.|Another sale is possible.|That breaks the chain.
+Shared water|Last Cistern|balance|Stack the blue bricks to both yellow marks.|Both gardens have water.|One tank came up short.
+Resale stall|Penny Fair|pick|Choose one coin less than the yellow count.|Another sale is possible.|That breaks the chain.
 Tape library|Story Machine|sequence|Watch the lights. Play the pattern back.|The tape unlocks.|The tape stays locked.`.split('\n').map(row=>row.split('|'));
 const dist=(x,y)=>abs(x-y),lane=j=>4*(j-1),pos=x=>cl(round(x/4)+1,0,2);
 const cycles=[3,2.65,2.35];
@@ -51,36 +51,43 @@ function turn(i,r,seed,book={}){
  for(let k=0;k<r+3;k++){let c=floor(roll()*3);if(c===a.series.at(-1))c=(c+1)%3;a.series.push(c)}
  a.ready=type==='memory'?2.4:type==='sequence'?a.series.length*.85+.25:type==='pick'?1.36:.55;
  a.duration=type==='track'?8:type==='catch'?5.1-r*.5:type==='stop'?a.gap*2+.7:type==='gate'?a.open+a.window:type==='balance'?10:a.ready+(type==='sequence'?14:10);
- return a
+ a.mech=mechanism(a);return a
 }
 function motion(a,t){
  const {i,sign,r,phase,drift}=a;
  if(a.type==='stop'){
  let frac=cl((t-.5)/a.gap,0,2),k=1-abs(frac-1);
- return i===18?7*k:sign*(14*k-7)
+ return i===18?7*k:i===1?sign*(14*k-7)*(.48+.52*abs(2*k-1)):sign*(14*k-7)
  }
  if(a.type==='catch')return cl(a.from*(1-t/a.duration)+drift+sign*1.55*sin(3.9*t/a.duration+phase),-4.9,4.9);
  let k=max(0,t-1.1);
  if(i===26)return lane((floor(k/(2.35-r*.25))+a.j)%3);
  return 3.65*sin(k*(.74+.15*r)+phase)+.69*sin(2*k+phase)
 }
-function finish(a,b){if(a.finish===null){a.finish=!!b;a.s=0}}
+function finish(a,b){if(a.finish===null){a.finish=!!b;a.s=0;resolveContact(a)}}
 function isTimed(a){return a.type==='stop'||a.type==='gate'}
 function step(a,dt,inX,fire,armed=true){
- if(a.finish!==null){a.s+=dt;return}
+ if(a.finish!==null){settle(a,dt);return}
+ a.mech.rest+=dt;
+ if(fire)a.mech.fire=true;
+ while(a.mech.rest>=1/120&&a.finish===null){
+  a.mech.rest-=1/120;tick(a,1/120,inX,a.mech.fire,armed);a.mech.fire=false
+ }
+}
+function tick(a,dt,inX,fire,armed){
  a.t+=dt;a.dt=dt;a.aim=cl(inX,-5.5,5.5);
  let {i,r,t,type,j}=a,m=motion(a,t);
- a.x=mix(a.x,a.aim,1-Math.exp(-dt*(i===14?6:16)));
+ operate(a,dt);teeth(a);if(a.finish!==null)return;
  if(type==='stop'){if(fire)finish(a,abs(m-a.mark)<=a.size)}
  else if(type==='gate'){if(fire)finish(a,t>=a.open&&t<=a.duration)}
- else if(type==='catch'){if(t>=a.duration)finish(a,abs(a.x-m)<1.5-.14*r)}
+ else if(type==='catch'){return}
  else if(type==='track'){
   a.inside=abs(a.x-m)<2.08-.19*r;
   if(t>1.15){a.elapsed+=dt;if(a.inside)a.points+=dt}
   if(t>=a.duration)finish(a,a.points/a.elapsed>=.62+r*.055)
  }
  else if(type==='balance'){
-  let good=abs(a.x-a.target)<(i===21?.65:.79)-r*.08;
+  let good=i===21?abs(a.x-a.target)<.08&&abs(a.mech.angle)<.045&&abs(a.mech.w)<.18:a.mech.water===a.need&&!a.mech.pour;
   a.hold=good&&armed?a.hold+dt:max(0,a.hold-dt*3);if(a.hold>.94)finish(a,true)
  }
  else if(t>=a.ready&&armed){
@@ -103,6 +110,7 @@ function step(a,dt,inX,fire,armed=true){
 }
 function director(a,dt){
  let p=motion(a,a.t+dt),x=a.type==='balance'?a.target:a.type==='sequence'?lane(a.series[a.index]??1):['pick','memory'].includes(a.type)?lane(a.j):p;
+ if(a.type==='catch'&&a.t>=a.duration-1.65)x=round(motion(a,a.duration));
  return [x,a.type==='gate'?a.t>=a.open+.38:a.type==='stop'?abs(p-a.mark)<a.size*.4:false]
 }
 
@@ -309,16 +317,30 @@ function previewCam(){
 }
 
 function pose(a,n,side,k){
- let {t,s,i,j,x,r,aim,finish:ok}=a,done=ok!==null,d=cl(s*1.4),f=cl(s-.62),p=sin(pi*d),m=motion(a,t),l=+n.slice(1),pick=/^p[0-3]$/.test(n)&&done&&pos(aim)===l&&l<3;
+ let {t,s,i,j,x,r,aim,finish:ok}=a,done=ok!==null,d=cl(s*1.4),f=cl(s-.62),p=sin(pi*d),m=stopPosition(a),l=+n.slice(1),pick=/^p[0-3]$/.test(n)&&done&&pos(aim)===l&&l<3;
  if(!side)return k===0?[0,0]:[0,.13*sin(sceneT*3+k)+.9*(1-cl(pre*1.9-.17*k))];
  let X=0,Y=0,Z=0,angle=0,light=0,bx=0,by=0;
- if(pick){Y=p*.56;light=.32}
+ const b=a.mech;
+ if(n==='cursor'){
+   if(!armed||done||t<a.ready)return null;
+   X=lane(pos(aim));Y=cl(a.hold)*.4
+ }
+ if(n==='slider')X=x;
+ if(n.startsWith('light')){
+   const on=t>=a.open-(i===17&&n[5]==='0'?.96:0);
+   if(on!==!!Number(n[6]))return null;
+   light=.4
+ }
+ if(pick){Y=.8*sin(pi*cl(s/.29));light=.32}
+ if(n==='count3')return [0,0,0,0,0,0,.12]
+ 
+
  switch(i){
  case 1:
-  if(n==='s1'){Y=2.34*(1-p);X=-1.5}
+  if(n==='s1'){Y=2.34-b.press;X=-1.5}
   if(n==='s0'){Y=2.44;X=-1.66}
-  if(n==='seal'){if(!ok||s<.32)return null;X=-1.5+f*8}
-  if(['ink','paper'].includes(n))X=m+(ok?f*8:0);
+  if(n==='seal'){if(!ok||!b.struck)return null;X=-1.5+f*8}
+  if(['ink','paper','indexTile'].includes(n))X=m+(ok?f*8:0);
   if(n==='guest'&&ok)X=f*8;
   break;
  case 2:case 17:
@@ -336,14 +358,21 @@ function pose(a,n,side,k){
  case 9:case 20:if(n==='prop')X=m;break;
  case 10:
   if(n==='prop'){X=x;Z=1.3}
-  if(n==='can'){X=m+(ok?0:1.8*d);Y=6.45*(1-cl(t/a.duration)**2)-(ok?0:1.24*d);Z=1.3}break;
+  if(n==='gantry')X=b.drop?b.drop.home:m;
+  if(n==='can'){
+   let chunk=b.drop;X=ok?x+b.offset:chunk?.x??m;Y=ok?b.lift:chunk?.y??6.45;Z=1.3;
+   angle=ok?0:chunk?.roll||0;bx=X;by=Y+2.4
+  }break;
  case 11:case 23:case 29:if(pick)Y=1.38*d;break;
  case 13:
-  if(n==='prop'){X=m;Z=-1.8*d;Y=.45*(1-p)}
-  if(/^a\d+$/.test(n))X=l-5.5<=m?-d:d;break;
+  if(n==='prop'){X=m;Z=-1.8*d;Y=.8-b.press}
+  if(/^a\d+$/.test(n)&&b.struck)X=(l-5.5<=m?-1:1)*cl((s-b.at)*3);break;
  case 14:
   if(n==='prop'){X=x;Z=5*f}
-  if(n==='guest'){X=m;let u=cl(t/a.duration);Y=2.5*sin(pi*u);Z=4.5*u+(ok?5*f:0)}break;
+  if(n==='guest'){
+   let jump=b.drop;X=ok?x+b.offset:jump?.x??m;Y=ok?b.lift:jump?.y??0;Z=(jump?.z??0)+(ok?5*f:0);
+   if(done&&!ok){Z*=1-cl(s/.65);Y=2.6*sin(pi*cl(s/.65));X*=1-cl(s/.65)}
+  }break;
  case 15:if(n.startsWith('lamp')&&Number(n.slice(4))===j&&!ok)return null;break;
  case 16:
   if(n==='signal'){if(t>1.85||t<.46)return null;X=lane(j)-4}
@@ -352,16 +381,26 @@ function pose(a,n,side,k){
  case 18:if(n==='prop')Y=m;break;
  case 19:if(l===j&&t>.46&&t<1.85)light=.8;if(n==='prop')X=x;break;
  case 21:
-  if(['fixed','bar','prop'].includes(n)){angle=cl((a.left-cl(x,.35,5.2)*a.weight)*.105,-.32,.32);by=2.5;if(n==='fixed')X=3-a.left;if(n==='prop')X=cl(x,.35,5.2)}
+  if(['fixed','bar','prop'].includes(n)){angle=b.angle;by=2.5;if(n==='fixed')X=3-a.left;if(n==='prop')X=cl(x,.35,5.2)}
   break;
  case 22:if(n==='runner')X=m;if(n==='prop')X=x;break;
  case 24:if(/^p[0-3]$/.test(n))light=sin((t+s)*[4.1,6.5,8.9][l===3?j:l])>.17?.8:0;break;
  case 25:if(n==='coach')X=m-6.75;break;
  case 26:if(n==='prop')X=x;if(/^p[0-3]$/.test(n)&&lane(l)===m){light=.24;Y=.35}break;
- case 27:if(n==='prop'){X=done?lane(pos(aim)):x;Y=1-p*2.57}if(done&&s>.36&&pick)return null;if(/^a\d+$/.test(n))return null;break;
+ case 27:
+  if(n==='prop'){
+   let k=cl(s/.2);X=done?mix(b.startX??x,lane(pos(aim)),k*k*(3-2*k)):x;Y=1.6-b.press
+  }
+  if(pick){Y=0;if(b.struck)return null}
+  if(n.startsWith('loose'))return null;break;
  case 28:
-  if(/^w\d\d$/.test(n)){let h=cl(2-x/2.35,0,4);if(+n[2]>=round(n[1]==='0'?h:4-h))return null}
-  if(n==='prop')X=x*.38;break;
+  if(/^w\d\d$/.test(n)){let h=n[1]==='0'?b.water:4-b.water;if(b.pour?.from===+n[1])h--;if(+n[2]>=h)return null}
+  if(n==='flow'){
+   let v=b.pour;if(!v)return null;
+   let u=cl(v.time/.45);
+   X=(v.from?3:-3)*cos(pi*u);Y=2.4+1.2*mix(v.h0,v.h1,u)+4.1*sin(pi*u)
+  }
+  if(n==='lever'){angle=x*.14;by=2.4}break;
  case 30:if(n==='prop'&&ok)Y=f*2;
   if(/^p[0-3]$/.test(n)&&((t%.85<.61&&a.series[floor(t/.85)]===l)||(a.edge>0&&a.series[a.index-1]===l)))light=.92;
   break
@@ -423,7 +462,7 @@ function build(work){
  faces=[];
  for(let mesh of parts){if(mesh.userData.unique)mesh.material.dispose();mesh.dispose?.()}parts=[];groups={};ground.clear();wrk=work;
  let rows=(work?jobs:fantasy)[N].trim().split(/^0 STEP\r?$/m);
- if(work)rows=variant(rows,A);rows.forEach((body,ix)=>{
+ if(work)rows=buildSteps(id,variant(rows,A),A);rows.forEach((body,ix)=>{
   let name=work?body.match(/^0 \/\/ (.+)$/m)[1].trim():'f'+ix;
   const parent=new T.Group(),child=new T.Group();ground.add(parent);parent.add(child);groups[name]=parent;
   let sets=new Map(),sum=new V(),k=0,head=null,steps=0;
@@ -477,7 +516,7 @@ function dream(){
  const k=Object.keys(groups).length-1;
  switch(id){
  case 1:move('f2',0,.28*z,0,-.04*z,-.17+.34*f);move('f4',0,.18*cos(4*t),0,.08*z);glow(0,3,5,15,0xffc271);break;
- case 2:case 16:move('f'+k,0,.15*z,0,0,.1*z,0,1+.09*z);glow(0,2,1,18+10*z);break;
+ case 2:case 16:move('f'+k,0,.15*z,0,0,.1*z,0,1);glow(0,2,1,18+10*z);break;
  case 3:move('f2',0,.18*z,0,-.1*z);break;
  case 4:move('f3',0,0,0,0,.1*z);glow(-2+3*sin(t),4,-2,26);break;
  case 5:move('f3',f,0,-1.7*f,0,.34*sin(t));break;
@@ -547,7 +586,7 @@ function dream(){
   const code=id+':'+a.seed+':'+opening;
   if(stateId!==code){build(!opening);stateId=code}
   spot.visible=cone.visible=false;glint.intensity=0;
-  dust.rotation.y=sceneT*.048;dust.position.y=id===8&&!opening?8-mod(sceneT*14,15):1.5+sin(sceneT);
+  dust.visible=false;dust.rotation.y=sceneT*.048;dust.position.y=id===8&&!opening?8-mod(sceneT*14,15):1.5+sin(sceneT);
   dustM.size=id===8&&!opening?.118:.047;
   if(opening){t=cl(pre/2.5)*3.86;dream()}
   else{
@@ -567,9 +606,10 @@ function dream(){
     if(id===1)glow(0,4,3.5,5);
     if(id===19&&a.t>.46&&a.t<1.85)glow(lane(a.j),6,-.1,30);
     if(id===20&&a.s>0&&a.s<.21)glow(0,3,2,120);
-    if(id===27&&a.s>.36){
-      for(let k=0;k<6;k++){let v=S(a.s,.36,1.1);move('a'+k,lane(pos(a.aim))+cos(k)*2*v,-.4*k+sin(v*PI)*1.55,sin(k)*v*1.32,v*k)}
-      groups['p'+pos(a.aim)].visible=false
+    if(id===27&&a.mech.struck){
+     a.mech.shards.forEach((p,k)=>{
+      let o=groups['loose'+pos(a.aim)+k];o.visible=true;o.position.set(p.x,p.y,p.z);o.rotation.z=p.angle
+     })
     }
     let el=({1:.5,2:.51,3:.51,4:.22,5:.73,7:.53,8:.26,9:.57,10:.28,12:.45,13:.81,14:.49,16:.44,17:.4,18:.16,19:.54,21:.21,22:.78,23:.2,24:.16,25:.25,26:.27,28:.2,29:.32,30:.2})[id]??.36;
     let y=({1:4.5,5:1.85,9:2,10:4.6-2.1*cl(a.t/a.duration)**3,11:4.65,18:5,23:5.1,24:5,27:4.9,30:4.3})[id]??3.26;
@@ -583,32 +623,6 @@ function dream(){
  }
  return {show,point,plane,scene,renderer,cache,titles,parts:()=>parts.length}
 }
-function guides(a){
- if(settling)return;
- let {i,j,x,t,aim}=a;
- const at=stage.point,r=cl(W/42,6,12);
- function labelAt(x,y,z,text){
-  let [u,v]=at(x,y,z);
-  g.save();g.font='bold '+round(r*1.7)+'px system-ui';g.textAlign='center';g.textBaseline='middle';g.shadowColor='#091320';g.shadowBlur=4;g.fillStyle=cream;g.fillText(text,u,v);g.restore()
- }
- function strip(a,b,c=gold){g.lineWidth=3;g.lineCap='round';g.strokeStyle=c;g.beginPath();g.moveTo(...a);g.lineTo(...b);g.stroke()}
- if([1,9,13,20].includes(i)){
-   let y=({1:3.79,13:3.85,9:.51,20:.5})[i],z=i===1||i===13?2:1;
-   for(let sign of [-1,1]){let u=a.mark+a.size*sign;strip(at(u,y,z+.88),at(u,y,z+1.65))}
- }
- if(i===2||i===17){let color=t>=a.open?green:red;for(let k of [-1,1]){let [X,Y]=i===2?at(1+.42*k,3.05,3.4):at(5*k,6.6,-1.4);if(i===17&&t>a.open-(k===-1?.96:0))color=green;g.fillStyle=color;g.beginPath();g.arc(X,Y,r*.66,0,pi*2);g.fill()}}
- if(i===11||i===29){labelAt(0,8.38,1,(i===11?'Battery  ':'Last bid  ')+(a.need+(i===29?1:0)));for(let k=0;k<3;k++)labelAt(lane(k),i===11?5.95:4.94,i===11?2:4,String(a.list[k]+1))}
- if(i===18)for(let k of [-1,1])strip(at(k*4.25,a.mark+.6,0),at(k*5.47,a.mark+.6,0));
- if(i===21){labelAt(-a.left,5.48,2,'1×');labelAt(cl(x,.35,5.2),5.48,2,a.weight+'×')}
- if(i===28)for(let k of [-1,1]){let y=1.2+.8*(k===-1?a.need:6-a.need);strip(at(k*3-1.18,y,2),at(k*3+1.18,y,2))}
- if(i===30&&a.t>=a.ready){labelAt(0,8.78,0,a.index+' / '+a.series.length)}
- if(armed&&a.finish===null&&!isTimed(a)){
-   let [u,v]=at(aim,.52,4.85);
-   g.beginPath();g.arc(u,v,r,0,pi*2);g.lineWidth=2;g.strokeStyle=cream;g.fillStyle=pinch?green:'#0518298c';g.fill();g.stroke();
-   if(a.hold){g.beginPath();g.arc(u,v,r+4,-pi/2,-pi/2+2*pi*cl(a.hold/(a.type==='balance'?.94:a.type==='sequence'?.71:1.03)));g.lineWidth=4;g.strokeStyle=green;g.stroke()}
- }
-}
-
 let A,seed=12348,book={},wins={},log={},active=[],watch=false,settling=true,pre=0,last=0,flash='',until=0,finger=null,keys=new Set(),nav=false,again=false,sourceOpen=false,playTime=0;
 function resize(){let r=$('wrap').getBoundingClientRect();W=max(1,r.width);H=max(1,r.height);let d=min(2,devicePixelRatio||1);canvas.width=round(W*d);canvas.height=round(H*d);g.setTransform(d,0,0,d,0,0)}
 function note(t,s){flash=t;until=performance.now()+s*1000}
@@ -674,7 +688,7 @@ function keypress(e){
 
 function rig(){lens=(lens+1)%3;$('rig').textContent=['Cerebro','Overhead','Dolly'][lens]}
 function draw(){
- let a=A;g.clearRect(0,0,W,H);stage.show(a,settling);guides(a);
+ let a=A;g.clearRect(0,0,W,H);stage.show(a,settling);
  let msg=a.task,camUse=profile!=='touch'&&!watch&&!finger&&manual<performance.now();
  if(a.i===2&&a.late&&a.t<1.3)msg='The missing stamp cost her time.';
  if(a.type==='memory'&&a.t>=a.ready)msg=a.i===19?'Which buoy blinked?':'Which bay was green?';
@@ -682,7 +696,7 @@ function draw(){
  if((a.i===2||a.i===17)&&a.t>=a.open)msg='Go now.';
  let tip=watch?'Touch to take over':isTimed(a)?'Tap to act':['pick','memory','sequence'].includes(a.type)?'Tap to choose':'Drag to steer';
  if(settling){msg=stage.titles[a.i-1];tip=watch?'Touch to take over':'Touch to begin'}
- if(a.finish!==null){msg=a.finish?a.yes:a.type==='gate'&&a.t>a.duration?'The departure window closed.':a.no;tip=watch?'Touch to take over':a.finish?'Tap to replay':'Try again'}
+ if(a.finish!==null&&(![1,13,27].includes(a.i)||a.mech.struck||a.t>a.duration)){msg=a.finish?a.yes:a.type==='gate'&&a.t>a.duration?'The departure window closed.':a.no;tip=watch?'Touch to take over':a.finish?'Tap to replay':'Try again'}
  if(camUse&&a.finish===null){
   if(!tracking||!camReady){msg=promptForCam();tip='Touch to play manually';previewCam()}
   else if(!settling)tip=promptForCam()
@@ -714,7 +728,7 @@ function frame(ms){
     }
     if(a.finish!==null)winStamp()
    }else{
-    a.s+=dt;
+    settle(a,dt);
     if(a.s>(watch?2.65:2.45)&&!finger){
      if(watch||a.finish&&a.r===2)start(a.i+1);
      else start(a.i,a.finish?a.r+1:a.r,!a.finish);
@@ -731,7 +745,7 @@ function setup(){
   let b=document.createElement('button');b.textContent=(i+1)+'  '+games[i][0];b.setAttribute('aria-label',games[i][0]);
   b.onclick=()=>{toggleTray();start(i+1)};$('tray').append(b)
  }
- for(let [id,title,fn] of [['tiltBtn','Tilt',()=>tilt()],['center','Center',()=>neutral()],['close','×',()=>{}]]){
+ for(let [id,title,fn] of [['tiltBtn','Tilt',()=>tilt()],['center','Center',()=>neutral()],['audioBtn',clicks.label(),()=>clicks.toggle()],['close','×',()=>{}]]){
   let b=document.createElement('button');b.id=id;b.textContent=title;if(id!=='close')b.dataset.special=1;b.onclick=()=>{toggleTray();fn()};$('tray').append(b)
  }
  $('job').onclick=toggleTray;$('mode').onclick=()=>startCam('head');$('hand').onclick=()=>startCam('hand');$('rig').onclick=rig;
