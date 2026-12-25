@@ -1799,6 +1799,7 @@ function buildMachine(id,round=0,sound,classic=false){
  for(const key in d.poses)delete d.poses[key];
  for(const key in d.lights)delete d.lights[key];
  const action=partsPlay.get(id)(d);
+ const crew=company(d);d.cast=crew.cast;d.respond=crew.respond;
  for(const g of Object.values(d.groups))g.pivot??=middle(g.rows);
  const steps=action.steps,handles=steps.map(stepList);
  for(const [j,step] of steps.entries()){
@@ -1820,6 +1821,7 @@ function buildMachine(id,round=0,sound,classic=false){
  function draw(){
   perform(current(),index===steps.length?1:p,carry);
   d.step=index;d.grip=p;d.held=held;d.available=index<steps.length&&d.t>=ready&&!back;
+  crew.act();
   if(index>=steps.length)return;
   const flash=.12+.41*(.5+.5*Math.cos(5*d.t));
   for(const k of handles[index])d.light(k,Math.max(d.lights[k]||0,held?.3:flash));
@@ -1886,6 +1888,14 @@ function buildMachine(id,round=0,sound,classic=false){
 ;(()=>{
 const {sin,cos,min,max,PI,abs}=Math,cap=u=>max(0,min(1,u)),ease=u=>(u=cap(u),u*u*(3-2*u));
 const arc=u=>sin(PI*cap(u)),bell=(age,delay=0,width=.55)=>arc((age-delay)/width);
+// Separate attacks, pauses and recoveries. A chorus answers just off the beat.
+function cue(t,offset,width=.5,period=4.65){
+ const u=(t+period-offset)%period/width;
+ return u>=0&&u<1?sin(PI*u)**2:0
+}
+function twice(t,offset=0,width=.48,period=4.65){
+ return cue(t,offset,width,period)+.76*cue(t,offset+width*1.13,width*.78,period)
+}
 const idx=(a,b=a)=>(_,i)=>i>=a&&i<=b;
 function child(d,key,from,choose,...pivot){
  const g=d.take(key,from,choose,...pivot);g.parent=from;
@@ -1915,26 +1925,46 @@ function hinge(d,key,degrees){
 act(1,d=>{
  const {pose:q,light:l}=d,s=d.round===1?-1:1;
  d.view=[-s*7,30];d.focus=[0,11.6,-.8,15.5,14];
- for(const j of [-1,1])hand(d,'diver'+j,'wave'+j,j>0?7:9);
+ for(const j of [-1,1]){
+  hand(d,'diver'+j,'wave'+j,j>0?7:9);
+  child(d,'mask'+j,'diver'+j,(_,i)=>i===5||i===6||i===9,5*j,12.5,-1.8);
+  d.groups['eye'+j].parent='King crab'
+ }
+ d.groups.crown.parent='King crab';
+ for(let k=5;k>=0;k--){
+  const limb=17+2*k,r=d.groups['King crab'].rows[limb];
+  child(d,'paddle'+k,'King crab',idx(limb,limb+1),r[2]/20,-r[3]/8,r[4]/20)
+ }
+ d.take('pedestal','King crab',idx(0,2));
+ d.pivot('King crab',0,9,2);
  return {steps:[
   ['pearl','Lift the pearl into the open claw.','claw','inside'+s,true],
   ['otherPearl','Feed the other claw.','crown','inside'+(-s),true]
  ],win:'Two pearls for the king!',draw(t,a,b){
    const h=cap((d.beat(1)-.22)/.62),tip=arc(h);
-   q('crown',0,3.85*tip,0,360*ease(h),16*sin(2*PI*h));
+   const wait=(1-a)+a*(1-b),ask=cue(t,.04,1.25)-cue(t,1.52,1.25);
+   const rattle=twice(t,3.25,.33),look=s*(1-a*2+b),nod=bell(d.beat(0),0,.46);
+   q('King crab',0,0,0,look*9*wait+4*ask,-4*look*wait+4*nod-4*tip,-5*nod);
+   q('crown',0,3.85*tip+.9*rattle,0,360*ease(h),16*sin(2*PI*h)+7*ask);
+   for(let k=0;k<6;k++){
+    const sign=k<3?-1:1,w=twice(t,.15+.16*k,.39,2.64);
+    q('paddle'+k,0,0,0,0,sign*(29*w+17*tip+18*nod))
+   }
    [s,-s].forEach((j,i)=>{
     const progress=i?b:a,elapsed=d.beat(i),ready=i?a:1;
     const close=ease((progress-.84)/.16),lift=ease((elapsed-.05)/.52),kick=bell(elapsed,.36,.39);
-    const open=ready*51+(1-ready)*(24+10*sin(t*4.2));
+    const snap=twice(t,i?1.48:.06,.43),offer=cue(t,.42+i*1.66,1.45);
+    const open=ready*51+(1-ready)*(34+9*sin(t*4.2))-snap*(1-progress)*30;
     const cheer=bell(elapsed,.15),hop=bell(d.beat(1),.5+i*.11,.42);
     q('links'+j,0,0,0,90);
     q(i?'otherPearl':'pearl',(1.575*j-(.5+3*j))*progress,10.125*progress,.9*progress);
-    q('arm'+j,0,0,0,-j*(26*lift+5*kick),0,-36*lift-7*kick);
+    q('arm'+j,0,0,0,-j*(26*lift+5*kick+4*offer*lift),0,-36*lift-7*kick-8*hop+5*offer*lift);
     q('inside'+j,0,0,0,j*(open+(17-open)*close));
     q('outside'+j,0,0,0,-j*(open+(22.4-open)*close));
-    q('eye'+j,0,1.45*tip,0,s*(44*a-21),0,-11*cos(t*3.7)-14*tip);
-    q('diver'+j,0,2.4*cheer+1.65*hop,0,-j*(14*cheer+4*sin(t*3+i)),j*6*cheer);
-    hinge(d,'wave'+j,-10*sin(3*t)-62*cheer-46*hop);
+    q('eye'+j,0,1.45*tip+.58*offer,0,-31*look+12*ask,0,31*(1-progress)*ready-16*tip-18*nod);
+    q('diver'+j,.72*j,2.4*cheer+1.65*hop+1.05*snap,-2.67,-j*(14*cheer+23*offer-9*snap),j*(6*cheer+7*offer));
+    q('mask'+j,0,0,0,j*(32*offer-23*snap),0,-16*offer+19*progress-13*cheer);
+    hinge(d,'wave'+j,-9*sin(3*t)-57*cheer-46*hop-54*offer-22*snap);
     l('inside'+j,.18*progress);
    })
  }}
@@ -1945,6 +1975,8 @@ act(2,d=>{
  d.view=[10*side,35];d.focus=[0,9,.2,16.6,15];
  child(d,'left hood',left,idx(5,6),-4,12.375,-1);
  child(d,'right hood','right',idx(5,6),4,12.375,-1);
+ hand(d,left,'warm left',7);hand(d,'right','warm right',5);
+ hand(d,'right','freed',5);
  for(let i=3;i>0;i--)child(d,'wick'+i,'Flare',idx(i));
  return {steps:[
   ['Flare','Bring the flare between the two guides.','embers','frozen',true],
@@ -1959,8 +1991,12 @@ act(2,d=>{
    }
    d.thaw=hot;
    q('frozen',side*2.5*(1-b)+.09*shake*sin(41*t),2*arc(b)+2.25*joy,1.9-4.5*b,-side*(20*(1-b)+14*joy),6*shake*sin(t*32),6*b-14*joy);
-   q('left hood',0,0,0,-18*sin(t*2.5)-27*b,0,11*joy);
-   q('right hood',0,0,0,9*sin(t*3.4)+23*b,0,14*bell(d.beat(1),.21));
+   const shiver=(1-hot)*sin(22*t)*(cue(t,0,1.5)+cue(t,2.4,.8)),call=twice(t,1.2,.51);
+   q('left hood',0,0,0,-23*sin(t*2.5)-27*b,0,11*joy+9*shiver-18*call);
+   q('right hood',0,0,0,24*sin(t*2.5-.8)+23*b,0,14*bell(d.beat(1),.21)+21*call);
+   hinge(d,'warm left',-25-15*shiver-39*hot+25*joy-29*call);
+   hinge(d,'warm right',-31+18*shiver-31*hot-40*joy-26*twice(t,2.43));
+   hinge(d,'freed',-66*b+18*shake-24*joy);
    l('Glacier arch',.32*shake)
  }}
 });
@@ -1969,6 +2005,12 @@ act(3,d=>{
  const {pose:q,light:l,take}=d;
  take('smith','Boiler and machinist',idx(16,25),-1.5,0,3);
  hand(d,'smith','beckon',8);const gaze=head(d,'smith');
+ for(const i of [5,3]){
+  const r=d.groups.head.rows[i];
+  child(d,'ear'+i,'head',idx(i),r[2]/20,-r[3]/8,r[4]/20)
+ }
+ for(const n of ['head','nearGear','farGear'])d.groups[n].parent='Brass witness';
+ d.pivot('Brass witness',-4.24,0,-1.16);
  d.view=[13,22];d.focus=[0,13,-.2,16.7,16];
  return {steps:[
   ['valve','Fit the loose gear to the boiler.','latch','fire',true],
@@ -1976,13 +2018,17 @@ act(3,d=>{
  ],win:'The brass dog howls.',draw(t,a,b){
    const seat=bell(d.beat(0)),howl=bell(d.beat(1),0,.62),wag=bell(d.beat(1),.42);
    const teeth=122*b+16*howl;
+   const sleep=cue(t,.21,2.6)*(1-a),twitch=twice(t,2.73,.33),wake=cue(t,.2,1.46)*a;
+   q('Brass witness',0,1.12*wag,0,-8*wag,8*howl+2*sleep+2*seat);
+   q('ear3',0,0,0,0,-34*twitch+18*seat,-18*howl);
+   q('ear5',0,0,0,0,32*twice(t,3.04,.33)-27*seat,18*howl);
    q('valve',0,-11*(1-a),-10.4+4.1*a,0,teeth);
    for(const j of [-1,1])q('wheel'+j,0,0,0,0,-3*teeth);
    q('nearGear',0,0,0,0,2*teeth);q('farGear',0,0,0,0,2*teeth);
-   q('head',0,0,0,9*sin(4*t)*(1-b)-14*wag, -24+5*cos(t*2)+53*b+8*howl-19*wag,-7*seat);
-   q(gaze,0,0,0,-30*a+43*b+6*cos(4*t));
-   hinge(d,'beckon',-24*a-43*howl-24*seat);
-   q('smith',0,1.8*howl,0,-8*a+10*b,5*seat);
+   q('head',0,0,0,13*sin(4*t)*(1-b)-19*wag+24*twitch,-24+4*cos(t*2)+53*b+11*howl-19*wag-8*sleep+12*wake+10*seat,-13*seat+11*sleep);
+   q(gaze,0,0,0,-30*a+43*b+28*sleep-15*twitch,0,17*sleep-18*howl);
+   hinge(d,'beckon',-24*a-43*howl-24*seat-47*sleep-37*twitch);
+   q('smith',-3.65,1.8*howl,0,-8*a+10*b-19*sleep,5*seat+8*sleep);
    l('eyes',.2*a+.68*b+.24*howl);l('fire',.14+.82*b+.3*seat)
  }}
 });
@@ -1990,7 +2036,12 @@ act(3,d=>{
 act(4,d=>{
  const {pose:q,light:l}=d;
  child(d,'plume','king',idx(10));d.groups.plume.parent='king gaze';
- const gaze=head(d,'king'),theta=47+2*d.round,length=8*cos(PI/15),x=3.25-length*cos(theta*PI/180),z=length*sin(theta*PI/180)-1;
+ hand(d,'king','shield',8);
+ hand(d,'king','royal greeting',6);
+ for(const i of [2,1])child(d,'stride'+i,'king',idx(i),-4,4.5,-3);
+ // The shoulders and feet have left the parent. The face is now its third row.
+ child(d,'king gaze','king',idx(2,3),-4,13,-3);
+ const gaze='king gaze',theta=47+2*d.round,length=8*cos(PI/15),x=3.25-length*cos(theta*PI/180),z=length*sin(theta*PI/180)-1;
  d.view=[-7,28];d.focus=[0,12,.7,18.4,15];
  return {steps:[
   [['mirror','light ray'],'Slide the mirror left to light the sun.','glass','gold sun'],
@@ -2000,8 +2051,13 @@ act(4,d=>{
    for(const n of ['mirror','light ray'])q(n,2.65-3.4*a,0,0,theta-36-35*(1-a));
    q('gold sun',x+1,-6.96,z+.7-6,0,-140*b);
    q('Gold frame',0,9*b+.58*lift);
-   q('king',2.15*end,1.1*abs(sin(3*PI*end)),4.8*end,8*sin(2*t)+18*a-150*end);
-   q(gaze,0,0,0,-26*a+38*b,0,-15*flash);
+   const shade=cue(t,.05,1.6)*(1-a),summon=twice(t,2.2,.67),march=sin(3*PI*end);
+   q('king',2.15*end,1.1*abs(march),4.8*end,20*shade+18*a-150*end,-6*shade);
+   q(gaze,0,0,0,-26*a+38*b-29*summon,0,-15*flash-13*shade);
+   hinge(d,'shield',-71*shade-66*flash+23*march);
+   hinge(d,'royal greeting',-35*a-39*lift-28*summon-22*march);
+   hinge(d,'stride1',28*march);hinge(d,'stride2',-28*march);
+   q('plume',0,0,0,0,14*flash+10*march);
    l('gold sun',.6*flash+.33*b);l('light ray',.22+.47*a);l('Jungle temple',.3*b)
  }}
 });
@@ -2010,6 +2066,7 @@ act(5,d=>{
  const {pose:q,light:l,round:r}=d,target=[3,1,4][r],mark='sweet'+target;
  const x=[-1.5,-1.5,-.5,.5,1.5,2.5][target],z=2*target-6.5;
  const gaze=head(d,'Inspector');
+ hand(d,'Inspector','deduction',6);
  d.view=[-7,46];d.focus=[0,8.5,0,18.4,18.8];
  d.take('arch','Sugar gate',idx(32,33));
  return {steps:[
@@ -2021,9 +2078,11 @@ act(5,d=>{
    const dx=x+2.53039-cos(yaw*PI/180)*offset-sin(yaw*PI/180)*.1152-3.35*(1-a)-1.49*retreat;
    const dz=z+2.63157+sin(yaw*PI/180)*offset-cos(yaw*PI/180)*.1152+(target<3?4:-3.6)*(1-a);
    q('Inspector',dx,hop,dz,yaw);q('lens',dx,hop,dz,yaw,roll+23*retreat);
-   q(gaze,0,0,0,7*sin(3*t)+28*b,0,15*retreat);
+   const study=twice(t,.34,.51),found=bell(d.beat(0),0,.54);
+   q(gaze,0,0,0,19*study-17*cue(t,2.1,1.27)+28*b,0,15*retreat-16*found-14*b);
+   hinge(d,'deduction',-34*study-62*found-74*b);
    q(mark,-x*b,22*b,(6.5-z)*b,200*b);
-   for(let j=0;j<6;j++)if(j!==target)q('sweet'+j,0,2.3*bell(d.beat(1),j*.09,.44));
+   for(let j=0;j<6;j++)if(j!==target)q('sweet'+j,0,2.3*bell(d.beat(1),j*.09,.44)+1.25*cue(t,2+j*.17,.42)*(1-a));
    l('arch',b*.51);l(mark,.19+.1*cos(6*t))
  }}
 });
@@ -2031,7 +2090,8 @@ act(5,d=>{
 act(6,d=>{
  const {pose:q,light:l}=d,driver='Racer and courier',flowers='Sleeping machine';
  d.view=[6,33];d.focus=[0,8,-.8,18,15];
- d.groups.eyes.parent='dog';
+ child(d,'snout','dog',idx(3,5),-.13,3,-4.34);
+ d.groups.eyes.parent='snout';
  hand(d,driver,'reach',8);
  child(d,'visor',driver,(_,i)=>i===4||i===5||i===8,4,12,1.8);
  return {steps:[
@@ -2040,11 +2100,14 @@ act(6,d=>{
  ],win:'The dog races ahead!',draw(t,a,b){
    const sniff=bell(d.beat(0),.04,.69),jump=bell(d.beat(1)),dart=ease(d.beat(1)/.79);
    q(flowers,9.55*a+3.15*dart,2*a+4*arc(a)+3.3*jump,.26*a,0,18*sniff*sin(19*t));
-   q('dog',3.15*dart,.55*sniff+3.3*jump,0,5*sniff*sin(17*t),5*sniff+9*jump);
+   const dream=cue(t,.14,1.95)*(1-a),scratch=twice(t,2.5,.38)*(1-b);
+   q('dog',3.15*dart,.55*sniff+3.3*jump,0,5*sniff*sin(17*t)+9*scratch,5*sniff+9*jump);
+   q('snout',0,0,0,8*scratch,9*dream-5*(1-a)+8*sniff*sin(21*t)+15*jump+6*a);
    l('eyes',.16+.57*a+.3*sin(18*t)*sniff);
    q('bike',-1.4+5.3*b,.85*bell(d.beat(1),0,.22),-3.65,0,3*jump);
    q('visor',0,0,0,7*sin(t*2.4)-27*a+24*b,0,12*sniff-12*jump);
-   hinge(d,'reach',-12*cos(t*2.4)-39*b)
+   q(driver,1.27,1.4*jump,0,-16*dream,6*scratch);
+   hinge(d,'reach',-42*dream-39*b-29*scratch)
  }}
 });
 
@@ -2061,15 +2124,17 @@ act(7,d=>{
   ['guest','Lift the guest onto the white seat.','land',band,true],
   ['singer','Bring the singer left to the piano.','crown','player']
  ],win:'One more for the road!',draw(t,a,b){
-   const sing=bell(d.beat(1)),tune=a*(.35+.65*b),sway=tune*sin(t*11);
+   const sing=bell(d.beat(1)),tune=.31+a*(.2+.49*b),sway=tune*sin(t*11),hush=cue(t,1.46,.97)*(1-a);
+   const stomp=twice(t,.07,.38,2.35),tip=cue(t,3.25,1);
    q('guest',-.13+1.63*a,3*a+2.5*arc(a)+.48*sing,.86-5.86*a,20*a,-3*sing);
    hinge(d,'sit',-90*a);
    q(listen,0,0,0,-27*a+57*b,0,11*sway);
    q('singer',-7.7*b,abs(sin(6*PI*b))*.96+1.8*sing,-.9*b,31*b,6*sway,-18*sing);
-   hinge(d,'belt',-73*b-21*sway);
+   hinge(d,'belt',-73*b-21*sway-54*hush-32*stomp*(1-b));
    q('keys',0,-.35*abs(sway));q('player',0,0,0,0,-5*sway);
    hinge(d,'play',17*sway);
-   q('cowboy',0,1.2*abs(sway),0,-15*a,5*sin(t*3));q('hat',0,4.4*sing,0,360*ease(d.beat(1)/.55),16*sing);
+   q('cowboy',0,1.2*abs(sway)+1.7*stomp,0,-15*a-26*tip,6*sin(t*3));q('hat',0,4.4*sing+.95*tip,0,360*ease(d.beat(1)/.55),16*sing+22*tip);
+   q('barkeep',0,.67*stomp,0,-17*hush,6*tip);
    q(gaze,0,0,0,44*b+8*sin(t*2),0,-9*sway);l('keys',.29*abs(sway))
  }}
 });
@@ -2079,6 +2144,7 @@ act(8,d=>{
  d.view=[-4,32];d.focus=[0,12,-1.5,17.7,15];
  hand(d,keeper,'release',6);const watch=head(d,keeper);
  child(d,'neck','crane',idx(5,7),-4.93,16.65,-3.5);
+ for(const j of [2,1])child(d,'wing'+j,'chick',idx(j),j===1?4.5:5.5,2,-4);
  return {steps:[
   ['crane','Glide the crane right to the chick.','swish','chick',true],
   ['chick','Lift the chick onto the white wing.','puff','crane',true]
@@ -2086,9 +2152,11 @@ act(8,d=>{
    const age=d.beat(1),flap=bell(age,0,.69),flight=ease(age/1.26),dip=bell(d.beat(0),0,.58);
    const x=6*a-5.3*flight,h=-5*a+2.9*arc(a)+6*flight+1.9*flap,z=1.5-5.25*arc(a)-a+4*flight;
    q('crane',x,h,z,0,3*cos(4*t)*(1-a)+15*arc(a),7*flap);
-   q('neck',0,0,0,8*sin(3*t),20*dip-15*flap);
+   const bob=twice(t,.14,.52),answer=twice(t,1.73,.4,3.5);
+   q('neck',0,0,0,16*sin(3*t),20*dip-15*flap+18*bob);
+   for(const j of [1,2])q('wing'+j,0,0,0,0,(j===1?-1:1)*(-36*answer-19*flap+11*sin(t*19)*b));
    q('chick',5.5-ch[0]+(x-8.33)*b,1.67-ch[1]+(14+h)*b+1.7*dip,-6-ch[2]+(1.5+z)*b,0,11*dip,7*flap);
-   hinge(d,'release',-38*arc(a)-25*b-24*flap);
+   hinge(d,'release',-38*arc(a)-25*b-24*flap-29*bob-23*answer);
    q(watch,0,0,0,25-57*a+56*flight,0,17*dip-16*flight);l('chick',.15+.19*flap)
  }}
 });
@@ -2098,6 +2166,7 @@ act(9,d=>{
  for(const n of wheels)d.groups[n].parent=tug;
  take('pilot','sled',idx(11,21),4,5.375,-2);
  child(d,'helmet','pilot',(_,i)=>i===4||i===5||i===10,4,12.375,-2);
+ hand(d,'pilot','salute',6);
  d.view=[0,32];d.focus=[0,8,-1.5,20,16];
  return {steps:[
   ['pilot','Set the pilot on the right skid.','land','sled',true],
@@ -2106,7 +2175,9 @@ act(9,d=>{
    const lock=bell(d.beat(0)),jolt=bell(d.beat(1),0,.31),travel=2.25-4.5*b;
    q(tug,travel);q('sled',travel);
    q('pilot',travel-5.25*(1-a),2.2*(1-a)+2.8*arc(a),-4.6*(1-a),-45*(1-a),11*lock-16*arc(b)+19*jolt);
-   q('helmet',0,0,0,14*cos(3.4*t)+25*lock,8*arc(b));
+   const wink=twice(t,.3,.48),scan=cue(t,1.8,1.6);
+   q('helmet',0,0,0,-36*scan+25*lock,8*arc(b),-17*wink);
+   hinge(d,'salute',-67*wink-47*arc(a)-75*jolt-28*b);
    for(const n of wheels)q(n,0,0,0,0,285*b);
    for(const n of ['east','west']){
     q(n,0,0,0,180*t);l(n,(n==='east'?1-a:a)*(.34+.29*sin(t*8)))
@@ -2130,8 +2201,9 @@ act(10,d=>{
     q(glow,s*.4*sin(6*t)*u,.44*cos(6*t)*u);l(glow,.08+.7*u+.3*pulse);
     q(side+' knob',0,0,0,0,s*(130*u+9*ping+12*pulse))
    });
-   q('operator',0,2.8*pulse,0,10-19*b);q(check,0,0,0,21*a-45*b+8*cos(3*t),0,-19*pulse);
-   hinge(d,'signal',-23*ping-56*b-22*pulse);
+   const hear=cue(t,.06,1.47)-cue(t,2.14,1.46),hail=twice(t,1.21,.43);
+   q('operator',0,2.8*pulse,0,10-19*b+20*hear,7*hear);q(check,0,0,0,21*a-45*b+23*hear,0,-19*pulse+12*hail);
+   hinge(d,'signal',-23*ping-56*b-22*pulse-52*hail*(1-b));
    q('echo',2.8*ease(age),3*pulse);l('echo',.32*b+.56*pulse)
  }}
 });
@@ -2150,10 +2222,14 @@ act(31,d=>{
    const lock=d.beat(0),puff=bell(lock,0,.29),thanks=bell(d.beat(1),.18,.42);
    q('s1',0,8.5*(1-a)+6*max(b,ease((lock-.09)/.39)));
    q('s0',0,2.5+1.1*puff);q('paper',3.15*b,0,.83*b);
-   q('guest',0,0,0,-15*b,6*thanks);q(relief,0,0,0,-14*sin(t*2)+25*a-15*b,0,23*thanks);
-   q(check,0,0,0,8*sin(t*3)-14*b,0,14*a-18*b+13*puff);
-   hinge(d,'receive',-34*b-16*thanks);
-   hinge(d,'push',-16*a-24*arc(b)+11*b);l('seal',.48*a+.36*puff)
+   // Inspection, double take, then the visitor starts to answer.
+   const sizeUp=cue(t,.03,1.48),plead=twice(t,1.63,.46),wait=cue(t,2.9,1.65);
+   q('guest',0,1.18*plead*(1-a),0,-15*b-16*wait,6*thanks+7*plead);
+   q('officer',0,1.47*puff,0,-15*sizeUp,6*sizeUp,-4*wait);
+   q(relief,0,0,0,-22*sizeUp+25*a-15*b,0,23*thanks+18*plead);
+   q(check,0,0,0,-27*sizeUp-14*b,0,14*a-18*b+13*puff+19*wait);
+   hinge(d,'receive',-34*b-16*thanks-38*plead);
+   hinge(d,'push',-16*a-24*arc(b)+11*b-54*sizeUp-19*wait);l('seal',.48*a+.36*puff)
  }}
 });
 
@@ -2161,6 +2237,7 @@ act(32,d=>{
  const {pose:q,light:l}=d;
  hand(d,'rider','sendoff',6);
  const look=head(d,'rider');
+ hand(d,'rider','call out',4);
  for(let i=2;i>=0;i--)for(let j=1;j>=0;j--)child(d,'rim'+(2*i+j),'train',idx(11+13*i+j));
  d.view=[0,29];d.focus=[0,8,-4.6,19,15];
  return {steps:[
@@ -2170,8 +2247,10 @@ act(32,d=>{
    const age=d.beat(1),depart=5.5*cap(age/1.46)**2,bump=bell(age,.23,.37),call=bell(d.beat(0));
    q('bag',4.9*(1-a)+.45*a+depart,3.5*a+3*arc(a)+.62*bump,-2.2+3.1*a,0,8*bump);
    q('rider',-3.9+4.92*b+depart,3.5*b+1.9*arc(b),-2.15+3.05*b,82*b,11*bump);
-   hinge(d,'sendoff',-72*b+27*sin(15*t)*b-23*call);
-   q(look,0,0,0,11*sin(3*t)+21*call+24*bump);
+   const whistle=twice(t,.13,.6),check=cue(t,1.7,1.33);
+   hinge(d,'sendoff',-72*b+27*sin(15*t)*b-23*call-56*whistle*(1-b));
+   hinge(d,'call out',-31*call-64*check*(1-a)-47*arc(b));
+   q(look,0,0,0,-28*whistle+21*call+24*bump+24*check,0,17*check-12*bump);
    q('train',depart);
    for(let i=0;i<6;i++)q('rim'+i,0,0,0,0,-depart*114);
    l('stop',.58*(1-b));l('go',.83*b)
@@ -2181,6 +2260,7 @@ act(32,d=>{
 act(33,d=>{
  const {round:r,pose:q,light:l}=d,k=[1,0,2][r],key='p'+k;
  const gaze=head(d,'watchmaker');
+ hand(d,'watchmaker','pendulum',4);
  d.view=[4,22];d.focus=[.55,8,-2.6,16.8,13.5];
  return {steps:[
   [key,'Lift the loose gear onto its axle.','pin','stand'+(4*k-4),true],
@@ -2192,14 +2272,17 @@ act(33,d=>{
     q('p'+i,0,-7.4*loose,-2.9*loose,0,(i===1?-1:1)*(k===1?-rot:rot));
     l('p'+i,.28*(i===1?start:tock))
    }
-   q('watchmaker',4.68,1.6*start+1*tock,0,13,14*tick+8*(start-tock));
-   q(gaze,0,0,0,9*sin(t*3)+14*tick,9*start-9*tock,21*(1-a))
+   const sway=sin(PI*t*1.55),skip=twice(t,2.15,.35,3.87);
+   q('watchmaker',4.68,1.6*start+1*tock+.92*skip,0,13+18*sway,14*tick+8*(start-tock)+6*sway);
+   hinge(d,'pendulum',-42+31*sway-21*skip-21*tick);
+   q(gaze,0,0,0,-27*sway+14*tick,9*start-9*tock,21*(1-a)-13*skip)
  }}
 });
 
 act(34,d=>{
  const {pose:q,light:l}=d,sign=d.round===1?-1:1;
  hand(d,'dancer','left',8);hand(d,'dancer','right',6);const gaze=head(d,'dancer',6);
+ child(d,'arabesque','dancer',idx(2),0,3.5,0);
  d.view=[0,22];d.focus=[0,9,-1.3,16,12.8];
  return {steps:[
   ['footlight','Slide the lamp under the dancer.','glass','dancer'],
@@ -2207,10 +2290,12 @@ act(34,d=>{
  ],win:'Curtain call!',draw(t,a,b){
    const age=d.beat(1),bow=bell(age,.26,.86),lift=bell(d.beat(0)),reach=arc(b),x=sign*(3-6.3*b);
    q('footlight',x-sign*8*(1-a));
-   q('dancer',x,1.8*lift+4.8*reach,0,sign*(720*b+13*sin(t*2)*(1-b)),sign*(9*lift-12*reach),27*bow);
-   hinge(d,'right',-24*a-53*lift-57*reach+39*bow);
-   hinge(d,'left',-32*a-63*lift-65*reach-32*bow);
-   q(gaze,0,0,0,sign*(21*(1-a)+11*reach),0,12*bow-23*lift);
+   const wait=(1-b)*(1-lift),prep=cue(t,.09,1.57)*wait,step=twice(t,2.23,.63)*wait;
+   q('dancer',x,1.8*lift+4.8*reach+1.45*step,0,sign*(720*b+39*prep-27*step),sign*(9*lift-12*reach+7*prep),27*bow+11*prep);
+   hinge(d,'right',-24*a-53*lift-57*reach+39*bow-58*prep-22*step);
+   hinge(d,'left',-32*a-63*lift-65*reach-32*bow-74*step+12*prep);
+   hinge(d,'arabesque',39*prep+47*reach-19*step+15*bow);
+   q(gaze,0,0,0,sign*(21*(1-a)+11*reach-32*prep),0,12*bow-23*lift-19*prep);
    l('dancer',.25*a+.19*reach);l('footlight',.67*a+.16*lift+.13*cos(8*t))
  }}
 });
@@ -2218,6 +2303,7 @@ act(34,d=>{
 act(35,d=>{
  const {round:r,pose:q,light:l}=d,k=[2,0,1][r],start=[-4,4,-4][r],end=4*(k-1),dx=start-end;
  const gaze=head(d,'porter');
+ hand(d,'porter','directions',6);
  d.view=[0,38];d.focus=[0,6,-2.2,17.5,15.5];
  return {steps:[
   ['case'+k,'Carry the tan case down the blue trail.','drop','a0',true],
@@ -2232,7 +2318,9 @@ act(35,d=>{
    q('case'+k,dx*a,-4*a+3*arc(a),-6.5*a);
    q('p'+k,dx*b,6*b+5*arc(b)+1.45*jolt,-6.5*b,0,7*jolt);
    q('porter',.6*dx*(a-.5),1.35*first+1.85*answer+.65*abs(sin(4*PI*a)),0,-11*dx/4,8*answer);
-   q(gaze,0,0,0,16*sin(t*2.3)+dx*(a-b)*2,0,21*answer)
+   const seek=cue(t,.05,1.52)-cue(t,1.84,1.52),point=twice(t,3.35,.45);
+   q(gaze,0,0,0,37*seek+dx*(a-b)*2,0,21*answer+14*point);
+   hinge(d,'directions',-25-21*seek-53*point-38*first-26*answer)
  }}
 });
 
@@ -2241,6 +2329,7 @@ act(36,d=>{
  const {pose:q,light:l,round:r}=d,k=[1,2,0][r],rider='p'+k,home=4*(k-1),start=k===0?3.2:-3.2;
  hand(d,rider,'bars',8);hand(d,rider,'brake',6);
  const eyes=['p0','p1','p2'].map(n=>head(d,n));
+ for(let i=0;i<3;i++)if(i!==k)hand(d,'p'+i,'pick me'+i,i<k?6:4);
  child(d,'knees',rider,idx(1,2),home,3.5,1);
  d.view=[-3,27];d.focus=[0,8,-1.3,18,14];
  return {steps:[
@@ -2250,13 +2339,18 @@ act(36,d=>{
    const jolt=bell(d.beat(1),0,.37),nod=bell(d.beat(0)),x=start*(1-2*b);
    q('bike',x,.2,0,-12);
    q(rider,(x-home-.5)*a,4.85*a+3.8*arc(a),-5*a,-90*a,0,5*a+9*jolt);
-   hinge(d,'knees',-72*a);hinge(d,'bars',-29*a);hinge(d,'brake',-16*a);
+   hinge(d,'knees',-72*a);hinge(d,'brake',-16*a);
    for(let i=0;i<3;i++){
     const cheer=bell(d.beat(1),.1*i,.4);
-    if(i===k)q(eyes[i],0,0,0,12*sin(t*3)*(1-a)-15*a,0,17*nod-9*jolt);
+    const volunteer=twice(t,.1+i*1.13,.49)*(1-a);
+    if(i===k){
+     q(eyes[i],0,0,0,23*sin(t*3)*(1-a)-15*a,0,17*nod-9*jolt-17*volunteer);
+     hinge(d,'bars',-29*a-75*volunteer)
+    }
     else{
-     q('p'+i,0,2.1*cheer,0,0,7*cheer);
-     q(eyes[i],0,0,0,6*(4*(i-1)-x),0,-12*nod+10*cheer)
+     q('p'+i,0,2.1*cheer+1.8*volunteer,0,0,7*cheer);
+     hinge(d,'pick me'+i,-76*volunteer-63*cheer-25*nod);
+     q(eyes[i],0,0,0,6*(4*(i-1)-x),0,-12*nod+10*cheer+14*volunteer)
     }
    }
    l('bike',.23*nod+.27*jolt)
@@ -2267,6 +2361,7 @@ act(37,d=>{
  const {round:r,pose:q,light:l}=d,goal=[-4,4,0][r],other=goal===0?4:0;
  const left='middle diner',right='right diner',cup='cup'+goal;
  const scans=[head(d,left),head(d,right)];
+ hand(d,left,'offer',6);hand(d,right,'acknowledge',4);
  // Take the cups from right to left so that the place setting indices stay stable.
  for(let i=2;i>=0;i--){
    d.take('cup'+(4*i-4),'set',idx(156+i*4));
@@ -2284,7 +2379,10 @@ act(37,d=>{
    q('cup'+other,-.06*dx*b,5.75*b+.46*clink,-1.1*b,0,Math.sign(dx)*14*b);
    q(left,goal===0?-4:0,0,0,0,5*lift,7*bow);
    q(right,goal===4?-8:0,0,0,0,-5*lift,9*bow);
-   scans.forEach((k,i)=>q(k,0,0,0,-7*goal*a+11*sin(t*2+i),0,14*lift-15*b+19*bow));
+   const ask=cue(t,.03,1.3)*(1-b),reply=twice(t,1.65,.63)*(1-b);
+   scans.forEach((k,i)=>q(k,0,0,0,-7*goal*a+(i?1:-1)*(31*ask+24*reply),0,14*lift-15*b+19*bow+17*(i?reply:ask)));
+   hinge(d,'offer',-46*ask-52*b-12*clink+20*bow);
+   hinge(d,'acknowledge',-34*reply-45*b-15*clink+15*bow);
    l('prop',.3*lift);l(cup,.46*clink)
  }}
 });
@@ -2293,6 +2391,7 @@ act(38,d=>{
  const {pose:q,light:l}=d;
  const look=head(d,'runner');
  child(d,'stride','runner',idx(2),-.5,4.5,0);child(d,'step','runner',idx(1),-.5,4.5,0);
+ hand(d,'runner','shade',4);
  d.view=[-4,21];d.focus=[0,11,-1,17.8,14];
  return {steps:[
   ['prop','Carry the umbrella over the paper.','puff','runner',true],
@@ -2301,7 +2400,9 @@ act(38,d=>{
    const x=-4+8*b,gust=bell(d.beat(0)),skip=bell(d.beat(1)),walk=sin(PI*6*b),hop=.82*abs(walk)+2.15*skip;
    q('runner',x,hop,0,-22*arc(b),-6*arc(b)+7*skip);
    hinge(d,'stride',-24*walk);hinge(d,'step',24*walk);
-   q(look,0,0,0,9*sin(3*t)-19*arc(b),0,-15*gust+13*skip);
+   const rain=cue(t,.04,1.68)*(1-a),drip=twice(t,2,.45)*(1-a);
+   hinge(d,'shade',-74*rain-45*drip-54*a-26*walk);
+   q(look,0,0,0,28*rain-19*arc(b),0,-20*rain+17*drip-15*gust+13*skip);
    q('paper',x,hop+.54*gust,0,0,-6*walk+8*skip,12*gust);
    q('prop',x+7.6*(1-a),hop+2.5*(1-a),-2.15*(1-a),0,4*cos(t*4)*(1-a)+12*gust+7*walk-6*skip);
    l('paper',.42*gust+.43*skip)
@@ -2312,6 +2413,7 @@ act(39,d=>{
  const {pose:q,light:l,round:r}=d,goal=[2,-2,0][r],sign=r===1?-1:1;
  for(let j=5;j>=2;j--)child(d,'wheel'+j,'prop',idx(j));
  hand(d,'handler','haul',6);const gaze=head(d,'handler');
+ hand(d,'handler','halt',4);
  d.view=[0,35];d.focus=[0,6,-1,17.2,13];
  return {steps:[
   [['prop','load'],'Park the trolley on the yellow bars.','tread','bay'],
@@ -2323,8 +2425,10 @@ act(39,d=>{
    for(let j=2;j<=5;j++)q('wheel'+j,0,0,0,0,-x*114);
    q('load',x+(5.35*sign-goal)*b,.32+1.2*tilt+3*arc(b)-1.12*b+1.4*heave,2.3*b,0,-9*sign*tilt+6*sign*heave);
    q('handler',4*sign-4,.62*heave,0,-29-41*sign*b,sign*5*lift,9*heave);
-   q(gaze,0,0,0,sign*33*(1-a)+6*sin(t*3),0,9*tilt+14*heave);
-   hinge(d,'haul',-26*b-23*heave)
+   const guide=twice(t,.07,.69,3.4)*(1-a),stop=cue(t,1.66,.91,3.4);
+   q(gaze,0,0,0,sign*(33*(1-a)-23*guide),0,9*tilt+14*heave+17*guide);
+   hinge(d,'haul',-26*b-23*heave-58*guide);
+   hinge(d,'halt',-43*guide-68*stop*(1-a)-53*a-23*tilt)
  }}
 });
 
@@ -2344,9 +2448,10 @@ act(40,d=>{
    for(const j of [2,4])q('roller'+j,0,0,0,0,-x*114);
    q('can',slot+exit,9*(1-b)+.73*bounce);
    q('carrier',0,.38*brake+.34*bounce);
-   q(gaze,0,0,0,-6*x+7*cos(2*t),0,-21*a+37*b);
-   hinge(d,'lever',-39*a+22*b-(57+23*cos(16*t))*wave);
-   q('packer',0,1.3*bounce,0,0,-6*brake);
+   const count=twice(t,.21,.42,3.54)*(1-a),up=cue(t,1.4,1.47,3.54)*(1-b);
+   q(gaze,0,0,0,-6*x+23*count,0,-21*a+37*b-17*up+14*count);
+   hinge(d,'lever',-39*a+22*b-(57+23*cos(16*t))*wave-48*count-29*up);
+   q('packer',0,1.3*bounce+.76*count,0,-16*up,-6*brake+6*count);
    l('carrier',.29*brake)
  }}
 });
@@ -2371,10 +2476,38 @@ act(40,d=>{
   const a=d.groups[k].rows[first];
   d.take(id,k,(_,j)=>j>=first&&j<=last,a[2]/20,-a[3]/8,a[4]/20).parent=k;
  }
+ // Little phrases with held poses, separated by rests. Adjacent players
+ // answer one another a beat late instead of swaying in unison.
+ function phrase(t,period,delay,length,hold=.34){
+  const u=(((t-delay)%period+period)%period)/length;
+  return ease(min(u,1-u)*2/(1-hold))
+ }
+ // Each shoulder has a different installed angle. Measure its forearm in
+ // the torso frame, then turn the attached hand and prop on the actual pin.
+ function reach(d,k,side=0){
+  const rows=d.groups[k].rows;
+  const id=k+' shoulder '+side,i=rows.findIndex(r=>r[14]===(side?'3819.dat':'3818.dat'));
+  arm(d,k,id,i,i+1);
+  return swing(d,k,id)
+ }
+ function swing(d,k,id){
+  const base=d.groups[k].rows.find(r=>r[14]==='973.dat');
+  const [pin,fist]=d.groups[id].rows;
+  const ahead=-(fist[2]-pin[2])*base[7]-(fist[4]-pin[4])*base[13];
+  const start=Math.atan2(ahead,fist[3]-pin[3]),x=pin[5],y=-pin[8],z=-pin[11],deg=180/PI;
+  return angle=>{
+   const a=start-angle/deg,c=cos(a),sn=sin(a),u=1-c,p=max(-1,min(1,x*sn-y*z*u));
+   const pole=abs(p)>.9999999;
+   const yaw=pole?Math.atan2(z*x*u-y*sn,c+x*x*u):-Math.atan2(x*z*u+y*sn,c+z*z*u);
+   const roll=pole?0:Math.atan2(x*y*u+z*sn,c+y*y*u);
+   d.pose(id,0,0,0,yaw*deg,roll*deg,Math.asin(p)*deg)
+  }
+ }
  // A single orb makes a relay. Both jaws track it before the second bite.
  act(11,d=>{
   const {pose:q,light:l}=d,side=d.round===1?1:-1;
   const keeper=[player(d,'Last ember','red keeper',17),player(d,'Last ember','blue keeper',7)];
+  const beckon=[reach(d,'red keeper',1),reach(d,'blue keeper')];
   const name=j=>j<0?'frost':'Two dragons';
   for(const s of [-1,1]){
    let k=name(s);d.pivot(k,s*5,20.8,5);
@@ -2388,17 +2521,22 @@ act(40,d=>{
    q('ember',x,10.5*a+2*arch(a)+5*arch(b)+lift,5.48*a-1.7*arch(b));l('ember',.36+.18*cos(10*t));
    for(const s of [-1,1]){
     const own=s===side?a-b:b,bite=pulse(d,s===side?0:1,0,.32),tilt=sin(3*t+s);
-    q(name(s),0,.4*tilt+lift,0,-5*s*tilt,5*s*tilt*(1-own),-5*lift);
-    q('jaw'+s,0,0,0,0,s*(4+19*own+7*tilt-11*bite));
+    const call=phrase(t,4.7,s===side?.05:2.2,1.35)*(1-a),idx=s<0?1:0;
+    const answer=phrase(t,4.7,s===side?.65:2.8,1.05)*(1-a);
+    q(name(s),-.43*s*call,.4*tilt+lift+1.6*call,0,-5*s*tilt,5*s*tilt*(1-own),-5*lift-14*call);
+    q('jaw'+s,0,0,0,0,s*(4+19*own+7*tilt-11*bite+call*(20+7*sin(t*14))));
     l(name(s),.36*own+.3*bite);
-    keeper[s<0?1:0](7*x,t);q(s<0?'blue keeper':'red keeper',0,1.9*pulse(d,1,s<0?.16:0,.4));
+    keeper[idx](7*x+s*29*answer,t);q(s<0?'blue keeper':'red keeper',0,2.8*pulse(d,1,s<0?.16:0,.4),0,s*17*answer);
+    beckon[idx](34+answer*(83+19*sin(15*t))+47*own+46*bite);
    }
   }}
  });
  act(12,d=>{
+  d.view=[-5,18];
   const {pose:q,light:l}=d,side=d.round===1?1:-1;
   const gaze=[player(d,'Farmers','checker',20),player(d,'Farmers','farmer1',10),player(d,'Farmers','farmer-1',0)];
   arm(d,'checker','glove',4,5);
+  const point=swing(d,'checker','glove'),farm=[reach(d,'farmer-1'),reach(d,'farmer1',1)];
   d.take('balance','Single spanner',(_,i)=>i===0||i>=3,0,7,-3.5);
   const stage=s=>s<0?'fruit0':'fruit2';
   return {steps:[
@@ -2411,17 +2549,22 @@ act(40,d=>{
    for(const s of [-1,1]){
     const f=s===side?a:b,j=s<0?0:2,w=pulse(d,2,s<0?.08:.2,.42);
     q(stage(s),(s*2.58-(s<0?-2.2:1.3))*f,2+f*(9.1-(14.75+j*2.5)-2+tilt*s*.115)+6*arch(f)+w*3,-6.5*f,0,32*arch(f)*s);
-    q('farmer'+s,0,1.4*w);gaze[s<0?2:1](-22*s*f,t);
+    const offer=phrase(t,4.6,s===side?.2:2,1.44)*(1-f);
+    q('farmer'+s,0,2.7*w,0,s*22*offer);gaze[s<0?2:1](-22*s*f+27*s*offer,t);
+    farm[s<0?0:1](28+67*offer+38*arch(f)+92*w);
    }
    q('fruit1',.5*c,2-11.1*c+7*arch(c),-6.5*c,0,25*arch(c));
-   q('glove',0,0,0,0,0,-50*c-12*sin(t*3));gaze[0](side*26*(a-b),t);
+   const judge=phrase(t,4.6,.47,1.5)-phrase(t,4.6,2.35,1.5);
+   point(29+60*c+57*abs(judge)*(1-c)+24*pulse(d,2));gaze[0](side*(26*(a-b)+37*judge*(1-c)),t);
    for(let i=0;i<3;i++)q('gear'+i,0,0,0,0,(i===1?-1:1)*(95*(a+b+c)+6*sin(3*t)));
    l('balance',.28*b);
   }}
  });
  act(13,d=>{
+  d.view=[0,27];
   const {pose:q,light:l}=d,seam=[-2,2,0][d.round];
   const gaze=[player(d,'Tailors and scissors','tailor1',10),player(d,'Tailors and scissors','tailor-1',0)];
+  const stitch=[reach(d,'tailor1'),reach(d,'tailor-1',1)];
   for(const s of [-1,1]){
    d.take('handle'+s,'reel'+s,r=>r[14]==='98138.dat').parent='reel'+s;
   }
@@ -2433,7 +2576,9 @@ act(40,d=>{
    for(const s of [-1,1]){
     q('reel'+s,0,0,0,0,s*(127*a+225*f));q('handle'+s,s*1.04,0,.4);
     q('trim'+s,s*(1.35*(1-a)+1.6*f),.6*sin(t*2)*arch(a),-.2*f);
-    gaze[s<0?1:0](-x*6,t);q('tailor'+s,0,2*pulse(d,1,s<0?.18:.08,.43),0,s*8*f);
+    const tug=phrase(t,3.24,s<0?0:1.62,1.25,.13)*(1-b),jump=pulse(d,1,s<0?.18:.08,.43);
+    stitch[s<0?1:0](34+65*tug+56*a+44*jump-28*b);
+    gaze[s<0?1:0](-x*6+28*s*tug,t);q('tailor'+s,0,3.2*jump,0,s*(8*f+18*tug-24*jump));
    }
    q('snips',x-1.5,1.65-1.2*snip,0,14*snip,65+20*snip);
    l('reel1',.25*a);
@@ -2441,9 +2586,10 @@ act(40,d=>{
  });
  act(14,d=>{
   const {pose:q,light:l}=d,side=d.round===1?-1:1,x=side===1?4.5:-5;
-  const gaze=[];
+  const gaze=[],oars=[];
   for(let j=2;j>=0;j--){
    gaze[j]=player(d,'Rescue crew','pilot'+j,11*j,11);
+   oars[j]=reach(d,'pilot'+j,j%2);
    d.take('visor'+j,'pilot'+j,r=>r[14]==='2447b.dat').parent='pilot'+j+' face';
    d.groups['pilot'+j].parent='Hover platform';
   }
@@ -2458,7 +2604,9 @@ act(40,d=>{
    q('parcel',dx,h*(1-b)+b*1.3+5*arch(b),-2.3+9.8*b);
    l('roof',.26+.34*b);
    for(let i=0;i<3;i++){
-    gaze[i](side*(-19+12*a)-32*b,t);q('pilot'+i,0,2.8*pulse(d,1,i*.1,.4),0,-side*b*48,-4*side*arch(a));
+    const row=phrase(t,2.8,i*.18,1.54,.09)*(1-b);
+    gaze[i](side*(-19+12*a+17*row)-32*b,t);q('pilot'+i,0,2.8*pulse(d,1,i*.1,.4),0,-side*b*48+16*row,-4*side*arch(a));
+    oars[i](23+92*row+85*pulse(d,1,.11*i,.73));
    }
    l('parcel',wave*.36);
   }}
@@ -2466,6 +2614,7 @@ act(40,d=>{
  act(15,d=>{
   const {pose:q,light:l}=d,look=player(d,'Falling keys','maestro',0,11);
   arm(d,'maestro','baton',4,6);
+  const conduct=swing(d,'maestro','baton'),cue=reach(d,'maestro',1);
   for(let i=0;i<5;i++)d.take('pipe cap'+i,'Pipe organ',r=>r[14]==='98138.dat'&&r[3]<-150&&r[2]===-110+i*20);
   d.view=[-6,31];
   return {steps:[
@@ -2479,10 +2628,13 @@ act(40,d=>{
    }
    let flourish=0;
    for(let i=0;i<5;i++){
-    let v=pulse(d,2,i*.085,.34);
+    let v=pulse(d,2,i*.085,.34)+(1-c)*.42*phrase(t,3.8,.4+i*.22,.56,0);
     q('pipe cap'+i,0,v*4);l('pipe cap'+i,v*.55);flourish+=v;
    }
-   look(12*(a+b+c),t);q('baton',0,0,0,0,18+16*sin(t*3)+21*flourish);l('Cathedral glass',.35*flourish);
+   const beat=phrase(t,3.8,0,1.55,.05),up=phrase(t,3.8,2.1,.86,.2);
+   look(12*(a+b+c)-24*beat,t);conduct(38+75*beat+33*up+16*flourish);
+   cue(32+79*up+64*c);q('maestro',0,1.9*pulse(d,2,.25,.4),0,21*beat-22*up);
+   l('Cathedral glass',.35*flourish);
   }}
  });
  act(16,d=>{
@@ -2490,6 +2642,8 @@ act(40,d=>{
   d.take('flame','Burning map',r=>r[14]==='6126b.dat');
   d.take('second vent','Two vents',r=>r[2]*s<0);
   d.take('other puff','second vent',r=>r[14]==='15470.dat');
+  for(const [i,color] of [4,25,14].entries())
+   d.take('magma'+i,'Basalt bed',r=>r[14]==='98138.dat'&&r[1]===color,0,8,0);
   d.view=[0,48];d.focus=[0,9,.5,18,16];
   return {steps:[
    ['flame','Move the fire to the smoking vent.','steam','smoke',true],
@@ -2497,7 +2651,11 @@ act(40,d=>{
   ],win:'The hidden vent blows.',draw(t,a,b){
    q('flame',(4*s-1.85)*a,-2.8*a+2*arch(a),4.2*a,0,4*sin(13*t));
    q('Burning map',.8*s*b,-5.5*b,-5.8*b,29*b,0,4*b);
-   q('smoke',0,1.2+1.1*sin(4*t)+a*5+6*pulse(d,0),0,50*t);l('smoke',.3+.3*sin(t*6));
+   const hiss=phrase(t,3.5,.1,1.54,.08);
+   q('smoke',s*hiss*.81,1.2+1.1*sin(4*t)+a*5+6*pulse(d,0)+6*hiss,.43*hiss,50*t);l('smoke',.3+.3*sin(t*6));
+   for(let j=0;j<3;j++){
+    q('magma'+j,0,0,0,(j===1?-1:1)*(16*t+151*b));l('magma'+j,.12+.78*phrase(t,3.5,j*.2,1.3,.16)+.5*a);
+   }
    q('other puff',0,b*(7+2*sin(t*5))+7*pulse(d,1),0,55*t);
    l('flame',.34+.14*cos(t*12));l('second vent',.43*b);
   }}
@@ -2505,14 +2663,18 @@ act(40,d=>{
  act(17,d=>{
   const {pose:q,light:l}=d;
   d.take('salute','astronaut',(_,i)=>i===9||i===10,2.8,7.9,-1.9).parent='astronaut';
+  const salute=swing(d,'astronaut','salute');
+  d.take('space helmet','astronaut',r=>['3626bp01.dat','30124b.dat','2447b.dat'].includes(r[14]),2,10,-2).parent='astronaut';
   d.focus=[0,11,0,19,16];
   return {steps:[
    ['astronaut','Set the astronaut between the rails.','latch','rails',true],
    ['signal','Pull the red signal straight down.','steam','rails']
   ],win:'Clear for launch!',draw(t,a,b){
    let run=done(d,1,.09,.85),blast=pulse(d,1,.08,.82);
-   q('astronaut',-4*a,3*a+3*arch(a)+blast*9,-2*a+9.4*run,130*a+50*run,0,20*blast);
-   q('salute',0,0,0,0,0,-30-14*sin(4*t)-95*b);
+   q('astronaut',-4*a,3*a+3*arch(a)+blast*9,-2*a+9.4*run,157-27*a+50*run,0,20*blast);
+   const check=phrase(t,4.7,.24,2.3,.42);
+   salute(29+check*(92+14*sin(t*10))*(1-b)+122*b);
+   q('space helmet',0,0,0,-42*check*(1-a)+47*phrase(t,4.7,2.84,1.34)+28*arch(a));
    q('signal',0,-11*b,0,0,160*b);l('rails',.35*a+.28*b);l('signal',.32*(1-b));
   }}
  });
@@ -2520,6 +2682,7 @@ act(40,d=>{
   const {pose:q,light:l}=d;
   d.take('lineman','Worker and power line',(_,i)=>i<10,0,0,-3);
   d.groups['Worker and power line'].parent='lineman';
+  const coax=reach(d,'lineman');
   const s=d.round===1?-1:1;
   // Transfer the harness into the horse's rotation frame as the plug seats.
   const [x,h,z]=d.groups['Mechanical horse'].pivot;
@@ -2531,8 +2694,10 @@ act(40,d=>{
    let kick=pulse(d,1,.04,.68),run=done(d,1,0,.98);
    q('fan'+s,0,0,0,0,-130*a-495*run);
    q('fan'+(-s),0,0,0,0,11*sin(t*2)-104*a-495*run);
-   q('lineman',-1.8*b,0,0,-28*b,6*arch(b));
-   q('Mechanical horse',-.6*kick,6*kick,0,0,-21*kick);
+   const wind=phrase(t,4.4,.14,1.8),paw=phrase(t,4.4,1.68,.53,.06)+phrase(t,4.4,2.3,.45,.03);
+   coax(38+82*wind*(1-a)+66*a+28*kick);
+   q('lineman',-1.8*b,0,0,-28*b+27*s*wind*(1-a),6*arch(b));
+   q('Mechanical horse',-.6*kick,6*kick+1.2*paw*(1-b),0,0,-21*kick-7*paw*(1-b));
    q('lead',-2.1*b-.6*kick,3.6*b+6*kick,3.8*b,0,-21*kick);
    l('lead',.35*a);l('Mechanical horse',.42*kick);
   }}
@@ -2541,16 +2706,22 @@ act(40,d=>{
   const {pose:q,light:l}=d;
   d.take('lamp','Seawall and waves',r=>r[2]===130&&r[4]===110&&r[3]<-48);
   d.take('tide','Seawall and waves',r=>r[14]==='15068.dat');
-  d.focus=[0,6,-.4,18,17];
+  for(let j=0;j<6;j++)d.take('crest'+j,'tide',(_,i)=>i===0).parent='tide';
+  d.view=[-6,56];d.focus=[0,6,-.4,18,17];
   return {steps:[
    ['iris','Slide the eye right over the teal wave.','pin','foam'],
    ['foam','Pull the teal wave up to the eye.','splash','iris',true]
   ],win:'The lighthouse comes alive.',draw(t,a,b){
    let rise=pulse(d,1),glow=done(d,1);
-   q('iris',-2+4*a,1+5*b,0,0,0,-12*rise);l('iris',.42*a);
+   const beam=phrase(t,4,.28,1.5,.1);
+   q('iris',-2+4*a,1+5*b,0,0,0,-12*rise+15*beam*(1-a));l('iris',.42*a+.6*beam);
+   for(let j=0;j<6;j++){
+    const swell=phrase(t,2.8,.22*j,1.36,.08);
+    q('crest'+j,0,1.95*swell,.35*swell,0,0,12*swell);l('crest'+j,.4*swell);
+   }
    q('foam',0,.35*sin(t*3)*(1-b),4*b,0,0,15*arch(b));l('foam',.24);
    q('tide',0,.41*abs(sin(t*4))+2*rise,-.72*rise);l('tide',.32*rise);
-   q('lamp',0,2*rise,0,255*glow);l('lamp',b*(.9+.46*sin(t*8)));
+   q('lamp',0,2*rise,0,255*glow);l('lamp',.7*phrase(t,4,1.74,.8)+b*(.9+.46*sin(t*8)));
   }}
  });
  act(20,d=>{
@@ -2559,6 +2730,7 @@ act(40,d=>{
   for(const sign of [-1,1])d.take('column'+sign,'Clockwork gate',r=>r[2]===sign*100&&r[4]===70);
   const look=player(d,'Watchmaker','maker',5,11);
   arm(d,'maker','key hand',6,8);
+  const unlock=swing(d,'maker','key hand');
   d.view=[0,23];
   const s=d.round===1?-1:1;
   return {steps:[
@@ -2573,8 +2745,9 @@ act(40,d=>{
    }
    q('clock door',0,17*run);q('crown',0,0,0,0,-s*1.5*w);
    q('Crystal and gear',3.4*s*(1-b)-1.5,(-7.8)*(1-b)+3*arch(b),4.6*b);
-   q('maker',2-2.95*s+1.6*s*run,0,-1+4.5*run,-14*b+164*run);look(-22*s*(1-b),t);
-   q('key hand',0,0,0,0,0,-28*a-55*b+10*sin(t*4));
+   const tick=phrase(t,3.56,.2,.91),tock=phrase(t,3.56,1.92,.91);
+   q('maker',2-2.95*s+1.6*s*run,abs(sin(run*4*PI))*1.43,-1+4.5*run,-14*b+164*run+29*s*(tick-tock)*(1-b));look(-22*s*(1-b),t);
+   unlock(28+72*tick*(1-a)+88*a-44*b+20*sin(run*4*PI));
    l('Clockwork gate',.7*pulse(d,1));l('Crystal and gear',.5*b);
   }}
  });
@@ -2583,6 +2756,7 @@ act(40,d=>{
   const {pose:q,light:l}=d,swap=d.round===1?6:0;
   const look=player(d,'set','sender',36);
   arm(d,'sender','send',4,5);
+  const signal=swing(d,'sender','send');
   d.focus=[0,13,-.5,16,14];
   return {steps:[
    ['lines','Lift the white message to the aerial.','pin','beacon',true],
@@ -2594,13 +2768,15 @@ act(40,d=>{
    q('lens',-swap+(swap-3)*b,9.5*b+7*fire,3.9*b,0,-75*arch(b));
    q('beacon',0,1.7*burst);l('beacon',.26+.18*sin(9*t)+1.4*burst);
    l('lines',.55*burst);l('lens',.9*burst);
-   q('sender',0,0,0,0);look(-25+45*a,t);
-   q('send',0,0,0,0,0,-22-48*burst-14*sin(4*t));
+   const seek=phrase(t,4.7,.3,1.8)-phrase(t,4.7,2.6,1.54);
+   q('sender',0,2.7*burst+1.65*abs(seek)*(1-b),0,31*seek*(1-b));look(-25+45*a+16*seek,t);
+   signal(22+88*burst+phrase(t,4.7,1.08,2.1)*(1-b)*(87+15*cos(t*13)));
   }}
  });
  act(42,d=>{
   const {pose:q,light:l}=d,s=d.round===1?-1:1;
   const look=[0,1,2].map(j=>player(d,'stand'+j,'fitter'+j));
+  const pass=[0,1,2].map(j=>reach(d,'fitter'+j,j%2));
   d.focus=[0,8,-1,15,10.7];
   // Lay the jaw flat to camera by turning it about the long axis of the handle.
   const wrench=d.groups.prop.rows[0];
@@ -2615,13 +2791,16 @@ act(40,d=>{
    for(let j=0;j<3;j++){
     const k=(j===1?-1:1),jump=pulse(d,1,.15*j,.52);
     q('p'+j,0,0,0,0,90+k*(turn-120));l('p'+j,.44*jump);
-    q('fitter'+j,0,2*jump,0,(1-j)*21*a,3*sin(t*3+j)*b);look[j](15*s*(1-a),t);
+    const relay=phrase(t,3.9,j*.57,1.26,.18)*(1-b);
+    q('fitter'+j,0,3*jump+2.5*relay,0,(1-j)*21*a+23*(1-j)*relay,3*sin(t*3+j)*b);look[j](15*s*(1-a)+24*relay,t);
+    pass[j](23+89*relay+117*jump+16*b);
    }
   }}
  });
  act(43,d=>{
   const {pose:q,light:l}=d,j=[8,3,6][d.round],x=j-5.5,s=x>0?1:-1;
   const gaze=player(d,'set','tailor',144);
+  const tip=reach(d,'tailor');
   d.take('button','a'+j,(_,i)=>i===1);
   d.focus=[0,10,-1,17,13];
   return {steps:[
@@ -2632,7 +2811,9 @@ act(40,d=>{
    q('prop',-4*s*(1-a)+x*a+1.8*s*open,2.3-snip*1.5,-1.3+.4*snip,0,72+18*snip);
    for(let i=0;i<12;i++)q('a'+i,(i<j?-.82:.82)*open,.75*pulse(d,0,abs(j-i)*.028,.28));
    q('button',(-2-x)*b,(6.25+2*bow)*b+4*arch(b)+1.7*open*(1-b),4.5*b);
-   q('tailor',0,2*bow,0,0,0,0);gaze((x+2)*6*(1-b),t);
+   const test=phrase(t,4.4,.15,1.7)*(1-a);
+   q('tailor',0,2*bow,0,32*s*test);gaze((x+2)*6*(1-b),t);
+   tip(32+test*(79+13*cos(12*t))+94*b+28*bow);
    l('button',.26+.18*sin(7*t)+bow);
   }}
  });
@@ -2641,6 +2822,7 @@ act(40,d=>{
   const look=[player(d,'set','host1',44),player(d,'set','host-1',34)];
   arm(d,'host-1','scarf',4,5);arm(d,'host1','cap',6,7);
   arm(d,'guest','guest hand',6,7);
+  const goodbye=swing(d,'guest','guest hand'),shore=[swing(d,'host-1','scarf'),swing(d,'host1','cap')];
   d.view=[0,38];d.focus=[0,9,-.4,18,15];
   return {steps:[
    ['prop','Dock the ferry below the passenger.','splash','guest'],
@@ -2649,11 +2831,12 @@ act(40,d=>{
    const sail=done(d,1,.16,1.2),x=s*(5.2*(1-a)-4.8*sail),h=.32+.31*sin(t*4);
    q('prop',x,h,-.7-1.6*sail);
    q('guest',-s*4.8*sail,h*b+7*arch(b),-5.2*b-1.6*sail,-s*94*sail);
-   q('guest hand',0,0,0,0,0,-72*b-25*sin(10*t)*b);
+   goodbye(37+74*b+24*sin(10*t)*b+74*phrase(t,5,.12,1.4)*(1-b));
    for(const j of [-1,1]){
     look[j<0?1:0](5*x-j*14,t);
-    q(j<0?'scarf':'cap',0,0,0,0,0,-15-77*b+24*b*sin(12*t+j));
-    q('host'+j,0,2*pulse(d,1,j<0?.21:.08,.45));
+    const flag=phrase(t,5,1.93+j*.58,1.75)*(1-b);
+    shore[j<0?0:1](25+83*b+95*flag+21*(flag+b)*sin(12*t+j));
+    q('host'+j,0,2*pulse(d,1,j<0?.21:.08,.45),0,25*flag*j);
    }
    l('prop',.32*pulse(d,0));
   }}
@@ -2662,6 +2845,7 @@ act(40,d=>{
   const {pose:q,light:l}=d,i=[2,0,1][d.round],k='lamp'+i,s=i===2?1:-1;
   d.take('charger','set',r=>r[14]==='3062b.dat'&&r[1]===46&&r[2]===120*s);
   arm(d,'technician','tester',8,9);
+  const test=swing(d,'technician','tester'),shield=reach(d,'technician');
   d.focus=[0,12,-.4,17,15];
   return {steps:[
    [k,'Take the dark bulb up to the gold charger.','glass','charger',true],
@@ -2669,9 +2853,10 @@ act(40,d=>{
   ],win:'Three lights for opening night.',draw(t,a,b){
    let u=a-b,charged=done(d,0,.06,.28),jump=pulse(d,1,.1,.5);
    q(k,(s*6-(i-1)*4)*u,10*u+1.5*(arch(a)+arch(b)),6*u,240*(a+b));
-   q('technician',-2*s,1.8*jump,0,s*26*u);
-   q('tester',0,0,0,0,0,-25-52*u+11*sin(5*t));
-   for(let j=0;j<3;j++)l('lamp'+j,(i===j?charged*1.7:.24)+.9*pulse(d,1,.21*j,.41));
+   const sweep=phrase(t,4.5,.2,1.84)-phrase(t,4.5,2.4,1.6);
+   q('technician',-2*s,2.5*jump,0,s*26*u+33*sweep*(1-a));
+   test(31+85*u+68*abs(sweep)*(1-a));shield(27+108*pulse(d,0,.02,.83)+102*jump);
+   for(let j=0;j<3;j++)l('lamp'+j,(i===j?charged*1.7:.24+.5*phrase(t,4.5,.23+j*.74,.98))+.9*pulse(d,1,.21*j,.41));
    l('charger',.3+.19*cos(5*t)+.59*u);
   }}
  });
@@ -2679,6 +2864,7 @@ act(40,d=>{
   const {pose:q,light:l}=d,bay=[2,0,1][d.round],target=(bay-1)*4,start=target<0?4.5:-4.5;
   d.focus=[0,13,-1.4,19,15];
   arm(d,'driver','directions',8,9);
+  const traffic=swing(d,'driver','directions'),stop=reach(d,'driver');
   d.take('freight','prop',r=>r[3]<-48);
   for(let j=0;j<4;j++){
    const wheel=d.groups.prop.rows.find(r=>r[14]==='98138.dat');
@@ -2693,7 +2879,9 @@ act(40,d=>{
     q('stand'+j,0,0,.8);q('p'+j,0,j===bay?14*a-1.1*pulse(d,0,0,.29):0,-.86);
    }
    q('signal',target-4,0,1.27);l('signal',.32*a+.42*unload);
-   q('driver',-2.45,0,-1,-10*b);q('directions',0,0,0,0,0,-46*a+23*sin(t*6)*a);
+   const halt=phrase(t,3.4,.15,1.68)*(1-a),direct=phrase(t,3.4,1.98,.89);
+   q('driver',-2.45,0,-1,-10*b-23*halt+15*direct);
+   traffic(24+71*a+24*sin(t*6)*a+62*direct*(1-a));stop(24+92*halt+78*unload);
    q('prop',x+(start-target)*.48*exit,0,1.8*b-1.45*unload);
    for(let j=0;j<4;j++)q('tire'+j,0,0,0,0,(start-target)*115*(b-.48*exit));
    // Clear the flatbed before lowering the cargo onto the dock.
@@ -2703,6 +2891,8 @@ act(40,d=>{
  act(47,d=>{
   const {pose:q,light:l}=d,first=d.round===1?1:0,s=first===1?-1:1;
   d.focus=[0,10,0,27,14];
+  const panes=d.groups.train.rows.filter(r=>r[14]==='3004.dat');
+  for(let j=0;j<3;j++)d.take('windows'+j,'train',r=>panes.slice(4*j,4*j+4).includes(r)).parent='train';
   // The two red stop signals become running lights on opposite ends of the train.
   return {steps:[
    ['p'+first,'Fit the '+(first?'right':'left')+' red light on the last window.','pin','train',true],
@@ -2713,15 +2903,17 @@ act(40,d=>{
    for(let j=0;j<2;j++){
     const u=first===j?a:b;
     q('p'+j,(j===0?-6:6)*u+dx,-5.5*u+rise+6*arch(u),-4.69*ease(u*1.35));
-    l('clear'+j,.92*u);l('p'+j,.42*roll);
+    l('clear'+j,.92*u);l('p'+j,.42*roll+1.4*(1-u)*phrase(t,2.76,.32+j*1.38,.74));
    }
    q('train',dx,rise);
+   for(let j=0;j<3;j++)l('windows'+j,1.54*phrase(t,3.82,.54*j,1.44)+.54*b);
   }}
  });
  act(48,d=>{
   const {pose:q,light:l}=d,look=player(d,'set','operator',94);
   d.take('ropes','prop',r=>r[14]==='3062b.dat').parent='prop';
   arm(d,'operator','encore',6,7);arm(d,'operator','curtain',4,5);
+  const flourish=swing(d,'operator','encore'),invite=swing(d,'operator','curtain');
   d.focus=[0,14,0,17,16];d.view=[0,12];
   return {steps:[
    ['prop','Raise the light bar to the yellow stops.','gears','stops'],
@@ -2730,9 +2922,10 @@ act(40,d=>{
    let h=9.75*a+1.25*pulse(d,0,0,.29)+3*b,bow=pulse(d,1,.28,.81),hop=pulse(d,1,0,.28);
    for(let s of [-1,1])q('wheel'+s,0,0,0,0,15*s*h);
    q('prop',0,h);l('prop',.34*a+.86*b);l('stops',.25+.18*cos(t*6));
-   q('operator',-5*b,1.6*arch(b)+2.2*hop,-1.5*b,15*(1-b),0,-34*bow);
-   q('encore',0,0,0,0,0,-101*b+19*sin(t*7)*b);
-   q('curtain',0,0,0,0,0,-65*b+29*bow);look(-23*(1-b),t);
+   const count=phrase(t,3.66,.21,1.5,.14),lift=phrase(t,3.66,1.78,1.3);
+   q('operator',-5*b,1.6*arch(b)+2.2*hop,-1.5*b,(15+32*count-19*lift)*(1-b),0,-34*bow);
+   flourish(27+103*b+19*sin(t*7)*b+81*count*(1-b));
+   invite(28+65*b-29*bow+100*lift*(1-b));look(-23*(1-b),t);
   }}
  });
  act(49,d=>{
@@ -2745,17 +2938,22 @@ act(40,d=>{
   ],win:'A floating lighthouse.',draw(t,a,b){
    const drift=done(d,1,.08,1.2),sway=sin(4*t),h=.55+.48*sway;
    const dx=(start-x)*.94*drift;
-   q('prop',start+(x-start)*a+dx,h,-1.7*drift,0,2*sway*(1-b));
+   const swell=phrase(t,4.1,.2,2.03,.07)*(1-a);
+   q('prop',start+(x-start)*a+dx,h+1.6*swell,-1.7*drift,15*swell,(5*sway+7*swell)*(1-b));
    q('bridge',0,-1,0,90);
    for(let j=0;j<3;j++){
-    l('p'+j,j===i?.53+.48*sin(t*9):.85*pulse(d,1,.28*j,.31));
-    if(j===i)q('p'+j,dx,h*b+4*arch(b),-6*b-1.7*drift);
+    const bob=phrase(t,4.1,.78+j*.41,1.74,.05)*(1-a);
+    q('stand'+j,0,1.34*bob);
+    l('p'+j,j===i?.53+.48*sin(t*9):.88*bob+.85*pulse(d,1,.28*j,.31));
+    if(j!==i)q('p'+j,0,1.34*bob);
+    if(j===i)q('p'+j,dx,h*b+4*arch(b)+1.34*bob,-6*b-1.7*drift);
    }
   }}
  });
  act(50,d=>{
   const {pose:q,light:l}=d;
   const look=player(d,'camera crew','photographer',2);
+  const ready=reach(d,'photographer');
   d.take('shutter','camera crew',(_,j)=>j===1);
   d.take('saddle','prop',(_,j)=>j===1);
   d.focus=[0,9,-1,19,14];
@@ -2764,11 +2962,13 @@ act(40,d=>{
    [['prop','saddle'],'Ride across the yellow line.','tread','finish']
   ],win:'Caught in midair!',draw(t,a,b){
    let leap=pulse(d,1,0,.8),go=done(d,1,0,1.2),flash=pulse(d,1,.19,.17)+pulse(d,1,.44,.18);
-   const x=-3.65+3.65*b+4.7*go,rise=1+4*leap+arch(b)*abs(sin(4*PI*b)),bank=10*leap+4*sin(4*PI*b);
+   const wave=phrase(t,4.85,.13,1.24)*(1-b),rear=phrase(t,4.85,1.12,1.6,.16)*(1-b);
+   ready(31+104*wave+54*b+31*flash);
+   const x=-3.65+3.65*b+4.7*go,rise=1+4*leap+arch(b)*abs(sin(4*PI*b))+1.7*rear,bank=10*leap+4*sin(4*PI*b)+13*rear;
    q('prop',x,rise,0,0,bank);
    q('saddle',x+7*(1-a)-.4*sin(bank*PI/180),rise-6.6*(1-a)+6*arch(a),0,0,bank);
    q('camera crew',-1.37,0,-2.75);q('photographer',-1.37,0,-2.75,0,0,6*flash);
-   q('shutter',-1.37,0,-2.75,-25*b-14*go,0,-9*leap);look(-24*b,t);
+   q('shutter',-1.37,0,-2.75,-25*b-14*go,0,-9*leap);look(-24*b+29*wave,t);
    l('finish',.36*a);l('shutter',3.2*flash);l('prop',1.14*flash);
   }}
  });
@@ -2781,6 +2981,30 @@ act(40,d=>{
  const wave=(d,i,offset=0,time=.67)=>arc((d.beat(i)-offset)/time);
  const ease=(d,i,offset=0,time=.6)=>curve((d.beat(i)-offset)/time);
  const pulse=t=>.5-.5*cos(6*t),both=[-1,1];
+ // Give a held pose time to read. Different windows can trade a gesture,
+ // e.g. one guest begins a thought and a second cuts them off.
+ const cue=(t,start,length,period=4.9)=>{
+  const u=((t-start)%period+period)%period;
+  return curve(u/(length*.24))*curve((length-u)/(length*.36))
+ };
+ // A hand travels with its arm. Rotate around the slanted pin, in the
+ // shoulder's actual local orientation (the first column of the part).
+ function arm(d,body,side){
+  const key=body+(side<0?' left arm':' right arm'),rows=d.groups[body].rows;
+  const index=rows.findIndex(r=>r[14]===(side<0?'3818.dat':'3819.dat'));
+  if(index<0||rows[index+1]?.[14]!=='3820.dat')throw Error('Shoulder missing '+key);
+  const r=rows[index],x=r[5],y=-r[8],z=-r[11];
+  d.take(key,body,(_,i)=>i===index||i===index+1,r[2]/20,-r[3]/8,r[4]/20).parent=body;
+  return degrees=>{
+   const a=-degrees*rad,c=cos(a),s=sin(a),q=1-c;
+   d.pose(key,0,0,0,-Math.atan2(q*x*z+s*y,c+q*z*z)/rad,
+    Math.atan2(q*x*y+s*z,c+q*y*y)/rad,Math.asin(min(1,max(-1,s*x-q*y*z)))/rad)
+  }
+ }
+ function arms(d,body){
+  const left=arm(d,body,-1),right=arm(d,body,1);
+  return (a,b=a)=>{left(a);right(b)}
+ }
  // A head and its hair turn as one about the neck stud. The chest keeps
  // its own inherited offset when the entire figure crosses the stage.
  function neck(d,body,key='gaze'){
@@ -2793,6 +3017,7 @@ act(40,d=>{
   const {pose:q,light:l}=d;
   d.take('plume','walker',r=>r[14]==='64647.dat');
   neck(d,'walker');
+  const balance=arms(d,'walker');
   for(const j of [1,2]){
    d.take('boot'+j,'walker',r=>r[14]==='381'+(5+j)+'c.dat',2,20,-1.5);
    d.groups['boot'+j].parent='walker';
@@ -2803,9 +3028,12 @@ act(40,d=>{
    ['plume','Tuck the red plume into her hair.','pin','gaze',true]
   ],win:'A curtsy in the clouds.',draw(t,a,b){
    const bow=wave(d,1,.08,.82),step=sin(8*PI*a),x=7.7*a-3.8;
-   q('walker',x-2,abs(step)*.59,0,0,arc(a)*step*6+(1-b)*sin(t*3)*2,3*step);
+   const slip=(cue(t,.55,.98)-cue(t,1.35,.72))*(1-a);
+   const poise=cue(t,.22,1.4,3.3)*a*(1-b);
+   balance(64+38*slip-34*step+62*poise-41*bow,64-45*slip+34*step-25*poise-41*bow);
+   q('walker',x-2,abs(step)*.59,0,0,arc(a)*step*6+(1-b)*sin(t*3)*2+9*slip,3*step);
    q('boot1',0,0,0,0,0,17*step-2*bow);q('boot2',0,0,0,0,0,-17*step-2*bow);
-   q('gaze',0,0,0,-24+31*a+7*sin(3*t),0,29*bow);
+   q('gaze',0,0,0,-24+31*a+7*sin(3*t)-33*slip+28*poise,0,29*bow);
    q('plume',(-5.95*(1-b)+x*b)-2,.7*(1-b)+5*arc(b)-.43*bow,1.5*(1-b)-.68*bow,360*b,0,29*bow);
    l('beacon',(.21+.29*pulse(t))*(1-a)+wave(d,0));
   }};
@@ -2814,6 +3042,7 @@ act(40,d=>{
   const {pose:q,light:l}=d;
   d.take('rider','camel',(_,i)=>i>=1,0,14,0);
   neck(d,'rider');neck(d,'director','look');
+  const reins=arms(d,'rider');
   d.focus=[0,15,0,22,17];
   return {steps:[
    ['rider','Lift the rider onto the camel.','land','camel',true],
@@ -2822,12 +3051,14 @@ act(40,d=>{
    const flash=wave(d,1,0,.27),walk=sin(PI*b*7),x=3.1-6*b;
    const y=.48*abs(walk),sit=wave(d,0,0,.44);
    q('Camel puppet',0,0,2.15);
-   q('camel',x,y,0,0,2*walk);
+   const hail=cue(t,.06,1.6,4.4),snort=cue(t,1.55,.84,4.4)*(1-a),hat=wave(d,1,.22,.85);
+   reins((1-a)*hail*(58+18*sin(13*t))+walk*19,hat*78-14*walk+31*sit);
+   q('camel',x,y+.88*snort,0,0,2*walk-5*snort);
    q('rider',x-7.1*(1-a),.15*(1-a)+6*arc(a)+a*y+.7*sit,2.15*(1-a),17*(1-a),2*walk);
-   q('gaze',0,0,0,-25+18*b+10*sin(3*t),0,10*sit+8*walk);
+   q('gaze',0,0,0,-18+51*a-28*b+8*sin(3*t),0,10*sit+8*walk);
    q('Pyramids on rods',-1.4+2.8*b);
-   q('director',0,0,0,5*x,6*flash,-7*wave(d,0));
-   q('look',0,0,0,-6+12*walk,0,10*flash);
+   q('director',0,0,0,5*x,6*flash+8*snort,-7*wave(d,0)-10*hail);
+   q('look',0,0,0,-6+12*walk+37*hail,0,10*flash);
    q('camera',0,0,0,Math.atan2(x-6,5)/rad+50,0,8*flash);
    l('camera',2*flash);l('camel',.9*flash);
   }};
@@ -2839,6 +3070,7 @@ act(40,d=>{
   d.take('jar','flasks',r=>r[2]===50);
   d.take('lamp','Specimen flasks and lamp',r=>r[14]==='86500.dat');
   neck(d,'archivist');
+  const sample=arms(d,'archivist');
   return {steps:[
    [name,'Pick the nodding cap. Set it on the right jar.','pop','jar',true],
    ['lamp','Lower the yellow shade over the sample.','glass',name,true]
@@ -2847,14 +3079,17 @@ act(40,d=>{
    for(const i of [0,1,2]){
     if(i===source)continue;
     const answer=wave(d,1,.09*i,.55);
-    q('cap'+i,0,.3*answer,0,0,7*sin(t*2+i)+28*answer);
+    const sneeze=cue(t,1.35+.38*i,.44)*(1-b);
+    q('cap'+i,0,1.8*sneeze+.3*answer,0,0,7*sin(t*2+i)+28*answer-15*sneeze);
     l('cap'+i,.72*answer);
    }
    const ring=wave(d,1),lean=wave(d,0);
    q(name,(2.5-cx)*a,(14-h)*a+3*arc(a),-10*a,0,15*nod*(1-a));
    q('lamp',-2.5*b,7.65*b+3.8*arc(b),-1.5*b);
-   q('archivist',0,0,0,0,-6*lean,12*ring);
-   q('gaze',0,0,0,-22*a+12*sin(3*t),0,9*lean-13*ring);
+   const peek=cue(t,.2,1.35)*(1-b),sneeze=cue(t,2.32,.55)*(1-b);
+   sample(52*peek+73*sneeze+28*lean,62*sneeze+58*ring);
+   q('archivist',0,0,0,0,-6*lean+9*peek,12*ring-14*sneeze);
+   q('gaze',0,0,0,-22*a+12*sin(3*t)+32*peek,0,9*lean-13*ring+12*peek);
    l(name,.45*nod*(1-a)+.25*b+.65*ring);l('lamp',.72*b);l('jar',ring);
   }};
  });
@@ -2862,6 +3097,7 @@ act(40,d=>{
   const {pose:q,light:l}=d;
   d.take('phone','listener',r=>r[14]==='4609.dat');
   neck(d,'listener');
+  const reach=arm(d,'listener',1);
   // Each little cap on the switchboard is a separate signal, allowing
   // a call to travel down one bank and an answering beat to travel back.
   for(const j of both)for(let k=9;k>0;k--)d.take('line'+j+'-'+k,'lights'+j,(_,i)=>i===k);
@@ -2871,12 +3107,14 @@ act(40,d=>{
   ],win:'Two hearts answer together.',draw(t,a,b){
    const ring=wave(d,0),swing=wave(d,1,.05,.81);
    q('horn',-4.5*(1-a),1.1*(1-a)+4*arc(a),-2*(1-a),0,6*sin(44*t)*ring);
-   q('phone',5.5*(1-b),2*(1-b)+3*arc(b),-2*(1-b),0,52*(1-b));
-   q('listener',0,0,0,0,5*sin(3*t)*(1-b)-9*ring,9*swing);
-   q('gaze',0,0,0,18-34*a+18*b,0,6*sin(13*t)*b);
+   q('phone',5.5*(1-b)+.12*b,2*(1-b)+3*arc(b),-2*(1-b)-.68*b,0,52*(1-b)+23*b);
+   const call=(cue(t,.1,.44,2.6)+cue(t,.56,.46,2.6))*(1-b);
+   reach(44*call+81*ring+43*swing);
+   q('listener',0,0,0,0,5*sin(3*t)*(1-b)-9*ring+7*call,9*swing);
+   q('gaze',0,0,0,18-34*a+18*b+28*call,0,6*sin(13*t)*b);
    for(const j of both)for(let k=0;k<10;k++){
     const n=k?'line'+j+'-'+k:'lights'+j;
-    const x=(j<0?k:9-k),power=arc((t*9%15-x)/3.6)*(j<0?a:b);
+    const x=(j<0?k:9-k),power=arc((t*9%15-x)/3.6)*(j<0?.35+.65*a:b);
     l(n,power*1.65);q(n,0,.49*power);
    }
    l('glass',b*.4*pulse(t));l('horn',ring+.42*b*pulse(t));
@@ -2887,6 +3125,12 @@ act(40,d=>{
   d.take('tripod','Witness cameras',(_,i)=>i<3);
   d.take('witness','Witness cameras',(_,i)=>i>=3&&i<10,-5,5,-5.5);
   neck(d,'witness');
+  const signal=arm(d,'witness',1);
+  // Both diggers follow the prize before they look across at one another.
+  neck(d,'Contested find','west glance');neck(d,'Contested find','east glance');
+  d.take('second witness','Witness cameras',(_,i)=>i>=9,5,5,-5.5);
+  neck(d,'second witness','second look');
+  const reply=arm(d,'second witness',-1);
   return {steps:[
    [['west','tripod'],'Slide the left camera out to the witness.','tread','witness'],
    ['prize','Lift the gold sphere into both hands.','glass','west hand',true]
@@ -2895,7 +3139,13 @@ act(40,d=>{
    const pan=3.7*(1-a);
    q('tripod',pan);q('west',pan,0,0,-36*(1-a),0,-7*shutter);
    q('east',0,0,0,-13*(1-b),0,-7*second);
-   q('witness',0,0,0,0,-5*a,12*shutter+2*sin(t*3));
+   const point=cue(t,.1,1.17)*(1-b),answer=cue(t,1.25,1.08)*(1-b);
+   signal(61*point+53*cheer);reply(55*answer+47*second);
+   q('second witness',0,0,0,-12*answer,7*answer,15*second);
+   q('second look',0,0,0,36*point-23*answer,0,12*cheer);
+   q('west glance',0,0,0,28*point-12*b,0,24*(1-b)-11*cheer);
+   q('east glance',0,0,0,-29*answer+11*b,0,24*(1-b)-11*cheer);
+   q('witness',0,0,0,0,-5*a-8*point,12*shutter+2*sin(t*3));
    q('gaze',0,0,0,-19*(1-b),0,22*wave(d,0));
    q('prize',0,-6.4*(1-b)+2.5*cheer,-4.7*(1-b),360*b);
    for(const j of both){
@@ -2909,8 +3159,10 @@ act(40,d=>{
   const {pose:q,light:l}=d;
   d.view=[0,38];d.focus=[0,10,0,20.5,18];
   d.take('dragon','Dragon crest',r=>r[14]==='43900.dat');
+  const stroke=[];
   for(let i=0;i<7;i++){
    neck(d,'seat'+i,'head'+i);
+   stroke.push(arms(d,'seat'+i));
    d.take('bench'+i,'Rowers',(_,k)=>k<3);
   }
   const left=['head1','seat1','seat0','seat2','seat3'],right=['head5','seat5','seat4','seat6'];
@@ -2926,19 +3178,23 @@ act(40,d=>{
     const pull=wave(d,k,.055*(i%4),.49);
     const drive=w*(1-sprint)+sprint*(.5+.46*cos(10*d.beat(1)-.29*(i%4)));
     const crouch=i===3?.36:1;
-    const lean=(-6+42*drive-14*pull+2*sin(3*t+i))*crouch;
+    const count=cue(t,.13+.21*(i<4?i:10-i),.88,3.8)*(1-w);
+    stroke[i](53*count+48*drive+18*pull,30*count+46*drive+28*pull);
+    const lean=(-6+42*drive-14*pull+2*sin(3*t+i)+9*count)*crouch;
     const slide=-j*(.47+crouch*1.48*drive);
     q('bench'+i,slide);
     q('seat'+i,slide,0,0,0,j*lean);
-    q('head'+i,0,0,0,4*sin(t*4+i),-j*lean*.31,-14*pull);
+    q('head'+i,0,0,0,4*sin(t*4+i)-j*24*count,-j*lean*.31,-14*pull-10*count);
    }
-   q('dragon',0,2*burst,0,0,25*burst,0);l('dragon',burst*1.26);
+   q('dragon',0,2*burst,0,22*cue(t,1.94,1.3)*(1-b),25*burst,0);l('dragon',burst*1.26);
    l('Dragon crest',.4*burst);
   }};
  });
  act(27,d=>{
   const {pose:q,light:l}=d;
   neck(d,'Maker and crucible');
+  d.take('glassworker','Maker and crucible',r=>r[14]==='973.dat',-2,6,-2);
+  d.groups.gaze.parent=d.groups.pipe.parent='glassworker';
   const j=d.round===1?-1:1;
   return {steps:[
    ['Glass ship','Guide the ship across both fires.','embers','fire'+j],
@@ -2946,8 +3202,11 @@ act(40,d=>{
   ],win:'The hull rings as it cools.',draw(t,a,b){
    const x=j*(4*a-2)*(1-b)+3*b,bell=wave(d,1),breathe=sin(5*t);
    q('Glass ship',x,arc(b)*4-4.46*b,-6*b,0,2*breathe*(1-b)+9*bell*sin(28*t));
-   q('pipe',0,0,0,-10*x,-6+6*breathe-16*bell);
-   q('gaze',0,0,0,-7*x,0,9*bell+3*breathe);
+   const inhale=cue(t,.08,1.26,3.6)*(1-b),blow=cue(t,1.34,1.69,3.6)*(1-b);
+   q('glassworker',0,0,0,-5*x,4*blow+8*bell,7*inhale-10*blow);
+   q('pipe',0,0,0,-7*x,-6+6*breathe-16*bell+7*inhale);
+   q('gaze',0,0,0,-7*x+92*ease(d,1,.14,.48),0,9*bell+3*breathe+12*blow);
+   for(const s of both)q('fire'+s,0,.85*blow*(1+.42*sin(t*17+s)));
    for(const s of both)l('fire'+s,.12+(.74+.2*sin(t*14+s))*(1-b)*unit(1-abs(x-2*s)*.42));
    l('Glass ship',.46*a*(1-b)+.88*bell);l('bowl',.75*bell);
   }};
@@ -2957,6 +3216,7 @@ act(40,d=>{
   d.take('drink','Six silver bowls',(_,i)=>i===4||i===5);
   d.take('cup','Six silver bowls',r=>r[14]==='3899.dat');
   for(let i=0;i<3;i++)neck(d,'guest'+i,'head'+i);
+  const toast=[arm(d,'guest0',1),arm(d,'guest1',-1),arm(d,'guest2',-1)];
   return {steps:[
    [['platform','Six silver bowls','drink','cup'],'Hoist the silver dishes to the rim.','gears'],
    ['drink','Pass the front bowl to the left bank.','swish','guest0',true],
@@ -2968,14 +3228,17 @@ act(40,d=>{
    q('cup',5*c,h+4*c+5*arc(c),-1.7*c,0,-23*wave(d,2));
    for(let i=0;i<3;i++){
     const j=i?1:-1,bend=wave(d,i===0?1:2,i===1?.24:0,.8);
-    q('guest'+i,0,0,0,0,j*(8*a+8*bend),5*bend);
-    q('head'+i,0,0,0,8*sin(2*t+i)+8*c,0,13*(1-a)-18*bend);
+    const ask=cue(t,.14+i*1.01,.94,4.16)*(1-(i===0?b:c));
+    toast[i](ask*(56+14*sin(t*15))+26*bend);
+    q('guest'+i,0,0,0,0,j*(8*a+8*bend-8*ask),5*bend);
+    q('head'+i,0,0,0,8*sin(2*t+i)+8*c+25*j*ask,0,13*(1-a)-18*bend);
    }
   }};
  });
  act(29,d=>{
   const {pose:q,light:l}=d;
   neck(d,'seller','sell');neck(d,'buyer','buy');
+  const deal=arm(d,'seller',-1),bid=arm(d,'buyer',1);
   d.groups.penny.parent='bottle';
   const s=d.round===1?-1:1;
   return {steps:[
@@ -2986,9 +3249,11 @@ act(40,d=>{
    q('Imp',s*(2.8*(1-a)-3*b),5.4*(1-a)+sin(5*t)+5*b+2*rattle,0,360*a-360*b,14*sin(6*t)+rock);
    q('penny',.5-2*b,6*b+5.8*arc(b),0,720*b);
    q('bottle',0,0,0,0,rock);
-   q('buyer',0,0,0,0,5+11*launch-6*rattle);
-   q('seller',0,0,0,0,-4-10*launch+8*rattle);
-   q('buy',0,0,0,17*(1-a),0,-11+22*a+8*sin(t*15)*rattle);
+   const offer=cue(t,.26,1.45,4.1)*(1-b),shake=cue(t,1.47,.95,4.1)*(1-b);
+   deal(49*offer+73*rattle);bid(57*shake+68*launch);
+   q('buyer',0,0,0,0,5+11*launch-6*rattle-8*shake);
+   q('seller',0,0,0,0,-4-10*launch+8*rattle+8*offer);
+   q('buy',0,0,0,17*(1-a)+26*sin(15*t)*shake,0,-11+22*a+8*sin(t*15)*rattle);
    q('sell',0,0,0,-20*(1-a),0,-8+21*a-6*sin(t*15)*rattle);
    l('bottle',.8*b+.5*rattle);l('Fairground lamps',.65*rattle);
   }};
@@ -3000,10 +3265,12 @@ act(40,d=>{
    ['spider','Run the spider up the silver thread.','latch','Memory cassette']
   ],win:'A story slips out.',draw(t,a,b){
    const step=abs(sin(a*6*PI)),lift=ease(d,1,0,.53),fright=wave(d,1,.13,.58);
-   q('cat',6.7*a-1.8*ease(d,1,.13,.55),step*.73+4*fright,.7*a,20+53*a-175*ease(d,1,.12,.58)+8*sin(4*t),0,7*step);
-   q('spider',.16*sin(48*b),10.5*b,3.15*b,0,6*sin(44*b+2*t));
+   const twitch=cue(t,.1,.59,3.7)+cue(t,.7,.4,3.7),stalk=cue(t,1.1,1.35,3.7)*(1-b);
+   const bounce=(arc((t%3.7-2.6)/.52)+.4*arc((t%3.7-3.14)/.33))*(1-b);
+   q('cat',6.7*a-1.8*ease(d,1,.13,.55),step*.73+4*fright+1.68*bounce,.7*a,20+53*a-175*ease(d,1,.12,.58)+8*sin(4*t)-63*stalk,0,7*step-11*stalk+12*bounce);
+   q('spider',.16*sin(48*b),10.5*b+1.2*twitch*(1-b),3.15*b,47*twitch*(1-b),6*sin(44*b+2*t));
    q('lid',0,0,0,0,0,-76*lift);
-   l('lamp',.73*a*(1-lift));l('Circuit paths',.57*b);l('Memory cassette',.29*lift+.76*fright);
+   l('lamp',.73*a*(1-lift)+.52*twitch);l('Circuit paths',.57*b);l('Memory cassette',.29*lift+.76*fright);
   }};
  });
 
@@ -3012,6 +3279,7 @@ act(40,d=>{
   d.take('boots','set',r=>['3815b.dat','3816c.dat','3817c.dat'].includes(r[14]));
   d.groups.porter.parent='boots';
   neck(d,'porter');
+  const balance=arms(d,'porter');
   return {steps:[
    ['fixed','Slide the left crate out to the tip.','rub','bar'],
    ['prop','Slide the orange crate right to balance.','thump','fixed']
@@ -3023,7 +3291,9 @@ act(40,d=>{
    const slide=(name,x)=>q(name,x*cos(angle*rad),2.5*x*sin(angle*rad),0,0,angle);
    slide('bar',0);slide('fixed',3-left);slide('prop',right);
    q('boots',-2.45);
-   q('porter',0,0,0,0,-1.12*angle,2*sin(3*t)+14*wave(d,1,.21));
+   const compare=cue(t,.18,1.4)-cue(t,1.7,1.4);
+   balance(33+25*compare+2*angle,33-25*compare-2*angle);
+   q('porter',0,0,0,-18*compare,-1.12*angle+7*compare,2*sin(3*t)+14*wave(d,1,.21));
    q('gaze',0,0,0,13*a-52*b+3*sin(5*t),-.4*angle,6*sin(t*13)*wave(d,1));
    l('bar',wave(d,1,.25));l('fixed',.43*wave(d,1));
   }};
@@ -3031,16 +3301,20 @@ act(40,d=>{
  act(52,d=>{
   const {pose:q,light:l}=d,side=d.round===1?-1:1;
   neck(d,'crew');neck(d,'runner','star');
+  const pump=arms(d,'runner'),mark=arm(d,'crew',1);
   return {steps:[
    ['runner',side>0?'Run the actor to the right.':'Run the actor to the left.','tread'],
    ['prop','Roll the camera after the actor.','gears','runner']
   ],win:'A running close-up.',draw(t,a,b){
    const x=side*(9*a-4.5),shot=wave(d,1,.11,.3),greet=wave(d,1,.21);
    const run=sin(PI*a*12),breath=abs(run);
-   q('runner',x,.73*breath+2.8*greet,0,-side*60*arc(a),-side*(7*arc(a)+16*greet),0);
-   q('star',0,0,0,side*(18*arc(a)+20*(b-a)+3*sin(t*2)),0,11*shot);
+   const wait=cue(t,.26,1.2,3.9)*(1-a),stretch=cue(t,1.6,1.02,3.9)*(1-a),pose=cue(t,.23,1.6,3.4)*a*(1-b);
+   pump(42*run+88*greet+74*stretch,-42*run+72*greet+74*stretch+55*pose);
+   mark(56*wait+61*shot+pose*28);
+   q('runner',x,.73*breath+2.8*greet,0,-side*60*arc(a),-side*(7*arc(a)+16*greet+4*stretch),0);
+   q('star',0,0,0,side*(18*arc(a)+20*(b-a)+3*sin(t*2)-29*wait+32*pose),0,11*shot);
    for(const i of [1,2])q('leg'+i,0,0,0,0,side*(i===1?1:-1)*(20*run+23*greet));
-   q('prop',side*(-2.4+5.4*b),.11*abs(sin(PI*13*b)));
+   q('prop',side*(-1.55+4.1*b),.11*abs(sin(PI*13*b)));
    q('crew',0,0,0,-2*x,side*6*arc(b),12*shot);
    q('gaze',0,0,0,-2*x+4*sin(t*2),0,5*sin(t*17)*greet);
    l('prop',shot);l('runner',.46*shot);
@@ -3049,14 +3323,17 @@ act(40,d=>{
  act(53,d=>{
   const {pose:q,light:l}=d;
   neck(d,'printer');
+  const sort=arms(d,'printer');
   return {steps:[
    ['p1','Stack the middle proof on the right.','brush','p2',true],
    [['p0','p3'],'Slide the matching pair to the center.','stamp']
   ],win:'Both rows match.',draw(t,a,b){
    const nod=wave(d,1,.08,.52),reveal=wave(d,0),press=ease(d,1,.07,.32);
    q('printer feet',7,0,0,43);
-   q('printer',0,0,0,0,9*reveal,14*nod);
-   q('gaze',0,0,0,-24*a+26*b+3*sin(t*3),0,16*nod+8*reveal);
+   const fan=cue(t,.22,1.4,4.35),match=cue(t,1.87,.97,4.35);
+   sort(43*fan+35*nod,43*match+35*nod);
+   q('printer',0,0,0,0,9*reveal+8*(fan-match),14*nod);
+   q('gaze',0,0,0,-24*a+26*b+3*sin(t*3)+31*(fan-match),0,16*nod+8*reveal);
    q('p1',4*curve(2*a-.45),6*curve(2*a)+1.7*arc(a),0,0,-5*arc(a));
    q('p0',4*b);q('p3',-4+4*b, -1.9+2.1*nod*(1-press),-4);
    l('p3',.21+.25*pulse(t)+.5*nod);l('p0',.62*nod);l('p2',.42*reveal);
@@ -3065,6 +3342,7 @@ act(40,d=>{
  act(54,d=>{
   const {pose:q,light:l}=d;
   neck(d,'operator');
+  const test=arms(d,'operator');
   d.view=[0,23];d.focus=[0,10,-2,18.5,13.3];
   return {steps:[
    ['p1','Fit the left plug into the middle socket.','pin','stand1',true],
@@ -3075,7 +3353,10 @@ act(40,d=>{
    q('p1',-3.65*(1-a),-7.4*(1-a),-2.2*(1-a),0,0,-90*(1-a));
    q('p3',3.65*(1-b),-1.5-13.4*(1-b),-3-2.2*(1-b),0,0,-90*(1-b));
    for(const j of [0,1,2,3])l('p'+j,1.52*wave(d,1,[.22,.12,.35,0][j],.38)+.65*wave(d,0,.12*j,.32));
-   q('operator',0,0,0,0,-9*wave(d,1,.16),6*sin(3*t));
+   const check=cue(t,.18,.7,3.1)+cue(t,.94,.52,3.1),buzz=wave(d,1,.2);
+   test(29*check+56*buzz,69*buzz+35*wave(d,0));
+   q('operator',0,0,0,-15*check,-9*wave(d,1,.16),6*sin(3*t)+11*check);
+   l('stand0',check*.39*(1-a));l('stand2',check*.39*a*(1-b));
    q('gaze',0,0,0,-17*a+13*b,5*sin(t*3),13*a-28*b+14*wave(d,1,.32));
   }};
  });
@@ -3088,18 +3369,22 @@ act(40,d=>{
    d.take(key,'set',(_,k)=>k>=idx&&k<idx+7,x,5,1);
    neck(d,key,'look'+i);
   }
+  const direct=arms(d,'coach'),extras=[arm(d,'guest0',-1),arm(d,'guest1',1)];
   return {steps:[
    ['cue','Lift the cue card to the director.','brush','coach',true],
    [['lens','cam'],'Slide the camera between the guests.','tread','guest0']
   ],win:'They both turn on cue.',draw(t,a,b){
    const cut=wave(d,1,.05,.34),read=wave(d,0,.04);
-   q('coach',-1,0,-1.38,0,0,5*read);
+   const places=cue(t,.1,1.44,5)*(1-b);
+   direct(63*places+35*cut,49*places+35*cut);
+   q('coach',-1,0,-1.38,-18*places,0,5*read);
    q('gaze',0,0,0,13*sin(3*t)-12*read,0,21*(1-a)+18*cut);
    q('cue',-4.9+2.4*a,-6.75+5.4*a-3*cut,-1.75,0,11*arc(a));
    q('cam',5.3*b);q('lens',5.3*b,0,0,-43*b,0,-4*cut);
    for(const i of [0,1]){
-    const doubleTake=wave(d,1,.2*i,.55);
-    q('guest'+i,0,0,0,0,(i?1:-1)*9*doubleTake,6*sin(4*t+i));
+    const doubleTake=wave(d,1,.2*i,.55),late=cue(t,1.37+.86*i,1.07,5)*(1-b);
+    extras[i](late*58+35*doubleTake);
+    q('guest'+i,0,0,0,0,(i?1:-1)*(9*doubleTake+7*late),6*sin(4*t+i));
     q('look'+i,0,0,0,-21*a+(i?-21:56)*b,0,14*doubleTake+8*read);
    }
    l('lens',cut);l('cue',read*.48);
@@ -3110,6 +3395,7 @@ act(40,d=>{
  act(56,d=>{
   const {pose:q,light:l}=d,s=d.round===1?-1:1;
   for(let i=0;i<3;i++)neck(d,'voice'+i,'head'+i);
+  const speak=[0,1,2].map(i=>arms(d,'voice'+i));
   return {steps:[
    ['prop',s>0?'Hand the mic to the right.':'Hand the mic to the left.','swish',s>0?'voice2':'voice0',true],
    ['prop','Pass it all the way across.','pop',s>0?'voice0':'voice2',true],
@@ -3121,8 +3407,11 @@ act(40,d=>{
     const j=i-1,step=j===0?2:j===s?0:1;
     const speaking=unit(1-abs(x-4*j)/3.1)*a,answer=wave(d,step,0,.53);
     const bow=wave(d,2,.18+.09*i,.63),look=unit((4*j-x)/4+.5)-.5;
-    q('voice'+i,0,0,0,32*look,6*speaking*sin(t*8)-j*10*answer,16*bow+6*speaking);
-    q('head'+i,0,0,0,34*look,4*sin(3*t+i),speaking*10*sin((11+i)*t)-16*answer);
+    const interrupt=cue(t,.04+step*1.4,1.56,5.5)*(1-speaking);
+    const accent=cue(t,.18+.21*i,.54,1.29)*speaking;
+    speak[i](i===0?45*accent:48*interrupt+35*accent,i===0?57*interrupt:22*accent+31*answer);
+    q('voice'+i,0,0,0,32*look,6*speaking*sin(t*8)-j*10*answer-6*interrupt,16*bow+6*speaking-10*accent);
+    q('head'+i,0,0,0,34*look-24*interrupt,4*sin(3*t+i),speaking*10*sin((11+i)*t)-16*answer);
     l('voice'+i,.3*answer);
    }
   }};
@@ -3130,6 +3419,7 @@ act(40,d=>{
  act(57,d=>{
   const {pose:q,light:l}=d;
   neck(d,'potter');
+  const brace=arms(d,'potter');
   d.focus=[0,15.5,-1.3,16,16];
   return {steps:[
    ['prop','Move the mallet over the short pot.','swish','rim'],
@@ -3143,7 +3433,9 @@ act(40,d=>{
    q('rim',-2*u,-9*u+4.6*arc(split)+6*arc(c),-4.15*u,0,360*(split+c));
    q('p1',0,0,0,0,6*shock*sin(24*t));
    for(let i=0;i<6;i++)q('a'+i,0,i*.27*wave(d,1,.025*i,.32));
-   q('potter',0,0,0,16*a,12*shock,-18*shock+11*tap);
+   const measure=(cue(t,.21,.68,3.2)+cue(t,.9,.67,3.2))*(1-b);
+   brace(30*measure+62*shock+26*tap,17*measure+76*shock+29*tap);
+   q('potter',0,0,0,16*a+13*measure,12*shock,-18*shock+11*tap+9*measure);
    q('gaze',0,0,0,14*u,0,8*a+5*sin(3*t)+22*shock-16*tap);
    l('rim',.6*tap);l('p1',.5*shock);
   }};
@@ -3152,6 +3444,7 @@ act(40,d=>{
   const {pose:q,light:l}=d,start=d.round===1?1:0,side=start?-1:1;
   const from='w'+start, to='w'+(1-start),posts=[],markers=[];
   for(const s of both)neck(d,'gardener'+s,'look'+s);
+  const hail=both.map(s=>arms(d,'gardener'+s));
   for(let i=0;i<2;i++)for(let j=0;j<4;j++)posts.push(['pole'+i+j,i*6-3,6+3*j]);
   // Rebuild the eight original round bricks into two measuring rods.
   // Each cap marks a different fill height. No water is created or lost.
@@ -3172,7 +3465,9 @@ act(40,d=>{
    const spray=wave(d,2,0,.62);
    for(let i=0;i<2;i++){
     const s=2*i-1,gift=wave(d,0,.02*i)+wave(d,1,.1*i);
-    q('gardener'+s,2.5*s,0,0,s*18,0,0);
+    const scoop=cue(t,.2+1.68*i,1.42,4.31)*(1-c);
+    hail[i](32*scoop+21*gift+71*spray,61*scoop+72*spray);
+    q('gardener'+s,2.5*s,spray*2.3,0,s*(18-17*scoop),0,0);
     q('look'+s,0,0,0,s*9*sin(t*3),s*12*gift,-22*spray+9*gift);
     l('mark'+i,1+spray);
     for(let j=0;j<4;j++){
@@ -3189,6 +3484,7 @@ act(40,d=>{
  act(59,d=>{
   const {pose:q,light:l}=d;
   neck(d,'merchant');
+  const haggle=arms(d,'merchant');
   return {steps:[
    ['p0','Add the single coin to the pair.','coin','p1',true],
    ['bottle','Slide the bottle left to the buyer.','glass',null,true]
@@ -3196,7 +3492,9 @@ act(40,d=>{
    const delight=wave(d,0,.04),sold=wave(d,1,.14);
    q('p0',4*a,2.5*a+4.2*arc(a),0,540*a,38*arc(a));
    q('bottle',-4*b,2.6*arc(b),-1.2*b,180*b,9*arc(b));
-   q('merchant',0,0,0,0,-10*delight+9*sold,11*sold);
+   const counting=cue(t,.1,.48)+cue(t,.63,.48)+cue(t,1.19,.62);
+   haggle(32*counting+53*delight,45*cue(t,2.1,1.53)+60*sold);
+   q('merchant',0,0,0,14*counting,-10*delight+9*sold,11*sold+8*counting);
    q('gaze',0,0,0,-31*a+46*b+6*sin(2*t),0,7+11*delight*sin(t*15)-15*sold);
    l('p2',.7*delight);l('bottle',.58*sold);
   }};
@@ -3204,13 +3502,16 @@ act(40,d=>{
  act(60,d=>{
   const {pose:q,light:l}=d,s=d.round===1?-1:1;
   neck(d,'librarian');
+  const conduct=arms(d,'librarian');
   return {steps:[
    ['prop','Slide the tape to the center of the deck.','latch','p1'],
    ['p1',s>0?'Drag the yellow shuttle right to play.':'Drag the yellow shuttle left to play.','gears',s>0?'p2':'p0']
   ],win:'A voice from the archive.',draw(t,a,b){
    const sing=wave(d,1,.09,.96),vibe=sin(d.beat(1)*17)*sing;
-   q('librarian feet',-3.05,0,0,-13);
-   q('librarian',0,0,0,0,10*vibe+4*sin(3*t),12*wave(d,0));
+   q('librarian feet',-3.82,0,0,-13);
+   const hum=cue(t,.13,2.53,4.76),beat=sin(t*6.72)*hum;
+   conduct(28+26*beat+42*sing,26-26*beat+51*sing);
+   q('librarian',0,0,0,16*beat,10*vibe+4*sin(3*t)+6*beat,12*wave(d,0));
    q('gaze',0,0,0,22-14*a-8*b,0,14*vibe-13*sing);
    q('prop',4.1*s*(a-1),0,0);
    q('p0',-1);q('p2',1);
@@ -3221,3 +3522,78 @@ act(40,d=>{
  });
 })();
 
+
+;// A company member is an existing head, creature, or expressive mechanism.
+// Each response is timed in simulation seconds, including during replay.
+function company(d){
+ const G=d.groups,cast=[],special={
+  1:['eye1','eye-1','arm1','arm-1'],3:['head'],6:['dog'],8:['chick','crane'],
+  11:['jaw1','jaw-1'],16:['smoke','other puff'],19:['iris'],22:['camel'],
+  29:['Imp'],30:['cat','spider'],47:['train','clear0','clear1'],49:['bridge','p0','p2'],50:['prop']
+ };
+ const add=(face,body=face,person=false)=>{
+  if(G[face]?.rows.length)cast.push({face,body,person,hit:-20,talk:-20,end:-20,dir:1,power:0})
+ };
+ for(const f of special[d.i]||[])add(f);
+ for(const [body,g] of Object.entries(G)){
+  const heads=g.rows.filter(r=>/^3626/.test(r[14]));
+  for(const r of heads){
+   if(g.thaw||g.rows.length<=3){add(body,g.parent||body,true);continue}
+   const idx=g.rows.indexOf(r),cap=g.rows[idx+1],last=cap&&!/^38(18|19|20)/.test(cap[14])&&Math.abs(cap[2]-r[2])<7&&Math.abs(cap[4]-r[4])<7?idx+1:idx;
+   const name='portrait '+r.original;
+   d.take(name,body,(_,k)=>k>=idx&&k<=last,r[2]/20,-r[3]/8-3,r[4]/20).parent=body;
+   add(name,body,true)
+  }
+ }
+ if(!cast.length)throw Error('No performers '+d.i);
+ const {sin,cos,exp,PI}=Math;
+ let serial=0,quiet=0,focus=0,lastBeat=-1;
+ const nudge=(name,h,yaw,roll,pitch,x=0)=>{
+  const [a,b,c,z,r,p]=d.poses[name]||[0,0,0,0,0,0];
+  d.pose(name,a+x,b+h,c,z+yaw,r+roll,p+pitch)
+ };
+ function speak(index,clip,delay=0){
+  const f=cast[index],x=G[f.face].pivot[0]+(d.poses[f.face]?.[0]||0);
+  f.talk=d.t+delay;f.end=f.talk+(clip<60?1.1:.74);
+  quiet=f.end+.65;
+  d.hit(x,.45,1,0,'voice/'+clip+'/'+delay)
+ }
+ function respond(index,dir,power,kind){
+  const f=cast[index];if(!f||d.t-f.hit<.23)return;
+  f.hit=d.t;f.dir=dir;f.power=power;focus=index;
+  const x=G[f.face].pivot[0]+(d.poses[f.face]?.[0]||0);
+  d.hit(x,.62+power*1.9,f.person?.84:1.38,kind===1?2:4,kind===1?(f.person?'brush':'pin'):f.person?'thump':d.i===1?'bubble':'rattle');
+  if(d.t<quiet||d.step>=d.steps.length)return;
+  const pool=kind===1?[4,5,8,1]:power>.65?[0,2,3]:[1,9,6];
+  speak(index,60+2*pool[(serial++ +index+d.i)%pool.length]+((index+d.i)%2),.045)
+ }
+ function act(){
+  const t=d.t;
+  if(d.step>0&&lastBeat!==d.step){
+   lastBeat=d.step;
+   const final=d.step===d.steps.length;
+   focus=(d.step-1)%cast.length;
+   if(final)speak(d.i===56?1:focus,d.i-1,.17);
+   else if(t>quiet)speak(focus,60+2*(d.i===1?7:[6,7,8][(d.i+d.step)%3])+(d.i%2),.08)
+  }
+  for(let j=0;j<cast.length;j++){
+   const f=cast[j],phase=t+j*1.17+d.i*.31,age=t-f.hit,hit=age<1?sin(age*16)*exp(-age*5)*f.power:0;
+   const talk=t>=f.talk&&t<f.end?sin(PI*(t-f.talk)/(f.end-f.talk)):0;
+   const aside=cast[focus],watching=aside!==f&&(t<aside.end||t-aside.hit<.9);
+   const target=watching?G[aside.face].pivot[0]:d.held?(G[d.handles[d.step][0]].pivot[0]+(d.poses[d.handles[d.step][0]]?.[0]||0)):null;
+   const gaze=target===null?15*Math.tanh(2.2*sin(phase*1.46)):Math.sign(target-G[f.face].pivot[0])*29;
+   const reply=talk*(.5+.5*sin(29*(t-f.talk)));
+   if(f.person){
+    nudge(f.face,0,gaze+hit*27*f.dir+talk*9,0,-4*sin(3*phase)-hit*18+reply*13-5*talk);
+    if(f.face!==f.body&&G[f.body].rows.length<=12&&!['set','frame'].includes(f.body)){
+     nudge(f.body,hit*1.75+.48*reply,0,hit*17*f.dir,0,hit*.6*f.dir)
+    }
+   }else{
+    const scale=f.face==='train'?.16:1;
+    nudge(f.face,scale*(1.4*hit+.72*reply),scale*(hit*20*f.dir+talk*9),scale*(hit*21*f.dir+reply*6),scale*(hit*12+reply*8),scale*.39*hit*f.dir)
+   }
+   if(hit>.01||talk>.01)d.light(f.face,Math.max(d.lights[f.face]||0,hit*.75+.21*reply))
+  }
+ }
+ return {cast,respond,act}
+}

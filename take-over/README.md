@@ -13,6 +13,14 @@ Every stage has at least two linked moves. Seven have three. Try these first.
 - [17B · Signal Box](./#17B) Move two red lamps onto the train and pull it out.
 - [27B · The Glaze Test](./#27B) Drive the mallet down and recover the rim you knocked off.
 
+## The cast and the room
+
+Touch a face and wait for the answer. In the Pearl Court, lift the crown and brush an eye. The eye recoils and the crown changes course. Pull the two pearls into the claws and listen for the king. In The Interview each guest competes for the microphone.
+
+Tap open space after the page loads to start sound. Tap in different places to play the room. Left to right selects five moments in the ambient recording. Height changes the octave. Three loops of unequal length keep going across scene changes. A placement brings the high layer forward. Voices and effects share the sound switch in the title menu.
+
+The game projects head and torso contacts into the plane of the shot. It checks the full path between touch samples. Free pieces can glance off or slide around a character. A piece entering its own final socket gets priority. Guided mechanisms stay on their rails. An impact triggers movement in the rig, a sound and sometimes a vocal reaction. A saved take includes the contact cues. These are screen-space contacts with the cast. They do not simulate rigid collisions between every pair of physical elements.
+
 ## Controls
 
 The title opens the chapter list. A is the imagined world. B is the everyday job. The dots mark your progress. The arrows let you change scenes whenever you like. Swipe vertically in empty space to change scene. Come back to a completed scene to try the next of three rounds.
@@ -38,6 +46,10 @@ The title menu pauses the action. Choose **↓ MPD** to save the displayed pose,
 Serve this folder over HTTP with WebGL and DecompressionStream support. Run `node take-over/check.cjs` from the repository root. Each of the 180 trials runs the director, an independent player receiving the same input and idle and tap-only controls. The checker verifies source instance retention by row ID and part file, finite poses, live motion of original parts, replay agreement, initial duplicate placements and outcomes. Use `node take-over/check.cjs --export` to write the first round of each MPD and verification.csv into take-over-export.
 
 These are digital play scenes. The game supplies hand movement, timing, buoyancy, gravity, stops and couplings. Motion is scripted or constrained by each scene's rules. The checks do not establish physical connections, clearance throughout every movement, color availability or operation with real bricks.
+
+## Sound
+
+The cast uses original generated performances in troupe.mp3. Each scene has a closing line, with shorter shared reactions between gestures. critters.mp3 contains animal and movement Foley. air.mp3 is an original ambient performance. All three are served directly with the game. Browser sound starts after a user gesture.
 
 ## Credits
 

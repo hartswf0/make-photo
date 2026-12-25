@@ -327,6 +327,80 @@ function echo(grip){
  }
  guide=grip
 }
+// Play happens on a shallow stage. Project each head and chest separately.
+// A swept disc catches fast flicks even when neither endpoint is inside.
+function silhouettes(){
+ const list=[];
+ A.cast.forEach(({face,body,person},index)=>{
+  const u=units[face],at=u.mid.clone().applyMatrix4(u.c.matrixWorld);
+  const [x,y]=screen(at),pixel=Math.abs(screen(at.clone().add(new V(1,0,0)))[0]-x);
+  const r=cl(pixel*(person?.7:.89),9,38);
+  list.push({x,y,r,index,body,face});
+  if(person&&face!==body){
+   const torso=at.clone().add(new V(0,-1.32,0));
+   let [x1,y1]=screen(torso);
+   if(A.groups[body].rows.length<=12&&units[body]){
+    const pos=units[body].mid.clone().applyMatrix4(units[body].c.matrixWorld);
+    if(pos.distanceTo(at)<2.7)[x1,y1]=screen(pos)
+   }
+   list.push({x:x1,y:y1,r:r*1.23,index,body,face})
+  }
+ });
+ return list
+}
+function greet(g,x,y){
+ const s=silhouettes().filter(s=>Math.hypot(x-s.x,y-s.y)<s.r+4)
+    .sort((a,b)=>Math.hypot(x-a.x,y-a.y)-Math.hypot(x-b.x,y-b.y))[0];
+ if(s){
+  registerContact(s.index,x>=s.x?-1:1,.57,1);
+  if(g)g.sender=s.index;
+  return true
+ }
+}
+function collide(g,x,y,stamp){
+ if(g.spin)return [x,y];
+ const ox=g.toy?0:g.from[0]+g.start*(g.to[0]-g.from[0])-g.x;
+ const oy=g.toy?0:g.from[1]+g.start*(g.to[1]-g.from[1])-g.y;
+ const a=g.prevX??(g.x+ox),b=g.prevY??(g.y+oy);
+ const elapsed=cl(stamp-(g.time??(stamp-24)),8,100);g.time=stamp;
+ let u=x+ox,v=y+oy;
+ const dx=u-a,dy=v-b,len=dx*dx+dy*dy;
+ if(len<.1)return [x,y];
+ const unit=Math.max(1,Math.min(W,H)/390),power=cl(Math.sqrt(len)/elapsed/unit*.51,.23,1.32);
+ const target=!g.toy&&Math.hypot(u-g.to[0],v-g.to[1])<Math.max(24,g.size*.22);
+ const near=new Set();
+ let first=2,block;
+ for(const s of silhouettes()){
+  if(g.sender===s.index||g.name===s.face||g.name===s.body||g.roots&&descends(s.face,g.roots))continue;
+  const radius=s.r+cl((g.radius||.57)*s.r,5,21);
+  const ax=a-s.x,ay=b-s.y,proj=-(ax*dx+ay*dy),c=ax*ax+ay*ay-radius*radius;
+  if((u-s.x)**2+(v-s.y)**2<(radius+7)**2)near.add(s.index);
+  const det=proj*proj-len*c;
+  if(det<0||proj<=0)continue;
+  const f=(proj-Math.sqrt(det))/len;
+  if(f>1||f<-.03||f>=first)continue;
+  first=Math.max(0,f);block={...s,radius}
+ }
+ if(block){
+  const {x:cx,y:cy,radius,index}=block;
+  if(!g.inside?.has(index)){
+   const dir=Math.sign(dx)||1;
+   registerContact(index,dir,power,2);
+   if(g.sender!==undefined)registerContact(g.sender,-dir,power*.65,2)
+  }
+  near.add(index);
+  if(!target&&(g.free||g.toy)){
+   const nx=(a+first*dx-cx)/radius,ny=(b+first*dy-cy)/radius;
+   const impulse=Math.min(0,dx*nx+dy*ny)*(1-first);
+   // Remove normal velocity, retaining tangential travel and a small rebound.
+   const bounce=Math.min(8,power*4);
+   u+=nx*(bounce-impulse);v+=ny*(bounce-impulse)
+  }
+ }
+ g.inside=near;g.prevX=u;g.prevY=v;
+ return [u-ox,v-oy]
+}
+
 function pick(x,y){
  if(!A.hands||A.step>=A.steps.length)return;
  const roots=A.handles[A.step],near=[],pieces=[];
@@ -354,7 +428,7 @@ function pick(x,y){
   hit=ray.intersectObjects(pieces,false)[0];if(!hit)return;
   const b=hit.object,ix=hit.instanceId,slot=b.userData.slots[ix],name=b.userData.key;
   if(!slot||name==='Plinth'||b.geometry.boundingBox.getSize(new V()).length()>265)return;
-  return {toy:slot,at:hit.point,x,y,name}
+  return {toy:slot,at:hit.point,x,y,name,radius:cl(b.geometry.boundingBox.getSize(new V()).length()/52,.42,1.35)}
  }
  const name=roots[0],unit=units[name];
  const g=plan(name,A.step);
@@ -446,6 +520,7 @@ function show(a,dt,kick=0){
    p.position.copy(v);p.position.x+=x;p.position.y+=h*.4;p.position.z-=z;
    p.rotation.set(b*rad,-y*rad,r*rad,'YXZ');
    if(a.groups[n].thaw)for(const m of c.children){
+     if(!m.isInstancedMesh||!m.userData.ice)continue;
      m.material.opacity=.42+.58*a.thaw;
      m.material.color.copy(m.userData.ice).lerp(m.userData.tint,a.thaw)
    }
@@ -512,7 +587,7 @@ function snapshot(name,[x,y,z]){
  const v=new V(x,y,z).applyMatrix4(m),e=m.elements;
  return [v.x,v.y,v.z,e[0],e[4],e[8],e[1],e[5],e[9],e[2],e[6],e[10]].map(v=>+v.toFixed(8))
 }
-return {mount,show,title,size,pick,plan,move,removeGhost,renderer,reach:()=>reach,aim,cursor,point,snapshot};
+return {mount,show,title,size,pick,greet,collide,silhouettes,plan,move,removeGhost,renderer,reach:()=>reach,aim,cursor,point,snapshot};
 }
 
 const code=i=>String((i-1)%30+1).padStart(2,'0')+(i>30?'B':'A');
@@ -526,13 +601,19 @@ let drop=null,returning=null,driver=0;
 function pxOf(e){
  const rect=canvas.getBoundingClientRect();return [e.clientX-rect.left,e.clientY-rect.top]
 }
+let contacts=[];
+function registerContact(...args){
+ A.respond(...args);contacts.push(args)
+}
 function clearGrip(){
+ contacts=[];
  stage.removeGhost();finger=null;drop=returning=null;driver=0;
  if(A)A.toy=null
 }
 function lift(e){
  const [x,y]=pxOf(e);
  const g=finger.grab=stage.pick(x,y);
+ finger.greeted=stage.greet(g,x,y);
  if(!g)return;
  const prev=A.toy;
  A.toy=null;returning=null;
@@ -546,7 +627,7 @@ function lift(e){
 }
 function drag(e){
  const g=finger.grab;if(!g)return;
- const [x,y]=pxOf(e);
+ const [x,y]=stage.collide(g,...pxOf(e),e.timeStamp);
  if(g.toy){
   const delta=stage.move(g,x,y).map((v,i)=>v+g.base[i]);
   const dt=e.timeStamp-g.last;
@@ -599,7 +680,10 @@ function handFrame(){
  return [0,false,false]
 }
 function toyFrame(r){
- if(r)A.toy=r[4]||null
+ if(r){
+  A.toy=r[4]||null;
+  if(r[5])for(const args of r[5])A.respond(...args)
+ }
 }
 function grabTip(){
  if(finger?.grab?.toy)return 'Let go to snap it back';
@@ -651,7 +735,7 @@ function seek(target){
   const shot=reel[dir<0?j:j+dir];
   for(const event of shot.hits)if(sounded++<3){
    if(typeof event[0]==='string')clicks.play(...event,0,dir<0,.29);
-   else clicks.hit(...event,dir<0)
+   else if(dir>0||!event[4]?.startsWith('voice/'))clicks.hit(...event,dir<0)
   }
  }
 }
@@ -731,7 +815,10 @@ canvas.onpointerup=e=>{
  const p=finger;finger=null;
  const dx=e.clientX-p.x,dy=e.clientY-p.y;
  if(p.grab){release(p);return}
- if(A.hands&&!p.after&&abs(dy)<=max(70,abs(dx)*1.6))return;
+ if(A.hands&&!p.after&&abs(dy)<=max(70,abs(dx)*1.6)){
+  if(!p.greeted&&!p.take&&Math.hypot(dx,dy)<16)clicks.air(p.x/W,p.y/H);
+  return
+ }
  if(abs(dy)>max(70,abs(dx)*1.6)){start(nextId(A.i,dy<0?1:-1));return}
  if(p.pull){winTime=0;return}
  if(p.after){start(A.finish?nextId(A.i):A.i);return}
@@ -779,7 +866,7 @@ function draw(dt){
  const sensor=profile!=='touch'&&!watch&&!finger&&manual<performance.now();
  let msg=typeof A.hint==='function'?A.hint():A.hint;
  let tip=watch?'Touch to take over':A.input==='tap'?(A.lanes?'Tap a piece':'Tap to act'):(A.tip||'Drag left or right');
- if(A.hands&&!watch)tip=grabTip();
+ if(A.hands&&!watch)tip=!finger&&!A.held&&!A.step&&A.t>4&&A.t%12<7?'Touch a face · Listen':grabTip();
  if(A.finish!==null){
   msg=A.result;tip=watch?'':A.finish?'Tap for next · Pull left to replay':'Tap to retry · Pull left to replay';
   if(playhead!==null){msg='';tip=finger?'Release to play':''}
@@ -833,6 +920,8 @@ function frame(ms){
       const row=[u,+!!fire,+!!on];
       if(extra||A.toy)row.push(extra||null);
       if(A.toy)row.push(A.toy);
+      if(contacts.length){row[5]=contacts;contacts=[]}
+      else if(replay&&watch&&replay[active.length]?.[5])row[5]=replay[active.length][5];
       active.push(row)
      }
      if(fire)lastFire=sceneT;

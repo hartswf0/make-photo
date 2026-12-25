@@ -7,11 +7,18 @@ api.install(packed);
 const sources=packed.slice(0,2).flat();
 let variants=[],bad=0,originalCount=0;
 for(let id=1;id<=60;id++)for(let r=0;r<3;r++){
- let a=api.buildMachine(id,r),b=api.buildMachine(id,r),idle=api.buildMachine(id,r),empty=true,fires=0,first=0,last=0;
+ let spoken=false;
+ let a=api.buildMachine(id,r,(_x,_f,_m,_k,cue)=>{if(cue?.startsWith('voice/'+(id-1)+'/'))spoken=true}),b=api.buildMachine(id,r),idle=api.buildMachine(id,r),empty=true,fires=0,first=0,last=0;
  if(!a.hands||a.steps.length<2||a.steps.length>3)throw Error('Missing linked gestures '+id);
  const tap=api.buildMachine(id,r);
  for(let k=0;k<69;k++)api.advance(tap,0,k===5,k<=5);
  if(tap.step!==0||tap.grip||tap.finish)throw Error('Tapped through '+id);
+ if(!tap.cast?.length)throw Error('No company '+id);
+ for(const [j,f] of tap.cast.entries()){
+  if(!tap.groups[f.face]?.rows.length)throw Error('No face '+id);
+  tap.respond(j,1,.88,2);api.advance(tap,0,false,false);
+  if(f.hit<0||!Object.values(tap.poses).every(p=>p.every(Number.isFinite)))throw Error('No reaction '+id)
+ }
  const firstPose={},moving=new Set(),source=sources[id-1].split(/\r?\n/).filter(l=>l.startsWith('1 ')).map(l=>l.trim().split(/\s+/)[14]);
  const groups=Object.entries(a.groups);
  if(!r)originalCount+=source.length;
@@ -38,10 +45,10 @@ for(let id=1;id<=60;id++)for(let r=0;r<3;r++){
  }
  for(let j=0;j<1800&&idle.finish===null;j++)api.advance(idle,0,false,false);
  const rows=Object.values(a.groups).flatMap(g=>g.rows),dup=rows.length-new Set(rows.map(v=>v.slice(2).join(' '))).size;
- if(fires!==a.steps.length||a.step!==fires||b.step!==fires||!a.finish||!b.finish||idle.finish===true||dup||!moving.size){console.log('ERROR',id,a.finish,b.finish,idle.finish,dup);bad++}
+ if(!spoken||fires!==a.steps.length||a.step!==fires||b.step!==fires||!a.finish||!b.finish||idle.finish===true||dup||!moving.size){console.log('ERROR',id,a.finish,b.finish,idle.finish,dup);bad++}
 
- variants.push([id,r,rows.length,a.t.toFixed(2),fires,a.finish,b.finish,String(idle.finish),dup,ids.length,moving.size]);
+ variants.push([id,r,rows.length,a.t.toFixed(2),fires,a.finish,b.finish,String(idle.finish),dup,ids.length,moving.size,a.cast.length,spoken]);
 }
-if(out)fs.writeFileSync(path.join(out,'verification.csv'),'id,round,type1,elapsed,actions,director_win,input_replay_win,idle_result,duplicate_placements,original_rows,moving_original_groups\n'+variants.map(x=>x.join(',')).join('\n')+'\n');
+if(out)fs.writeFileSync(path.join(out,'verification.csv'),'id,round,type1,elapsed,actions,director_win,input_replay_win,idle_result,duplicate_placements,original_rows,moving_original_groups,performers,voice_cued\n'+variants.map(x=>x.join(',')).join('\n')+'\n');
 
 console.log({rounds:variants.length,bad,originalCount});process.exitCode=bad>0?1:0;
