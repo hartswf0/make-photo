@@ -1,24 +1,46 @@
 'use strict';
 const catalog=new Map(),STEP=1/120;
-const stocked={
- '18674-19':70,'3027-272':72,'3028-272':1,'3068b-22':4,'32018-70':72,'3795-11':322,
- '3941-22':4,'4150-22':4,'4150-3':1,'41539-1':322,'41539-70':19,'4589-10':2,
- '4589-11':1,'87079-11':322,'92438-70':308,'98138-11':322
-};
+let archive;
+function install(stages){archive=stages.slice(0,2).flat()}
+function loadWorld(i){
+ const groups={},source=archive[i-1];let label,serial=0;
+ for(const line of source.split(/\r?\n/)){
+   if(line.startsWith('0 // '))label=line.slice(5).trim();
+   if(!line.startsWith('1 '))continue;
+   const row=line.trim().split(/\s+/).map((s,k)=>k===14?s:+s);
+   row.original=++serial;
+   (groups[label]??={rows:[]}).rows.push(row)
+ }
+ return groups
+}
+function middle(rows){
+ let pivot=[0,0,0];for(const r of rows){pivot[0]+=r[2]/20;pivot[1]-=r[3]/8;pivot[2]+=r[4]/20}
+ return pivot.map(x=>x/Math.max(1,rows.length))
+}
 function machine(number,name,make){
  if(catalog.has(number))throw Error('Duplicate model '+number);
  catalog.set(number,{name,make});
 }
 function buildMachine(i,round=0,sound=()=>{}){
- const {name,make}=catalog.get(i),groups={},poses={};let cur;
+ const {name,make}=catalog.get(i),groups=loadWorld(i),poses={},lights={};let cur;
  function group(key,x=0,h=0,z=0){
    cur=groups[key]??={pivot:[x,h,z],rows:[]};
  }
+ function pivot(key,x,h,z){groups[key].pivot=[x,h,z]}
+ function take(key,from,pick,x,h,z){
+   const section=groups[from],pass=[],keep=[];
+   if(!section)throw Error(i+' missing '+from);
+   section.rows.forEach((r,k)=>(pick(r,k)?pass:keep).push(r));
+   if(!pass.length)throw Error(i+' empty '+key);
+   section.rows=keep;
+   cur=groups[key]??={rows:[]};
+   cur.rows.push(...pass);
+   if(x!==undefined)pivot(key,x,h,z);
+   return cur;
+ }
+ function light(key,intensity=.45){lights[key]=intensity}
  group('frame');
  function part(id,c,x,h,z,y=0){
-   // Choose stocked moulds and colors before placing the part, for both screen and MPD.
-   if(String(id)==='6143')id=3941;
-   c=stocked[id+'-'+c]??c;
    let a=y*Math.PI/180,C=Math.cos(a),S=Math.sin(a);
    let r=Array.isArray(y)?y:[C,0,S,0,1,0,-S,0,C];
    if(![x,h,z,+c,...r].every(Number.isFinite)||r.length!==9)throw Error([i,id,c,x,h,z,y].join(' '));
@@ -39,10 +61,11 @@ function buildMachine(i,round=0,sound=()=>{}){
   if(!groups[key])throw Error('Missing group '+key+' in '+i);
   poses[key]=[x,h,z,yaw,roll,pitch];
  }
- const d={i,name,round,groups,poses,group,part,brick,plate,tile,pose,t:0,finish:null,hit:(x=0,f=2,m=1,k=1)=>sound(x,f,m,k)};
+ const d={i,name,round,groups,poses,take,pivot,lights,light,group,part,brick,plate,tile,pose,t:0,finish:null,hit:(x=0,f=2,m=1,k=1)=>sound(x,f,m,k)};
  function end(v,s){if(d.finish===null){d.finish=v;d.result=s||(v?'Locked.':'Try again.')}} 
  d.win=s=>end(true,s);d.fail=s=>end(false,s);
  Object.assign(d,make(d));
+ for(const g of Object.values(groups))g.pivot??=middle(g.rows);
  return d;
 }
 function advance(d,u,fire,active){
@@ -55,16 +78,17 @@ function direct(d){
  advance(d,u,fire,true);return [u,fire];
 }
 // Output the build pose. Each moving assembly remains a named section with its own local pivot.
-function mpd(a){
- if(a.original)return a.original;
+function mpd(a,placement=null){
+
  const id='scene-'+a.i+'.ldr',header=(f,s)=>['0 FILE '+f,'0 '+s,'0 Name: '+f,'0 Author: SCION / Take Over','0 !LDRAW_ORG Unofficial_Model'];
  const root=header(id,a.name),sub=[];
  let n=0;
  for(const [k,g] of Object.entries(a.groups)){
   if(!g.rows.length)continue;
-  const [x,h,z]=g.pivot,o=[x*20,-h*8,z*20],file='m'+(++n)+'-'+k.replace(/[^a-z0-9-]/gi,'-')+'.ldr';
+  const [x,h,z]=g.pivot,o=[x*20,-h*8,z*20].map(v=>+v.toFixed(7)),file='m'+(++n)+'-'+k.replace(/[^a-z0-9-]/gi,'-')+'.ldr';
   if(n>1)root.push('0 STEP');
-  root.push([1,16,...o,1,0,0,0,1,0,0,0,1,file].join(' '));
+  const xf=placement?placement(k,o):[...o,1,0,0,0,1,0,0,0,1];
+  root.push([1,16,...xf,file].join(' '));
   sub.push(...header(file,k));
   let last=-Infinity;
   for(const v of g.rows){
@@ -80,625 +104,596 @@ function mpd(a){
 }
 
 ;
-machine(40,'Drop gate',d=>{
- const rows={"bed":[[1,72,-160,-8,-60,1,0,0,0,1,0,0,0,1,"3036.dat"],[1,72,-160,-8,60,1,0,0,0,1,0,0,0,1,"3036.dat"],[1,72,0,-8,-60,1,0,0,0,1,0,0,0,1,"3036.dat"],[1,72,0,-8,60,1,0,0,0,1,0,0,0,1,"3036.dat"],[1,72,160,-8,-60,1,0,0,0,1,0,0,0,1,"3036.dat"],[1,72,160,-8,60,1,0,0,0,1,0,0,0,1,"3036.dat"],[1,0,-180,-16,0,0,0,1,0,1,0,-1,0,0,"3034.dat"],[1,0,180,-16,0,0,0,1,0,1,0,-1,0,0,"3034.dat"],[1,0,-220,-16,-60,1,0,0,0,1,0,0,0,1,"3022.dat"],[1,0,-220,-16,60,1,0,0,0,1,0,0,0,1,"3022.dat"],[1,0,220,-16,-60,1,0,0,0,1,0,0,0,1,"3022.dat"],[1,0,220,-16,60,1,0,0,0,1,0,0,0,1,"3022.dat"],[1,0,-80,-16,-70,1,0,0,0,1,0,0,0,1,"3460.dat"],[1,0,80,-16,-70,1,0,0,0,1,0,0,0,1,"3460.dat"],[1,0,-80,-16,70,1,0,0,0,1,0,0,0,1,"3460.dat"],[1,0,80,-16,70,1,0,0,0,1,0,0,0,1,"3460.dat"],[1,71,-80,-16,-50,1,0,0,0,1,0,0,0,1,"4162.dat"],[1,71,-80,-16,-30,1,0,0,0,1,0,0,0,1,"4162.dat"],[1,71,-80,-16,-10,1,0,0,0,1,0,0,0,1,"4162.dat"],[1,71,-80,-16,10,1,0,0,0,1,0,0,0,1,"4162.dat"],[1,71,-80,-16,30,1,0,0,0,1,0,0,0,1,"4162.dat"],[1,71,-80,-16,50,1,0,0,0,1,0,0,0,1,"4162.dat"],[1,71,80,-16,-50,1,0,0,0,1,0,0,0,1,"4162.dat"],[1,71,80,-16,-30,1,0,0,0,1,0,0,0,1,"4162.dat"],[1,71,80,-16,-10,1,0,0,0,1,0,0,0,1,"4162.dat"],[1,71,80,-16,10,1,0,0,0,1,0,0,0,1,"4162.dat"],[1,71,80,-16,30,1,0,0,0,1,0,0,0,1,"4162.dat"],[1,71,80,-16,50,1,0,0,0,1,0,0,0,1,"4162.dat"],[1,0,-80,-24,-70,1,0,0,0,1,0,0,0,1,"4162.dat"],[1,0,80,-24,-70,1,0,0,0,1,0,0,0,1,"4162.dat"],[1,0,-80,-24,70,1,0,0,0,1,0,0,0,1,"4162.dat"],[1,0,80,-24,70,1,0,0,0,1,0,0,0,1,"4162.dat"],[1,72,-120,-16,-90,1,0,0,0,1,0,0,0,1,"3460.dat"],[1,72,120,-16,-90,1,0,0,0,1,0,0,0,1,"3460.dat"],[1,14,0,-16,-90,1,0,0,0,1,0,0,0,1,"2431.dat"],[1,72,-120,-24,-90,1,0,0,0,1,0,0,0,1,"4162.dat"],[1,72,120,-24,-90,1,0,0,0,1,0,0,0,1,"4162.dat"],[1,72,-120,-16,90,1,0,0,0,1,0,0,0,1,"3460.dat"],[1,72,120,-16,90,1,0,0,0,1,0,0,0,1,"3460.dat"],[1,14,0,-16,90,1,0,0,0,1,0,0,0,1,"2431.dat"],[1,72,-120,-24,90,1,0,0,0,1,0,0,0,1,"4162.dat"],[1,72,120,-24,90,1,0,0,0,1,0,0,0,1,"4162.dat"]],"trestle":[[1,0,-200,-24,60,-1,0,0,0,1,0,0,0,-1,"3020.dat"],[1,0,-180,-32,60,-1,0,0,0,1,0,0,0,-1,"3022.dat"],[1,0,-180,-40,60,-1,0,0,0,1,0,0,0,-1,"3022.dat"],[1,14,-210,-48,60,0,0,1,0,1,0,-1,0,0,"3039.dat"],[1,0,-200,-24,-60,-1,0,0,0,1,0,0,0,-1,"3020.dat"],[1,0,-180,-32,-60,-1,0,0,0,1,0,0,0,-1,"3022.dat"],[1,0,-180,-40,-60,-1,0,0,0,1,0,0,0,-1,"3022.dat"],[1,14,-210,-48,-60,0,0,1,0,1,0,-1,0,0,"3039.dat"],[1,14,-180,-48,60,-1,0,0,0,1,0,0,0,-1,"3022.dat"],[1,0,-180,-56,60,-1,0,0,0,1,0,0,0,-1,"3022.dat"],[1,14,-180,-64,60,-1,0,0,0,1,0,0,0,-1,"3022.dat"],[1,14,-180,-48,-60,-1,0,0,0,1,0,0,0,-1,"3022.dat"],[1,0,-180,-56,-60,-1,0,0,0,1,0,0,0,-1,"3022.dat"],[1,14,-180,-64,-60,-1,0,0,0,1,0,0,0,-1,"3022.dat"],[1,14,-180,-88,60,-1,0,0,0,1,0,0,0,-1,"3003.dat"],[1,14,-180,-88,-60,-1,0,0,0,1,0,0,0,-1,"3003.dat"],[1,14,-180,-112,60,-1,0,0,0,1,0,0,0,-1,"3003.dat"],[1,14,-180,-112,-60,-1,0,0,0,1,0,0,0,-1,"3003.dat"],[1,14,-170,-160,0,0,0,-1,0,1,0,1,0,0,"3307.dat"],[1,14,-190,-160,0,0,0,-1,0,1,0,1,0,0,"3307.dat"],[1,14,-180,-136,70,-1,0,0,0,1,0,0,0,-1,"3004.dat"],[1,14,-180,-136,-70,-1,0,0,0,1,0,0,0,-1,"3004.dat"],[1,14,-180,-160,70,-1,0,0,0,1,0,0,0,-1,"3004.dat"],[1,14,-180,-160,-70,-1,0,0,0,1,0,0,0,-1,"3004.dat"],[1,0,200,-24,-60,1,0,0,0,1,0,0,0,1,"3020.dat"],[1,0,180,-32,-60,1,0,0,0,1,0,0,0,1,"3022.dat"],[1,0,180,-40,-60,1,0,0,0,1,0,0,0,1,"3022.dat"],[1,14,210,-48,-60,0,0,-1,0,1,0,1,0,0,"3039.dat"],[1,0,200,-24,60,1,0,0,0,1,0,0,0,1,"3020.dat"],[1,0,180,-32,60,1,0,0,0,1,0,0,0,1,"3022.dat"],[1,0,180,-40,60,1,0,0,0,1,0,0,0,1,"3022.dat"],[1,14,210,-48,60,0,0,-1,0,1,0,1,0,0,"3039.dat"],[1,14,180,-48,-60,1,0,0,0,1,0,0,0,1,"3022.dat"],[1,0,180,-56,-60,1,0,0,0,1,0,0,0,1,"3022.dat"],[1,14,180,-64,-60,1,0,0,0,1,0,0,0,1,"3022.dat"],[1,14,180,-48,60,1,0,0,0,1,0,0,0,1,"3022.dat"],[1,0,180,-56,60,1,0,0,0,1,0,0,0,1,"3022.dat"],[1,14,180,-64,60,1,0,0,0,1,0,0,0,1,"3022.dat"],[1,14,180,-88,-60,1,0,0,0,1,0,0,0,1,"3003.dat"],[1,14,180,-88,60,1,0,0,0,1,0,0,0,1,"3003.dat"],[1,14,180,-112,-60,1,0,0,0,1,0,0,0,1,"3003.dat"],[1,14,180,-112,60,1,0,0,0,1,0,0,0,1,"3003.dat"],[1,14,170,-160,0,0,0,1,0,1,0,-1,0,0,"3307.dat"],[1,14,190,-160,0,0,0,1,0,1,0,-1,0,0,"3307.dat"],[1,14,180,-136,-70,1,0,0,0,1,0,0,0,1,"3004.dat"],[1,14,180,-136,70,1,0,0,0,1,0,0,0,1,"3004.dat"],[1,14,180,-160,-70,1,0,0,0,1,0,0,0,1,"3004.dat"],[1,14,180,-160,70,1,0,0,0,1,0,0,0,1,"3004.dat"]],"bridge":[[1,0,-120,-168,-60,1,0,0,0,1,0,0,0,1,"2445.dat"],[1,0,120,-168,-60,1,0,0,0,1,0,0,0,1,"2445.dat"],[1,0,-120,-168,60,1,0,0,0,1,0,0,0,1,"2445.dat"],[1,0,120,-168,60,1,0,0,0,1,0,0,0,1,"2445.dat"],[1,14,0,-176,-60,1,0,0,0,1,0,0,0,1,"4282.dat"],[1,14,-200,-176,-60,1,0,0,0,1,0,0,0,1,"3020.dat"],[1,14,200,-176,-60,1,0,0,0,1,0,0,0,1,"3020.dat"],[1,14,0,-176,60,1,0,0,0,1,0,0,0,1,"4282.dat"],[1,14,-200,-176,60,1,0,0,0,1,0,0,0,1,"3020.dat"],[1,14,200,-176,60,1,0,0,0,1,0,0,0,1,"3020.dat"],[1,71,0,-184,-50,1,0,0,0,1,0,0,0,1,"4162.dat"],[1,71,160,-184,-50,1,0,0,0,1,0,0,0,1,"4162.dat"],[1,71,-120,-184,-50,1,0,0,0,1,0,0,0,1,"2431.dat"],[1,71,0,-184,50,1,0,0,0,1,0,0,0,1,"4162.dat"],[1,71,160,-184,50,1,0,0,0,1,0,0,0,1,"4162.dat"],[1,71,-120,-184,50,1,0,0,0,1,0,0,0,1,"2431.dat"],[1,14,-160,-200,-70,1,0,0,0,1,0,0,0,1,"3008.dat"],[1,14,0,-200,-70,1,0,0,0,1,0,0,0,1,"3008.dat"],[1,14,160,-200,-70,1,0,0,0,1,0,0,0,1,"3008.dat"],[1,14,-160,-200,70,1,0,0,0,1,0,0,0,1,"3008.dat"],[1,14,0,-200,70,1,0,0,0,1,0,0,0,1,"3008.dat"],[1,14,160,-200,70,1,0,0,0,1,0,0,0,1,"3008.dat"],[1,0,-160,-208,-70,1,0,0,0,1,0,0,0,1,"3460.dat"],[1,0,0,-208,-70,1,0,0,0,1,0,0,0,1,"3460.dat"],[1,0,160,-208,-70,1,0,0,0,1,0,0,0,1,"3460.dat"],[1,0,-160,-208,70,1,0,0,0,1,0,0,0,1,"3460.dat"],[1,0,0,-208,70,1,0,0,0,1,0,0,0,1,"3460.dat"],[1,0,160,-208,70,1,0,0,0,1,0,0,0,1,"3460.dat"]],"cart":[[1,1,0,-24,0,1,0,0,0,1,0,0,0,1,"3958.dat"],[1,15,-20,-32,-20,1,0,0,0,1,0,0,0,1,"3068b.dat"],[1,15,-20,-32,20,1,0,0,0,1,0,0,0,1,"3068b.dat"],[1,15,20,-32,-20,1,0,0,0,1,0,0,0,1,"3068b.dat"],[1,15,20,-32,20,1,0,0,0,1,0,0,0,1,"3068b.dat"],[1,1,0,-48,-50,1,0,0,0,1,0,0,0,1,"3009.dat"],[1,1,-50,-48,0,0,0,1,0,1,0,-1,0,0,"3010.dat"],[1,1,50,-48,0,0,0,1,0,1,0,-1,0,0,"3010.dat"],[1,1,0,-32,50,1,0,0,0,1,0,0,0,1,"3666.dat"],[1,1,-50,-56,0,0,0,1,0,1,0,-1,0,0,"2431.dat"],[1,1,50,-56,0,0,0,1,0,1,0,-1,0,0,"2431.dat"],[1,14,0,-40,50,1,0,0,0,1,0,0,0,1,"3069b.dat"],[1,1,-30,-40,50,1,0,0,0,1,0,0,0,1,"3070b.dat"],[1,1,30,-40,50,1,0,0,0,1,0,0,0,1,"3070b.dat"],[1,14,-50,-40,50,1,0,0,0,1,0,0,0,1,"6141.dat"],[1,14,50,-40,50,1,0,0,0,1,0,0,0,1,"6141.dat"]],"blade":[[1,72,40,-192,0,1,0,0,0,1,0,0,0,1,"3036.dat"],[1,71,-20,-200,-40,1,0,0,0,1,0,0,0,1,"3068b.dat"],[1,71,-20,-200,0,1,0,0,0,1,0,0,0,1,"3068b.dat"],[1,71,-20,-200,40,1,0,0,0,1,0,0,0,1,"3068b.dat"],[1,71,20,-200,-40,1,0,0,0,1,0,0,0,1,"3068b.dat"],[1,71,20,-200,0,1,0,0,0,1,0,0,0,1,"3068b.dat"],[1,71,20,-200,40,1,0,0,0,1,0,0,0,1,"3068b.dat"],[1,71,60,-200,-40,1,0,0,0,1,0,0,0,1,"3068b.dat"],[1,71,60,-200,0,1,0,0,0,1,0,0,0,1,"3068b.dat"],[1,71,60,-200,40,1,0,0,0,1,0,0,0,1,"3068b.dat"],[1,0,100,-200,-40,1,0,0,0,1,0,0,0,1,"3068b.dat"],[1,0,100,-200,40,1,0,0,0,1,0,0,0,1,"3068b.dat"],[1,0,100,-216,0,1,0,0,0,1,0,0,0,1,"3003.dat"],[1,1,100,-240,0,1,0,0,0,1,0,0,0,1,"3941.dat"],[1,15,100,-248,0,1,0,0,0,1,0,0,0,1,"4032a.dat"]],"keeper":[[1,14,-60,-216,0,0,0,1,0,1,0,-1,0,0,"3034.dat"],[1,14,60,-216,0,0,0,1,0,1,0,-1,0,0,"3034.dat"],[1,14,230,-216,0,0,0,1,0,1,0,-1,0,0,"3460.dat"],[1,14,160,-216,-70,1,0,0,0,1,0,0,0,1,"3666.dat"],[1,14,90,-216,-70,1,0,0,0,1,0,0,0,1,"3024.dat"],[1,0,160,-224,-70,1,0,0,0,1,0,0,0,1,"4162.dat"],[1,14,160,-216,70,1,0,0,0,1,0,0,0,1,"3666.dat"],[1,14,90,-216,70,1,0,0,0,1,0,0,0,1,"3024.dat"],[1,0,160,-224,70,1,0,0,0,1,0,0,0,1,"4162.dat"],[1,0,230,-224,0,0,0,1,0,1,0,-1,0,0,"6636.dat"],[1,14,-220,-216,0,0,0,1,0,1,0,-1,0,0,"3034.dat"],[1,0,-210,-224,0,0,0,1,0,1,0,-1,0,0,"4162.dat"],[1,0,-230,-224,0,0,0,1,0,1,0,-1,0,0,"4162.dat"],[1,14,0,-224,-50,1,0,0,0,1,0,0,0,1,"3460.dat"],[1,14,0,-224,50,1,0,0,0,1,0,0,0,1,"3460.dat"],[1,14,-60,-224,0,0,0,1,0,1,0,-1,0,0,"3020.dat"],[1,14,60,-224,0,0,0,1,0,1,0,-1,0,0,"3020.dat"],[1,14,0,-224,-70,1,0,0,0,1,0,0,0,1,"3460.dat"],[1,14,0,-224,70,1,0,0,0,1,0,0,0,1,"3460.dat"],[1,14,-70,-248,-20,0,0,-1,0,1,0,1,0,0,"3039.dat"],[1,14,-70,-248,20,0,0,-1,0,1,0,1,0,0,"3039.dat"],[1,14,-60,-248,50,-1,0,0,0,1,0,0,0,-1,"3039.dat"],[1,14,-60,-248,-50,1,0,0,0,1,0,0,0,1,"3039.dat"],[1,14,70,-248,-20,0,0,1,0,1,0,-1,0,0,"3039.dat"],[1,14,70,-248,20,0,0,1,0,1,0,-1,0,0,"3039.dat"],[1,14,60,-248,50,-1,0,0,0,1,0,0,0,-1,"3039.dat"],[1,14,60,-248,-50,1,0,0,0,1,0,0,0,1,"3039.dat"],[1,0,-70,-256,0,0,0,1,0,1,0,-1,0,0,"2431.dat"],[1,0,70,-256,0,0,0,1,0,1,0,-1,0,0,"2431.dat"]],"drum":[[1,4,0,-224,0,1,0,0,0,1,0,0,0,1,"3941.dat"],[1,15,0,-232,0,1,0,0,0,1,0,0,0,1,"4032a.dat"],[1,4,0,-256,0,1,0,0,0,1,0,0,0,1,"3941.dat"],[1,4,0,-264,0,1,0,0,0,1,0,0,0,1,"4032a.dat"]]};
- for(const [key,r] of Object.entries(rows)){d.group(key);d.groups[key].rows=r}
- d.original="0 FILE packing-line.ldr\r\n0 Packing Line 10 / slide gate works\r\n0 Name: packing-line.ldr\r\n0 Author: SCION | Take Over\r\n0 !LDRAW_ORG Unofficial_Model\r\n1 16 0 0 0 1 0 0 0 1 0 0 0 1 bed.ldr\r\n0 STEP\r\n1 16 -180 -16 0 -1 0 0 0 1 0 0 0 -1 trestle.ldr\r\n1 16 180 -16 0 1 0 0 0 1 0 0 0 1 trestle.ldr\r\n0 STEP\r\n1 16 0 -160 0 1 0 0 0 1 0 0 0 1 bridge.ldr\r\n0 STEP\r\n1 16 0 -16 0 1 0 0 0 1 0 0 0 1 cart.ldr\r\n0 STEP\r\n1 16 40 -184 0 1 0 0 0 1 0 0 0 1 blade.ldr\r\n0 STEP\r\n1 16 0 -208 0 1 0 0 0 1 0 0 0 1 keeper.ldr\r\n0 STEP\r\n1 16 0 -200 0 1 0 0 0 1 0 0 0 1 drum.ldr\r\n0 NOFILE\r\n0 FILE bed.ldr\r\n0 Runway / six base plates with two continuous tiled ways\r\n0 Name: bed.ldr\r\n0 Author: SCION | Take Over\r\n0 !LDRAW_ORG Unofficial_Model\r\n1 72 -160 -8 -60 1 0 0 0 1 0 0 0 1 3036.dat\r\n1 72 -160 -8 60 1 0 0 0 1 0 0 0 1 3036.dat\r\n1 72 0 -8 -60 1 0 0 0 1 0 0 0 1 3036.dat\r\n1 72 0 -8 60 1 0 0 0 1 0 0 0 1 3036.dat\r\n1 72 160 -8 -60 1 0 0 0 1 0 0 0 1 3036.dat\r\n1 72 160 -8 60 1 0 0 0 1 0 0 0 1 3036.dat\r\n0 STEP\r\n1 0 -180 -16 0 0 0 1 0 1 0 -1 0 0 3034.dat\r\n1 0 180 -16 0 0 0 1 0 1 0 -1 0 0 3034.dat\r\n1 0 -220 -16 -60 1 0 0 0 1 0 0 0 1 3022.dat\r\n1 0 -220 -16 60 1 0 0 0 1 0 0 0 1 3022.dat\r\n1 0 220 -16 -60 1 0 0 0 1 0 0 0 1 3022.dat\r\n1 0 220 -16 60 1 0 0 0 1 0 0 0 1 3022.dat\r\n1 0 -80 -16 -70 1 0 0 0 1 0 0 0 1 3460.dat\r\n1 0 80 -16 -70 1 0 0 0 1 0 0 0 1 3460.dat\r\n1 0 -80 -16 70 1 0 0 0 1 0 0 0 1 3460.dat\r\n1 0 80 -16 70 1 0 0 0 1 0 0 0 1 3460.dat\r\n0 STEP\r\n1 71 -80 -16 -50 1 0 0 0 1 0 0 0 1 4162.dat\r\n1 71 -80 -16 -30 1 0 0 0 1 0 0 0 1 4162.dat\r\n1 71 -80 -16 -10 1 0 0 0 1 0 0 0 1 4162.dat\r\n1 71 -80 -16 10 1 0 0 0 1 0 0 0 1 4162.dat\r\n1 71 -80 -16 30 1 0 0 0 1 0 0 0 1 4162.dat\r\n1 71 -80 -16 50 1 0 0 0 1 0 0 0 1 4162.dat\r\n1 71 80 -16 -50 1 0 0 0 1 0 0 0 1 4162.dat\r\n1 71 80 -16 -30 1 0 0 0 1 0 0 0 1 4162.dat\r\n1 71 80 -16 -10 1 0 0 0 1 0 0 0 1 4162.dat\r\n1 71 80 -16 10 1 0 0 0 1 0 0 0 1 4162.dat\r\n1 71 80 -16 30 1 0 0 0 1 0 0 0 1 4162.dat\r\n1 71 80 -16 50 1 0 0 0 1 0 0 0 1 4162.dat\r\n1 0 -80 -24 -70 1 0 0 0 1 0 0 0 1 4162.dat\r\n1 0 80 -24 -70 1 0 0 0 1 0 0 0 1 4162.dat\r\n1 0 -80 -24 70 1 0 0 0 1 0 0 0 1 4162.dat\r\n1 0 80 -24 70 1 0 0 0 1 0 0 0 1 4162.dat\r\n0 STEP\r\n1 72 -120 -16 -90 1 0 0 0 1 0 0 0 1 3460.dat\r\n1 72 120 -16 -90 1 0 0 0 1 0 0 0 1 3460.dat\r\n1 14 0 -16 -90 1 0 0 0 1 0 0 0 1 2431.dat\r\n1 72 -120 -24 -90 1 0 0 0 1 0 0 0 1 4162.dat\r\n1 72 120 -24 -90 1 0 0 0 1 0 0 0 1 4162.dat\r\n1 72 -120 -16 90 1 0 0 0 1 0 0 0 1 3460.dat\r\n1 72 120 -16 90 1 0 0 0 1 0 0 0 1 3460.dat\r\n1 14 0 -16 90 1 0 0 0 1 0 0 0 1 2431.dat\r\n1 72 -120 -24 90 1 0 0 0 1 0 0 0 1 4162.dat\r\n1 72 120 -24 90 1 0 0 0 1 0 0 0 1 4162.dat\r\n0 NOFILE\r\n0 FILE trestle.ldr\r\n0 Yellow end portal / twin arch\r\n0 Name: trestle.ldr\r\n0 Author: SCION | Take Over\r\n0 !LDRAW_ORG Unofficial_Model\r\n1 0 20 -8 -60 1 0 0 0 1 0 0 0 1 3020.dat\r\n1 0 0 -16 -60 1 0 0 0 1 0 0 0 1 3022.dat\r\n1 0 0 -24 -60 1 0 0 0 1 0 0 0 1 3022.dat\r\n1 14 30 -32 -60 0 0 -1 0 1 0 1 0 0 3039.dat\r\n1 0 20 -8 60 1 0 0 0 1 0 0 0 1 3020.dat\r\n1 0 0 -16 60 1 0 0 0 1 0 0 0 1 3022.dat\r\n1 0 0 -24 60 1 0 0 0 1 0 0 0 1 3022.dat\r\n1 14 30 -32 60 0 0 -1 0 1 0 1 0 0 3039.dat\r\n0 STEP\r\n1 14 0 -32 -60 1 0 0 0 1 0 0 0 1 3022.dat\r\n1 0 0 -40 -60 1 0 0 0 1 0 0 0 1 3022.dat\r\n1 14 0 -48 -60 1 0 0 0 1 0 0 0 1 3022.dat\r\n1 14 0 -32 60 1 0 0 0 1 0 0 0 1 3022.dat\r\n1 0 0 -40 60 1 0 0 0 1 0 0 0 1 3022.dat\r\n1 14 0 -48 60 1 0 0 0 1 0 0 0 1 3022.dat\r\n0 STEP\r\n1 14 0 -72 -60 1 0 0 0 1 0 0 0 1 3003.dat\r\n1 14 0 -72 60 1 0 0 0 1 0 0 0 1 3003.dat\r\n0 STEP\r\n1 14 0 -96 -60 1 0 0 0 1 0 0 0 1 3003.dat\r\n1 14 0 -96 60 1 0 0 0 1 0 0 0 1 3003.dat\r\n0 STEP\r\n1 14 -10 -144 0 0 0 1 0 1 0 -1 0 0 3307.dat\r\n1 14 10 -144 0 0 0 1 0 1 0 -1 0 0 3307.dat\r\n1 14 0 -120 -70 1 0 0 0 1 0 0 0 1 3004.dat\r\n1 14 0 -120 70 1 0 0 0 1 0 0 0 1 3004.dat\r\n1 14 0 -144 -70 1 0 0 0 1 0 0 0 1 3004.dat\r\n1 14 0 -144 70 1 0 0 0 1 0 0 0 1 3004.dat\r\n0 NOFILE\r\n0 FILE bridge.ldr\r\n0 Twin beams / the upper layer crosses each butt joint\r\n0 Name: bridge.ldr\r\n0 Author: SCION | Take Over\r\n0 !LDRAW_ORG Unofficial_Model\r\n1 0 -120 -8 -60 1 0 0 0 1 0 0 0 1 2445.dat\r\n1 0 120 -8 -60 1 0 0 0 1 0 0 0 1 2445.dat\r\n1 0 -120 -8 60 1 0 0 0 1 0 0 0 1 2445.dat\r\n1 0 120 -8 60 1 0 0 0 1 0 0 0 1 2445.dat\r\n0 STEP\r\n1 14 0 -16 -60 1 0 0 0 1 0 0 0 1 4282.dat\r\n1 14 -200 -16 -60 1 0 0 0 1 0 0 0 1 3020.dat\r\n1 14 200 -16 -60 1 0 0 0 1 0 0 0 1 3020.dat\r\n1 14 0 -16 60 1 0 0 0 1 0 0 0 1 4282.dat\r\n1 14 -200 -16 60 1 0 0 0 1 0 0 0 1 3020.dat\r\n1 14 200 -16 60 1 0 0 0 1 0 0 0 1 3020.dat\r\n0 STEP\r\n1 71 0 -24 -50 1 0 0 0 1 0 0 0 1 4162.dat\r\n1 71 160 -24 -50 1 0 0 0 1 0 0 0 1 4162.dat\r\n1 71 -120 -24 -50 1 0 0 0 1 0 0 0 1 2431.dat\r\n1 71 0 -24 50 1 0 0 0 1 0 0 0 1 4162.dat\r\n1 71 160 -24 50 1 0 0 0 1 0 0 0 1 4162.dat\r\n1 71 -120 -24 50 1 0 0 0 1 0 0 0 1 2431.dat\r\n1 14 -160 -40 -70 1 0 0 0 1 0 0 0 1 3008.dat\r\n1 14 0 -40 -70 1 0 0 0 1 0 0 0 1 3008.dat\r\n1 14 160 -40 -70 1 0 0 0 1 0 0 0 1 3008.dat\r\n1 14 -160 -40 70 1 0 0 0 1 0 0 0 1 3008.dat\r\n1 14 0 -40 70 1 0 0 0 1 0 0 0 1 3008.dat\r\n1 14 160 -40 70 1 0 0 0 1 0 0 0 1 3008.dat\r\n0 STEP\r\n1 0 -160 -48 -70 1 0 0 0 1 0 0 0 1 3460.dat\r\n1 0 0 -48 -70 1 0 0 0 1 0 0 0 1 3460.dat\r\n1 0 160 -48 -70 1 0 0 0 1 0 0 0 1 3460.dat\r\n1 0 -160 -48 70 1 0 0 0 1 0 0 0 1 3460.dat\r\n1 0 0 -48 70 1 0 0 0 1 0 0 0 1 3460.dat\r\n1 0 160 -48 70 1 0 0 0 1 0 0 0 1 3460.dat\r\n0 NOFILE\r\n0 FILE blade.ldr\r\n0 Sliding floor / smooth upper skin and paired pull knob\r\n0 Name: blade.ldr\r\n0 Author: SCION | Take Over\r\n0 !LDRAW_ORG Unofficial_Model\r\n1 72 0 -8 0 1 0 0 0 1 0 0 0 1 3036.dat\r\n0 STEP\r\n1 71 -60 -16 -40 1 0 0 0 1 0 0 0 1 3068b.dat\r\n1 71 -60 -16 0 1 0 0 0 1 0 0 0 1 3068b.dat\r\n1 71 -60 -16 40 1 0 0 0 1 0 0 0 1 3068b.dat\r\n1 71 -20 -16 -40 1 0 0 0 1 0 0 0 1 3068b.dat\r\n1 71 -20 -16 0 1 0 0 0 1 0 0 0 1 3068b.dat\r\n1 71 -20 -16 40 1 0 0 0 1 0 0 0 1 3068b.dat\r\n1 71 20 -16 -40 1 0 0 0 1 0 0 0 1 3068b.dat\r\n1 71 20 -16 0 1 0 0 0 1 0 0 0 1 3068b.dat\r\n1 71 20 -16 40 1 0 0 0 1 0 0 0 1 3068b.dat\r\n1 0 60 -16 -40 1 0 0 0 1 0 0 0 1 3068b.dat\r\n1 0 60 -16 40 1 0 0 0 1 0 0 0 1 3068b.dat\r\n1 0 60 -32 0 1 0 0 0 1 0 0 0 1 3003.dat\r\n0 STEP\r\n1 1 60 -56 0 1 0 0 0 1 0 0 0 1 3941.dat\r\n1 15 60 -64 0 1 0 0 0 1 0 0 0 1 4032a.dat\r\n0 NOFILE\r\n0 FILE keeper.ldr\r\n0 Two cross ties retain blade / throat above\r\n0 Name: keeper.ldr\r\n0 Author: SCION | Take Over\r\n0 !LDRAW_ORG Unofficial_Model\r\n1 14 -60 -8 0 0 0 1 0 1 0 -1 0 0 3034.dat\r\n1 14 60 -8 0 0 0 1 0 1 0 -1 0 0 3034.dat\r\n1 14 230 -8 0 0 0 1 0 1 0 -1 0 0 3460.dat\r\n1 14 160 -8 -70 1 0 0 0 1 0 0 0 1 3666.dat\r\n1 14 90 -8 -70 1 0 0 0 1 0 0 0 1 3024.dat\r\n1 0 160 -16 -70 1 0 0 0 1 0 0 0 1 4162.dat\r\n1 14 160 -8 70 1 0 0 0 1 0 0 0 1 3666.dat\r\n1 14 90 -8 70 1 0 0 0 1 0 0 0 1 3024.dat\r\n1 0 160 -16 70 1 0 0 0 1 0 0 0 1 4162.dat\r\n1 0 230 -16 0 0 0 1 0 1 0 -1 0 0 6636.dat\r\n1 14 -220 -8 0 0 0 1 0 1 0 -1 0 0 3034.dat\r\n1 0 -210 -16 0 0 0 1 0 1 0 -1 0 0 4162.dat\r\n1 0 -230 -16 0 0 0 1 0 1 0 -1 0 0 4162.dat\r\n0 STEP\r\n1 14 0 -16 -50 1 0 0 0 1 0 0 0 1 3460.dat\r\n1 14 0 -16 50 1 0 0 0 1 0 0 0 1 3460.dat\r\n1 14 -60 -16 0 0 0 1 0 1 0 -1 0 0 3020.dat\r\n1 14 60 -16 0 0 0 1 0 1 0 -1 0 0 3020.dat\r\n1 14 0 -16 -70 1 0 0 0 1 0 0 0 1 3460.dat\r\n1 14 0 -16 70 1 0 0 0 1 0 0 0 1 3460.dat\r\n0 STEP\r\n1 14 -70 -40 -20 0 0 -1 0 1 0 1 0 0 3039.dat\r\n1 14 -70 -40 20 0 0 -1 0 1 0 1 0 0 3039.dat\r\n1 14 -60 -40 50 -1 0 0 0 1 0 0 0 -1 3039.dat\r\n1 14 -60 -40 -50 1 0 0 0 1 0 0 0 1 3039.dat\r\n1 14 70 -40 -20 0 0 1 0 1 0 -1 0 0 3039.dat\r\n1 14 70 -40 20 0 0 1 0 1 0 -1 0 0 3039.dat\r\n1 14 60 -40 50 -1 0 0 0 1 0 0 0 -1 3039.dat\r\n1 14 60 -40 -50 1 0 0 0 1 0 0 0 1 3039.dat\r\n0 STEP\r\n1 0 -70 -48 0 0 0 1 0 1 0 -1 0 0 2431.dat\r\n1 0 70 -48 0 0 0 1 0 1 0 -1 0 0 2431.dat\r\n0 NOFILE\r\n0 FILE cart.ldr\r\n0 Blue saddle / the front lip is low to reveal the load\r\n0 Name: cart.ldr\r\n0 Author: SCION | Take Over\r\n0 !LDRAW_ORG Unofficial_Model\r\n1 1 0 -8 0 1 0 0 0 1 0 0 0 1 3958.dat\r\n0 STEP\r\n1 15 -20 -16 -20 1 0 0 0 1 0 0 0 1 3068b.dat\r\n1 15 -20 -16 20 1 0 0 0 1 0 0 0 1 3068b.dat\r\n1 15 20 -16 -20 1 0 0 0 1 0 0 0 1 3068b.dat\r\n1 15 20 -16 20 1 0 0 0 1 0 0 0 1 3068b.dat\r\n1 1 0 -32 -50 1 0 0 0 1 0 0 0 1 3009.dat\r\n1 1 -50 -32 0 0 0 1 0 1 0 -1 0 0 3010.dat\r\n1 1 50 -32 0 0 0 1 0 1 0 -1 0 0 3010.dat\r\n1 1 0 -16 50 1 0 0 0 1 0 0 0 1 3666.dat\r\n0 STEP\r\n1 1 -50 -40 0 0 0 1 0 1 0 -1 0 0 2431.dat\r\n1 1 50 -40 0 0 0 1 0 1 0 -1 0 0 2431.dat\r\n1 14 0 -24 50 1 0 0 0 1 0 0 0 1 3069b.dat\r\n1 1 -30 -24 50 1 0 0 0 1 0 0 0 1 3070b.dat\r\n1 1 30 -24 50 1 0 0 0 1 0 0 0 1 3070b.dat\r\n1 14 -50 -24 50 1 0 0 0 1 0 0 0 1 6141.dat\r\n1 14 50 -24 50 1 0 0 0 1 0 0 0 1 6141.dat\r\n0 NOFILE\r\n0 FILE drum.ldr\r\n0 Loose load / red drum with white band\r\n0 Name: drum.ldr\r\n0 Author: SCION | Take Over\r\n0 !LDRAW_ORG Unofficial_Model\r\n1 4 0 -24 0 1 0 0 0 1 0 0 0 1 3941.dat\r\n1 15 0 -32 0 1 0 0 0 1 0 0 0 1 4032a.dat\r\n1 4 0 -56 0 1 0 0 0 1 0 0 0 1 3941.dat\r\n1 4 0 -64 0 1 0 0 0 1 0 0 0 1 4032a.dat\r\n0 NOFILE\r\n";
- d.view=[16,21];
- let x=-4,v=0,latch=0,drop=0,vy=0,rebounds=0,goal=x,open=false;
- d.pose('cart',x);
- return {
-  hint:()=>open?'Watch the red drum.':'Center the blue cart. Let go to open the gate.',
-  input:'drag',
-  tick(t,u,fire,active,dt){
-   if(!open){
-    if(active)goal=Math.round(5*u);
-    const old=x;v+=(144*(goal-x)-22*v)*dt;x=Math.max(-5,Math.min(5,x+v*dt));
-    if(Math.abs(goal-x)<.003&&Math.abs(v)<.035){x=goal;v=0}
-    if(Math.round(old)!==Math.round(x))d.hit(x,.28,1,2)
-    if(fire){open=true;d.hit(x,1,1,0)}
-   }else if(latch<5){
-    latch=Math.min(5,latch+11.7*dt);
-    if(latch===5)d.hit(5,3,2,1)
-   }else{
-    vy+=55*dt;drop+=vy*dt;
-    const a=Math.abs(x),contact=a<=1.001?8.4:a<3.999?7.2:9.2;
-    if(drop>=contact){
-     drop=contact;d.hit(0,Math.abs(vy)*.18,1.4,rebounds?0:1);vy*=-.26;
-     if(++rebounds===3){if(a<=1.001)d.win('Caught in the cart.');else d.fail(a<3.999?'On the rim.':'The drum missed.')}
-    }
-   }
-   d.pose('cart',x);d.pose('blade',latch);d.pose('drum',0,-drop*2.5)
-  },
-  auto(t){let k=Math.min(1,Math.max(0,(t-.6)/1.35));return [-.8*(1-k*k*(3-2*k)),!open&&t>2.4]}
- }
-});
-
-;
-// AIR / fifteen moving interfaces, two memory instruments and two material puzzles.
 (()=>{
- const {PI,sin,cos,abs,sign,min,max,round,floor}=Math;
- const clip=(x,a=0,b=1)=>max(a,min(b,x)),fade=n=>{n=clip(n);return n*n*(3-2*n)},
-       slide=(x,y,rate,dt)=>x+clip(y-x,-dt*rate,dt*rate),
-       lane=u=>clip(round(u*1.5)+1,0,2), pulse=(t,z)=>t>=z&&t<z+1/120,
-       wrap=x=>((x+180)%360+360)%360-180;
- const K=0,W=15,Y=14,R=4,B=1,G=2,S=71,N=72,T=19,C=70,O=25;
- const sides=[-1,1],trio=[0,1,2],track=[-4,0,4];
- function rail(d,x,h,z,w,depth,color=S){
-   for(let v=z-depth/2;v<z+depth/2;v+=2){
-     let left=w;
-     while(left){let n=left>=4?4:2;d.tile(n,2,color,x+w/2-left+n/2,h,v+1);left-=n}
+ const {sin,cos,abs,min,max,round,PI}=Math;
+ const clamp=(x,a=0,b=1)=>max(a,min(b,x)),S=x=>(x=clamp(x),x*x*(3-2*x)),mix=(a,b,k)=>a+(b-a)*k;
+ const pulse=(t,when)=>t>=when&&t<when+1/120;
+ // Pearl Court · the two teeth rotate at their own studs. The arm then
+ // carries both teeth and the pearl on the original shoulder pivot.
+ machine(1,'The king’s pincers',d=>{
+  const {groups,take,pose,hit,light}=d;
+  const crab='King crab',scales='Pearls and scale',s=d.round===1?-1:1;
+  d.focus=[0,11.1,-.78,15.3,13];d.view=[-s*9,28];
+  for(const j of [-1,1]){
+   const arm='arm'+j;
+   take(arm,crab,r=>r[2]*j>20&&r[4]<0,3.31*j,10.875,-.08);
+   for(const k of ['inside','outside']){
+    const tooth=k+j;
+    take(tooth,arm,r=>r[14]==='49668.dat'&&(abs(r[2])<45)===(k==='inside'));
+    groups[tooth].parent=arm
    }
- }
- function gear(d,key,x,h,z,size,color){
-   // Shaft across a front bearing with a rear stop bush. h references hole axis.
-   d.group(key,x,h,z);
-   const phase=key==='right'?PI/16:0,c=cos(phase),s=sin(phase),r=[c,s,0,-s,c,0,0,0,1];
-   d.part(3705,K,x,h,z-.5,[0,s,c,0,c,-s,-1,0,0]);d.part(3713,S,x,h,z-2,r);
-   d.part(size,color,x,h,z+1,r);
-   
- }
- function dial(d,key,x,h,z){
-   d.group('frame');d.part(3680,K,x,h,z);
-   d.group(key,x,h,z);d.part(3679,S,x,h,z)
- }
- function resolve(d,v,ok,bad){if(v)d.win(ok);else d.fail(bad)}
- function ticks(d){
-   let prev=null;
-   return (x,spacing=1,m=.7)=>{let n=round(x/spacing);if(prev!==n&&prev!==null)d.hit(clip(x,-5,5),.55,m,3);prev=n}
- }
- // 01. A single pearl sled passes between two opposing crab claws.
- machine(1,'Pearl pincers',d=>{
-   const {part,brick,plate,tile,group,pose,hit}=d;
-   d.view=[6,34];
-   plate(16,8,B,0,1,0);rail(d,0,2,0,16,2);
-   for(let s of sides){
-     for(let x of [-4,0,4]){tile(4,2,x===0?S:B,x,2,s*2);tile(4,1,B,x,2,s*3.5)}
-     group(s<0?'far':'near');
-     plate(6,2,R,0,3,s*2);
-     for(let x of [-2,2]){
-       part(6143,R,x,6,s*2);part(6143,R,x,9,s*2);
-       part(49668,W,x+.5*sign(x),10,s*1.5,s<0?180:0);
-       part(49668,W,x-.5*sign(x),10,s*1.5,s<0?180:0)
-     }
-     brick(2,1,R,0,6,s*2.5);
-     if(s<0){
-      for(let x of [-.5,.5]){
-        part('3062b',R,x,9,s*2.5);
-        part('3062b',W,x,12,s*2.5);
-        part(98138,K,x,13,s*2.5)
-      }
-     }else tile(2,1,O,0,7,s*2.5)
-     group('frame')
-   }
-   group('raft');plate(2,2,Y,0,3,0);part(6143,Y,0,6,0);part(18674,Y,0,7,0);part(33176,W,0,7.5,0);
-   let at=null,locked=0;const speed=1.23+.12*d.round,beat=t=>-4.65*cos(t*speed)*(.31+.69*abs(cos(t*speed))),click=ticks(d);
-   return {hint:'Tap when the pearl is between the claws.',input:'tap',
-    tick(t,u,fire){
-      if(at===null){pose('near',0,0,1);pose('far',0,0,-1);locked=beat(t);click(locked);pose('raft',locked);if(fire){at=t;hit(locked,2.6)}}
-      else {let p=fade((t-at)/.25);pose('far',0,0,.25*p-1);pose('near',0,0,1-.25*p);
-       if(t-at>.58)resolve(d,abs(locked)<.38,'The claws hold the pearl.','The pearl slipped past.')}
-    },auto:t=>[0,pulse(t,PI*1.5/speed)]}
- })
- // 02. A floating stair must close a broken blue-white crossing.
- machine(2,'The floe bridge',d=>{
-   const {plate,brick,tile,group,part,pose,hit}=d;d.view=[8,42];
-   plate(12,6,B,0,1,0);
-   for(let x of [-5,5]){
-    brick(2,6,1,x,4,0);
-    for(let z of [-2,0,2])part('3039',W,x,7,z+(x<0?.5:-.5),x<0?0:180)
-   }
-   for(let x of [-3,3]){brick(2,6,S,x,4,0);for(let z of [-2,0,2])plate(2,2,W,x,5,z)}
-   rail(d,0,2,0,4,6,1);
-   let slot=[-2,2,0][d.round];
-   group('floe');plate(4,2,1,0,3,0);plate(4,2,B,0,4,0);tile(4,2,W,0,5,0);
-   group('crew');
-   for(let k of trio){
-    let x=-3,z=track[k]/2;
-    group(z===slot?'crossing':'crew');part('3062b',z===slot?O:N,x-.5,8,z+.5);part(4589,Y,x-.5,11,z+.5)
-   }
-   group('flag');part('3062b',R,3.5,8,slot+.5);part('3062b',R,3.5,11,slot+.5);part(6141,Y,3.5,12,slot+.5);
-   let z=-slot||-2,locked=null,click=ticks(d);
-   return {hint:'Slide the ice toward the red beacon. Release to cross.',input:'drag',
-    tick(t,u,fire,active,dt){
-     if(locked===null){
-      if(active)z=slide(z,clip(round(u*3),-2,2),6,dt);
-      pose('floe',0,0,z);click(z);
-      if(fire){locked=t;hit(z,2)}
-     }else if(abs(z-slot)>.24)d.fail('Open water between the floes.');
-     else {
-       const p=clip((t-locked-.12)/1.06);
-       pose('crossing',6*fade(p),2.4*sin(PI*p));
-       if(p===1){hit(2.5,1.5);d.win('The explorer made it across.')}
-     }
-    },auto:t=>[t<1?-(slot||2)/3:slot/3,pulse(t,3.2)]}
- })
- // 03. Two 16 tooth wheels carried on parallel axles at two-stud pitch.
- machine(3,'Twin witness',d=>{
-   let {part,brick,tile,plate,group,pose,hit}=d;d.view=[13,20];
-   plate(12,6,N,0,1,0);
-   for(let s of sides){
-    let x=4*s;
-    brick(2,4,C,x,4,-1);brick(2,4,C,x,7,-1);
-    part(6143,71,x,10,-1);part(6143,71,x,13,-1);part(6143,71,x,16,-1);
-    part('30367c',14,x,19,-1);part(6141,4,x,20,-1);
-    part('2412b',71,x,8,.5)
-   }
-   brick(4,2,C,0,4,-1);brick(4,2,C,0,7,-1);
-   for(let s of sides){
-    brick(2,1,N,s,10,-.5);
-    part(3700,K,s,16,-.5);
-    brick(2,1,N,s,13,-.5);
-    brick(2,1,C,s,10,-1.5);brick(2,1,C,s,13,-1.5);part(3700,K,s,16,-1.5)
-   }
-   plate(6,2,Y,0,17,-1);
-   for(let s of sides)part(4589,Y,s*2.5,20,-.5);
-   // Eye level: independent gears clear the lower face. Two bushings mark the pupils.
-   gear(d,'left',-1,14.75,-.5,4019,S);
-   gear(d,'right',1,14.75,-.5,4019,S);
-   group('frame');brick(4,2,R,0,4,1);tile(2,1,Y,0,2,2.5);
-   rail(d,0,5,1,4,2,K);
-   group('jaw');plate(2,2,Y,0,6,1);part('2412b',K,0,7,1.5);
-   let a=null,x=0,click=ticks(d),rate=2.27+.26*d.round;
-   return {hint:'Match the brass tongue to the yellow tile.',input:'tap',
-    tick(t,u,fire){
-     if(a===null){
-      let ang=t*rate;x=.99*cos(ang);
-      pose('left',0,0,0,0,ang*180/PI);pose('right',0,0,0,0,-ang*180/PI);
-      pose('jaw',x);click(x,.5);
-      if(fire){a=t;hit(x,3)}
-     }else if(t-a>.4)resolve(d,abs(x)<.39,'The witness falls silent.','The jaw is out of line.')
-    },auto:t=>[0,pulse(t,PI*2.5/rate)]}
- })
- // 04. A temple portico moves across the sun disk.
- machine(4,'The noon aperture',d=>{
-   let {part,brick,tile,plate,pose,group}=d;d.view=[0,12];
-   plate(12,6,T,0,1,0);
-   let gx=[2,-3,3][d.round];
-   for(let s of sides){
-    for(let l=1;l<=3;l++)brick(2,2,C,5*s,1+3*l,-2);
-    part('3942c',Y,s*5,16,-2)
-   }
-   for(let l=1;l<=2;l++)brick(2,2,T,gx,1+3*l,-2);
-   part(6143,Y,gx,10,-2);part('30367c',Y,gx,13,-2)
-   rail(d,0,2,0,12,2,T);for(let x of track)brick(4,1,C,x,4,1.5);
-   group('portal');plate(6,2,N,0,3,0);
-   for(let s of sides){
-    part(6143,C,2*s,6,0);part(6143,T,2*s,9,0);part(6143,C,2*s,12,0);
-   }
-   for(let z of [-.5,.5])part(3307,T,0,18,z);
-   plate(6,2,Y,0,19,0);
-   for(let s of sides)part('3039',T,s*1.5,22,0,s>0?-90:90);
-   part(6143,Y,0,22,0);part('30367c',Y,0,25,0);
-   let x=-sign(gx)*3,hold=0,click=ticks(d);
-   return {hint:'Frame the golden sun beneath the arch.',input:'drag',
-    tick(t,u,fire,active,dt){
-     if(active)x=slide(x,clip(round(u*6),-3,3),4.3,dt);
-     pose('portal',x);click(x);
-     hold=active&&abs(x-gx)<.1?hold+dt:0;
-     if(hold>.72){d.hit(x,2);d.win('Noon shines through.')}
-    },auto:t=>[t<1.3?-sign(gx)*.6:gx/6,false]}
- })
- // 05. Three palm-sized candy barrels. Follow the chocolate as the lids turn away.
- machine(5,'The sugar doors',d=>{
-   let {part,brick,plate,tile,pose,group,hit}=d;d.view=[8,30];
-   plate(12,6,C,0,1,0);
-   const good=[0,2,1][d.round],tones=[O,R,B];
-   for(let k of trio){
-    let x=track[k];group('frame');
-    brick(4,2,C,x,4,0);plate(4,2,T,x,5,0);
-    dial(d,'sweet'+k,x,6,0);plate(2,2,W,x,7,0);
-    brick(2,1,tones[k],x,10,-.5);brick(2,1,W,x,10,.5);
-    plate(2,2,tones[k],x,11,0);part('30367c',W,x,14,0);
-    part(6141,tones[k],x,15,0);
-    group('frame');plate(4,2,T,x,2,2)
-   }
-   // Icing seams on a tiled trail identify one dispenser.
-   for(let k of trio)part(6141,k===good?C:W,track[k]+.5,3,1.5);
-   let picked=-1,at=0;
-   return {hint:'Turn the barrel with the chocolate button.',input:'tap',
-    tick(t,u,fire){
-     if(picked<0&&fire){picked=lane(u);at=t;hit(track[picked],2)}
-     if(picked>=0){pose('sweet'+picked,0,0,0,180*fade((t-at)/.63));
-      if(t-at>.71)resolve(d,picked===good,'Dark chocolate.','Only icing.')}
-    },auto:t=>[track[good]/6,pulse(t,2.75)]}
- })
-
- // 06. A velocity puzzle. The watchdog sits on a swivelling kennel floor.
- machine(6,'Night watch',d=>{
-   let {group,brick,tile,plate,part,hit,pose}=d;d.view=[-12,25];
-   plate(16,8,N,0,1,0);rail(d,0,2,2,16,4,N);
-   for(let x of [-6,-2,2,6])tile(4,1,x===6?G:Y,x,2,-.5)
-   for(let s of sides){
-    brick(2,2,S,s*6,4,-2);brick(2,2,S,s*6,7,-2);brick(2,2,N,s*6,10,-2);
-    part('30367c',s>0?G:R,s*6,13,-2)
-   }
-   brick(4,2,C,0,4,-2);dial(d,'guard',0,5,-2);
-   plate(2,2,C,0,6,-2);brick(2,2,C,0,9,-2);
-   brick(2,2,T,0,13,-2);plate(2,3,T,0,10,-1.5);tile(2,1,K,0,11,-.5);
-   for(let s of sides){part(4589,C,s*.5,16,-2.5);part(98138,K,s*.5,14,-1.5)}
-   group('bike');part('18895c01',R,-4.1,4.07675,2,-90);
-   let x=-3.6,v=0,rattle=0,turn=0,won=0;
-   return {hint:'Drag the bike slowly to green. Don’t wake the guard.',input:'drag',
-    tick(t,u,fire,active,dt){
-     let want=active?clip(u*8,-3.6,3.6):-3.6;
-     v=slide(v,clip((want-x)*5.2,-8,8),23,dt);
-     x=clip(x+v*dt,-3.6,3.6);
-     rattle=clip(rattle+dt*(abs(v)>4.3-.25*d.round?2.2:-1.2));
-     turn=slide(turn,rattle*95,155,dt);pose('guard',0,0,0,turn);pose('bike',x+3.6);
-     if(rattle>.98){hit(x,4);d.fail('The guard turned around.')}
-     won=active&&x>3.52?won+dt:0;
-     if(won>.4){hit(4,2);d.win('Through the gate in silence.')}
-    },auto:t=>[clip(-.5+max(0,t-.6)*.26,-.5,.5),false]}
- })
- // 07. Three bell plungers rise from a mahogany upright.
- machine(7,'After hours',d=>{
-   const {group,part,brick,plate,tile,pose,hit}=d;d.view=[4,32];
-   plate(12,6,C,0,1,0);
-   for(let k=1;k<=4;k++){brick(6,2,C,-3,3*k+1,-2);brick(6,2,C,3,3*k+1,-2)}
-   plate(12,2,K,0,14,-2);for(let x of [-2,2])tile(2,1,W,x,15,-1.5)
-   for(let x of [-5.5,-2.5,2.5,5.5]){brick(1,4,C,x,4,1);brick(1,4,C,x,7,1);tile(1,4,K,x,8,1)}
-   for(let x of [-4,0,4]){
-    for(let z of [0,2])tile(2,2,K,x,2,z);
-    part(6143,Y,x,17,-2);part('30367c',Y,x,20,-2)
-   }
-   for(let x of [-1.5,1.5]){brick(1,4,C,x,4,1);brick(1,4,C,x,7,1);tile(1,4,K,x,8,1)}
-   const tune=[[0,2,1],[2,1,2,0],[1,2,0,2,1]][d.round];
-   for(let k of trio){let x=track[k];group('key'+k);
-     brick(2,4,W,x,5,1);plate(2,4,W,x,6,1);tile(2,2,[R,Y,B][k],x,7,2);tile(2,2,W,x,7,0)}
-   let end=tune.length*.68+.24,n=0,last=-1,pressed=-1,at=-2;
-   return {hint:()=>d.t<end?'Watch the keys lift.':'Tap the same keys in order.',input:'tap',
-    tick(t,u,fire){
-      if(t<end){let i=floor(t/.68);if(i!==last&&i<tune.length){pressed=tune[i];last=i;at=t;hit(track[pressed],1.4,1.65-pressed*.48,0)}}
-      else if(fire&&n<tune.length){
-       let k=lane(u);hit(track[k],2,1.65-k*.48,0);
-       if(k!==tune[n])d.fail('Wrong key. Listen again.');else{n++;pressed=k;at=t}
-      }
-      for(let k of trio)pose('key'+k,0,k===pressed?2.15*sin(PI*clip((t-at)/.46)):0);
-      if(n===tune.length&&t-at>.46)d.win('The saloon plays it back.')
-    },auto:t=>{let i=clip(floor((t-end)/.64),0,tune.length-1);return [track[tune[i]]/6,pulse(t,end+.27+i*.64)]}}
- })
- // 08. A vane around a turntable. Red tips must point to the two red shores.
- machine(8,'Crosswind',d=>{
-  let {group,part,brick,plate,tile,pose,hit}=d;d.view=[8,49];
-  let tip=[-3,3,0][d.round],angle=Math.atan(-tip/6)*180/PI;plate(8,8,1,0,1,0);
-  for(let s of sides){
-    plate(4,8,2,s*6,1,0);
-    for(let z of [-3,3])plate(6,2,2,s*5,2,z);
-    for(let z of [-3,3])if(z!==tip*s){part(6143,G,s*6,5,z);part(4589,Y,s*6+.5,8,z+.5)}
+   take('eye'+j,crab,r=>r[2]===16*j&&r[4]<0, .8*j,16.25,-.5);
   }
-  for(let s of sides){
-    let z=tip*s;
-    if(tip===0)plate(4,2,G,s*6,2,0);
-    part(6143,R,s*6,5,z);part('30367c',R,s*6,8,z)
-  }
-  brick(2,2,K,0,4,0);part(6143,Y,0,7,0);dial(d,'wing',0,8,0);
-  plate(10,2,W,0,9,0);plate(2,6,W,0,10,0);
-  for(let s of sides){plate(2,2,W,0,11,s*2);tile(2,2,R,4*s,10,0);tile(2,2,W,2*s,10,0)}
-  part('30367c',Y,0,13,0);
-  let a=-87,go=null,click=ticks(d);
-  return {hint:'Point both wing tips at the red beacons. Release.',input:'drag',
+  take('pearl',scales,r=>r[14]==='32474.dat'&&r[2]*s>0);
+  groups.pearl.parent='arm'+s;
+  // Turn the two hanging links across the bowl. The back of the pan
+  // stays clear for the pearl to rise toward the open pincer.
+  const origin=.5+s*3;
+  take('links',scales,r=>r[14]==='87994.dat'&&r[2]*s>0,origin,9.5,-4.5);
+  pose('links',0,0,0,90);
+  const period=[3.55,3.1,2.7][d.round];
+  let at=null,held=false,lock=0,clack=false;
+  return {input:'tap',hint:()=>at===null?'Tap when the pearl reaches the open claw.':held?'The king lifts his prize.':'The pearl slips through.',
+   tick(t,u,fire){
+    const height=sin(PI*t/period)**2;
+    if(at===null&&fire){at=t;lock=height;held=height>.9;hit(s*2,.6,.62,0)}
+    const elapsed=at===null?0:t-at;
+    const close=S(elapsed/.235),lift=held?S((elapsed-.23)/.62):0;
+    let rise=at===null?height:held?mix(lock,1,close):lock*(1-S(elapsed/.7));
+    const k=1-(1-rise)**2;
+    // Solve the pearl's world path in shoulder space until the two teeth seat.
+    const dip=-14+22*k,angle=dip*PI/180,co=cos(angle),si=sin(angle);
+    const H=(29-87)*(1-rise)+rise*(23*co-70.4*si);
+    const Z=(90-1.6)*(1-k)+k*(23*si+70.4*co);
+    pose('pearl',(1.575*s-origin)*k,(H*co+Z*si+58)/8,(88.4+H*si-Z*co)/20);
+    const hinge=held?close:close*(1-S((elapsed-.4)/.45));
+    pose('arm'+s,0,0,0,-s*26*lift,0,mix(dip,-36,lift));
+    pose('inside'+s,0,0,0,s*mix(51,held?17:3,hinge));
+    pose('outside'+s,0,0,0,-s*mix(51,held?22.4:4,hinge));
+    const waiting=sin(t*2.7)*4;
+    pose('arm'+(-s),0,0,0,-s*waiting*.45,0,waiting);
+    pose('inside'+(-s),0,0,0,-s*(15+waiting));pose('outside'+(-s),0,0,0,s*(14+waiting));
+    for(const j of [-1,1])pose('eye'+j,0,0,0,-s*(15+lift*22),0,20*(rise-.65));
+    light('inside'+s,rise>.9?.29:0);light('outside'+s,rise>.9?.29:0);
+    if(elapsed>.216&&!clack){hit(s*2.5,3.1,1.65,1);clack=true}
+    if(elapsed>1.08)held?d.win('The king keeps the pearl.'):d.fail('The pearl fell back.')
+   },auto:t=>[s*.35,pulse(t,period*.485)]}
+ });
+ machine(2,'The third explorer',d=>{
+  const {take,pose,hit,light,groups}=d;
+  const ice='Ice seats and the third explorer';
+  take('frozen',ice,(_,i)=>i>=22,0,0,2);
+  take('right',ice,(_,i)=>i>=11,4,0,-1);
+  const r=d.round,sign=r===1?-1:1;
+  let x=sign*-3.6,heat=0,at=-1,prev=-1;
+  d.focus=[0,9,.7,15.2,13];d.view=[10,24];
+  // Only the actual clear figure changes material as the ice melts.
+  groups.frozen.thaw=[28,28,28,3,14,3,14,3,14];
+  d.thaw=0;
+  const target=t=>sign*(1.5+r*.44)*sin(t*.92);
+  return {hint:()=>heat>=1?'The third explorer can move.':'Keep the flare below the frozen explorer.',input:'drag',
    tick(t,u,fire,active,dt){
-    if(go===null){
-     if(active)a=slide(a,-90*u,95,dt);pose('wing',0,0,0,a);click(a/15);
-     if(fire){hit(0,2);go=t}
-    }else if(t-go>.4)resolve(d,abs(angle-a)<9-d.round,'On course.','The wind caught one wing.')
-   },auto:t=>[t<.85?.94:-angle/90,pulse(t,3.4)]}
- })
- // 09. Cross the scanner in the correct direction, then return to the yellow berth.
- machine(9,'Tow and return',d=>{
-  let {part,brick,tile,plate,group,pose,hit}=d;d.view=[4,34];
-  plate(16,8,N,0,1,0);rail(d,0,2,1,16,4,S);
-  let home=[-4,4,-4][d.round];
-  for(let x of [-6,-2,2,6]){
-   tile(4,1,sign(x)===sign(home)?Y:1,x,2,3.5);
-   brick(4,2,N,x,4,-2)
-  }
-  for(let s of sides){
-   let color=s===sign(home)?Y:B;
-   brick(4,2,color,4*s,7,-2);plate(4,2,W,4*s,8,-2);
-   part('30367c',color,s*4,11,-2)
-  }
-  part(6143,K,0,7,-2);part(6143,K,0,10,-2);part(6143,K,0,13,-2);dial(d,'scan',0,14,-2);
-  plate(4,1,W,0,15,-1.5);plate(4,1,W,0,15,-2.5);
-  tile(2,2,1,-1,16,-2);tile(2,2,Y,1,16,-2);
-  group('tow');plate(6,2,K,0,3,1);brick(4,2,O,-1,6,1);brick(2,2,K,-1,9,1);
-  tile(2,2,O,-1,10,1);part(6143,S,2,6,1);part('30367c',S,2,9,1);
-  let x=0,scan=0,park=0,flag=false,click=ticks(d);
-  return {hint:()=>flag?'Tow back to yellow and hold.':'Take the tug to blue and hold.',input:'drag',
-   tick(t,u,fire,active,dt){
-    if(active)x=slide(x,clip(u*8,-5,5),6,dt);pose('tow',x);click(x);
-    if(!flag){scan=active&&abs(x+home)<1.45?scan+dt:0;if(scan>.48){flag=true;hit(x,2)}}
-    else{park=abs(x-home)<1.15?park+dt:0;if(park>.55){hit(x,3);d.win('Scanned and stowed.')}}
-    pose('scan',0,0,0,180*clip(scan/.48));
-   },auto:t=>[t<2.2?-home/8:home/8,false]}
- })
- // 10. A predictive twin sonar. Copy a disappearing pointer before the moving one passes it.
- machine(10,'Echo lock',d=>{
-  let {part,brick,plate,tile,group,pose,hit}=d;d.view=[0,56];
-  plate(16,8,N,0,1,0);
-  for(let cx of [-4,4]){
-   group('frame');plate(6,6,K,cx,2,0);
-   for(let s of sides){
-    for(let t of sides)part('4032a',S,cx+s*2,3,t*2);
-    for(let x of [-.5,.5]){part(6141,s<0?Y:O,cx+x,3,s*2.5)}
-    for(let z of [-.5,.5])part(6141,s<0?G:R,cx+2.5*s,3,z)
-   }
-   brick(2,2,S,cx,5,0);dial(d,cx<0?'ping':'echo',cx,6,0);
-   plate(4,2,G,cx+1,7,0);tile(2,2,N,cx,8,0);tile(2,2,Y,cx+2,8,0)
-  }
-  let target=[90,-90,180][d.round],at=null,offset=null,rate=96+d.round*17;
-  let phase=t=>target+rate*(t-3.9);
-  return {hint:'Tap when the right pointer matches the left.',input:'tap',
-   tick(t,u,fire){
-    if(at===null){
-     pose('ping',0,0,0,target);pose('echo',0,0,0,phase(t));
-     if(fire){at=t;offset=abs(wrap(phase(t)-target));hit(4,3)}
-    }else if(t-at>.45)resolve(d,offset<(21-d.round*2),'Echo aligned.','A different bearing.')
-   },auto:t=>[0,pulse(t,3.9)]}
- })
-
- // 31. Die through a two-stud collar, moving white sheet, gravity strike.
- machine(31,'Red die',d=>{
-  const {brick,tile,part,plate,group,pose,hit}=d;d.view=[8,26];
-  plate(16,8,S,0,1,0);rail(d,0,2,0,12,4,N);
-  for(let s of sides){
-   for(let k=1;k<=4;k++)brick(2,4,N,7*s,3*k+1,0);
-   brick(2,4,Y,s*7,16,0);brick(16,1,K,0,19,1.5*s)
-  }
-  for(let s of sides){
-   plate(6,4,N,s*4,20,0);tile(4,2,S,s*4,21,0);
-   for(let z of [-1.5,1.5])tile(4,1,Y,s*4,21,z);
-   brick(1,4,N,s*1.5,23,0)
-  }
-  for(let x of [-4,0,4])tile(4,1,N,x,2,2.5);
-  for(let s of sides)tile(4,1,K,4*s,2,3.5);tile(2,1,Y,0,2,3.5);
-  group('passport');plate(6,4,1,0,3,0);
-  for(let z of [-1,1])for(let x of [-2,0,2])tile(2,2,x===0?R:W,x,4,z);
-  group('stamp');
-  // Bottom face rests on the red tiles at zero lift. Full slide stays in the collar.
-  plate(2,2,K,0,5,0);
-  for(let k=1;k<=7;k++)part(6143,R,0,5+3*k,0);
-  plate(4,2,K,0,27,0);brick(4,2,R,0,30,0);tile(4,2,R,0,31,0);
-  let x=0,t0=null,thump=false,rate=1.21+.16*d.round,click=ticks(d);
-  return {hint:'Press as the red band crosses the yellow mark.',input:'tap',
-    tick(t,u,fire){
-     if(t0===null){x=-3*cos(t*rate);pose('passport',x);click(x);if(fire)t0=t}
-     let p=t0===null?0:clip((t-t0)/.29);
-     pose('stamp',0,9*(1-p*p));
-     if(p>=1&&!thump){thump=true;hit(x,8,2.8)}
-     if(t0!==null&&t-t0>.6)resolve(d,abs(x)<.83,'Both seals line up.','The stamp missed the band.')
-    },auto:t=>[0,pulse(t,1.5*PI/rate)]}
- })
- // 32. The passenger plugs a two-stud vacancy. Once aboard it travels with the carriage.
- machine(32,'Last boarding',d=>{
-  const {plate,tile,brick,part,pose,group,hit}=d;d.view=[2,34];
-  plate(16,8,N,0,1,0);rail(d,0,2,0,16,8,S);
-  group('coach');plate(8,2,R,-1,3,-2);brick(8,1,R,-1,6,-2.5);
-  for(let x of [-4,2]){
-    plate(2,2,R,x,4,-1); // rear studs lock onto the shared plate
-    brick(2,2,R,x,7,-1);brick(2,2,W,x,10,-1);part('30367c',K,x,13,-1)
-  }
-  // Coupling visible across the back wall.
-  plate(8,1,W,-1,7,-2.5);
-  for(let z of [-2.5])for(let x of [-1.5,-.5]){part('3062b',B,x,10,z);part(6141,Y,x,11,z)}
-  group('runner');plate(2,2,G,-1,3,0);part(6143,G,-1,6,0);
-  part(6143,Y,-1,9,0);part('30367c',B,-1,12,0);
-  let depart=null,boarded=false,click=ticks(d),arrive=3.1+.35*d.round;
-  return {hint:'Tap to leave once green is inside the carriage.',input:'tap',
-   tick(t,u,fire){
-    let now=(depart??t)%(arrive+3),travel=depart===null?0:4*fade((t-depart)/.87);
-    if(fire&&depart===null){depart=t;boarded=now>=arrive-.02&&now<=arrive+1.8;hit(-1,3)}
-    let retreat=fade((now-arrive-1.8)/.52);
-    let x=7*(1-fade(now/(arrive-1)))+7*fade((now-arrive-2.32)/.68),z=2.65*(1-fade((now-arrive+1))+retreat);
-    pose('runner',x+(boarded?travel:0),0,z);pose('coach',depart!==null&&!boarded?0:travel);click(x+travel);
-    if(depart!==null&&t-depart>.93)resolve(d,boarded,'Last rider aboard.','The departure was mistimed.')
-   },auto:t=>[0,pulse(t,arrive+.42)]}
- })
- // 33. Three independent front shafts, stop-start fault at one bearing.
- machine(33,'The slipping shaft',d=>{
-  const {plate,brick,part,tile,group,pose,hit}=d;d.view=[0,12];
-  plate(12,6,K,0,1,0);
-  const off=[2,0,1][d.round];let chosen=-1,at=0,click=ticks(d);
-  for(let k of trio){
-   let x=track[k];group('frame');
-   brick(4,2,71,x,4,-1);brick(4,2,72,x,7,-1);
-   for(let z of [-1.5,-.5])part(3700,K,x,10,z);
-   for(let s of sides){brick(1,2,C,x+s*1.5,10,-1);part(4589,Y,x+s*1.5,14,-1.5)}
-   plate(4,2,N,x,11,-1);tile(2,2,C,x,12,-1);
-   brick(4,1,K,x,4,2.5);part('2412b',S,x,5,2.5);
-   gear(d,'shaft'+k,x,8.75,-.5,'3648b',S)
-  }
-  return {hint:'Tap the gear that keeps stopping.',input:'tap',
-   tick(t,u,fire){
-    if(chosen<0&&fire){chosen=lane(u);at=t;hit(track[chosen],2)}
-    let q=chosen<0?t:at;
-    for(let k of trio){
-     let angle=k===off?floor(q/1.8)*117+min(q%1.8,.91)*117/.91:q*124;
-     pose('shaft'+k,0,0,0,0,angle)
+    const tx=target(at<0?t:at);
+    if(active)x=clamp(x+clamp(5.6*u-x,-dt*8,dt*8),-4,4);
+    if(at<0){
+     heat=clamp(heat+dt*(active&&abs(tx-x)<1.04?.5:-.18));
+     if(heat>=1){at=t;hit(x,3,1.4)}
     }
-    click(q*2);
-    if(chosen>=0&&t-at>.43)resolve(d,chosen===off,'The slipping shaft is out.','That shaft runs true.')
-   },auto:t=>[track[off]/6,pulse(t,3.22)]}
- })
- // 34. The dancer slides upstage while the operator follows from the footlight rail.
- machine(34,'Footlights',d=>{
-  const {part,brick,plate,tile,pose,group,hit}=d;d.view=[0,22];
-  plate(16,8,C,0,1,0);
-  rail(d,0,2,2,16,2,K);rail(d,0,2,-1,12,2,T);
-  for(let s of sides){
-   for(let k=1;k<=6;k++)brick(2,4,k===3?Y:R,s*7,1+k*3,-1);
-   part('30367c',Y,s*7,22,-1)
-  }
-  brick(16,1,K,0,22,-2.5);plate(16,2,R,0,23,-2);
-  for(let x of [-6,-2,2,6])tile(4,1,T,x,2,3.5);
-  group('rose');plate(2,2,W,0,3,-1);
-  for(let p of ['3815b','3816c','3817c'])part(p,K,0,p==='3815b'?8:6.5,-1.5,180);
-  part(973,29,0,12,-1.5,180);part('3626bp02',Y,0,15,-1.5,180);
-  part(12890,K,0,15,-1.5,180);part(71015,334,0,17.25,-1.5,180);
-  for(let [id,c,dx,h,dz,M] of [
-   [3818,29,-15.552,63,0,[.985467,-.137424,-.099844,.169866,.79726,.579243,0,-.587785,.809017]],
-   [3820,Y,-22.088192,54.515625,-19.11841,[.985467,-.167774,.026573,.169866,.973335,-.154161,0,.156434,.987688]],
-   [3819,29,15.552,63,0,[.985467,.157497,.063633,-.169866,.913709,.369163,0,-.374607,.927184]],
-   [3820,Y,22.826057,50.23493,-16.259185,[.985467,.156362,-.066372,-.169866,.907127,-.385053,0,.390731,.920505]]
-  ])part(id,c,-dx/20,3+h/8,-1.5-dz/20,M.map((v,j)=>j>=3&&j<6?v:-v));
-  group('lamp');plate(4,2,K,0,3,2);
-  for(let x of [-1,1]){part('4032a',S,x,4,2);part('30367c',Y,x,7,2)}
-  let x=0,sum=0,clock=0,click=ticks(d),offset=t=>4.35*sin((1.1+.14*d.round)*t-.7);
-  return {hint:'Keep both lights in front of the dancer.',input:'drag',
-   tick(t,u,fire,active,dt){
-    let target=offset(t);pose('rose',target);
-    if(active)x=slide(x,clip(u*8,-6,6),11,dt);pose('lamp',x);click(x);
-    if(active){clock+=dt;if(abs(target-x)<2.2)sum+=dt}
-    if(clock>5.9){hit(x,2);resolve(d,sum>3.75,'The bow stays in light.','She stepped into darkness.')}
-   },auto:t=>[offset(t)/8,false]}
- })
- // 35. Rails define independent drawers. A zigzag of drops leads to one pull.
- machine(35,'Lost luggage',d=>{
-  const {part,plate,brick,tile,pose,group,hit}=d;d.view=[-6,39];
-  plate(16,8,K,0,1,0);
-  const answer=[1,0,2][d.round],bins=[-5,0,5];
-  for(let x of [-7.5,-2.5,2.5,7.5]){
-   brick(1,6,N,x,4,-1);brick(1,6,N,x,7,-1);tile(1,6,T,x,8,-1)
-  }
-  for(let x of bins){
-   group('frame');rail(d,x,2,-1,4,6,S);
-   group('case'+x);plate(4,4,C,x,3,-2);brick(4,1,T,x,6,-.5);
-   part('2412b',K,x,7,-.5);plate(4,2,70,x,4,-3);
-   if(x===bins[answer])for(let l of [-1,1]){brick(1,2,B,x+l-.5,7,-3);part('3062b',B,x+l-.5,10,-3.5)}
-   else for(let l of [-1,1])tile(2,2,W,x+l,5,-3)
-  }
-  group('frame');
-  for(let x of [-6,-2,2,6])plate(4,2,T,x,2,3);
-  let v=bins[answer];
-  for(let k=0;k<2;k++)part(6141,B,v+(k===1?-.5:.5),3,3.5-k);
-  let at=null,pick=0;
-  return {hint:'Pull the case at the end of the wet trail.',input:'tap',
-   tick(t,u,fire){
-    if(at===null&&fire){pick=bins[lane(u)];at=t;hit(pick,1.6)}
-    if(at!==null){
-     pose('case'+pick,0,0,1.97*fade((t-at)/.68));
-     if(t-at>.8)resolve(d,pick===v,'Two wet boots.','Only dry papers.')
-    }
-   },auto:t=>[v/8,pulse(t,2.74)]}
- })
-
- // 36. Three racing teams. Rotate the matching locker to release its numbered bike.
- machine(36,'Pit colors',d=>{
-  const {group,part,brick,plate,tile,pose,hit}=d;d.view=[4,30];
-  plate(16,8,N,0,1,0);rail(d,0,2,2,16,4,S);
-  const good=[1,2,0][d.round],colors=[W,R,272];
-  for(let k of trio){
-   let x=track[k];group('frame');
-   brick(4,2,K,x,4,-2);dial(d,'jersey'+k,x,5,-2);
-   plate(2,2,colors[k],x,6,-2);brick(2,2,colors[k],x,9,-2);brick(2,1,colors[k],x,12,-2.5);
-   brick(2,1,W,x,12,-1.5);plate(2,2,colors[k],x,13,-2);
-   part(6143,K,x,16,-2);part('30367c',W,x,19,-2)
-  }
-  group('racer');part('18895c01',colors[good],-.5,4.07675,2,-90);
-  let at=null,idx=null;
-  return {hint:'Tap the rider wearing the bike’s color.',input:'tap',
-   tick(t,u,fire){
-    if(fire&&at===null){at=t;idx=lane(u);hit(track[idx],2)}
-    if(at!==null){
-     let p=fade((t-at)/.56);pose('jersey'+idx,0,0,0,idx===2?-45*p:45*p);
-     if(idx===good)pose('racer',3.6*fade((t-at-.46)/.68));
-     if(t-at>1.17)resolve(d,idx===good,'Back on the track.','Wrong team.')
-    }
-   },auto:t=>[track[good]/6,pulse(t,2.24)]}
- })
- // 37. Slide the place card down the long dining table. The vacant chair stays put.
- machine(37,'Reserved',d=>{
-  let {brick,plate,tile,part,group,pose,hit}=d;d.view=[4,32];
-  let vacancy=[2,0,1][d.round],x=vacancy===2?-4:4;
-  plate(16,8,C,0,1,0);
-  for(let j of trio){
-   let seat=track[j];brick(2,2,T,seat,4,-3);plate(2,2,C,seat,5,-3);brick(2,1,C,seat,8,-3.5);brick(2,1,C,seat,11,-3.5);
-   if(j!==vacancy){
-    brick(2,1,[B,R,G][j],seat,8,-2.5);brick(2,1,[B,R,G][j],seat,11,-2.5);
-    plate(2,2,W,seat,12,-3);part(18674,1,seat,13,-3);part('3626bp01',Y,seat,16,-3,180)
-   }
-  }
-  for(let cx of [-5,5])brick(2,4,N,cx,4,1);
-  plate(12,4,T,0,5,1);rail(d,0,6,2,12,2,T);
-  for(let x of track){part('4032a',W,x,6,0);part(14769,W,x,7,0)}
-  group('card');plate(2,2,W,0,7,2);tile(2,1,W,0,8,1.5);
-  part(98138,R,-.5,8,2.5);tile(1,1,W,.5,8,2.5);
-  let set=null,click=ticks(d);
-  return {hint:'Slide the red seal to the empty seat. Release.',input:'drag',
-   tick(t,u,fire,active,dt){
-    if(set===null){
-     if(active)x=slide(x,clip(u*8,-5,5),8,dt);
-     pose('card',x);click(x);
-     if(fire){set=t;hit(x,1.5)}
-    }else if(t-set>.42)resolve(d,abs(x-track[vacancy])<1.35,'The seat stays reserved.','Another guest got the letter.')
-   },auto:t=>[t<1?x/8:track[vacancy]/8,pulse(t,3.04)]}
- })
- // 38. The canopy is a cantilever on a weighted shoe, not a detached roof.
- machine(38,'Dry ink',d=>{
-  let {plate,brick,part,tile,group,pose,hit}=d;d.view=[10,19];
-  plate(16,8,B,0,1,0);rail(d,0,2,0,16,8,S);
-  group('awning');plate(6,4,K,0,3,-2);brick(6,2,R,0,6,-3);
-  for(let k=1;k<=3;k++)brick(2,2,K,0,3+k*3,-1);
-  plate(2,6,0,0,13,1);plate(6,6,R,0,14,1);
-  for(let s of sides){for(let x of track)part(3039,R,x/2,17,1+1.5*s,s>0?180:0)}
-  brick(6,2,Y,0,17,1);part('30367c',Y,0,20,1);
-  group('letter');plate(2,2,W,0,3,2);tile(2,1,W,0,4,1.5);tile(1,1,W,.5,4,2.5);part(98138,R,-.5,4,2.5);
-  const travel=t=>4.75*cos(t*(.91+.14*d.round)+.55);
-  let x=0,time=0,wet=0,click=ticks(d);
-  return {hint:'Keep the red roof over the white letter.',input:'drag',
-   tick(t,u,fire,active,dt){
-    let m=travel(t);pose('letter',m);
-    if(active)x=slide(x,clip(u*8,-5,5),9,dt);pose('awning',x);click(x);
-    if(active){time+=dt;if(abs(x-m)>2)wet+=dt}
-    if(time>6.2){hit(x,2);resolve(d,wet<1.8-.18*d.round,'The address stayed dry.','The ink ran.')}
-   },auto:t=>[travel(t)/8,false]}
- })
- // 39. Free-running tote with a finite stopping distance.
- machine(39,'Coast to a stop',d=>{
-  const {plate,tile,brick,group,pose,part,hit}=d;d.view=[5,39];
-  plate(16,8,N,0,1,0);rail(d,0,2,0,16,4,S);
-  let berth=[2,0,-2][d.round];
-  for(let s of sides){
-   for(let j=0;j<8;j++){
-    let x=-7+2*j;brick(2,1,K,x,4,s*2.5);
-    tile(2,1,abs(x-berth)<2?Y:N,x,5,s*2.5)
-   }
-   for(let x of [-7,7])part('2412b',Y,x,2,3.5*s)
-  }
-  group('tote');plate(4,4,B,0,3,0);
-  for(let s of sides){brick(4,1,B,0,6,1.5*s);tile(4,1,W,0,7,1.5*s)}
-  brick(4,2,C,0,6,0);brick(4,2,T,0,9,0);tile(2,2,C,-1,10,0);tile(2,2,C,1,10,0);
-  const speed=4.1+.65*d.round,friction=7.2;
-  let x=-6,v=speed,braked=false,elapsed=0,click=ticks(d);
-  return {hint:'Brake early. Coast between the yellow bars.',input:'tap',
-   tick(t,u,fire,active,dt){
-    if(!braked&&fire){braked=true;hit(x,2.5)}
-    if(braked)v=slide(v,0,friction,dt);
-    x+=v*dt;
-    if(abs(x)>6){x=clip(x,-6,6);v=braked?0:-v;hit(x,3)}
-    pose('tote',x);click(x);
-    if(braked&&v===0){elapsed+=dt;if(elapsed>.32)resolve(d,abs(x-berth)<1.04,'The belt is clear.','The next tote is blocked.')}
-   },auto:t=>[x/8, !braked&&t>2.45&&abs(x+v*abs(v)/(2*friction)-berth)<.15]}
- })
+    const h=at<0?0:S((t-at)/1.2);
+    if(round(heat*6)!==prev){prev=round(heat*6);if(prev>0)hit(x,.9,1.25-.12*prev,3)}
+    pose('Flare',x,0,0,sin(8*t)*7);
+    pose('frozen',tx*(1-h),sin(PI*h)*2,-1.7*h,-18*sign*h);
+    d.thaw=heat;light('Flare',.52+.26*sin(14*t));
+    if(h===1)d.win('Three explorers by the fire.')
+   },auto:t=>[t<.8?-sign*.62:target(t)/5.6,false]}
+ });
+ machine(3,'The boiler dog',d=>{
+  const {take,pose,hit,light}=d,body='Brass witness',boiler='Boiler and machinist';
+  take('head',body,(_,i)=>i>=12,-2.05,10,-2.68);
+  take('nearGear',body,r=>r[14]==='4019.dat'&&r[4]<-30);
+  take('farGear',body,r=>r[14]==='4019.dat');
+  take('valve',boiler,r=>r[14]==='3648b.dat');
+  for(const s of [-1,1])take('wheel'+s,boiler,r=>r[14]==='3647.dat'&&s*(r[2]-80)>0);
+  take('fire',boiler,r=>r[14]==='2412b.dat');
+  take('eyes',boiler,r=>r[14]==='98138.dat');
+  const rate=1.77+.23*d.round;
+  let at=-1,ok=false,prev=0,angle=0;
+  d.view=[25,21];d.focus=[.2,13.2,.1,16.2,15];
+  return {input:'tap',hint:'Tap when the brass dog lifts its nose.',tick(t,u,fire){
+    if(at<0){angle=t*rate;if(fire){ok=cos(angle)<-.72;at=t;hit(-2,2.4,1.45)}}
+    const h=at<0?0:S((t-at)/.83),up=.5-.5*cos(angle);
+    pose('head',0,0,0,0,-29+up*55-12*h);
+    pose('valve',0,0,0,0,-angle*47);
+    for(const j of [-1,1])pose('wheel'+j,0,0,0,0,j*(angle*130+360*h));
+    pose('nearGear',0,0,0,0,angle*61);
+    pose('farGear',0,0,0,0,angle*61);
+    light('eyes',ok?h*.9:0);light('fire',.17*up+(ok?h*1.5:0));
+    if(floorTick(angle)!==prev){prev=floorTick(angle);hit(-3,.29,1.6,3)}
+    if(h>=1)ok?d.win('The boiler wakes.'):d.fail('The dog missed the stroke.')
+   },auto:t=>[-.28,pulse(t,PI/rate)]}
+  function floorTick(a){return Math.floor(2.4*a)}
+ });
 })();
 
+(()=>{
+ const {sin,cos,abs,max,min,PI}=Math;
+ const clamp=(x,a=0,b=1)=>max(a,min(b,x)),S=x=>(x=clamp(x),x*x*(3-2*x));
+ const pulse=(t,when)=>t>=when&&t<when+1/120;
+ machine(31,'A second stamp',d=>{
+  const {pose,groups,hit,light}=d;
+  groups.ink.parent=groups.seal.parent='paper';
+  d.focus=[0,11,-1.7,15.7,12];d.view=[9,27];
+  const freq=1.75+.34*d.round;
+  let at=-1,x=0,good=false,clack=false;
+  return {input:'tap',hint:'Tap when the red stamp is over its dot.',
+   tick(t,u,fire){
+    if(at<0){
+     x=1.1+2.05*cos(t*freq);
+     if(fire){at=t;good=abs(x)<.5;hit(x,1.1,1)}
+    }
+    const e=at<0?0:t-at,press=S(e/.21)-S((e-.36)/.32),pass=good?S((e-.7)/.67):0;
+    pose('s0',0,2.6*S(t/.36),0);
+    pose('s1',x*(1-(good?S(e/.18):0)),5*(1-press),0);
+    pose('paper',2.9*pass,0,1.2*pass);
+    pose('guest',0,.64*sin(pass*PI),0,-pass*11);
+    light('seal',abs(x)<.5?.64:.1);
+    if(e>=.2&&!clack){hit(x+1.5,3.7,1.38,1);clack=true}
+    if(e>1.41)good?d.win('The passport slides across.'):d.fail('The stamp missed the seal.')
+   },auto:t=>[0,pulse(t,Math.acos(-1.1/2.05)/freq+2*PI/freq)]}
+ });
+ machine(40,'The packing chute',d=>{
+  const {group,plate,brick,pose,hit,light}=d;
+  d.view=[2,20];d.focus=[0,10,-1.5,15.3,12];
+  const s=[0,1,-1][d.round];
+  group('carrier');plate(2,4,0,s,18,-1);plate(2,4,14,s,17,-1);
+  let x=s===-1?3.4:-3.4,at=-1,good=false,drop=0,landed=false;
+  const aligned=()=>abs(x-s)<.46;
+  return {input:'drag',hint:'Slide the tray under the can. Let go.',tip:'Drag and release',
+   tick(t,u,fire,active,dt){
+    if(at<0){
+     if(active)x+=clamp(u*6.8-x,-dt*13,dt*13);
+     x=clamp(x,-3.48,3.48);
+     if(fire){
+      at=t;good=aligned();drop=good?9:abs(x-s)<3?6:12;hit(s,1,.57)
+     }
+    }
+    const e=at<0?0:t-at,air=Math.sqrt(drop/76),after=max(0,e-air);
+    const bounce=after<.21?sin(after*PI/.21)*.85:0;
+    const exit=good?S((after-.28)/.65)*(s<0?-1:1)*2.35:0;
+    pose('prop',x+(good?(s-x)*S(e/.23):0)+exit);
+    pose('can',s+exit,9-min(drop,e*e*76)+bounce,0,0,good?0:15*Math.sign(s-x)*S(after/.4));
+    light('prop',aligned()?.25:0);
+    if(after>0&&!landed){hit(x,3.5,2.2,1);landed=true}
+    if(after>1)good?d.win('One can packed.'):d.fail('The can missed the tray.')
+   },auto:t=>[(-3.35*(s===-1?-1:1)*(1-S((t-.55)/1.4))+s*S((t-.55)/1.4))/6.8,pulse(t,2.31)]}
+ });
+})();
+
+;
+(()=>{
+const {PI,sin,cos,abs,round,floor,min,max}=Math;
+const clip=(n,a=0,b=1)=>min(max(a,n),b),ease=n=>(n=clip(n),n*n*(3-2*n)),slide=(x,y,v,dt)=>x+clip(y-x,-v*dt,v*dt);
+const pulse=(t,n)=>t>=n&&t<n+1/120, lane=u=>clip(round(1.5*u)+1,0,2),pick=i=>(i-1)*2/3;
+const between=(a,b=a)=>(_,k)=>k>=a&&k<=b, lanes=['p0','p1','p2'];
+
+machine(4,'Catch the sun',d=>{
+ const {take,pose,light,hit,round:r}=d;
+ take('gold sun','Jungle temple',between(42,43),-1,21.25,6);
+ take('king','Mirror and ray',between(16,26),-4,1,-3);
+ take('light ray','Mirror and ray',between(14,15),4,10.125,-1);
+ take('mirror','Mirror and ray',between(0,13),4,1,-1);
+ // The pair of 4L bars are inclined 12 degrees. Aim the tip into the hub.
+ const x=[-1.25,-2.10,-.88][r],length=8*cos(PI/15);
+ const alpha=Math.acos((4-x)/length)*180/PI-36;
+ const z=length*sin((36+alpha)*PI/180)-1;
+ d.view=[-3,23]; d.focus=[0,11,1,18,15];
+ let angle=0,held=0,lock=null,prev=-1;
+ return {hint:'Turn the mirror. Hold the ray on the gold wheel.', input:'drag',
+  tick(t,u,fire,active,dt){
+   if(lock===null)angle=slide(angle,active?7+14*u:-7,60,dt);
+   const gap=abs(angle-alpha),p=clip(1-gap/13);
+   if(active&&lock===null){
+    held=gap<5.5?held+dt:max(0,held-dt*2);
+    if(held>.72){lock=t;hit(x,3,2,3)}
+   }
+   const f=lock===null?0:ease((t-lock)/.86);
+   if(f)angle=slide(angle,alpha,25,dt);
+   pose('mirror',0,0,0,angle); pose('light ray',0,0,0,angle);
+   pose('gold sun',x+1,-6.96,z+.7-6,0,360*f-40*held);
+   pose('king',0,2*sin(f*PI),0,-35*f);
+   light('gold sun',.08+.42*p);light('light ray',.34);light('Gold frame',.44*f);
+   if(held>0&&floor(held*5)>prev){prev=floor(held*5);hit(x,1,.6,1)}
+   if(f===1)d.win('The sun turns.')
+  },auto:t=>[-1+((alpha-7)/14+1)*ease((t-.75)/2.3),false]};
+});
+
+machine(5,'Under the glass',d=>{
+ const {take,pose,light,hit,round:r}=d,target=[3,1,4][r],x=[-1.5,-1.5,-.5,.5,1.5,2.5];
+ for(let i=5;i>=0;i--)take('sweet'+i,'Chocolate evidence',between(i));
+ d.groups['sweet'+target].rows[0][1]=29;
+ // The tool origin is the hand. Its lens sits 29.5 LDU down the local -Y axis.
+ const grip=[-2.53039,4.62436,-2.63157];
+ const lens=take('lens','Inspector',between(8),...grip);
+ lens.rows[0][1]=0;
+ d.pivot('Inspector',...grip);d.view=[-9,48];d.focus=[0,5,-1,17,15];
+ let stop=null,ok=false,mark=-1;
+ const pace=.82-.07*r;
+ return {hint:'Tap when the glass reaches the pink swirl.',input:'tap',
+  tick(t,u,fire,active,dt){
+   if(fire&&stop===null)stop=t;
+   const s=(stop??t)/pace, a=4-abs(4-s%8),k=floor(a),f=ease((a-k-.19)/.62);
+   const px=x[k]+(x[k+1]-x[k])*f,pz=-6.5+2*(k+f);
+   const lean=stop===null?0:ease((t-stop)/.55);
+   if(round(a)!==mark){mark=round(a);hit(px,1.4,.85,0)}
+   ok=round(a)===target&&abs(k+f-target)<.43;
+   const yaw=-85,roll=-33+8*lean,ca=cos(yaw*PI/180),sa=sin(yaw*PI/180);
+   const offset=-29.5/20*(.473149*cos(roll*PI/180)-.877513*sin(roll*PI/180));
+   const dx=px-grip[0]-ca*offset-sa*.1152,dz=pz-grip[2]+sa*offset-ca*.1152;
+   const hop=abs(sin(PI*f))*.9;
+   pose('Inspector',dx,hop,dz,yaw);pose('lens',dx,hop,dz,yaw,roll);
+   light('sweet'+target,.26+.20*cos(6*t));
+   if(lean===1){
+    hit(px,2.5,1.3,1); if(ok)d.win('A trace of icing.');else d.fail('Plain chocolate.')
+   }
+  },auto:t=>[0,pulse(t,pace*(r===1?8-target:target))]};
+});
+
+machine(6,'Quiet wheels',d=>{
+ const {take,pose,hit,light,round:r}=d;
+ const bike=take('bike','Racer and courier',between(0),-1.5,2.125,3);
+ bike.rows[0][1]=4;
+ take('dog','Sleeping machine',between(0,11),-2.9,2.5,-3.6);
+ take('eyes','dog',(_,k)=>k===8||k===11,-2.9,2.5,-3.6);
+ d.pivot('Racer and courier',4,0,1.8);
+ d.view=[7,31];d.focus=[0,7,0,17,14];
+ let x=-3.4,v=0,sound=0,stop=null,ok=false,track=0;
+ return {hint:'Drag right slowly. Reach the courier without waking the dog.',input:'drag',
+  tick(t,u,fire,active,dt){
+   if(active&&stop===null){
+    // Speed builds as the distance to the player's hand grows. A sustained rush wakes the dog.
+    v=slide(v,clip((u*4.7-x)*6,-7,7),13,dt);
+    x=clip(x+dt*v,-3.4,3.3);
+    sound=clip(sound+dt*clip((abs(v)-3.6+.25*r)*.9,-.95,4));
+    track+=dt*abs(v);
+    if(track>.75){track=0;hit(x,.65+abs(v)*.3,1,0)}
+    if(sound>=1||x>2.6){
+     ok=sound<1;
+     stop=t;hit(x,ok?1.6:5,2,ok?1:4)
+    }
+   }
+   const f=stop===null?0:ease((t-stop)/.65);
+   pose('bike',x+1.5,.48,1,-17);
+   pose('Racer and courier',0,ok?sin(f*PI):0,-.75,ok?60*f:0);
+   for(const g of ['dog','eyes'])pose(g,0,.15*abs(sin(2*t)),0,0,8*sound+(ok?0:19*f));
+   light('eyes',sound*.5);
+   if(f===1){if(ok)d.win('Quiet delivery.');else d.fail('The dog woke up. Go slower.')}
+  },auto:t=>[(-3.4+clip((t-.45)/4.6)*6.65)/4.7,false]};
+});
+
+machine(7,'Saloon echo',d=>{
+ const {take,pose,light,hit,round:r}=d;
+ const q=[[2,0],[1,2,0],[0,2,1]][r],names=['cowboy','guest','singer'];
+ for(const [j,start,x,z] of [[0,42,-5,-5],[2,32,6,-3],[1,22,0,3]])take(names[j],'Missing guest',between(start,start+9),x,0,z);
+ take('keys','Upright piano',between(6));
+ d.lanes=names;d.view=[0,34];d.focus=[0,8,0,18,13];
+ const start=q.length*.9+.5;
+ let count=0,pressed=-1,tap=-10,ok=null,note=-1;
+ const reprise=t=>pressed<0?t%(start+4.3):start;
+ return {hint:()=>reprise(d.t)<start?'Remember who jumps, in order.':'Tap the guests in the same order.',input:'tap',
+  tick(t,u,fire){
+   const beat=reprise(t),step=floor((beat-.25)/.9),playing=beat<start;
+   if(playing&&step>=0&&step<q.length&&step!==note){
+    note=step;hit((q[note]-1)*5,2,1+q[note],1)
+   }
+   if(fire&&!playing&&ok===null&&t-tap>.24){
+    pressed=lane(u);tap=t;hit((pressed-1)*5,2,1+pressed,1);
+    if(pressed!==q[count])ok=false;
+    else if(++count===q.length)ok=true
+   }
+   const who=playing?q[step]:pressed;
+   const h=sin(PI*clip((playing?beat-.25-.9*step:t-tap)/.6));
+   names.forEach((g,j)=>{
+    const a=j===who?h:0;
+    pose(g,0,4.5*a,j===1?-2:0,0,8*a);light(g,a*.48)
+   });
+   pose('keys',0,-.35*h);light('keys',.5*h);
+   if(ok!==null&&t-tap>.63){if(ok)d.win('Encore.');else d.fail('Listen for the order.')}
+  },auto:t=>[pick(q[min(count,q.length-1)]),pulse(t,start+.45+count*.77)]};
+});
+
+machine(8,'Fold and fly',d=>{
+ const {take,pose,hit,light,round:r}=d;
+ take('crane','One paper wing',between(8,15),-2.83,12.14,-4);
+ const goal=[4,-3.5,0][r],slot=[1,0,3][r];
+ const bird=take('chick','Maple pond',between(40+slot*3,42+slot*3));
+ bird.rows.forEach(row=>row[1]=14);
+ // Bring the small target into open water, keeping the large wing clear of the trees.
+ const bx=[5,-4,0][r],bz=[-4,0,2][r];
+ d.view=[0,39];d.focus=[0,10,0,19,16];
+ let start=null,land=null,x=-2.83,v=0,ok=false;
+ return {hint:'Line up the big crane with the yellow bird. Release to glide.',input:'drag',
+  tick(t,u,fire,active,dt){
+   if(active&&start===null)start=t;
+   const rise=start===null?0:ease((t-start)/.75);
+   if(rise>.55&&land===null){
+    const prior=x;x=slide(x,clip(u*8,-5.5,5.5),7.5,dt);v+=(x-prior-v*dt)*11;
+    if(fire){land=t;ok=abs(x-goal)<1.48;hit(x,1,.4,0)}
+   }
+   const f=land===null?0:ease((t-land)/1.23);
+   if(ok)x=slide(x,goal,3,dt);
+   pose('crane',x+2.83,7*rise-15.3*f+.25*sin(t*5)*rise*(1-f),4.25*rise,0,15*rise-v*(1-f),-9*sin(PI*f));
+   pose('chick',goal-bx,.45*abs(sin(4*t)),-7-bz,8*sin(t*3));light('chick',.35);
+   pose('One paper wing',0,0,0,-20*rise);
+   if(f===1){hit(x,1,1,1);if(ok)d.win('A pair on the pond.');else d.fail('Aim for the yellow bird.')}
+  },auto:t=>[(-2.83+(goal+2.83)*ease((t-.55)/2.15))/8,pulse(t,3.05)]};
+});
+
+machine(9,'Radar clearance',d=>{
+ const {take,pose,light,hit,round:r}=d;
+ take('east','Hangar and radar',between(29,31));
+ take('west','Hangar and radar',between(18,20));
+ take('sled','Skids and pilot',between(0,23));
+ for(const [i,x,z] of [[7,-2,-3.5],[6,-2,-.5],[4,-6,-3.5],[3,-6,-.5]])take('wheel'+i,'Tow tractor',between(i),x,3.25,z);
+ d.view=[0,26];d.focus=[0,9,0,18,14];
+ let freeze=null,ok=false,last='';
+ const interval=3.5-.22*r;
+ return {hint:'Tap to tow while both domes are lit.',input:'tap',
+  tick(t,u,fire){
+   const p=((freeze??t)%interval)/interval;
+   const left=p<.21||p>.53&&p<.89,right=p>.24&&p<.43||p>.70;
+   if(last!==''+left+right){last=''+left+right;hit(left?-5:5,1,1,1)}
+   if(fire&&freeze===null){freeze=t;ok=left&&right;hit(-4,3,3,2)}
+   const f=freeze===null?0:ease((t-freeze)/1.05);
+   const x=ok?1-2*f:1-.28*sin(PI*f);
+   light('west',left?.49:0);light('east',right?.49:0);
+   pose('Tow tractor',x);pose('sled',x);
+   for(const i of [7,6,4,3])pose('wheel'+i,x,0,0,0,(1-x)*44);
+   if(f===1){if(ok)d.win('Clear to tow.');else d.fail('Wait for both towers.')}
+  },auto:t=>[0,pulse(t,interval*.785)]};
+});
+
+machine(10,'Twin sonar',d=>{
+ const {take,pose,hit,light,round:r}=d;
+ for(const [j,n] of [[24,'starboard knob'],[20,'red'],[14,'port knob'],[10,'aqua']])take(n,'Two monitors',between(j));
+ take('operator','Sonar operator and cylinders',between(0,9),0,1,1.5);
+ take('echo','Submarine window',between(34,36));
+ const height=[.45,-.65,.12][r],rate=1.78+.22*r;
+ let stop=null,ok=false,near=false;
+ d.view=[0,18]; d.focus=[0,12,-1.5,15,11];
+ return {hint:'Tap when the red and blue dots are level.',input:'tap',
+  tick(t,u,fire){
+   const y=1.47*cos(rate*(stop??t));
+   const close=abs(y-height)<.56;
+   if(close&&!near)hit(3,.8,.6,1);near=close;
+   if(stop===null&&fire){stop=t;ok=close;hit(0,2,1.2,3)}
+   const f=stop===null?0:ease((t-stop)/.86);
+   pose('aqua',0,height);pose('red',0,y+(ok?height-y:0)*f);
+   pose('starboard knob',0,0,0,0,y*58);pose('port knob',0,0,0,0,180*f);
+   pose('operator',0,0,0,26*sin((stop??t)*2)*(1-f),0,ok?sin(f*PI)*13:0);
+   light('red',close?.5:.16);light('aqua',close?.5:.16);light('echo',ok?.5*f:0);
+   if(f===1){if(ok)d.win('One return.');else d.fail('Different depths.')}
+  },auto:t=>[0,pulse(t,(2*PI-Math.acos(height/1.47))/rate)]};
+});
+
+machine(32,'The last footboard',d=>{
+ const {pose,take,group,plate,light,hit,round:r}=d;
+ take('go','set',between(47));
+ take('stop','set',between(46));
+ take('bag','rider',between(10,12));
+ // Tie the new footboard into the underside of the middle carriage. The rider stays visible.
+ group('train');plate(4,4,272,0,2.5,-3);plate(4,2,14,0,3.5,-4);
+ d.view=[3,24];d.focus=[-1,8,-2,21,12];
+ let launch=null,ok=false,last=-1;
+ const board=2.2+.36*r;
+ return {hint:'Wait for both feet and the bag. Tap to depart.',input:'tap',
+  tick(t,u,fire){
+   const a=launch??t,p=clip(a/board),step=ease((a-board)/.61),bag=ease((a-board-.34)/.48);
+   const on=bag>.96;
+   if(last!==floor(p*5)){last=floor(p*5);hit(6*p-5,1,.9,0)}
+   if(fire&&launch===null){launch=t;ok=on;hit(0,3,3,3)}
+   const f=launch===null?0:clip((t-launch)/1.05);
+   const dx=4*f*f,jump=sin(step*PI),hoist=sin(bag*PI);
+   const px=1-6*(1-p)+(ok?dx:0);
+   pose('rider',px,3.5*step+3*jump+.7*abs(sin(p*PI*5)),2.45*step-1.55,0,-5*jump);
+   pose('bag',px-.5,3.5*bag+3.5*hoist,2.45*bag-1.55,0,15*hoist);
+   pose('train',dx);light('stop',on?0:.5);light('go',on?.5:0);
+   if(f===1){if(ok)d.win('All aboard.');else d.fail('The footboard was still empty.')}
+  },auto:t=>[0,pulse(t,board+1.15)]};
+});
+
+machine(33,'The loose axle',d=>{
+ const {pose,hit,take,light,round:r}=d,bad=[1,0,2][r];
+ take('watchmaker','set',between(121,130));
+ for(let j=0;j<3;j++)d.pivot(lanes[j],(j-1)*4,11,-3.6);
+ d.lanes=lanes;d.view=[0,14];d.focus=[0,10,-2,14.5,10];
+ let tap=null,which=-1,tick=-1;
+ return {hint:'Tap the wheel that wobbles.',input:'tap',
+  tick(t,u,fire){
+   if(tap===null&&fire){tap=t;which=lane(u);hit((which-1)*4,3,1.6,1)}
+   const s=t*(2.4+r*.22),f=tap===null?0:ease((t-tap)/.8);
+   if(floor(s*1.9)!==tick){tick=floor(s*1.9);hit((bad-1)*4,.75,.5,0)}
+   lanes.forEach((g,i)=>{
+    const wobble=i===bad?1-(which===bad?f:0):0;
+    pose(g,.41*sin(3*s)*wobble,1.58*cos(3*s)*wobble,-.4*wobble,0,s*57.2958*(i===1?-1:1));
+    light(g,i===which?.42*sin(PI*f):0)
+   });
+   pose('watchmaker',0,0,0,22*cos(s*.85)*(1-f));
+   if(f===1){if(which===bad)d.win('The axle runs true.');else d.fail('That wheel ran true.')}
+  },auto:t=>[pick(bad),pulse(t,2.65)]};
+});
+
+machine(34,'Follow the dancer',d=>{
+ const {pose,light,hit,part,group,plate,round:r}=d;
+ // A single sliding footlight marks the pool of light in front of the performer's feet.
+ group('rail');for(const x of [-4,4])for(const z of [-3.5,-2.5])d.tile(8,1,0,x,1,z);
+ group('footlight');plate(2,2,0,0,2,-3);part('4032a',14,0,3,-3);part('30367c',46,0,6,-3);
+ d.view=[0,20];d.focus=[0,10,0,16,12];
+ d.pivot('dancer',0,0,0);
+ const path=t=>4.4*sin((1.38+.16*r)*t+r*1.54);
+ let x=-5,charge=0,finish=null,last=-1;
+ return {hint:'Drag the footlight. Keep the dancer lit.',input:'drag',
+  tick(t,u,fire,active,dt){
+   const m=path(finish??t),f=finish===null?0:ease((t-finish)/1.1);
+   if(active)x=slide(x,finish===null?clip(u*7.3,-7,7):m,11,dt);
+   const strength=clip(1-abs(x-m)/2.1);
+   if(active&&finish===null){
+    charge=max(0,charge+dt*(strength>.36?1:-.65));
+    if(charge>2.75){finish=t;hit(m,2.6,1.6,1)}
+   }
+   if(floor(charge*2)>last){last=floor(charge*2);hit(m,.9,.6,0)}
+   pose('footlight',x);light('footlight',.45);
+   pose('dancer',m,(1-f)*1.4*abs(sin(t*5)),0,28*sin(t*3)*(1-f)+360*ease(f*2),0,30*sin(PI*clip(2*f-1)));
+   light('dancer',.45*strength);
+   if(f===1)d.win('Curtain call.')
+  },auto:t=>[path(t)/7.3,false]};
+});
+
+machine(35,'A trail of studs',d=>{
+ const {pose,take,light,hit,round:r}=d;
+ const answer=[2,0,1][r],target=4*(answer-1),start=[-4,4,-4][r];
+ lanes.forEach((g,j)=>take('case'+j,g,between(3,5)));
+ take('porter','set',between(112,121));
+ d.lanes=lanes;d.view=[0,36];d.focus=[0,5,-2,16,13];
+ let tap=null,choice=-1,step=-1;
+ return {hint:'Follow the blue studs. Tap the case at the end.',input:'tap',
+  tick(t,u,fire){
+   if(fire&&tap===null){tap=t;choice=lane(u);hit((choice-1)*4,2,1,1)}
+   const f=tap===null?0:ease((t-tap)/1.13);
+   for(let j=0;j<6;j++){
+    const x=start+(target-start)*j/5,a=clip(1-abs(j-((t*3.2)%9)));
+    pose('a'+j,x+4-1.6*j);
+    light('a'+j,.08+.42*a);
+    if(a>.7&&step!==j&&tap===null){step=j;hit(x,.65,.5,1)}
+   }
+   if(choice>=0){
+    const right=choice===answer;
+    const goalX=choice===2?2:-2;
+    const carry=right?ease(f/.7):0;
+    pose('case'+choice,(goalX-target)*carry,2.6*sin(PI*f)-5*ease((f-.7)/.3)*(right?1:0),2.4*carry,0,right?0:18*sin(2*PI*f));
+    pose('porter',(goalX+3)*carry,abs(sin(PI*carry*3))*.8,0,-26*f*(choice-1));
+    if(f===1){hit(target,2,1.4,1);if(right)d.win('Case returned.');else d.fail('Try the end of the trail.')}
+   }
+  },auto:t=>[pick(answer),pulse(t,2.72)]};
+});
+
+machine(36,'The matching jacket',d=>{
+ const {pose,hit,light,round:r}=d;
+ const answer=[1,2,0][r],colours=[4,272,15],x=4*(answer-1);
+ lanes.forEach((g,j)=>{
+  d.groups[g].rows.filter(row=>/^(973|3818|3819)\.dat$/.test(row[14])).forEach(row=>row[1]=colours[j]);
+  d.pivot(g,4*(j-1),0,1)
+ });
+ d.groups.bike.rows[0][1]=colours[answer];
+ d.view=[0,25];d.focus=[0,7,-1,17,12];d.lanes=lanes;
+ let tap=null,choice=-1;
+ return {hint:'Tap the rider whose jacket matches the bike.',input:'tap',
+  tick(t,u,fire){
+   if(tap===null&&fire){tap=t;choice=lane(u);hit((choice-1)*4,2,1,1)}
+   const progress=tap===null?0:clip((t-tap)/1.66);
+   const ok=choice===answer,f=ease(progress/.68),meet=ease((progress-.42)/.58);
+   const arrive=3.4*ease(t/1.45)-3.4;
+   pose('bike',arrive*(1-f)+(ok?x*f:0),.25,0,-12);
+   lanes.forEach((g,j)=>{
+    const approach=j===choice&&ok?meet:0;
+    const shrug=j===choice&&!ok?sin(PI*progress):0;
+    pose(g,0,1.15*abs(sin(PI*approach*2)), -2.25*approach,24*shrug,8*shrug,7*approach);
+    light(g,j===choice?.34*sin(PI*progress):0)
+   });
+   if(progress===1){if(ok)d.win('Ready to ride.');else d.fail('The jacket is a different colour.')}
+  },auto:t=>[pick(answer),pulse(t,2.35)]};
+});
+
+machine(37,'A place kept',d=>{
+ const {pose,take,hit,light,round:r}=d;
+ take('right diner','set',between(173,182),4,8,2);
+ take('middle diner','set',between(159,168),0,8,2);
+ const goal=[-4,4,0][r],shiftA=goal===4?-8:0,shiftB=goal===0?-4:0;
+ d.view=[0,32];d.focus=[0,8,0,15.4,11.5];
+ let x=2.8,drop=null,ok=false;
+ return {hint:'Slide the letter to the empty place. Release to serve.',input:'drag',
+  tick(t,u,fire,active,dt){
+   if(active&&drop===null){
+    x=slide(x,clip(u*7,-5,5),12,dt);
+    if(fire){drop=t;ok=abs(x-goal)<1.5;hit(x,1,.5,0)}
+   }
+   const f=drop===null?0:ease((t-drop)/.9);
+   const seated=ok?f:0;
+   pose('prop',x+(goal-x)*seated,3-4*f,-1+2*seated,0,0,16*(1-f));
+   pose('right diner',shiftA,0,0,20*seated*Math.sign(4+shiftA-goal));
+   pose('middle diner',shiftB,0,0,20*seated*Math.sign(shiftB-goal));
+   light('prop',.14);
+   if(f===1){hit(x,1.5,1,1);if(ok)d.win('A seat saved.');else d.fail('Leave it at the empty chair.')}
+  },auto:t=>[(2.8+(goal-2.8)*ease((t-.5)/1.98))/7,pulse(t,2.87)]};
+});
+
+machine(38,'Rain cover',d=>{
+ const {pose,hit,light,round:r}=d;
+ const walk=t=>5.6*sin(t*(1.13+r*.16)-1.3);
+ d.view=[0,19];d.focus=[0,10,-1,18,12];
+ d.pivot('prop',0,18.5,-1);
+ let canopy=3.5,stop=null,step=-1,ok=false;
+ return {hint:'Drag the umbrella. Release over the newspaper.',input:'drag',
+  tick(t,u,fire,active,dt){
+   const clock=stop??t,x=walk(clock),bob=abs(sin(clock*7));
+   const f=stop===null?0:ease((t-stop)/.91);
+   if(active&&stop===null)canopy=slide(canopy,8*u,14,dt);
+   const covered=abs(x-canopy)<1.22;
+   if(fire&&stop===null){stop=t;ok=covered;hit(x,1.5,.7,1)}
+   if(step!==floor(clock*7/PI)){step=floor(clock*7/PI);hit(x,.9,.75,0)}
+   pose('runner',x,bob*.65*(1-f),0,0,0,7*sin(PI*f));
+   pose('paper',x,bob*.65*(1-f)-.9*f,0,0,0,12*f);
+   // While travelling across the runner the handle stays in front of the parcel.
+   const meet=ok?ease(f/.55):0;
+   pose('prop',canopy+(x-canopy)*meet,4.5-4.5*ease((f-.56)/.44),-2.6+2.6*meet,0,2.5*sin(clock*3)*(1-f));
+   light('paper',covered?.25:0);
+   if(f===1){if(ok)d.win('The paper stayed dry.');else d.fail('The paper is still exposed.')}
+  },auto:t=>[.45+(walk(t)/8-.45)*ease((t-1)/1.6),pulse(t,2.96)]};
+});
+
+machine(39,'Brake the trolley',d=>{
+ const {pose,take,hit,light,round:r}=d;
+ take('bay','set',between(34,35));
+ take('handler','set',between(24,33));
+ take('load','prop',between(6,8),0,6,-1);
+ for(const row of d.groups.prop.rows)if(row[1]===14)row[1]=272;
+ const goal=[2,-2,0][r],speed=[3.1,3.56,2.5][r],decel=7.5;
+ d.view=[0,34];d.focus=[0,6,-1,17,12];
+ let x=-5.3,v=speed,brake=null,halt=null,tread=0,ok=false;
+ const approach=r===1?2*(5.3+5.3)-(goal+5.3):goal+5.3;
+ return {hint:'Tap the brake. Stop the cart between the yellow bars.',input:'tap',
+  tick(t,u,fire,active,dt){
+   if(brake===null&&fire){brake=t;hit(x,1.6,1.4,2)}
+   if(halt===null){
+    const prev=v;
+    if(brake!==null)v=slide(v,0,decel,dt);
+    const dx=(v+prev)*.5*dt;
+    x+=dx;tread+=abs(dx);
+    if(tread>.81){tread=0;hit(x,.67,.7,0)}
+    if(abs(x)>=5.3){v=-v;x=clip(x,-5.3,5.3)}
+    if(!v){halt=t;ok=abs(x-goal)<1.05;hit(x,2.5,2,2)}
+   }
+   const f=halt===null?0:ease((t-halt)/.73);
+   const tilt=brake===null?0:-Math.sign(v)*6*sin(PI*clip((t-brake)*decel/speed));
+   pose('bay',goal-2);light('bay',.32);
+   pose('prop',x,.32);pose('load',x,.32+.22*abs(tilt),0,0,tilt);
+   pose('handler',0,0,0,16*sin(f*PI),0,ok?7*sin(PI*f):0);
+   if(f===1){if(ok)d.win('In the bay.');else d.fail('Brake just before the middle.')}
+  },auto:t=>[0,pulse(t,(approach-.5*speed*speed/decel)/speed)]};
+});
+})();
 
 ;
 // Two lives of ten gestures. Every contact occurs in the model's stud frame.
 (()=>{
  const {sin,cos,abs,round,min,max,floor,PI}=Math,rad=PI/180;
- const K=0,L=71,D=72,W=15,Y=14,R=4,G=2,B=1,T=11,O=25,N=272,H=19,M=70;
+ const D=72,W=15,Y=14,R=4,G=2;
  const clip=(v,a=0,b=1)=>max(a,min(v,b)),ease=v=>(v=clip(v),v*v*(3-2*v)),mix=(a,b,f)=>a+(b-a)*f;
  const index=u=>u<-.31?0:u>.31?2:1,axis=j=>(j-1)*.64,lanes=[-4,0,4];
  const timed=(s,u=0)=>{let done=false;return t=>{let fire=!done&&t>=s;if(fire)done=true;return [typeof u==='function'?u(t):u,fire]}};
  const into=(u,s=3.3)=>timed(s,t=>mix(-.65,u,ease((t-.56)/(s-1.16))));
  // End result is delayed long enough to see the stroke or ejection.
  function shop(d){
-  const {group,pose,part,plate,brick,tile,hit}=d;
-  const roundel=(c,x,h,z)=>part(98138,c,x,h,z),post=(c,x,h,z)=>part('3062b',c,x,h,z);
-  function rail(y,z,n,cols){for(let j=0;j<n;j++){let x=(j-(n-1)/2)*4;
-    tile(4,2,typeof cols==='function'?cols(j):cols,x,y,z)}}
+  const {pose,hit}=d;
   function play(hint,input,auto,update){
    let terminal=null;
    const finish=(t,ok,message,effect=null,hold=.58)=>{
@@ -714,1162 +709,1041 @@ machine(40,'Drop gate',d=>{
     }}
   }
   function ratchet(){let last;return (k,x,m=.6)=>{if(last!==undefined&&last!==k)hit(x,.45,m,3);last=k}}
-  return {group,pose,part,plate,brick,tile,hit,roundel,post,play,rail,ratchet,r:d.round||0}
+  return {take:d.take,pivot:d.pivot,pose,hit,light:d.light,play,ratchet,r:d.round||0}
  }
 
- machine(11,'The ember spoon',d=>{
-  const {group,pose,part,plate,brick,tile,hit,roundel,post,play,ratchet,r}=shop(d);
-  d.view=[-5,46];
-  // Three stone sockets on the arc of a six-stud sweeping transfer arm.
-  plate(12,6,K,0,1,0);plate(12,6,K,0,1,-6);
-  for(let x of [-5.5,5.5]){plate(1,8,D,x,2,-3);for(let z of [-6.5,.5]){post(L,x,5,z);roundel(W,x,6,z)}}
-  let target=[2,0,1][r],angles=[-53.13,0,53.13],click=ratchet();
-  for(let j=0;j<3;j++){
-   let x=lanes[j],z=j===1?-5:-3;
-   part(6143,j===target?R:N,x,4,z);part(18674,j===target?O:B,x,5,z);
-   roundel(j===target?Y:T,x,6,z)
-  }
-  for(let x of [-2,2]){
-   part(6143,B,x,4,-7);part(18674,W,x,5,-7);part(4589,T,x,8,-7)
-  }
-  for(let h of [4,7])part(6143,D,0,h,0);part(18674,Y,0,8,0);
-  group('spoon',0,8,0);plate(1,8,K,0,9,-1.5);
-  post(R,0,12,-5);part(4589,O,0,15,-5);roundel(Y,0,16,-5);roundel(H,0,10,0);post(M,0,12,2);
-  return play('Swing the ember over the yellow socket. Release.','drag',into(angles[target]/77),
-   (t,u,f,a,dt,end)=>{
-    let angle=a?u*77:sin(t*1.9)*34;pose('spoon',0,0,0,-angle);click(round(angle/15),5*sin(angle*rad));
-    if(f){let ok=abs(angle-angles[target])<=10;hit(lanes[target],3,1);
-     end(t,ok,ok?'The hearth catches.':'The ice takes the heat.',v=>pose('spoon',0,0,0,-mix(angle,ok?angles[target]:0,v)))}
-   })
- });
-
- machine(12,'First fruit',d=>{
-  const {group,pose,part,plate,brick,tile,hit,roundel,play,r}=shop(d);
-  d.view=[6,38];plate(12,6,M,0,1,-1);plate(12,2,M,0,1,3);
-  for(let x=-5;x<=5;x+=2){tile(2,4,H,x,2,-2);tile(2,4,H,x,2,2)}
-  // The three independent drawers have pinstripes underneath their cargo.
-  const order=[[1,2,0],[2,0,1],[2,1,0]][r];
-  lanes.forEach((x,j)=>{
-   group('basket'+j);plate(4,4,2,x,3,-2);
-   for(let z of [-3.5,-.5])plate(4,1,M,x,4,z);
-   for(let z of [-2.5,-1.5])part("3062b",M,x+1.5,6,z);
-   for(let k=0;k<=order.indexOf(j);k++){
-    let sx=x-1.5+k;
-    part('3062b',G,sx,6,-2.5);part('3062b',R,sx,9,-2.5);roundel(R,sx,10,-2.5)
+ const pulse=t=>.35+.25*sin(6*t), arc=u=>4*u*(1-u);
+ machine(11,'The last ember',d=>{
+  const {take,pose,hit,light,play,r}=shop(d);
+  d.view=[0,30];d.focus=[0,13,.8,19,16];
+  take('frost','Two dragons',(_,i)=>i<5);
+  take('ember','Last ember',a=>a[14]==='32474.dat');
+  const side=[-1,1,-1][r],dragon=side>0?'Two dragons':'frost';
+  return play('Drag the ember toward the nodding dragon.','drag',into(.75*side),(t,u,f,a,dt,end)=>{
+   let x=clip(9*u,-5,5),h=abs(x)*2.7,lift=1.6+1.5*sin(4*t);
+   pose(dragon,0,lift,0,0,0,-8*lift);light(dragon,pulse(t));light('ember',.55);
+   pose('ember',x,h,-1.8,0,0);
+   if(f){
+    let ok=x*side>=3; hit(x,1,.5);
+    end(t,ok,ok?'The dragon wakes.':'The ember fades.',v=>{
+     pose('ember',mix(x,5*side,v*ok),mix(h,ok?11+lift:-8,v)+10*arc(v),-1.8+7.6*v*ok);
+     light('ember',.55*(1-v));
+     if(ok){light(dragon,.7*v);pose(dragon,0,lift+5*v,0,0,-12*v*side,-8*lift+30*v)}
+    },.95)
    }
-   tile(1,1,H,x-1.5,5,-.5);tile(1,1,H,x+1.5,5,-.5);brick(2,1,K,x,7,-.5);tile(2,1,[W,Y,B][j],x,8,-.5)
-  });
-  let n=0,last=-8;
-  return play(()=>['Pull the basket with one tomato.','Now pull two.','Finish with three.'][n]||'Three baskets.',
-   'tap',t=>[axis(order[n]??1),t>1.4+n*1.3],(t,u,f,a,dt,end)=>{
-    if(n)pose('basket'+order[n-1],0,0,4*ease((t-last)/.57));
-    if(!f||t-last<.64)return;
-    let j=index(u);hit(lanes[j],2,1.4);
-    if(order[n]!==j)return end(t,false,'The baskets arrived out of order.');
-    last=t;if(++n===3)end(t,true,'One, two, three. Harvest in.',v=>pose('basket'+j,0,0,4*v))
-   })
- });
-
- machine(13,'The pearl rule',d=>{
-  const {group,pose,part,plate,brick,tile,hit,roundel,play,rail,ratchet,r}=shop(d);
-  d.view=[0,49];
-  plate(16,6,N,0,1,0);
-  for(let x of [-7,7])for(let z of [-2,0,2])tile(2,2,M,x,2,z);
-  for(let z of [-2,0,2])rail(2,z,3,D);
-  let count=[6,4,8][r],cut=count-6,click=ratchet();
-  for(let i=0;i<2;i++){
-   group('thread'+i);
-   let n=i?12-count:count,x=i?count/2:(count-12)/2;
-   plate(n,2,1,x,3,-1);
-   for(let k=0;k<n;k++){let bead=x+k-(n-1)/2;roundel(W,bead,4,-.5);roundel((bead+6.5)%3===0?B:T,bead,4,-1.5)}
-  }
-  group('needle');plate(2,2,Y,0,3,1);part(18674,R,0,4,1);part(4589,Y,0,7,1);
-  return play('Release after pearl '+count+' from the left.','drag',into(cut/5),
-   (t,u,f,a,dt,end)=>{
-    let x=a?round(u*5):-5;pose('needle',x);click(x,x);
-    if(f){hit(x,3,.75);let ok=x===cut;end(t,ok,ok?'Two lengths, twelve pearls.':'That leaves the wrong length.',
-      v=>{if(ok){pose('thread0',-1.4*v);pose('thread1',1.4*v)}})}
-   })
- });
-
- machine(14,'The high water lock',d=>{
-  const {group,pose,part,plate,brick,tile,hit,roundel,post,play,rail,ratchet,r}=shop(d);
-  d.view=[15,23];let hGoal=[8,11,14][r],click=ratchet(),score=0;
-  plate(12,6,N,0,1,0);
-  for(let x of [-5,5]){
-   for(let h=4;h<=19;h+=3){
-    let c=h===hGoal+2?Y:h%2?M:H;
-    brick(1,2,c,x+Math.sign(x)*.5,h,0);
-    for(let z of [-1.5,1.5])brick(2,1,c,x,h,z)
-   }
-   plate(2,4,K,x,20,0);
-   part(18674,0,x,21,0);post(L,x,24,0);roundel(R,x,25,0);
-   for(let z of [-2.5,2.5])tile(2,1,H,x,2,z)
-  }
-  for(let z of [-2,0,2])rail(2,z,2,z?B:T);
-  // Loose flood board between two uprights. End tabs land on the rebuilt wharf.
-  group('lock');plate(10,2,H,0,3,0);plate(10,2,Y,0,4,0);
-  brick(4,2,W,0,7,0);part(18674,R,0,8,0);post(O,0,11,0);roundel(R,0,12,0);
-  const u0=(hGoal-4)/7-1;
-  return play('Slide right to lift. Hold yellow level with yellow.','drag',into(u0),
-   (t,u,f,a,dt,end)=>{
-    let h=a?round((u+1)*7):0;pose('lock',0,h);click(h,0,1.7);
-    score=a&&h===hGoal-4?score+dt:0;
-    if(score>.91){hit(0,4,1.75);end(t,true,'Both banks reached the same level.')}
-   })
- });
-
- machine(15,'The organ combination',d=>{
-  const {group,pose,part,plate,brick,tile,hit,roundel,post,play,r}=shop(d);
-  d.view=[0,42];
-  plate(12,6,M,0,1,-2);plate(12,4,M,0,1,3);
-  const code=[[1,3,2],[3,2,1],[2,1,3]][r],values=[0,0,0],loc=[0,0,0];
-  // A smooth stop passes just under the keyboard fascia.
-  lanes.forEach(x=>{
-   for(let s of [-1.5,1.5]){
-    brick(1,4,M,x+s,4,-2);
-    tile(1,4,K,x+s,2,2)
-   }
-   for(let z of [-2,2])tile(2,4,K,x,2,z);
-   plate(4,4,K,x,5,-2);plate(4,4,D,x,6,-2);
-  });
-  lanes.forEach((x,j)=>{
-   for(let s of [-1.5,1.5]){for(let k=0;k<=j;k++)post(L,x+s,9+3*k,-2.5);roundel(K,x+s,10+3*j,-2.5)}
-   for(let i=0;i<code[j];i++){
-    part(6143,Y,x,9+i*4,-2);part('4032a',K,x,10+i*4,-2)
-   }
-  });
-  lanes.forEach((x,j)=>{
-   group('stop'+j);plate(2,4,K,x,3,-1);
-   for(let k=0;k<3;k++)for(let side of [-.5,.5])roundel(W,x+side,4,-k-.5);
-   tile(2,1,R,x,4,.5)
-  });
-  let due=1.15;
-  return play('Tap red keys. Match white rows to yellow drums.','tap',
-    t=>{let j=values.findIndex((v,k)=>v!==code[k]);return [axis(j),j>=0&&t>=due]},
-    (t,u,f,a,dt,end)=>{
-     if(f){
-      let j=index(u);
-      if(loc[j]===values[j]){values[j]=(values[j]+1)%4;hit(lanes[j],2,.9);due=t+.64}
-     }
-     for(let j=0;j<3;j++){
-      let gap=values[j]-loc[j];loc[j]+=clip(gap,-9*dt,9*dt);
-      if(abs(gap)<.001)loc[j]=values[j];
-      pose('stop'+j,0,0,loc[j])
-     }
-     if(loc.every((v,j)=>v===code[j]&&values[j]===v))end(t,true,'All three stops are in tune.')
-    })
- });
-
- machine(16,'The last chart',d=>{
-  const {group,pose,part,plate,brick,tile,hit,roundel,post,play,rail,ratchet,r}=shop(d);
-  d.view=[7,42];plate(12,6,K,0,1,0);
-  let hot=[-4,4,-4][r],click=ratchet();
-  // Ash and lava are colored caps under identical rotating chimneys.
-  for(let side of [-4,4]){
-   part(6143,D,side,4,-2);part(18674,K,side,5,-2);
-  }
-  for(let x of [-2.5,-1.5,1.5,2.5]){post(D,x,4,-2.5);roundel(L,x,5,-2.5)}
-  for(let z of [0,2])rail(2,z,3,L);
-  for(let side of [-4,4]){
-   group(side<0?'west':'east',side,5,-2);plate(3,1,K,side,6,-2);
-   post(K,side,9,-2);
-   post(D,side-1,9,-2);roundel(K,side-1,10,-2);
-   post(side===hot?O:L,side+1,9,-2);roundel(side===hot?R:L,side+1,10,-2)
-  }
-  group('atlas');plate(4,2,H,0,3,1);part('3068bp32',H,0,4,1);
-  for(let x of [-1.5,1.5])tile(1,2,M,x,4,1);
-  return play('Move the map away from the orange vent. Release.','drag',into(-hot/4),
-   (t,u,f,a,dt,end)=>{
-    let x=round((a?u:0)*4);pose('atlas',x);click(x,x);
-    for(let s of [-4,4])pose(s<0?'west':'east',0,0,0,s===hot?36*sin(3*t):0);
-    if(f){hit(x,2,1.2);let ok=abs(x+hot)<=1;
-     end(t,ok,ok?'The coast survives on paper.':'Ash covers the map.')}
-   })
- });
-
- machine(17,'The lunar throat',d=>{
-  const {group,pose,part,plate,brick,tile,hit,roundel,post,play,rail,r}=shop(d);
-  d.view=[10,37];plate(12,6,D,0,1,-3);plate(12,6,D,0,1,3);
-  for(let x of [-1,1])for(let z of [-4,0,4])tile(2,4,W,x,2,z);
-  for(let a of [-1,1]){
-   plate(2,8,K,4*a,2,0);part(6143,L,a*4,5,0);part(18674,K,4*a,6,0);
-   for(let z of [-3,3]){part(6143,L,4*a,5,z);tile(2,2,B,4*a,6,z)}
-  }
-  for(let a of [-1,1]){
-   group(a<0?'west':'east',4*a,6,0);
-   plate(4,1,Y,2.5*a,7,0);post(D,4*a,10,0);
-   for(let x of [1,3])roundel(R,x*a,8,0)
-  }
-  group('orbiter');plate(2,4,W,0,3,-3);brick(2,2,R,0,6,-4);
-  part(3039,W,0,6,-2.5,180);tile(2,1,B,0,7,-2.5);tile(2,2,R,0,7,-4);
-  let period=5-r*.51,at=period*.68;
-  return play('Launch when both yellow arms swing clear.','tap',timed(at), (t,u,f,a,dt,end)=>{
-   let q=t%period/period,v=side=>ease((q-side)/.22)*ease((1-q)/.15),
-    west=v(.18),east=v(.40);
-   pose('west',0,0,0,west*-88);pose('east',0,0,0,east*88);
-   if(f){let ok=min(west,east)>.78;hit(0,3,2);end(t,ok,ok?'The capsule clears both locks.':'A red tip blocks the rail.',
-    v=>pose('orbiter',0,0,v*(ok?6.8:.34)),1.05)}
   })
  });
-
- machine(18,'Wind coupler',d=>{
-  const {group,pose,part,plate,brick,tile,hit,roundel,post,play,r}=shop(d);
-  d.view=[0,35];plate(16,6,G,0,1,0);
-  for(let x of [-4,4]){
-   plate(4,4,D,x,2,0);brick(2,2,K,x,5,0);
-   for(let h=8;h<=14;h+=3)part(6143,W,x,h,0);
-   part(18674,L,x,15,0)
+ machine(12,'Three harvests',d=>{
+  const {take,pose,hit,light,play,r}=shop(d);
+  d.view=[0,30];d.focus=[0,11,0,16,14];
+  let xs=[-2.2,-.5,1.3],order=[[2,0,1],[0,1,2],[1,2,0]][r],n=0,start=null,k=0;
+  for(let j=2;j>=0;j--){
+   take('fruit'+j,'Tomato conveyor',(_,i)=>i===3+2*j||i===4+2*j);
+   take('gear'+j,'Harvester chassis',(_,i)=>i===13+j)
   }
-  for(let x of [-1,1]){post(D,x+.5,4,2.5);roundel(Y,x+.5,5,2.5)}
-  for(let a of [-1,1]){
-   group(a<0?'wind':'line',4*a,15,0);
-   plate(6,1,a<0?B:G,3.5*a,16,0);plate(1,6,W,4*a,17,.5);
-   roundel(Y,a,17,0);roundel(L,6*a,17,0);
-   for(let z of [-2,3])roundel(R,4*a,18,z);
-   post(D,4*a,20,0);roundel(Y,4*a,21,0)
-  }
-  let angle=135+28*r,clock=3.8-.28*r;
-  return play('Point yellow at yellow. Slide the right rotor and release.','drag',
-    timed(clock,t=>mix(-.5,0,ease((t-1.1)/(clock-1.64)))),
-    (t,u,f,a,dt,end)=>{
-     let left=360*t/clock,right=a?u*170:angle;
-     pose('wind',0,0,0,left);pose('line',0,0,0,right);
-     if(f){let ok=cos(left*rad)>.86&&abs(right)<23;hit(0,ok?5:2,1.5);
-      end(t,ok,ok?'Power crosses the gap.':'The yellow contacts missed.',
-       v=>{if(ok){pose('wind',0,0,0,360*round(left/360)+90*v);pose('line',0,0,0,-90*v)}})}
-    })
- });
-
- machine(19,'The copper watch',d=>{
-  const {group,pose,part,plate,brick,tile,hit,roundel,post,play,rail,r}=shop(d);
-  d.view=[0,49];plate(12,6,B,0,1,0);plate(12,4,B,0,1,5);
-  for(let x of [-5,5]){plate(2,6,T,x,2,3);brick(2,2,H,x,5,1);brick(2,2,M,x,8,1);part(18674,H,x,9,1);post(M,x,12,1)}
-  brick(8,2,M,0,4,-2);for(let x of [-3.5,-1.5,1.5,3.5])brick(1,1,H,x,7,-2.5);
-  brick(2,2,D,0,7,-2);part(6143,D,0,10,-2);part(18674,K,0,11,-2);
-  for(let z of [3,5])rail(2,z,2,z===3?B:T);
-  group('sight',0,11,-2);plate(1,8,H,0,12,.5);
-  for(let z of [-3,4])roundel(z<0?R:Y,0,13,z)
-  group('ship');plate(2,4,N,0,3,4);brick(2,2,W,0,6,4);part(18674,L,0,7,4);post(R,0,10,4);
-  let at=3.2+r*.28;
-  const boat=t=>2.7*sin(t*1.46+.2),ray=t=>29*sin((t-at)*2.6+Math.asin(Math.asin(boat(at)/6)/rad/29));
-  return play('Tap when the yellow sight points at the red mast.','tap',timed(at),
-   (t,u,f,a,dt,end)=>{
-    let x=boat(t),y=ray(t);pose('ship',x);pose('sight',0,0,0,y);
-    if(f){let ok=abs(x-6*sin(y*rad))<.88;hit(x,3,1.4);end(t,ok,ok?'The harbor has your bearing.':'The ship slipped past.',v=>{if(ok)pose('ship',x,0,v*.9)})}
-   })
- });
-
- machine(20,'A year in a turn',d=>{
-  const {group,pose,part,plate,brick,tile,hit,roundel,post,play,r}=shop(d);
-  d.view=[0,63];
-  plate(8,8,M,0,1,0);
-  for(let x of [-5,5])plate(2,8,M,x,1,0);
-  for(let z of [-5,5])plate(8,2,M,0,1,z);
-  for(let a of [-1,1])for(let b of [-1,1])plate(4,4,H,3*a,2,3*b);
-  for(let [x,z] of [[0,-5],[5,0],[0,5],[-5,0]]){
-   part(6143,x===0&&z<0?Y:K,x,4,z);part(18674,x===0&&z<0?Y:K,x,5,z);roundel(x===0&&z<0?Y:W,x,6,z)
-  }
-  for(let a of [-1,1])for(let b of [-1,1])for(let c of [0,1]){
-   let x=a*(c?2.5:4.5),z=b*(c?4.5:2.5);post(D,x,5,z);roundel(W,x,6,z)
-  }
-  part(6143,K,0,4,0);part(6143,Y,0,7,0);part(18674,K,0,8,0);
-  group('minute',0,8,0);plate(1,8,D,0,9,-1.5);roundel(R,0,10,-5);post(Y,0,12,0);
-  group('hour',0,12,0);plate(1,6,K,0,13,-1.5);roundel(Y,0,14,-4);roundel(L,0,14,0);
-  let at=3.88-r*.38;
-  return play('Stop both hands at the yellow hour.','tap',timed(at),(t,u,f,a,dt,end)=>{
-   let x=(t-at)*135,y=(t-at)*45;pose('minute',0,0,0,x);pose('hour',0,0,0,y);
-   if(f){let ok=cos(x*rad)>.935&&cos(y*rad)>.958;hit(0,3,1);
-    end(t,ok,ok?'The year closes.':'One hand ran ahead.')}
-  })
- });
-
- machine(41,'The last charge',d=>{
-  const {group,pose,part,plate,brick,tile,hit,roundel,post,play,rail,r}=shop(d);
-  d.view=[2,38];
-  plate(12,6,L,0,1,0);
-  let target=[2,0,1][r],counts=[[2,3,1],[3,1,2],[3,2,1]][r],need=counts[target];
-  // A count of amber cells above the three postage trays.
-  brick(8,2,0,0,4,-2);brick(6,2,0,0,7,-2);plate(8,2,K,0,8,-2);
-  for(let j=0;j<3;j++){
-   let x=(j-1)*2;part(6143,j<need?Y:D,x,11,-2);part(18674,j<need?Y:D,x,12,-2);roundel(K,x,13,-2)
-  }
-  for(let x of [-5,5]){part(6143,G,x,4,-2);part(18674,K,x,5,-2);
-   for(let h of [8,11])post(D,x,h,-2);roundel(L,x,12,-2)}
-  for(let z of [0,2])rail(2,z,3,N);
-  lanes.forEach((x,j)=>{
-   group('packet'+j);plate(4,2,G,x,3,2);
-   for(let i=0;i<counts[j];i++)roundel(W,x+i-1.5,4,1.5);
-   roundel(K,x+1.5,4,2.5)
-  });
-  return play('Send one white stud per yellow cell.','tap',timed(3.56,axis(target)),
-   (t,u,f,a,dt,end)=>{
+  d.lanes=xs;
+  function auto(t){let j=min(k,2),f=t>=1.25+1.55*k;if(f)k++;return [axis(order[j]),f]}
+  return play('Tap each tomato as it pops up.','tap',auto,(t,u,f,a,dt,end)=>{
+   let j=order[n],fruit='fruit'+j,x=xs[j];
+   for(let i=0;i<3;i++)pose('gear'+i,0,0,0,0,(i===1?-1:1)*t*120);
+   if(start===null){
+    light(fruit,pulse(t));pose(fruit,0,3.5+sin(6*t),0);
     if(!f)return;
-    let j=index(u),ok=j===target;hit(lanes[j],2.4,1.4);
-    end(t,ok,ok?'The last charge was enough.':'The packet did not match.',
-     (v,q)=>pose('packet'+j,0,0,-2*(ok?v:sin(PI*q))),.89)
-   })
- });
-
- machine(42,'Spindle repair',d=>{
-  const {group,pose,part,plate,brick,tile,hit,roundel,post,play,r,ratchet}=shop(d);
-  d.view=[0,54];plate(16,6,N,0,1,0);
-  let xs=[-5,0,5];
-  for(let x of xs){
-   plate(4,4,x?L:Y,x,2,0);part(6143,D,x,5,0);part(18674,0,x,6,0);
-   for(let z of [-2.5,2.5])tile(4,1,x?K:Y,x,2,z);
-  }
-  // The spare shaft has a yellow frame. Its red timing mark must match its neighbors.
-  xs.forEach((x,j)=>{
-   group('crank'+j,x,6,0);plate(4,1,W,x-.5,7,0);plate(1,3,L,x,8,0);
-   post(R,x-2,10,0);roundel(R,x-2,11,0);roundel(K,x+1,8,0);
-   for(let z of [-1,1])roundel(H,x,9,z);part(6141,K,x,9,0);roundel(O,x,10,0)
-  });
-  let mark=[65,-110,135][r],click=ratchet();
-  return play('Turn the middle crank. Match all three red tips.','drag',into(mark/165),
-   (t,u,f,a,dt,end)=>{
-    let angle=a?u*165:0;
-    for(let j=0;j<3;j++)pose('crank'+j,0,0,0,j===1?angle:mark);
-    click(round(angle/15),0);
-    if(f){let ok=cos((angle-mark)*rad)>.922;hit(0,4,1.5);
-     end(t,ok,ok?'The three shafts turn as one.':'The middle shaft is out of phase.',v=>{
-      if(ok)for(let j=0;j<3;j++)pose('crank'+j,0,0,0,mix(j===1?angle:mark,mark+225,v))
-     },1.37)}
-   })
- });
-
- machine(43,'The shearing table',d=>{
-  const {group,pose,part,plate,brick,tile,hit,roundel,play,rail,ratchet,r}=shop(d);
-  d.view=[-6,44];plate(16,6,D,0,1,0);let gold=[2.5,-1.5,3.5][r],knock=ratchet();
-  for(let x of [-7,7]){brick(2,2,K,x,4,-2);part(6143,L,x,7,-2);part(18674,R,x,8,-2)}
-  for(let x of [-3,3]){
-   plate(6,2,R,x,2,-2);
-   for(let k=0;k<6;k++){let p=x-2.5+k;roundel(gold===p?Y:W,p,3,-1.5);tile(1,1,gold===p?Y:M,p,3,-2.5)}
-  }
-  for(let z of [0,2])rail(2,z,4,L);
-  group('shear');plate(2,2,K,0,3,1);part(18674,D,0,4,1);
-  plate(1,4,Y,0,5,.5);part(4589,R,0,8,1);tile(1,2,D,0,6,-1);
-  let at=3.44-r*.31;
-  let xAt=t=>5.5*sin((t-at)*(1.27+r*.21)+Math.asin(gold/5.5));
-  return play('Tap as the blade covers the gold bead.','tap',timed(at),
-   (t,u,f,a,dt,end)=>{
-    let x=xAt(t);pose('shear',x);knock(round(x-.5),x,.72);
-    if(f){let mark=round(x-.5)+.5,ok=mark===gold;hit(x,4,.92,0);
-     end(t,ok,ok?'The second sleeve still fits.':'One sleeve is short.',(v,q)=>pose('shear',mix(x,mark,v),0,-sin(PI*q)))}
-   })
- });
-
- machine(44,'The roof ferry',d=>{
-  const {group,pose,part,plate,brick,tile,hit,roundel,post,rail,play,r}=shop(d);
-  d.view=[5,27];plate(16,6,B,0,1,0);
-  let j=[0,2,1][r],target=lanes[j];
-  for(let x of [-6,-2,2,6])tile(4,2,T,x,2,0);
-  rail(2,2,4,B);
-  for(let x of lanes){
-   for(let sx of [-1.5,1.5])for(let z of [-2.5,-1.5])post(M,x+sx,4,z);
-   plate(4,2,H,x,5,-2);
-   if(x!==target){
-    brick(4,2,W,x,8,-2);part(3037,R,x,11,-2.5,180);tile(4,1,M,x,12,-2.5)
+    if(index(u)!==j){hit(x,.8);return end(t,false,'That tomato is still on the belt.')}
+    start=t;hit(x,1.5,.6);
    }
-  }
-  // A miniature passenger steps from a plank onto the vacant central landing pad.
-  group('pilot');part(6143,Y,target,8,-2);part(18674,N,target,9,-2);post(H,target,12,-2);roundel(R,target,13,-2);
-  group('barge');plate(6,4,N,0,3,1);plate(6,4,O,0,4,1);plate(2,2,W,0,5,1);
-  for(let side of [-1,1]){brick(1,4,O,2.5*side,7,1);tile(1,4,W,2.5*side,8,1)}
-  let driver=into(target/5),click=shop(d).ratchet();
-  return play('Bring the white pad to the yellow passenger. Release.','drag',driver,
-   (t,u,f,a,dt,end)=>{
-    let x=round(5*(a?u:.2));pose('barge',x);click(x,x);
-    if(f){let ok=x===target;hit(x,2,2);let landing=false;
-     end(t,ok,ok?'One more passenger aboard.':'Nobody could step across.',(v,q)=>{
-      if(!ok)return;
-      let leap=ease(q/.56),sail=ease((q-.56)/.44);
-      pose('pilot',-target*sail,4*sin(leap*PI),3*leap);pose('barge',target*(1-sail));
-      if(leap>=1&&!landing){landing=true;hit(x,3,1.75)}
-     },1.53)}
-   })
+   let v=ease((t-start)/.82);
+   pose(fruit,(lanes[j]*.65-x)*v,mix(3.5+sin(6*start),1.25-(14.75+j*2.5),v)+15*arc(v),-9*v,0,360*v);
+   light(fruit,.36*(1-v));
+   if(v===1){hit(lanes[j]*.65,1.8,.65);n++;start=null;if(n===3)end(t,true,'Three picked clean.')}
+  })
  });
-
- machine(45,'The shutter lamps',d=>{
-  const {group,pose,part,plate,brick,tile,hit,roundel,post,rail,play,r}=shop(d);
-  d.view=[0,21];plate(12,6,M,0,1,0);
-  let dead=[2,1,0][r],stamps=[.35,1,1.65];
-  lanes.forEach(x=>{
-   brick(4,2,K,x,4,-2);brick(2,2,D,x,7,-2);part(6143,Y,x,10,-2);
-   part(6143,Y,x,13,-2);part(18674,W,x,14,-2);roundel(Y,x,15,-2);
-   for(let side of [-1.5,1.5]){for(let h=7;h<=16;h+=3)post(L,x+side,h,-2.5)}
-   plate(4,1,D,x,17,-2.5);
-  });
-  for(let x of lanes){
-   tile(2,1,D,x,2,-.5);
-   for(let k of [-1.5,1.5]){
-    for(let h=4;h<=19;h+=3)brick(1,2,M,x+k,h,0);
-    roundel(Y,x+k,20,-.5)
-   }
-   brick(4,1,K,x,4,1.5);
-   tile(4,1,H,x,5,1.5)
-  }
-  lanes.forEach((x,j)=>{
-   group('shade'+j,x,2,0);
-   for(let i=1;i<=4;i++)brick(2,1,i===1?R:K,x,2+3*i,-.5);
-   tile(2,1,L,x,15,-.5);
-  });
-  let lift=(j,t)=>j===dead?0:ease((t-stamps[j])/.44);
-  return play(()=>d.t<2.2?'Watch the black shutters rise.':'Tap the shutter that stayed down.','tap',timed(3.7,axis(dead)),
-   (t,u,f,a,dt,end)=>{
-    lanes.forEach((x,j)=>pose('shade'+j,0,lift(j,t)*13));
-    if(t<2.2||!f)return;let j=index(u),ok=dead===j;hit(lanes[j],2.7,1.55);
-    end(t,ok,ok?'All three lamps are visible.':'That shutter was open.',v=>{if(ok)pose('shade'+j,0,v*13)},.86)
-   })
- });
-
- machine(46,'The loading docket',d=>{
-  const {group,pose,part,plate,brick,tile,hit,roundel,post,rail,play,r}=shop(d);
-  d.view=[4,35];plate(12,6,D,0,1,2);plate(12,4,D,0,1,-3);
-  const target=[1,0,2][r];
-  for(let x of [-5,-3,-1,1,3,5]){
-   tile(2,4,L,x,2,-1);tile(2,4,L,x,2,3)
-  }
-  for(let x of lanes){
-   for(let z of [-4.5,-3.5]){
-    for(let side of [-1.5,1.5])brick(1,1,M,x+side,4,z)
-   }
-   plate(4,2,K,x,5,-4);plate(4,2,D,x,6,-4)
-  }
-  lanes.forEach((x,j)=>{
-   group('truck'+j);
-   plate(4,4,K,x,3,-1);brick(4,1,Y,x,6,.5);
-   tile(2,1,O,x,7,.5);for(let s of [-1.5,1.5]){roundel(K,x+s,7,.5);roundel(W,x+s,4,-.5)}
-   brick(2,2,H,x,6,-2);tile(2,2,M,x,7,-2);
-   group('flag'+j,x+1.5,6,-4.5);
-   post(D,x+1.5,9,-4.5);plate(3,1,K,x+.5,10,-4.5);
-   brick(2,1,j===target?G:D,x,13,-4.5);brick(1,1,K,x+1.5,13,-4.5);tile(3,1,L,x+.5,14,-4.5)
-  });
-  // Blind side faces forward after the bay marker turns a quarter turn.
-  const angle=t=>-90*ease((t%9-1.75)/.6)*ease((9-t%9)/.6);
-  return play(()=>d.t%9<2.35||d.t%9>8.4?'Remember the green bay.':'Send the truck from the green bay.','tap',timed(3.98,axis(target)),
-    (t,u,f,a,dt,end)=>{
-     lanes.forEach((x,j)=>pose('flag'+j,0,0,0,angle(t)));
-     if(!f||t%9<2.35||t%9>8.4)return;let j=index(u),ok=j===target;hit(lanes[j],2.55,1.5);
-     end(t,ok,ok?'The crate left on the right truck.':'The wrong bay opened.',
-      (v,q)=>{pose('truck'+j,0,0,ok?4*v:sin(PI*q));pose('flag'+target,0,0,0,-90*(1-v))},1.02)
-    })
- });
-
- machine(47,'Two clear blocks',d=>{
-  const {group,pose,part,plate,brick,tile,hit,roundel,post,rail,play,r}=shop(d);
-  d.view=[0,24];plate(16,6,D,0,1,0);
-  for(let z of [0,2])rail(2,z,4,z?L:K);
-  for(let x of [-4,4]){
-   brick(4,2,N,x,4,-2);
-   for(let h=7;h<=13;h+=3)part(6143,D,x,h,-2);
-   part(18674,W,x,14,-2)
-  }
-  for(let j of [0,1]){
-   let x=j?4:-4;
-   group('signal'+j,x,14,-2);plate(1,3,K,x,15,-2);
-   for(let z of [-3,-1]){brick(1,1,z===-3?G:R,x,18,z);brick(1,1,z===-3?G:R,x,21,z)}
-   for(let h of [18,21])brick(1,1,K,x,h,-2);tile(1,3,K,x,22,-2)
-  }
-  group('engine');plate(6,2,K,-5,3,1);brick(6,2,R,-5,6,1);
-  brick(2,2,D,-7,9,1);tile(2,2,Y,-7,10,1);part(6143,K,-3,9,1);part(18674,L,-3,10,1);
-  let T=5.8-.42*r,at=.68*T;
-  return play('Run the train when both signals face green.','tap',timed(at),
-   (t,u,f,a,dt,end)=>{
-    let v=t%T/T,clear=[];
-    for(let j=0;j<2;j++){
-     let start=j?.48:.17,k=ease((v-start)/.105)*ease(((j?.98:.85)-v)/.1);
-     pose('signal'+j,0,0,0,180*k);clear.push(k>.92)
-    }
-    if(f){let ok=clear.every(Boolean);hit(-4,4,2.3);
-     end(t,ok,ok?'The line is clear.':'A block is still occupied.',
-      v=>pose('engine',v*(ok?10:.48)),1.4)}
-   })
- });
-
- machine(48,'Fly loft',d=>{
-  const {group,pose,part,plate,brick,tile,hit,roundel,post,rail,play,ratchet,r}=shop(d);
-  d.view=[-6,17];plate(12,6,K,0,1,0);
-  let goal=[13,10,16][r],click=ratchet();
-  for(let x of [-5,5]){
-   for(let z of [-2,0,2])brick(2,2,D,x,4,z);
-   for(let h=7;h<=22;h+=3){
-    for(let z of [-1.5,1.5])brick(2,1,h===goal?Y:M,x,h,z);
-    brick(1,2,h===goal?Y:D,x+Math.sign(x)*.5,h,0)
-   }
-   plate(2,4,K,x,23,0);part(18674,D,x,24,0);roundel(Y,x,25,0)
-  }
-  for(let z of [-1.5,1.5])plate(12,1,M,0,24,z);
-  group('bill');plate(10,2,K,0,5,0);brick(2,1,Y,-4,8,.5);brick(2,1,Y,4,8,.5);
-  brick(6,1,Y,0,8,.5);brick(8,1,W,0,8,-.5);plate(8,2,R,0,9,0);
-  for(let x of [-2.5,-.5,1.5])tile(1,2,W,x,10,0);
-  let at=3.85-r*.32,w=1.55+r*.21,
-   position=t=>7*(1+sin((t-at)*w+Math.asin((goal-8)/7-1)));
-  return play('Tap to stop the yellow band level with the brass stops.','tap',timed(at),
-   (t,u,f,a,dt,end)=>{
-    let y=position(t);pose('bill',0,y);click(round(y),0,1.2);
-    if(f){
-     let ok=abs(8+y-goal)<1.47;hit(0,5,2.4);
-     end(t,ok,ok?'Both guides caught.':'The sign slides back down.',v=>pose('bill',0,mix(y,ok?goal-8:0,v)),.75)
-    }
-   })
- });
-
- machine(49,'The dipping buoy',d=>{
-  const {group,pose,part,plate,brick,tile,hit,roundel,post,rail,play,ratchet,r}=shop(d);
-  d.view=[-3,26];plate(12,6,N,0,1,0);
-  for(let z of [0,2])rail(2,z,3,T);
-  let chosen=[2,1,0][r],click=ratchet();
-  for(let x of lanes){
-    for(let s of [-1.5,1.5]){post(W,x+s,4,-2.5);roundel(N,x+s,5,-2.5)}
-    part(6143,B,x,4,-2);part(18674,K,x,5,-2)
-  }
-  lanes.forEach((x,j)=>{
-   group('beacon'+j,x,5,-2);plate(1,3,K,x,6,-2);brick(1,1,Y,x,9,-3);brick(1,1,R,x,9,-1);
-   brick(1,1,K,x,9,-2);tile(1,3,L,x,10,-2)
-  });
-  group('pilot');plate(4,2,N,0,3,1);brick(2,2,W,0,6,1);part(18674,L,0,7,1);post(R,0,10,1);
-  for(let x of [-1.5,1.5])tile(1,2,O,x,4,1);
-  return play(()=>d.t%9<2.17?'Remember the buoy that turns yellow.':'Pilot the boat to that buoy. Release.','drag',
-   into(chosen-1,4.2),(t,u,f,a,dt,end)=>{
-    let pulse=ease((t%9-.47)/.44)*ease((2.12-t%9)/.45);pose('beacon'+chosen,0,0,0,180*pulse);
-    let x=a?round(4*u):0;pose('pilot',x);click(x,x);
-    if(t%9<2.17||!f)return;
-    let ok=abs(x-lanes[chosen])<=1;hit(x,3,1.4);end(t,ok,ok?'The pilot found the channel.':'The beacon is on another buoy.',
-     v=>{pose('beacon'+chosen,0,0,0,180*v);if(ok)pose('pilot',mix(x,lanes[chosen],v))},.7)
-   })
- });
-
- machine(50,'The finish slit',d=>{
-  const {group,pose,part,plate,brick,tile,hit,roundel,post,rail,play,r}=shop(d);
-  d.view=[1,19];plate(16,6,G,0,1,0);
-  for(let z of [-1,1])rail(2,z,4,H);
-  let target=[0,-2,2][r],at=3.42-.31*r;
+ machine(13,'Pearl seam',d=>{
+  const {take,pose,hit,light,play,ratchet,r}=shop(d);
+  d.view=[0,43];d.focus=[0,11,0,17,14];
+  const seam=[-2,2,0][r],tick=ratchet();
+  take('snips','Tailors and scissors',a=>a[14]==='18920.dat');
   for(let s of [-1,1]){
-   brick(2,1,K,target,4,2.5*s);
-   for(let k of [-.5,.5]){
-    let x=target+k;
-    post(Y,x,7,s*2.5);
-    if(s<0){for(let h=10;h<=19;h+=3)post(h%2?Y:K,x,h,-2.5);roundel(W,x,20,-2.5)}
-    else roundel(Y,x,8,2.5)
-   }
+   take('reel'+s,'Silk reels',a=>a[2]*s>0&&a[14]!=='6143.dat',5*s,16.25,4);
+   let row=take('trim'+s,'Cutting table',a=>a[14]==='98138.dat'&&(a[2]/20-seam)*s>0);
+   for(let a of row.rows)if(abs(a[2]/20-seam)<1)a[1]=Y;
   }
-  group('runner');plate(6,4,D,0,3,0);
-  // The horse origin is 57 LDU above its footing. Rotate its -Z muzzle toward +X.
-  part('10509p01',M,.2,3+57/8,0,-90);
-  part('4491b',Y,.2,3+65/8,0,-90);
-  let speed=.81+r*.12;
-  return play('Tap when the yellow saddle crosses the striped post.','tap',timed(at),
-   (t,u,f,a,dt,end)=>{
-    let x=5*sin((t-at)*speed+Math.asin(target/5));pose('runner',x);
-    if(f){let ok=abs(x-target)<.93;hit(x,2,.56,0);end(t,ok,ok?'The saddle is on the stripe.':'The shutter caught the wrong moment.')}
-   })
+  return play('Slide the scissors between the gold beads.','drag',into(seam/8),(t,u,f,a,dt,end)=>{
+   let x=clip(round(8*u),-5,5);tick(x,x);pose('snips',x-1.5,.75,0,0,55);
+   for(let s of [-1,1])pose('reel'+s,0,0,0,0,s*x*24);
+   if(f){
+    let ok=x===seam;hit(x,1.5,.5);
+    end(t,ok,ok?'Both hems are intact.':'You cut through the pattern.',v=>{
+     pose('snips',x-1.5,.75+arc(v),1.3*v,12*arc(v),55);
+     if(ok)for(let s of [-1,1]){
+      pose('trim'+s,.85*s*v,0,0);pose('reel'+s,0,0,0,0,s*(x*24+95*v));
+     }
+    },.85)
+   }
+  })
+ });
+ machine(14,'Roof drop',d=>{
+  const {take,pose,hit,light,play,r}=shop(d);
+  d.view=[0,49];d.focus=[0,14,0,22,18];
+  let x=[4.5,-5,4.5][r],m=0;
+  take('roof','Stilt houses',(_,i)=>x>0?i===38||i===39:i===18||i===19).rows.forEach(row=>row[1]=R);
+  take('support','Hover platform',(_,i)=>i<4);
+  take('parcel','Rescue crew',(_,i)=>i===34).rows[0][1]=W;
+  return play('Line up the red pilot with the red roof.','drag',into(x/10),(t,u,f,a,dt,end)=>{
+   m=clip(10*u,-5,5);let h=.65+.6*sin(t*3);
+   light('roof',pulse(t)+.15);
+   for(let k of ['support','Hover platform','Rescue crew','parcel'])pose(k,m,k==='support'?0:h,-2.15);
+   if(f){
+    let ok=abs(m-x)<1.4;hit(m,2,.7);
+    end(t,ok,ok?'Supplies delivered.':'Too far from the roof.',v=>{
+     pose('parcel',mix(m,ok?x:m,v),mix(h,ok?1.5:-4,v)+18*arc(v),-2.15+9.65*v,0,360*v);
+     if(ok)light('roof',.3*(1-v))
+    },.96)
+   }
+  })
+ });
+
+ machine(15,'Catch the falling chord',d=>{
+  const {take,pose,hit,light,play,r}=shop(d);
+  d.view=[-5,23];d.focus=[0,14,0,18,15];
+  for(let j=2;j>=0;j--)take('key'+j,'Falling keys',(_,i)=>i===2*j||i===2*j+1);
+  // Three falling keys oscillate with a shared beat. Stop them as they flatten into one bank.
+  const period=3.6-r*.4;
+  function keys(t){
+   let bend=sin(t*PI*2/period),fall=(1-cos(t*PI*2/period))/2;
+   for(let j=0;j<3;j++){
+    let p=d.groups['key'+j].pivot,[x,h,z]=p;
+    pose('key'+j,(-5+2*j-x)*fall,(11.8-h)*fall,(-2-z)*fall,0,(24+13*j)*fall+22*bend,-40*fall);
+    light('key'+j,fall>.94?.45:0)
+   }
+   return fall
+  }
+  return play('Tap when the three falling keys form a row.','tap',timed(1.5*period),(t,u,f,a,dt,end)=>{
+   let fall=keys(t);
+   if(f){
+    let ok=fall>.925;hit(-3,2,.85);
+    end(t,ok,ok?'The organ sings again.':'The keys are still falling.',v=>{
+      if(ok){keys(1.5*period);light('Cathedral glass',.7*arc(v));light('Pipe organ',.32*arc(v))}
+      else keys(t+v*.5)
+    },.8)
+   }
+  })
+ });
+ machine(16,'The burning map',d=>{
+  const {take,pivot,pose,hit,light,play,ratchet,r}=shop(d);
+  d.view=[0,53];d.focus=[0,7,1,17,15];
+  let side=[-1,1,-1][r],target=side===1?-18:-91,tick=ratchet();
+  take('smoke','Two vents',a=>a[2]*side>0&&a[14]==='15470.dat');
+  pivot('Burning map',0,10,0);
+  return play('Turn the flames toward the smoking vent.','drag',into((target+54)/85),(t,u,f,a,dt,end)=>{
+   let theta=round((85*u-54)/6)*6;
+   pose('Burning map',0,0,0,theta);tick(theta,0);
+   let puff=3+4.7*(1+sin(4*t));
+   pose('smoke',0,puff);light('smoke',pulse(t));
+   if(f){
+    let ok=abs(theta-target)<16;hit(4*side,2,1.4);
+    end(t,ok,ok?'Pressure released.':'The other vent is still active.',v=>{
+     pose('smoke',0,puff+9*v,0,180*v);
+     pose('Burning map',0,ok?0:4*arc(v),0,mix(theta,ok?target:theta+30,v));
+     light('Two vents',ok?.6*arc(v):0)
+    },.94)
+   }
+  })
+ });
+ machine(17,'Clear the launch rails',d=>{
+  const {take,pose,hit,light,play,r}=shop(d);
+  d.view=[3,31];d.focus=[0,10,0,17,15];
+  take('astronaut','EVA warning',(_,i)=>i<13);
+  take('signal','Oxygen tank and signal',(_,i)=>i===14||i===15);
+  take('rails','Magnetic launch rails',a=>a[14]==='2431.dat');
+  let cycle=3.95-.45*r;
+  return play('Tap to launch when the rails flash.','tap',timed(cycle),(t,u,f,a,dt,end)=>{
+   let clear=cos(2*PI*(t-cycle)/cycle)>.61&&t>cycle/2;
+   light('signal',clear?0:.45+pulse(t));light('rails',clear?.88:0);
+   pose('astronaut',0,clear?.55:0,0,clear?-50:-25);
+   if(f){
+    hit(2,2,1.7);
+    if(!clear)return end(t,false,'Red signal. Hold the launch.');
+    end(t,true,'Clear of the hangar.',(v,q)=>{
+     let jump=ease(q/.54),speed=ease((q-.54)/.46);
+     pose('astronaut',-4*jump,3*jump+8*arc(jump),-4*speed,-50+50*jump,0,speed*23);
+     light('rails',.82*(1-speed));
+    },1.2)
+   }
+  })
+ });
+ machine(18,'The wind horse',d=>{
+  const {take,pose,hit,light,play,ratchet,r}=shop(d);
+  d.view=[0,17];d.focus=[0,14,1.5,19,17];
+  for(let s of [-1,1])take('fan'+s,'Wind farm',a=>a[14]==='4617b.dat'&&a[2]*s>0);
+  take('lead','Worker and power line',(_,i)=>i>10);
+  // Front rotors begin at +48 and -48 degrees. Each has 120-degree symmetry.
+  let left=[0,-53,58][r],goal=left-24+(r===1?120:0),tick=ratchet();
+  return play('Turn the right blades to match the left.','drag',into(goal/90),(t,u,f,a,dt,end)=>{
+   let right=round(15*u)*6,ok=abs((right-goal)/120-round((right-goal)/120))<.11;
+   pose('fan-1',0,0,0,0,left);pose('fan1',0,0,0,0,right);
+   tick(right,6);light('lead',ok?.72:0);light('fan1',ok?.35:0);
+   if(f){
+    hit(6,1.5,1);
+    end(t,ok,ok?'The horse has power.':'The blades are out of step.',(v,q)=>{
+     if(!ok)return;
+     pose('fan-1',0,0,0,0,left+420*q*q);pose('fan1',0,0,0,0,right+420*q*q);
+     pose('Mechanical horse',0,5*arc(v),-1.8*v,0,16*arc(v));
+     light('Mechanical horse',.45*arc(v))
+    },1.15)
+   }
+  })
+ });
+ machine(19,'The seawall eye',d=>{
+  const {take,pose,hit,light,play,r}=shop(d);
+  d.view=[0,66];d.focus=[0,4,-1,17,16];
+  take('iris','Searchlight',(_,i)=>i>=2&&i<=4);
+  take('foam','Seawall and waves',(_,i)=>i===3);
+  const crest=d.groups.foam.rows[0];crest[1]=11;crest[3]-=24;
+  // Leave the outer corner open, rather than a hole in the center of the water.
+  const endWave=d.groups['Seawall and waves'].rows[10];endWave[2]=60;endWave[4]=-100;
+  let speed=[1.45,1.82,2.1][r],place=t=>1+1.95*sin(t*speed),auto=t=>(place(t)-1)/2.6;
+  return play('Track the teal wave. Release with the eye above it.','drag',timed(3.65,auto),(t,u,f,a,dt,end)=>{
+   let wave=place(t),x=clip(2.6*u,-2,2),ok=abs(1+x-wave)<.72;
+   pose('foam',wave-3,.4+.65*cos(4*t));light('foam',.4);
+   pose('iris',x,1);light('iris',ok?.8:.08);
+   if(f){
+    hit(1+x,2,.75);
+    end(t,ok,ok?'The fort spotted the swell.':'The wave passed unseen.',v=>{
+     pose('foam',wave-3,.4-.65*v,-1.6*v,0,0,35*arc(v));
+     light('Seawall and waves',ok?.6*arc(v):0)
+    },.8)
+   }
+  })
+ });
+ machine(20,'The clockwork gate',d=>{
+  const {take,pose,hit,light,play,r}=shop(d);
+  d.view=[0,18];d.focus=[0,14,2,18,15];
+  for(let s of [-1,1]){
+   take('wheel'+s,'Clockwork gate',a=>a[14]==='3648b.dat'&&a[2]*s>0);
+   take('pinion'+s,'Clockwork gate',a=>a[14]==='4019.dat'&&a[2]*s>0)
+  }
+  take('crown','Clockwork gate',a=>a[2]===0&&a[14]==='4019.dat');
+  const cycle=3.7-r*.38;
+  function spin(t){
+   for(let s of [-1,1]){
+    pose('wheel'+s,0,0,0,0,s*t*54);pose('pinion'+s,0,0,0,0,-s*t*81)
+   }
+   pose('crown',0,0,0,0,90*t)
+  }
+  return play('Tap as the crystal passes under the top gear.','tap',timed(cycle*1.25),(t,u,f,a,dt,end)=>{
+   let x=3.1*cos(2*PI*t/cycle);spin(t);
+   pose('Crystal and gear',x-1.5,4,0,0,0);
+   if(f){
+    let ok=abs(x)<1;hit(x,2,1.3);
+    end(t,ok,ok?'The lock turns.':'The crystal misses the lock.',v=>{
+     pose('Crystal and gear',mix(x,ok?0:x,v)-1.5,mix(4,ok?0:-10,v),3.5*v*ok,0,0);
+     if(ok){spin(t+v*1.8);light('Clockwork gate',.57*arc(v))}
+    },.95)
+   }
+  })
+ });
+
+ machine(41,'One bar left',d=>{
+  const {take,pose,hit,light,play,r}=shop(d);
+  d.view=[0,18];d.focus=[0,12,-.5,16,12];
+  const swap=r===1,side=swap?1:-1;
+  // The white grille spells a text packet. Its route costs the last bar.
+  take('beacon','signal',(_,i)=>i===3);
+  take('lines','p0',(_,i)=>i>2);
+  take('lens','p1',(_,i)=>i>2);
+  let off=swap?6:0;
+  for(let n of ['p0','lines'])pose(n,off);
+  for(let n of ['p1','lens'])pose(n,-off);
+  return play('One bar left. Tap the message with white lines.','tap',timed(3.05,side*.5),(t,u,f,a,dt,end)=>{
+   light('beacon',pulse(t)+.25);
+   if(f){
+    let ok=u*side>0,name=ok?'lines':'lens';
+    hit(3*Math.sign(u),1,.6);
+    end(t,ok,ok?'Message sent.':'The photo needs more power.',v=>{
+     let s=ok?side:-side,hop=ok?v:arc(v)*.24;
+     pose(name,(ok?off:-off)-3*s*hop,13*hop+7*arc(hop),4*hop);
+     light(name,arc(v)*.8);light('beacon',ok?.92*v:0)
+    },1.03)
+   }
+  })
+ });
+ machine(42,'Set the timing',d=>{
+  const {pose,pivot,hit,light,play,ratchet,r}=shop(d);
+  d.view=[0,12];d.focus=[0,8,-1,15,10];
+  let goal=[90,-45,135][r],tick=ratchet();
+  for(let j=0;j<3;j++){
+   const key='p'+j;
+   pivot(key,lanes[j],5.5,-2.5);
+   // Move the red index caps off the rotation axis, so phase is readable.
+   d.groups[key].rows[1][2]+=20;
+   pose(key,0,0,0,0,goal)
+  }
+  return play('Turn the middle gear. Match all three red marks.','drag',into(goal/180),(t,u,f,a,dt,end)=>{
+   let ang=15*round(12*u),ok=abs(ang-goal)<=15;
+   pose('p1',0,0,0,0,ang);pose('prop',0,0,0,0,ang+57);
+   light('p1',ok?.45:0);tick(ang,0);
+   if(f){
+    hit(0,2,1.3);
+    end(t,ok,ok?'The gears mesh.':'The timing is off.',v=>{
+     if(ok)for(let j=0;j<3;j++)pose('p'+j,0,0,0,0,goal+(j===1?-1:1)*270*v);
+     pose('prop',0,-1.5*v,-v,0,ang+57+v*22)
+    },1)
+   }
+  })
+ });
+ machine(43,'The last stitch',d=>{
+  const {pose,hit,light,play,r}=shop(d);
+  d.view=[0,40];d.focus=[0,9,-1,16,11];
+  const j=[8,3,6][r],mark=j-5.5,speed=1.05+.16*r;
+  for(let i=0;i<12;i++)d.groups['a'+i].rows[1][1]=i===j?Y:W;
+  let at=(2*PI-Math.acos(mark/4.55))/speed;
+  return play('Tap to snip at the gold stitch.','tap',timed(at),(t,u,f,a,dt,end)=>{
+   let x=4.55*cos(t*speed);
+   pose('prop',x,2.2,-1.1,0,75);light('a'+j,pulse(t)*.48);
+   if(f){
+    let ok=abs(mark-x)<.88;hit(x,1.35,.4);
+    end(t,ok,ok?'The hem fits.':'You cut the wrong stitch.',(v,q)=>{
+     pose('prop',x,2.2-1.2*arc(v),-1.1+2.4*v,0,75);
+     for(let i=0;i<12;i++)pose('a'+i,(i-5.5<x?-1:1)*ease((q-.42)/.58),0,0)
+    },.85)
+   }
+  })
+ });
+ machine(44,'The last ferry',d=>{
+  const {pose,hit,light,play,r}=shop(d);
+  d.view=[-2,30];d.focus=[0,9,0,18,14];
+  let period=4.3-r*.42;
+  return play('Tap to board when the ferry is centered.','tap',timed(.75*period),(t,u,f,a,dt,end)=>{
+   let x=-5*cos(2*PI*t/period),swell=.38+.35*sin(5*t);
+   pose('prop',x,swell);pose('guest',0,abs(x)*.12);light('guest',pulse(t)*.42);
+   if(f){
+    let ok=abs(x)<1.46;hit(0,1,1.2);
+    end(t,ok,ok?'All aboard.':'The ferry slipped past.',(v,q)=>{
+     let j=ok?ease(q/.62):.33*arc(v),away=ok?ease((q-.62)/.38):0;
+     pose('guest',j*x+away*2,9*arc(j),-4.5*j-3*away);
+     pose('prop',x+away*2,swell*(1-j),-3*away);
+    },1.22)
+   }
+  })
+ });
+ machine(45,'Lamp test',d=>{
+  const {pose,hit,light,play,r}=shop(d);
+  d.view=[0,24];d.focus=[0,10,-1.5,15,12];
+  d.take('technician','set',(_,i)=>i>=78&&i<88);pose('technician',-2);
+  const dead=[2,0,1][r];d.lanes=['lamp0','lamp1','lamp2'];
+  for(let j=0;j<3;j++)for(let row of d.groups['lamp'+j].rows)row[1]=j===dead?D:Y;
+  return play('Tap the dark bulb to reseat it.','tap',timed(3.45,axis(dead)),(t,u,f,a,dt,end)=>{
+   for(let i=0;i<3;i++)if(i!==dead)light('lamp'+i,.22+pulse(t+i*2));
+   if(f){
+    let pick=index(u),ok=pick===dead;hit(lanes[pick],1.15,.55);
+    end(t,ok,ok?'All three lit.':'That bulb was working.',v=>{
+     pose('lamp'+pick,0,4*arc(v),0,180*v);
+     light('lamp'+pick,ok?1.8*v:.5*(1-v))
+    },.86)
+   }
+  })
+ });
+ machine(46,'Night dispatch',d=>{
+  const {take,pose,hit,light,play,r}=shop(d);
+  d.view=[0,22];d.focus=[0,10,-2,17,12];
+  let bay=[2,0,1][r],base=lanes[bay],x=0;
+  take('driver','set',(_,i)=>i>=112);pose('driver',-2.4);
+  // Put the green board behind the yellow shutter, the black frame behind both.
+  for(let j=0;j<3;j++){
+   pose('stand'+j,0,0,.8);
+   // A full-height door screens the signal when closed.
+   const front=d.groups['p'+j].rows;
+   front[3][3]-=24;
+   const slat=take('p'+j,'stand'+j,(_,i)=>i===3).rows.at(-1);
+   slat[1]=Y;slat[4]=front[0][4];
+   const cap=take('p'+j,'stand'+j,(_,i)=>i===3).rows.at(-1);
+   cap[4]=front[0][4];cap[3]=-112;
+   pose('p'+j,0,0,-.86);
+  }
+  pose('signal',base-4,0,1.27);
+  const cab=take('prop','signal',(_,i)=>i===4).rows.at(-1);
+  cab[2]=0;cab[3]=-96;cab[4]=-100;
+  return play(()=>d.t<2.1?'Remember the green bay.':'Park the truck at the green bay from memory.','drag',into(base/7,4.3),(t,u,f,a,dt,end)=>{
+   let phase=t%7,open=phase<2.15?1-ease((phase-1.35)/.8):ease((phase-6.45)/.55);
+   light('signal',open*.6);
+   for(let j=0;j<3;j++)pose('p'+j,0,14*open,-.86);
+   x=clip(7*u,-5,5);pose('prop',x);
+   if(!f||open>.05)return;
+   let ok=abs(x-base)<1.25,door=index(x/6);hit(x,2,1.6);
+   end(t,ok,ok?'Dispatch confirmed.':'That bay is empty.',v=>{
+    pose('p'+door,0,13*v,-.86);
+    pose('prop',mix(x,lanes[door],v),0,ok?v*1.9:0);
+    light('signal',.55*v)
+   },.94)
+  })
+ });
+ machine(47,'Clear the line',d=>{
+  const {take,pivot,pose,hit,light,play,r}=shop(d);
+  d.view=[0,15];d.focus=[0,10,0,24,14];
+  let first=r===1?1:0,step=0,prev=-1,c=0;
+  // Two semaphore discs. Swing each red shutter down to reveal a green lens.
+  for(let j=0;j<2;j++){
+   let x=j?5:-5;
+   take('clear'+j,'stand'+x,a=>a[14]==='98138.dat').rows[0][1]=G;
+   pivot('p'+j,x,14,1.6)
+  }
+  function auto(t){let j=c===0?first:1-first,f=c<2&&t>=1.85+c*1.6;if(f)c++;return [j?.52:-.52,f]}
+  return play('Tap the flashing signals in turn.','tap',auto,(t,u,f,a,dt,end)=>{
+   let j=step===0?first:1-first;
+   pose('train',first?10:-10);
+   for(let i=0;i<2;i++){
+    let down=i===first&&step>0?ease((t-prev)/.35):0;
+    pose('p'+i,0,0,0,0,down*150);
+    light('p'+i,i===j?.5+.5*sin(9*t):0);light('clear'+i,down*.72)
+   }
+   if(!f)return;
+   let chosen=u>=0?1:0;hit(chosen?5:-5,1.2,.7);
+   if(chosen!==j)return end(t,false,'Wait for the flashing signal.');
+   prev=t;step++;
+   if(step===2)end(t,true,'The line is clear.',(v,q)=>{
+    pose('p'+j,0,0,0,0,150*ease(q/.25));
+    light('clear'+j,.65*v);light('p'+j,0);
+    pose('train',(first?1:-1)*(10-25*ease((q-.17)/.83)));
+   },1.45)
+  })
+ });
+ machine(48,'Fly tower',d=>{
+  const {take,pose,hit,light,play,r}=shop(d);
+  d.view=[0,7];d.focus=[0,15,0,17,16];
+  for(let s of [-1,1])take('wheel'+s,'set',a=>a[14]==='3648b.dat'&&a[2]*s>0);
+  take('stops','set',a=>a[14]==='3004.dat'&&a[1]===Y);
+  // The two outside lamps and the uprights occupied one layer in the source.
+  // Route the cable heads above the lamps.
+  for(let a of d.groups.prop.rows)if(a[14]==='3062b.dat')a[3]-=24;
+  let target=14.75-1.5-3.5,cycle=4.5-.37*r;
+  const at=cycle*(1-Math.acos(1-target/8)/(2*PI));
+  function lift(h){
+   pose('prop',0,h);
+   for(let s of [-1,1])pose('wheel'+s,0,0,0,0,s*15*h)
+  }
+  return play('Brake when the orange stripe meets both yellow stops.','tap',timed(at),(t,u,f,a,dt,end)=>{
+   let height=8-8*cos(2*PI*t/cycle);
+   lift(height);light('stops',.36);
+   if(f){
+    let ok=abs(height-target)<2.2;hit(0,2.7,2);
+    end(t,ok,ok?'The bar holds level.':'The stripe missed the stops.',v=>{
+     lift(mix(height,ok?target:0,v)+arc(v)*.6);
+     light('prop',ok?.55*v:0)
+    },.75)
+   }
+  })
+ });
+ machine(49,'Harbor watch',d=>{
+  const {pose,hit,light,play,r}=shop(d);
+  d.view=[0,24];d.focus=[0,8,-1,16,12];
+  let route=[[2,0,1],[0,1,2],[1,2,0]][r],leg=0,arrived=-1,x=0;
+  function auto(t){
+   let i=min(2,floor(t/2)),from=i?lanes[route[i-1]]:0,to=lanes[route[i]];
+   return [mix(from,to,ease((t-i*2)/1.12))/7,false]
+  }
+  return play('Hold the launch under each flashing beacon.','drag',auto,(t,u,f,a,dt,end)=>{
+   x=clip(7*u,-5,5);
+   let j=route[leg],target=lanes[j];
+   if(a&&abs(x-target)<1.16){if(arrived<0)arrived=t}else arrived=-1;
+   let progress=arrived<0?0:clip((t-arrived)/.76);
+   for(let i=0;i<3;i++){
+    light('p'+i,i===j?.5+pulse(t):0);
+    pose('p'+i,0,i===j?1.2+.75*sin(t*5):0)
+   }
+   pose('prop',x,abs(.48*sin(4*t)),1.9*progress,0,3*sin(t*4));
+   if(progress===1){
+    hit(target,1,.65);arrived=-1;leg++;
+    if(leg===3)end(t,true,'All three beacons checked.',v=>{
+     pose('prop',x,.2,1.9-4*v);light('p'+j,1-v)
+    },.94)
+   }else if(f&&abs(x-target)>1.16)end(t,false,'Wrong beacon. Watch the light.')
+  })
+ });
+ machine(50,'Photo finish',d=>{
+  const {take,pose,hit,light,play,r}=shop(d);
+  d.view=[0,32];d.focus=[0,9,-1,19,13];
+  take('camera crew','set',(_,i)=>i>=32&&i<=43);
+  d.groups.prop.rows[1][1]=R;
+  take('finish','set',a=>a[14]==='63864.dat'&&a[1]===Y);
+  // Bring the photographer off the track. Keep the saddle as the timing reference.
+  pose('camera crew',0,0,-2.75);
+  const cycle=4.55-.48*r;
+  return play('Tap when the red saddle crosses yellow.','tap',timed(cycle*.75),(t,u,f,a,dt,end)=>{
+   let x=6*cos(2*PI*t/cycle),h=1.15*abs(sin(9*t));
+   let yaw=180*ease(.5+1.75*sin(2*PI*t/cycle));
+   pose('prop',x,h+1,0,yaw,4*sin(9*t));
+   light('finish',.42);
+   if(f){
+    let ok=abs(x)<1.35;hit(-5,1,.4);
+    end(t,ok,ok?'Photo finish.':'The saddle missed the line.',v=>{
+     light('camera crew',max(0,2-7*v));light('prop',max(0,1.2-5*v))
+    },.72)
+   }
+  })
  });
 })();
 
+
 ;
-// SCION • chapters 21–30. Heights are measured at the top face, in plates.
+// The original stage pieces are also the actors and controls. Subsets here are
+// selected from the source step before any rows move into their own pivots.
 ;(()=>{
-const {sin,cos,PI,abs,round,floor,max,min}=Math, rad=PI/180,
-  cap=(x,a=0,b=1)=>min(b,max(a,x)), smooth=x=>(x=cap(x),x*x*(3-2*x)),
-  near=(x,y,r)=>abs(x-y)<r, lane=u=>round(cap(1+u*1.55,0,2)),
-  signs=[-1,1], lanes=[0,1,2],
-  W=15,K=0,S=71,I=72,R=4,Y=14,O=25,B=1,C=3,G=2,L=10,N=19,H=70,M=22,
-  tapAt=(...ts)=>{let i=0;return t=>t>=ts[i]?(i++,true):false};
-function kit(d){
-  const {part,brick:b,plate:p,tile:f,group:g,pose:q}=d;
-  const coin=(c,x,h,z)=>part(98138,c,x,h,z),
-        ring=(c,x,h,z)=>part('4032a',c,x,h,z),
-        drum=(c,x,h,z)=>part(3941,c,x,h,z),
-        disk=(c,x,h,z)=>part(4150,c,x,h,z),
-        rod=(c,x,h,z)=>part('3062b',c,x,h,z),
-        cone=(c,x,h,z)=>part(4589,c,x,h,z),
-        dot=(c,x,h,z)=>part(6141,c,x,h,z);
-  function bearing(name,x,h,z){
-    g('frame');part(3680,K,x,h,z);g(name,x,h,z);part(3679,S,x,h,z);
+const {sin,cos,PI,abs,min,max,round,floor}=Math,rad=PI/180,
+  clamp=(v,a=0,b=1)=>max(a,min(v,b)),ease=v=>(v=clamp(v),v*v*(3-2*v)),
+  tap=(...times)=>{let i=0;return t=>t>=times[i]?(i++,true):false},
+  lane=u=>clamp(round(u*1.5)+1,0,2),aim=i=>(i-1)*.66,
+  three=[0,1,2],both=[-1,1],flash=t=>t<0?0:1-ease(t*3.2);
+function split(d,source){
+  const rows=d.groups[source].rows.slice();
+  return (name,a,b,...pivot)=>{
+    const pick=typeof a==='function'?a:(_,i)=>i>=a&&i<=b;
+    const selected=new Set(rows.filter(pick));return d.take(name,source,r=>selected.has(r),...pivot);
   }
-  function pin(x,h,z){ // two bricks, side by side in depth, friction pin axis Z
-    part(3700,I,x,h,z-.5);part(2780,K,x,h-1.25,z,90);
-  }
-  function rails(z,h=2,c=S){
-    for(const i of signs)for(const dz of signs)f(8,1,c,i*4,h,z+dz*.5);
-  }
-  function light(c,x,h,z){rod(c,x,h,z);coin(W,x,h+1,z)}
-  // Single-stud lens along the forward axis, shooting from the face of the body.
-  function lens(x,h,z,c){
-    part(87087,K,x,h,z,180);
-    const face=[1,0,0,0,0,1,0,-1,0];
-    part('3062b',I,x,h-1.25,z+1.7,face);
-    part(98138,c,x,h-1.25,z+2.1,face);
-  }
-  return {part,b,p,f,g,q,coin,ring,drum,disk,rod,cone,dot,bearing,pin,rails,light,lens};
 }
-// A free skid runs on the two smooth rows. Red and white circus towers are end stops.
-machine(21,'The wire walker',d=>{
-  const {b,p,f,g,q,part,ring,cone,coin,rod,disk,drum}=kit(d);
-  d.view=[-11,27];
-  for(const s of signs){
-    const x=7*s;
-    p(4,6,S,x,1,0);p(2,6,B,x,2,0);
-    for(const side of signs){
-      const z=side*2;
-      drum(W,x,5,z);ring(R,x,6,z);drum(W,x,9,z);
-      ring(R,x,10,z);disk(Y,x,11,z);
-    }
-    b(2,2,B,x,5,0);b(2,2,W,x,8,0);
-  }
-  part(4282,K,0,9,0);part(4282,B,0,10,0);
-  for(const s of signs){
-    const x=7*s;
-    b(2,2,R,x,13,0);ring(W,x,14,0);drum(B,x,17,0);disk(Y,x,18,0);
-    f(6,1,W,s*3,11,-.5);f(4,1,S,s*2,11,.5);f(2,1,s>0?G:R,s*5,11,.5);
-  }
-  g('walker');p(2,2,K,-5,12,0);b(1,2,R,-5.5,15,0);
-  p(1,6,Y,-5.5,16,0);rod(Y,-5.5,19,-.5);cone(R,-5.5,22,-.5);
-  for(const s of signs)coin(B,-5.5,17,s*2.5);
-  let x=-5,speed=0,last=-5,hold=0;
-  return {hint:'Guide the walker to the green end. Hold steady.',input:'drag',
+function player(d,key,source='set'){
+  const head=d.groups[source].rows.findIndex(r=>r[14]==='3815b.dat');
+  const v=d.groups[source].rows[head];
+  return d.take(key,source,(r,j)=>j>=head+3&&j<head+10,v[2]/20,-v[3]/8,v[4]/20);
+}
+// Place the original operator beside the counter with both feet on the floor.
+function beside(d,key,x,yaw){
+  const original=d.groups.set.rows.find(r=>r[14]==='3815b.dat'),sx=original[2]/20;
+  player(d,key);
+  const n=key+' feet',first=d.groups.set.rows.findIndex(r=>r===original);
+  d.take(n,'set',(r,i)=>i>=first&&i<first+3,sx,0,original[4]/20);
+  d.groups[key].parent=n;d.pose(n,x-sx,0,0,yaw);
+}
+function stop(d,yes,ok,no){if(yes)d.win(ok);else d.fail(no)}
+machine(21,'Across the wire',d=>{
+  const {pose:q,light}=d,wire=split(d,'Wire');
+  d.view=[-4,17];d.focus=[0,16,0,19,15];
+  wire('walker',3,13,2,14.5,-1.55);
+  d.take('beacon','Circus spires',r=>r[2]===120&&r[4]===0&&r[3]<=-168);
+  let x=-4.1,v=0,step=-4,hold=0,end=-1;
+  q('walker',x-2);
+  return {hint:'Walk the wire to the glowing tower. Hold steady.',input:'drag',
     tick(t,u,fire,on,dt){
-      if(!on)return;
-      const target=cap(u*8,-5,5);
-      speed+=dt*((target-x)*10-5*speed);
-      x=cap(x+dt*speed,-5,5);q('walker',5+x);
-      if(round(x)!==last){last=round(x);d.hit(x,.8,.5)}
-      hold=x>4.64&&abs(speed)<.7?hold+dt:0;
-      if(hold>.6)d.win('Across the clouds.');
-    },auto:t=>[-.65+1.3*smooth((t-.45)/2.7),false]};
+      if(on&&end<0){
+        const target=clamp(7*u,-4.1,4.1);
+        v=clamp(v+dt*((target-x)*17-v*6),-3.6,3.6);
+        x=clamp(x+dt*v,-4.1,4.1);
+        if(round(x)!==step){step=round(x);d.hit(x,1,.35)}
+        hold=x>3.7&&abs(v)<.6?hold+dt:0;
+        if(hold>.38){end=t;d.hit(x,2,1)}
+      }
+      let f=end<0?0:clamp((t-end)/.65),speed=clamp(abs(v)/3);
+      q('walker',x-2,speed*.48*abs(sin(PI*x)),0,0,-v*1.5,5*speed*sin(PI*x)+23*sin(PI*f));
+      light('beacon',.44+.28*cos(5*t));light('walker',.65*sin(f*PI));
+      if(f===1)d.win('A bow above the clouds.');
+    },auto:t=>[-.65+1.3*ease((t-.4)/2.5),false]};
 });
-machine(22,'The camel exposure',d=>{
-  const {b,p,f,g,q,part,cone,coin,rails,rod}=kit(d);
-  d.view=[-9,21];p(16,6,N,0,1,0);rails(1,2,N);
-  for(const s of signs){
-    let x=4*s;
-    b(6,2,19,x,4,-2);b(4,2,19,x,7,-2);
-    for(const k of signs)part(3039,Y,x+.5*k,10,-2,-90*k);
-    f(2,2,O,x,11,-2);
-    f(6,1,N,x,2,2.5);
-  }
-  f(2,1,R,0,2,2.5);b(2,1,H,0,4,-2.5);b(2,1,H,0,7,-2.5);
-  b(2,1,Y,0,10,-2.5);f(2,1,O,0,11,-2.5);
-  g('puppet');p(6,2,H,0,3,1);
-  for(const k of signs)b(1,2,N,k*1.5,6,1);
-  b(4,2,N,0,9,1);p(4,2,R,0,10,1);
-  b(2,2,N,0,13,1);f(2,2,H,0,14,1);
-  b(1,2,N,1.5,13,1);p(2,2,N,2,14,1);
-  for(const k of signs){coin(K,2.5,15,1+k*.5);cone(H,1.5,17,1+k*.5)}
-  let pulse=tapAt(3.4);
-  return {hint:'Tap as the camel’s hump crosses the red mark.',input:'tap',
-    tick(t,u,fire){let x=4.85*cos((t-3.4)*(1.4+.2*d.round)+PI/2);
-      q('puppet',x);if(fire){d.hit(x,3,.8);near(x,0,1.45)?d.win('One frame of desert.'):d.fail('The hump missed the mark.')}
+machine(22,'The camel close-up',d=>{
+  const {pose:q,light}=d,puppet=split(d,'Camel puppet'),crew=split(d,'Crew and camera');
+  d.view=[0,15];d.focus=[0,15.5,0,20,17];
+  puppet('camel',(r,i)=>i===0||i>=25,null,0,13,0);
+  crew('camera',1,1,6,13.25,-5);crew('director',5,12,-6,5,-4);
+  const pulse=tap(3.35),run=t=>3.25*sin((t-3.35)*(1.58+.18*d.round));
+  let shot=-1,mark=0,step;
+  return {hint:'Tap the shutter as the rider passes between the pyramids.',input:'tap',
+    tick(t,u,fire){
+      if(shot<0){mark=run(t);if(fire){shot=t;d.hit(5,3,.42)}}
+      const f=shot<0?0:clamp((t-shot)/.7),moving=shot<0?1:0;
+      const bounce=abs(sin(mark*PI));
+      // Move the curtain with the animal. The scenery rods travel the other way.
+      q('Camel puppet',mark*.34,.24*bounce);q('Pyramids on rods',-mark*.66);
+      q('camel',mark*.34,.36*bounce,0,0,1.5*sin(mark*PI));q('director',0,0,0,mark*3,-6*sin(f*PI));
+      q('camera',0,0,0,Math.atan2(mark*.34-6,5)/rad+50);
+      if(step!==round(mark)&&moving){step=round(mark);d.hit(mark,.72,1.2)}
+      light('camera',shot<0?0:flash(t-shot));light('camel',shot<0?0:.67*flash(t-shot));
+      if(f===1)stop(d,abs(mark)<1.16,'The desert fits in a frame.','The rider was off center.');
     },auto:t=>[0,pulse(t)]};
 });
-machine(23,'Spore centrifuge',d=>{
-  const {b,p,f,g,q,drum,ring,disk,bearing,rod,cone,coin,part}=kit(d);
-  d.view=[0,44];
-  p(6,10,I,0,1,0);
-  for(const s of signs){
-    b(2,6,K,2*s,4,0);p(4,2,S,4*s,5,0);
-    for(const z of signs){rod(G,5.5*s,8,z*.5);coin(Y,5.5*s,9,z*.5)}
-    f(2,2,s>0?W:C,0,2,4*s);
+machine(23,'The living specimen',d=>{
+  const {pose:q,light}=d,chamber=split(d,'Spore chamber');
+  const centers=[-2.5,0,2.5],heights=[14.12,17.12,14.12],goal=[2,0,1][d.round];
+  d.view=[0,21];d.focus=[0,12,1.3,16.8,13];d.lanes=three.map(i=>'cap'+i);
+  for(const i of three){
+    let n=[21,26,30][i];chamber('cap'+i,n,n+2,centers[i],heights[i],6.5);
   }
-  b(2,6,G,0,4,0);drum(S,0,7,0);
-  bearing('rotor',0,8,0);
-  p(8,2,W,0,9,0);p(2,8,W,0,10,0);drum(K,0,13,0);disk(Y,0,14,0);
-  const palette=[G,O,M,B];
-  for(let i=0;i<4;i++){
-    const x=round(3*sin(i*PI/2)),z=round(3*cos(i*PI/2)),c=palette[i],h=x?9:10;
-    ring(K,x,h+1,z);drum(c,x,h+4,z);ring(W,x,h+5,z);disk(c,x,h+6,z);
-  }
-  const pulse=tapAt(3.55),goal=[0,3,1][d.round];let n;
-  return {hint:'Stop the '+['green','blue','orange'][d.round]+' flask at the white front tile.',input:'tap',
+  d.take('flasks','Specimen flasks and lamp',(r,i)=>i<4);
+  d.take('archivist','Specimen record',(r,i)=>i>=14&&i<=20,-1,6,.5);
+  const pulse=tap(3.2);let pick=-1,start=0;
+  return {hint:'Tap the mushroom that nods twice per beat.',input:'tap',
     tick(t,u,fire){
-      let a=(t-3.55)*(100+12*d.round);q('rotor',0,0,0,a-goal*90);
-      if(round(a/90)!==n){n=round(a/90);d.hit(0,.8,.45)}
-      if(fire){d.hit(0,3,2);cos(a*rad)>.87?d.win('Specimen filed.'):d.fail('Another sample reached the dock.')}
-    },auto:t=>[0,pulse(t)]};
+      if(fire&&pick<0){pick=lane(u);start=t;d.hit(centers[pick],2,.7)}
+      const f=pick<0?0:clamp((t-start)/.95),phase=t%1.55;
+      for(const i of three){
+        const bob=pick<0?sin(PI*clamp(phase/.49))+(i===goal?sin(PI*clamp((phase-.55)/.49)):0):0;
+        q('cap'+i,0,bob*.7,0,0,16*bob);light('cap'+i,.38*bob+(pick===i?.5:0));
+      }
+      if(pick>=0){
+        const correct=pick===goal;
+        q('archivist',0,0,0,-18*sin(f*PI),-8*sin(f*PI));
+        if(correct){q('flasks',0,2.3*sin(f*PI),0,0,-10*sin(f*PI));light('flasks',ease(f*2))}
+        if(f===1)stop(d,correct,'Living spores on file.','That cap nodded only once.');
+      }
+    },auto:t=>[aim(goal),pulse(t)]};
 });
-machine(24,'Two beating keys',d=>{
-  const {b,p,f,g,q,part,rod,coin,light,pin}=kit(d);
-  d.view=[6,23];p(16,6,H,0,1,0);
-  for(const s of signs){
-    let x=4*s;
-    b(8,2,I,x,4,-2);b(6,2,H,x,7,-2);
-    for(let k=-2.5;k<3;k++)light(k===.5?R:O,x+k,10,-2.5);
-    b(2,1,K,x,4,-.5);b(2,1,H,x,7,-.5);pin(x,10,0);
-    f(6,1,N,x,2,2.5);
-    for(let i=0;i<3;i++)coin(i===1?G:Y,x+i*2-1.5,2,1.5);
-  }
-  for(const s of signs){
-    const x=4*s;g('key'+s,x,8.75,.5);part(3894,K,x,10,.5);
-    p(6,1,N,x,11,.5);b(2,1,R,x-2*s,14,.5);
-    f(2,1,W,x-2*s,15,.5);f(2,1,Y,x+2*s,12,.5);
-  }
-  const pulse=tapAt(3.5);let prev=[0,0];
-  return {hint:'Tap when both red keys reach the top together.',input:'tap',
+machine(24,'Two lines, one beat',d=>{
+  const {take,pose:q,light}=d,receiver=split(d,'Receiver and listener');
+  d.view=[0,38];d.focus=[0,9,0,18.5,15];
+  receiver('listener',8,15,1.6,5,-1);receiver('horn',3,4,-1.5,9,-1);
+  for(const s of both)take('lights'+s,'Switchboards',r=>r[2]===s*110&&r[3]===-64);
+  take('glass','Amber windows',r=>r[14]==='60581.dat');
+  const pulse=tap(3.55);let start=-1,ok=false,previous=[false,false];
+  return {hint:'Tap when both banks of lights flash together.',input:'tap',
     tick(t,u,fire){
-      let ok=true;signs.forEach((s,i)=>{
-        const level=cos((t-3.5)*(i?4.6:3.1)*(1+.12*d.round));
-        q('key'+s,0,0,0,0,-s*level*24);
-        if(level>.96&&prev[i]<=.96)d.hit(4*s,1.7,.7);
-        prev[i]=level;ok=ok&&level>.53;
+      let pair=true;
+      both.forEach((s,i)=>{
+        const beat=cos((t-3.55)*(i?4.85:3.22)*(1+.11*d.round)),lit=beat>.55;
+        if(lit&&!previous[i]&&start<0)d.hit(5*s,1.3,.45);
+        previous[i]=lit;pair=pair&&lit;
+        light('lights'+s,start<0?clamp((beat-.36)*5):ok?.9:0);
+        q('lights'+s,0,start<0?.72*clamp((beat-.38)*2.2):0);
       });
-      if(fire)ok?d.win('The pulses met.'):d.fail('One key was still falling.');
+      if(fire&&start<0){start=t;ok=pair;d.hit(0,2.5,1)}
+      const f=start<0?0:clamp((t-start)/.85);
+      q('listener',0,0,0,0,ok?-16*ease(f):3*sin(4*t));q('horn',0,0,0,0,-11*sin(f*PI));
+      light('glass',ok?.68*sin(PI*f):0);
+      if(f===1)stop(d,ok,'The listener heard both hearts.','Only one line was live.');
     },auto:t=>[0,pulse(t)]};
 });
-machine(25,'Witness cameras',d=>{
-  const {b,p,f,g,q,part,bearing,coin,lens,ring,drum,disk,cone}=kit(d);
-  d.view=[0,48];p(16,6,N,0,1,0);
-  for(const s of signs){
-    b(2,2,H,s*7,4,-2);b(2,2,N,s*7,7,-2);
-    part(3039,O,s*7.5,10,-2,90*s);
-    drum(I,5*s,4,1);ring(K,5*s,5,1);
-  }
-  b(2,2,H,0,4,-2);ring(K,0,5,-2);drum(Y,0,8,-2);disk(O,0,9,-2);
-  for(const s of signs){
-    const x=5*s;bearing('eye'+s,x,6,1);p(2,2,S,x,7,1);
-    b(2,1,K,x,10,.5);lens(x-.5*s,10,1.5,Y);b(1,1,K,x+.5*s,10,1.5);
-    p(2,2,I,x,11,1);p(1,3,Y,x-.5*s,12,1.5);f(1,2,R,x+.5*s,12,1);
-  }
-  const angle=121;let theta=0,stop=0;
-  return {hint:'Drag right to aim both lenses at the gold find. Hold.',input:'drag',
+machine(25,'Two witnesses',d=>{
+  const {pose:q,light}=d,eyes=split(d,'Witness cameras'),find=split(d,'Contested find');
+  d.view=[0,32];d.focus=[0,12,0,18.5,15];
+  eyes('west',3,7,-3.5,9.5,-3.3);eyes('east',21,25,3.5,9.5,-3.3);
+  find('prize',20,20);find('west hand',8,9,-1.55,7.88,2.64);find('east hand',16,17,1.62,7.88,2.68);
+  let pan=-39,hold=0,end=-1;
+  return {hint:'Drag right until both cameras point at the gold ball.',input:'drag',
     tick(t,u,fire,on,dt){
-      if(on)theta+=(cap(u,0,1)*166-theta)*dt*6;
-      for(const s of signs)q('eye'+s,0,0,0,-s*theta);
-      stop=on&&near(theta,angle,13)?stop+dt:0;
-      if(stop>.6){d.hit(0,2,.4);d.win('Two angles on the same find.')}
-    },auto:t=>[.73*smooth((t-.5)/2.55),false]};
+      if(end<0&&on)pan+=(clamp(u*68-35,-42,30)-pan)*dt*7;
+      const aligned=abs(pan)<7;
+      hold=on&&aligned?hold+dt:0;
+      if(hold>.52&&end<0){end=t;d.hit(-3.5,2,.45)}
+      const f=end<0?0:clamp((t-end)/.85);
+      for(const s of both){
+        const name=s<0?'west':'east';q(name,0,0,0,-s*pan);
+        light(name,aligned?.4+.6*flash(t-end):0);q(name+' hand',0,0,0,0,-s*32*sin(PI*f));
+      }
+      q('prize',0,3.2*sin(f*PI));light('prize',aligned?.86:.16);
+      if(f===1)d.win('Both cameras caught the handoff.');
+    },auto:t=>[-.12+.64*ease((t-.35)/2.85),false]};
 });
-machine(26,'Seven oars',d=>{
-  const {b,p,f,g,q,rod,coin,cone,dot,rails}=kit(d);
-  d.view=[14,26];p(16,6,B,0,1,0);rails(0,2,C);
-  for(const s of signs){
-    for(const z of signs){
-      f(6,1,W,s*4,2,z*1.5);f(4,1,C,s*3,2,z*2.5);
-      rod(s>0?Y:W,s*7.5,4,z*1.5);coin(R,s*7.5,5,z*1.5);
-    }
-  }
-  g('longship');p(8,2,H,-4,3,0);p(8,2,O,-4,4,0);
-  for(let i=0;i<7;i++){
-    let x=-7.5+i;
-    b(1,1,i%2?R:K,x,7,-.5);dot(Y,x,8,-.5);coin(W,x,9,-.5);
-    f(1,1,i%2?Y:R,x,5,.5);
-  }
-  b(1,2,G,-.5,7,0);b(1,2,G,-.5,10,0);p(2,2,G,0,11,0);
-  for(const s of signs){cone(Y,-.5,14,s*.5);coin(K,.5,12,s*.5)}
-  let strokes=0,from=0,x=0,start=-1,pulse=tapAt(.5,1.05,1.6,2.15,2.7,3.25,3.8);
-  return {hint:()=>strokes===7?'The prow reaches shore.':'Tap once per stroke. '+(7-strokes)+' to shore.',input:'tap',
+machine(26,'Answer the crew',d=>{
+  const {pose:q,light}=d,crew=split(d,'Rowers');
+  const seats=[[-6,5],[-6,1],[-6,-3],[-6,-6],[6,5],[6,1],[6,-3]];
+  seats.forEach(([x,z],i)=>crew('seat'+i,i*10+3,i*10+9,x,5.38,z));
+  d.view=[0,47];d.focus=[0,9,0,21,20];
+  const strokes=[[-1,1,-1,1,-1,1,-1],[1,-1,-1,1,1,-1,1],[-1,1,1,-1,1,-1,-1]][d.round];
+  let count=0,at=-1,side=0,miss=false,next=.8;
+  return {input:'tap',hint:()=>count===7?'All seven pull together.':'Tap the glowing side to row. '+count+' of 7.',
     tick(t,u,fire){
-      if(fire&&t-start>.2&&strokes<7){strokes++;from=x;start=t;d.hit(x-4,2,2)}
-      x=from+(8*strokes/7-from)*smooth((t-start)/.5);q('longship',x);
-      if(strokes===7&&t>start+.51)d.win('All seven reach shore.');
-    },auto:t=>[x/8-.5,pulse(t)]};
-});
-machine(27,'Kiln shuttle',d=>{
-  const {b,p,f,g,q,part,rails,cone,rod,coin}=kit(d);
-  d.view=[8,23];p(16,6,I,0,1,0);rails(0,2,K);
-  for(const s of signs){
-    let x=s*3;
-    b(2,2,H,x,4,-2);b(2,2,R,x,7,-2);b(2,2,H,x,10,-2);
-    b(2,2,R,x,13,-2);f(2,2,s>0?C:S,s*6,2,2);
-  }
-  for(let k=-1.5;k<2;k++){
-    rod(O,k,4,-1.5);cone(Y,k,7,-1.5);rod(R,k,4,-2.5);cone(O,k,7,-2.5);
-  }
-  for(const z of [-2.5,-1.5])part(3307,H,0,19,z);
-  for(const s of signs)b(1,2,H,3.5*s,16,-2);
-  f(6,2,K,0,20,-2);f(4,2,O,0,2,2);
-  g('vessel');p(4,2,K,-5,3,0);p(4,2,C,-5,4,0);
-  p(4,2,W,-5,5,0);b(1,1,B,-5.5,8,-.5);b(1,1,B,-5.5,11,-.5);
-  b(1,1,C,-4.5,8,-.5);f(1,1,Y,-5.5,12,-.5);
-  for(const s of signs)coin(C,-5+1.5*s,6,.5);
-  let x=-5,heat=0,stage=0;
-  return {input:'drag',hint:()=>stage?'Move the ship to the blue cooling tile.':'Hold the ship at the orange kiln. '+floor(100*heat)+'%',
-    tick(t,u,fire,on,dt){
-      if(!on)return;x+=(cap(8*u,-6,6)-x)*dt*6;q('vessel',x+5);
-      if(!stage){
-        heat=cap(heat+dt*(abs(x)<1.35?.64:-.2));
-        if(heat===1){stage++;d.hit(x,2.4,1)}
-      }else if(x>5.1){d.hit(x,2,2);d.win('The sail set in glass.')}
-    },auto:t=>[-.625+.625*smooth((t-.45)/1.05)+.75*smooth((t-3.5)/1.1),false]};
-});
-machine(28,'The well sweep',d=>{
-  const {b,p,f,g,q,part,pin,coin,drum,disk,ring}=kit(d);
-  d.view=[8,13];p(16,6,N,0,1,0);
-  for(let i=0;i<6;i++){
-    const x=-5+2*i;ring(H,x,2,2);disk(S,x,3,2);
-  }
-  b(4,2,H,0,4,-1);b(2,1,H,0,7,-.5);b(2,1,N,0,10,-.5);pin(0,13,0);
-  for(const s of signs){
-    b(2,2,H,6*s,4,-2);b(2,2,N,6*s,7,-2);
-    if(s===1){for(let i=0;i<4;i++)b(2,2,i===3?Y:H,6,10+i*3,-2);f(2,2,Y,6,20,-2)}
-    else disk(B,-6,8,-2);
-  }
-  g('sweep',0,11.75,.5);part(32018,H,0,13,.5);p(12,1,N,0,14,.5);
-  b(2,1,K,-5,17,.5);b(2,1,K,-5,20,.5);f(2,1,H,-5,21,.5);
-  b(2,1,B,5,17,.5);f(2,1,C,5,18,.5);
-  let a=-23,v=0,hold=0;
-  return {hint:'Lift the blue bucket level with the gold rim. Hold.',input:'drag',
-    tick(t,u,fire,on,dt){
-      if(!on){q('sweep',0,0,0,0,a);return}
-      v+=((u*29-a)*19-6*v)*dt;a=cap(a+v*dt,-28,28);q('sweep',0,0,0,0,a);
-      hold=near(a,13,6)&&abs(v)<9?hold+dt:0;
-      if(hold>.75){d.hit(5,2.5,1);d.win('Six bowls for the village.')}
-    },auto:t=>[-.74+1.18*smooth((t-.6)/2.15),false]};
-});
-machine(29,'Penny pitch',d=>{
-  const {b,p,f,g,q,part,rod,coin,ring,disk,drum,light}=kit(d);
-  d.view=[0,41];p(16,8,H,0,1,0);
-  for(const s of signs){
-    b(2,2,R,s*7,4,-3);b(2,2,W,s*7,7,-3);b(2,2,R,s*7,10,-3);
-    for(const z of [-3.5,-2.5])light(Y,7.5*s,13,z);
-    f(6,2,N,3*s,2,-2);
-    for(const x of [3,5,7])f(2,4,H,x*s,2,2);
-  }
-  for(const x of [-.5,.5])f(1,4,I,x,2,2);
-  f(2,1,Y,0,2,-.5);
-  g('bottle');ring(K,0,3,-2);drum(G,0,6,-2);ring(W,0,7,-2);drum(G,0,10,-2);
-  disk(Y,0,11,-2);g('penny');disk(Y,0,3,3);
-  const sweep=t=>4.9*sin((t-3.85)*(1.21+.13*d.round));
-  let shot=-1,pulse=tapAt(3.36);
-  return {hint:'Tap just before the bottle crosses the gold line.',input:'tap',
-    tick(t,u,fire){
-      if(fire&&shot<0){shot=t;d.hit(0,1,.3)}
-      const x=sweep(t),travel=shot<0?0:cap(3*(t-shot)/.49,0,5);
-      // Two round 2×2 bases touch at a separation of two studs.
-      const contact=x*x+(5-travel)**2<=4;
-      q('bottle',x);q('penny',0,0,contact?Math.sqrt(4-x*x)-5:-travel);
-      if(contact){d.hit(0,2,.9);d.win('A penny wins the bottle.')}
-      else if(travel===5)d.fail('The bottle slipped past.');
-    },auto:t=>[0,pulse(t)]};
-});
-machine(30,'Spider switch',d=>{
-  const {b,p,f,g,q,part,bearing,drum,ring,disk,coin,rod}=kit(d);
-  d.view=[0,50];p(16,8,K,0,1,0);
-  for(const s of signs){
-    b(2,2,I,6*s,4,-2);drum(R,6*s,7,-2);disk(S,6*s,8,-2);
-    f(6,1,Y,4*s,2,.5);f(2,1,C,5*s,2,-.5);
-  }
-  const colors=[R,Y,B],word=['red','yellow','blue'];
-  for(const i of lanes){
-    const x=(i-1)*5;f(2,2,colors[i],x,2,3);p(2,1,S,x,2,1.5);
-  }
-  b(2,2,I,0,4,-1);bearing('spider',0,5,-1);
-  p(2,6,I,0,6,-1);p(6,2,R,0,7,-1);
-  for(const s of signs)for(const v of signs){
-    p(1,3,S,2.5*s,8,-1+1.5*v); // two legs per side
-  }
-  drum(H,0,10,-1);ring(K,0,11,-1);disk(R,0,12,-1);
-  f(2,2,W,0,7,1);
-  const target=[2,0,1][d.round],goal=(target-1)*51,pulse=tapAt(3.6);
-  return {hint:'Tap when the white feeler points to '+word[target]+'.',input:'tap',
-    tick(t,u,fire){
-      const a=68*sin((t-3.6)*1.3+Math.asin(goal/68));q('spider',0,0,0,a);
-      if(fire){d.hit(0,2,.4);near(a,goal,17)?d.win('A story wakes.'):d.fail('Another circuit closed.')}
-    },auto:t=>[(target-1)*.6,pulse(t)]};
-});
-// The freight slider and the beam both rotate about the same hole. A translation
-// along the beam is resolved into horizontal studs and vertical plates.
-machine(51,'The freight scale',d=>{
-  const {b,p,f,g,q,part,pin,coin}=kit(d);
-  d.view=[0,16];p(8,6,K,0,1,0);p(6,2,I,0,2,-1);b(4,2,Y,0,5,-1);
-  b(2,1,K,0,8,-.5);b(2,1,Y,0,11,-.5);pin(0,14,0);
-  for(const s of signs){
-    b(1,2,I,s*2.5,5,-1);f(1,2,Y,s*2.5,6,-1);
-    f(2,1,Y,s*2,2,2.5);coin(K,s*3.5,2,1.5);
-  }
-  const load=[4,3,5][d.round],axis=12.75;
-  g('beam',0,axis,.5);part(3703,I,0,14,.5);
-  for(const s of signs){
-    p(8,1,K,s*4,15,.5);p(1,1,Y,s*7.5,16,.5);
-    b(1,1,K,s*7.5,19,.5);f(1,1,Y,s*7.5,20,.5);
-  }
-  f(6,1,S,4,16,.5);b(2,1,B,-load,18,.5);p(2,1,W,-load,19,.5);
-  b(2,1,B,-load,22,.5);f(2,1,K,-load,23,.5);
-  g('freight',0,axis,.5);b(2,1,O,6,19,.5);p(2,1,W,6,20,.5);
-  b(2,1,O,6,23,.5);f(2,1,K,6,24,.5);
-  let x=6,a=-9,v=0,hold=0,last=6;
-  return {hint:'Slide the orange crate until the beam stays level.',input:'drag',
-    tick(t,u,fire,on,dt){
-      if(on)x+=(cap(8*u,2,6)-x)*dt*7;
-      v+=((5*(load-x)-a)*28-7*v)*dt;a=cap(a+v*dt,-17,17);
-      q('beam',0,0,0,0,a);q('freight',(x-6)*cos(a*rad),2.5*(x-6)*sin(a*rad),0,0,a);
-      if(round(x)!==last){last=round(x);d.hit(x,.9,2)}
-      hold=on&&abs(x-load)<.45&&abs(v)<4&&abs(a)<2.25?hold+dt:0;
-      if(hold>.8){d.hit(0,2,2);d.win('Both crates stayed put.')}
-    },auto:t=>[(6-3.9*smooth((t-.25)/1.5)+(load-2.1)*smooth((t-1.9)/1.4))/8,false]};
-});
-machine(52,'Twin dolly',d=>{
-  const {b,p,f,g,q,part,coin,rod,rails,ring,disk}=kit(d);
-  d.view=[-12,39];p(16,6,K,0,1,0);rails(-2,2,S);rails(2,2,I);
-  for(const s of signs){
-    f(8,1,W,4*s,2,-.5);
-    for(let j=0;j<4;j++)f(2,1,j%2?I:Y,s*(2*j+1),2,.5);
-  }
-  g('runner');p(2,2,R,0,3,-2);b(2,1,I,0,6,-2.5);b(2,1,R,0,9,-2.5);
-  p(2,1,W,0,10,-2.5);rod(Y,-.5,13,-2.5);coin(R,-.5,14,-2.5);
-  g('dolly');p(4,2,I,0,3,2);ring(K,0,4,2);
-  b(2,1,K,0,7,2.5);b(1,1,K,-.5,7,1.5);part(87087,K,.5,7,1.5);
-  const forward=[1,0,0,0,0,-1,0,1,0];
-  part('3062b',S,.5,5.75,-.2,forward);part(98138,Y,.5,5.75,-.6,forward);
-  p(2,2,K,0,8,2);rod(I,-.5,11,2.5);rod(I,.5,11,2.5);coin(R,-.5,12,2.5);coin(W,.5,12,2.5);
-  let x=0,film=0,last=0;
-  const run=t=>4.55*sin(t*(1.37+.17*d.round))+.55*sin(3*t);
-  return {hint:()=>'Track the red actor with the camera. '+floor(100*film/3.9)+'%',input:'drag',
-    tick(t,u,fire,on,dt){
-      let m=run(t);q('runner',m);if(!on)return;
-      x+=(cap(8*u,-6,6)-x)*dt*12;q('dolly',x);
-      if(round(x)!==last){d.hit(x,.65,.7);last=round(x)}
-      film=max(0,film+dt*(near(m,x,1.75)?1:-.4));
-      if(film>3.9)d.win('The actor stayed in frame.');
-    },auto:t=>[run(t+.075)/8,false]};
-});
-machine(53,'Proof drawers',d=>{
-  const {b,p,f,g,q,part,coin}=kit(d);
-  d.view=[0,35];p(16,8,I,0,1,0);
-  for(const s of signs){
-    b(2,2,K,2*s,4,-3);b(2,2,I,2*s,7,-3);
-    f(1,6,K,s*2.5,2,1);
-  }
-  p(8,2,K,0,8,-3);
-  const samples=[[C,R,Y],[Y,R,C],[R,C,Y]],answer=[2,0,1][d.round];
-  for(const i of lanes)f(2,2,samples[answer][i],2*i-2,9,-3);
-  for(const i of lanes){
-    let x=5*(i-1);
-    g('frame');f(2,6,S,x-1,2,1);f(2,6,S,x+1,2,1);
-    g('sample'+i);p(4,2,W,x,3,-1);
-    for(let j=0;j<3;j++)f(1,2,samples[i][j],x+j-1.5,4,-1);
-    f(1,2,K,x+1.5,4,-1);
-  }
-  let pick=-1,start=0,pulse=tapAt(3.25);
-  return {hint:'Tap the strip that matches the top print, left to right.',input:'tap',
-    tick(t,u,fire){
-      if(fire&&pick<0){pick=lane(u);start=t;d.hit((pick-1)*5,2,1)}
-      for(const i of lanes){
-        let z=1.55*smooth((t-i*.25)/.65);
-        if(pick>=0)z+=(i===pick?2.4:-1.4)*smooth((t-start)/.52);
-        q('sample'+i,0,0,cap(z,0,4));
+      if(fire&&t-at>.39&&count<7&&!miss){
+        side=u<0?-1:1;at=t;miss=side!==strokes[count];
+        if(!miss)count++;d.hit(side*5,2.5,2);
       }
-      if(pick>=0&&t>start+.55)pick===answer?d.win('The press is ready.'):d.fail('Check the order of the inks.');
-    },auto:t=>[(answer-1)*.62,pulse(t)]};
-});
-machine(54,'Switchboard rhythm',d=>{
-  const {b,p,f,g,q,part,coin,pin,rod}=kit(d);
-  d.view=[0,16];p(16,6,K,0,1,0);
-  b(4,2,I,0,4,-2);b(2,1,I,0,7,-2.5);b(2,1,K,0,10,-2.5);b(2,1,I,0,13,-2.5);pin(0,16,-2);
-  for(const s of signs){
-    b(2,2,K,6*s,4,-2);b(2,2,I,6*s,7,-2);
-    for(const k of signs){rod(B,6*s+k*.5,10,-2.5);coin(S,6*s+k*.5,11,-2.5)}
-  }
-  for(const i of lanes){
-    const x=6*(i-1);b(2,1,K,x,4,.5);pin(x,7,1);
-    f(4,1,Y,x,2,2.5);
-  }
-  for(let i=0;i<4;i++){
-    const master=i===3,x=master?0:(i-1)*6,z=master?-1.5:1.5,h=master?16:7;
-    g('needle'+i,x,h-1.25,z);part(3701,I,x,h,z);
-    p(4,1,K,x,h+1,z);b(1,1,master?Y:R,x+1.5,h+4,z);
-    coin(W,x+1.5,h+5,z);f(2,1,S,x-1,h+2,z);
-  }
-  const right=[0,2,1][d.round],pulse=tapAt(4);let prev=0;
-  return {hint:'Tap the red arm that moves with the gold one.',input:'tap',
-    tick(t,u,fire){
-      for(let i=0;i<4;i++){
-        const a=sin(3.7*t+((i===right||i===3)?0:((i+3-right)%3)*2*PI/3));
-        q('needle'+i,0,0,0,0,26*a);
-        if(i===3){if(prev<.95&&a>=.95)d.hit(0,1,.5);prev=a}
-      }
-      if(fire){const i=lane(u);d.hit((i-1)*5,2,.5);i===right?d.win('A live connection.'):d.fail('The rhythms drift apart.')}
-    },auto:t=>[(right-1)*.63,pulse(t)]};
-});
-machine(55,'Director’s slate',d=>{
-  const {b,p,f,g,q,part,pin,rails,coin}=kit(d);
-  d.view=[0,36];p(16,6,K,0,1,0);rails(2,2,I);rails(-2,2,S);
-  b(2,1,K,-5,4,-.5);b(2,1,I,-5,7,-.5);pin(-5,10,0);
-  b(10,1,K,1,4,.5);p(10,1,W,1,5,.5);
-  for(let j=0;j<5;j++)p(2,1,j%2?K:W,2*j-3,6,.5);
-  g('clapper',-5,8.75,.5);part(3895,K,0,10,.5);
-  for(let j=0;j<6;j++)f(2,1,j%2?W:K,2*j-5,11,.5);
-  g('director');p(2,2,B,0,3,-2);b(2,1,B,0,6,-2.5);
-  b(2,1,B,0,9,-2.5);b(2,1,Y,0,12,-2.5);p(2,1,R,0,13,-2.5);b(2,1,K,0,16,-2.5);
-  f(2,1,Y,0,17,-2.5);
-  g('cue');p(2,2,K,0,3,2);b(2,2,W,0,6,2);f(2,2,W,0,7,2);
-  let x=-5,clap=-1,mark=0,pulse=tapAt(3.55);
-  const path=t=>4.7*sin(t*(1.24+.14*d.round)-PI/2);
-  return {hint:'Slide the white cue under the director. Release to clap.',input:'drag',
-    tick(t,u,fire,on,dt){
-      if(clap<0){
-        mark=path(t);if(on)x=cap(u*8,-6,6);
-        if(fire)clap=t;
-      }
-      q('director',mark);q('cue',x);q('clapper',0,0,0,0,14*(1-(clap<0?0:smooth((t-clap)/.23))));
-      if(clap>=0&&t>clap+.23){
-        d.hit(x,3.4,1);near(mark,x,1.55)?d.win('The cue made the cut.'):d.fail('The slate closed off cue.');
-      }
-    },auto:t=>[path(t)/8,pulse(t)]};
-});
-machine(56,'Passing the microphone',d=>{
-  const {b,p,f,g,q,part,pin,rod,coin,bearing,drum,ring,disk}=kit(d);
-  d.view=[0,36];p(16,8,H,0,1,0);
-  for(const i of lanes){
-    let x=(i-1)*5;
-    b(4,2,I,x,4,-3);b(2,1,K,x,7,-2.5);pin(x,10,-2);
-    f(4,1,W,x,2,-.5);
-  }
-  for(const i of lanes){
-    const x=(i-1)*5,c=[R,G,B][i];g('speaker'+i,x,8.75,-1.5);
-    part(3700,c,x,10,-1.5);p(2,1,c,x,11,-1.5);
-    b(2,1,Y,x,14,-1.5);f(2,1,c,x,15,-1.5);
-  }
-  g('frame');drum(K,0,4,3);bearing('boom',0,5,3);
-  p(2,4,S,0,6,2);b(2,1,K,0,9,.5);p(2,1,Y,0,10,.5);
-  f(2,1,K,0,11,.5);f(2,2,I,0,7,3);
-  let index=0,a=0,hold=0,order=[[0,2,1],[2,1,0],[1,0,2]][d.round];
-  return {input:'drag',hint:()=>'Point the mic toward the moving guest. '+index+' of 3 recorded.',
-    tick(t,u,fire,on,dt){
-      const who=order[index],goal=(1-who)*49;
-      for(const i of lanes)q('speaker'+i,0,0,0,0,i===who?21*sin(t*8):0);
-      if(!on)return;
-      a+=(-cap(80*u,-55,55)-a)*dt*9;q('boom',0,0,0,a);
-      hold=near(a,goal,16)?hold+dt:max(0,hold-2*dt);
-      if(hold>1.06){
-        d.hit((who-1)*5,2,.6);index++;hold=0;
-        if(index===3)d.win('Three voices on the record.');
-      }
-    },auto:t=>[((order[index]??1)-1)*.625,false]};
-});
-machine(57,'The glaze bench',d=>{
-  const {b,p,f,g,q,part,pin,ring,disk,drum,coin}=kit(d);
-  d.view=[-6,28];p(16,8,H,0,1,0);
-  const plain=[1,2,0][d.round];
-  for(const i of lanes){
-    const x=(i-1)*5;
-    g('frame');b(4,2,N,x,4,-3);b(4,2,N,x,4,-1);
-    p(4,4,H,x,5,-2);f(4,2,I,x,6,-1);
-    f(4,2,K,x,6,-3);f(4,2,R,x,2,2);f(4,1,I,x,2,.5);f(4,1,I,x,2,3.5);
-    g('tray'+i);p(2,4,S,x,7,-2);
-    ring(W,x,8,-1);drum(C,x,11,-1);ring(i===plain?W:Y,x,12,-1);
-    disk(i===plain?W:Y,x,13,-1);
-    g('neck'+i,x,15,-1);drum(W,x,16,-1);disk(C,x,17,-1);
-  }
-  // The selected test tile slides off its high shelf and drops into a red catch tray.
-  let start=-1,pick=-1,pulse=tapAt(3.2),cracked=false;
-  return {hint:'Tap the test vase with no gold band.',input:'tap',
-    tick(t,u,fire){
-      if(fire&&pick<0){start=t;pick=lane(u);d.hit(5*(pick-1),1,.7)}
-      if(pick<0)return;
-      const t0=t-start,x=(pick-1)*5;
-      const fall=cap((t0-.45)/.3),impact=cap((t0-.75)/.65);
-      q('tray'+pick,0,-4*fall*fall,4*smooth(t0/.45));
-      // The neck is loose on a smooth round tile, so impact separates the sample.
-      q('neck'+pick,0,-4*fall*fall+3*sin(PI*impact)-8.5*impact*impact,
-        4*smooth(t0/.45)+2.75*smooth(impact*1.6),0,0,90*impact);
-      if(fall===1&&!cracked){cracked=true;d.hit(x,4,1.7)}
-      if(impact===1){d.hit(x,2.5,.75);pick===plain?d.win('The finished glaze is safe.'):d.fail('That one wore a gold band.')}
-    },auto:t=>[(plain-1)*.62,pulse(t)]};
-});
-machine(58,'The twin reservoirs',d=>{
-  const {b,p,f,g,q,part,ring,disk,drum,cone,rod,coin}=kit(d);
-  d.view=[0,20];p(16,6,N,0,1,0);
-  const target=[2,4,3][d.round];
-  for(const s of signs){
-    const count=s<0?target:6-target;
-    b(4,2,H,s*5,4,1);p(4,2,I,5*s,5,1);f(2,2,S,5*s,6,1);
-    for(const j of signs){
-      const x=s*5+j*1.5;
-      p(1,2,N,x,6,1);
-      for(let i=0;i<count;i++){
-        b(1,2,H,x,9+4*i,1);
-        if(i===count-1)f(1,2,Y,x,10+4*i,1);else p(1,2,N,x,10+4*i,1);
-      }
-    }
-    rod(G,s*1.5,4,-1.5);cone(L,s*1.5,7,-1.5);
-  }
-  for(let i=0;i<6;i++){
-    g('water'+i);drum(B,-5,9+4*i,1);disk(W,-5,10+4*i,1);
-  }
-  let left=6,moving=null,ready=.95,hold=0;
-  return {input:'tap',hint:()=>left===target?'Both levels meet the yellow marks.':'Tap the tank that needs water. Fill to both gold marks.',
-    tick(t,u,fire,on,dt){
-      if(fire&&!moving){
-        const dir=u<0?1:-1;
-        if(left+dir>=0&&left+dir<=6){
-          const id=dir===-1?left-1:left;
-          moving={dir,id,start:t};d.hit(dir*5,1,1);
-        }
-      }
-      if(moving){
-        const {dir,id,start}=moving,v=cap((t-start)/.73);
-        const from=dir<0?id:5-id,to=5-from;
-        const lift=4*max(from,to,target,6-target)+2;
-        let y=(from-id)*4+(lift-from*4)*smooth(v*3)-(lift-to*4)*smooth(v*3-2);
-        q('water'+id,10*(dir<0?smooth(v*3-1):1-smooth(v*3-1)),y);
-        if(v===1){d.hit(-dir*5,2.2,1.8);left+=dir;moving=null}
-      }
-      hold=on&&!moving&&left===target?hold+dt:0;
-      if(hold>.48)d.win('Both gardens have water.');
+      const f=clamp((t-at)/.52),pull=sin(PI*f);
+      seats.forEach(([x],i)=>{
+        let s=Math.sign(x),waiting=s===strokes[count]&&f>.63;
+        const stroke=count===7||s===side?pull:0;
+        q('seat'+i,0,0,0,0,s*(stroke*27+(waiting?6*sin(7*t):0)));
+        light('seat'+i,waiting?.62+.2*sin(8*t):stroke*.24);
+      });
+      q('Dragon crest',0,0,0,0,side*pull*2);light('Dragon crest',count===7?f*.68:0);
+      if(miss&&f===1)d.fail('The other side called for a stroke.');
+      if(count===7&&f===1)d.win('All seven reach shore.');
     },auto:t=>{
-      const fire=t>=ready&&left>target&&!moving;
-      if(fire)ready+=1.02;return [.65,fire];
+      const fire=t>=next&&count<7;if(fire)next+=.71;
+      return [(strokes[count]??1)*.65,fire];
     }};
 });
-machine(59,'The penny counter',d=>{
-  const {b,p,f,g,q,part,coin,rod,ring,disk,drum}=kit(d);
-  d.view=[0,32];p(16,8,H,0,1,0);
-  const lists=[[4,2,3],[2,4,3],[3,4,2]],order=lists[d.round],want=[3,2,4][d.round],goal=order.indexOf(want);
-  for(const s of signs){
-    b(2,2,G,6*s,4,-3);b(2,2,W,6*s,7,-3);b(2,2,G,6*s,10,-3);
-    f(2,2,Y,6*s,11,-3);
+machine(27,'Temper the glass',d=>{
+  const {pose:q,light}=d,maker=split(d,'Maker and crucible');
+  maker('pipe',6,10,-2,9,-2);maker('bowl',11,13);
+  for(const s of both)d.take('fire'+s,'Kiln wall',r=>r[2]===s*40&&['43898.dat','4740.dat'].includes(r[14]));
+  d.view=[-4,23];d.focus=[0,12,1,17.5,14.5];
+  const path=d.round%2?1:-1;
+  let x=0,station=0,heat=0,finish=-1;
+  return {hint:()=>station===2?'The glass cools on the red bowl.':'Hold the glass ship over the glowing flame. '+floor(100*heat)+'%',input:'drag',
+    tick(t,u,fire,on,dt){
+      const side=station===0?path:-path;
+      if(on&&finish<0)x+=(clamp(u*8,-2.95,3.4)-x)*dt*6;
+      if(station<2&&on){
+        heat=clamp(heat+dt*(abs(x-2*side)<.78?1.06:-.28));
+        if(heat===1){d.hit(x,2.4,1.1);station++;heat=0;if(station===2)finish=t}
+      }
+      let f=finish<0?0:ease((t-finish)/1.18);
+      for(const s of both)light('fire'+s,station<2&&s===side?.82+.16*sin(t*12):.08);
+      q('Glass ship',x+(3-x)*f,2*sin(PI*f)-4.46*f,-6*f,0,1.4*sin(4*t)*(1-f));
+      q('pipe',0,0,0,-8*x,4*sin(t*5));light('Glass ship',.1+station*.19+heat*.18);light('bowl',.65*f);
+      if(f===1){d.hit(3,2,.55);d.win('The hull cooled in one piece.')}
+    },auto:t=>[(station===0?path:-path)*.25*ease((t-.4)/.73),false]};
+});
+machine(28,'The bowl lift',d=>{
+  const {pose:q,light}=d,villagers=split(d,'Three villagers'),ropes=split(d,'Water lift and ropes');
+  ropes('platform',2,2);ropes('lines',r=>r[14]==='30374.dat');
+  const positions=[[-6,-2],[6,3],[6,-4]];
+  positions.forEach(([x,z],i)=>villagers('guest'+i,10*i+3,10*i+9,x,21,z));
+  d.view=[-11,29];d.focus=[0,14,0,20,17];
+  let h=0,v=0,mark=0,end=-1,hold=0;
+  return {hint:'Drag right to lift the bowls level with the canyon rim.',input:'drag',
+    tick(t,u,fire,on,dt){
+      if(on&&end<0){
+        v+=((clamp(u)*14-h)*19-6.7*v)*dt;h=clamp(h+dt*v,0,14.2);
+        if(mark!==round(h)){mark=round(h);d.hit(0,.8,1.1)}
+        hold=abs(h-9)<1.05&&abs(v)<2?hold+dt:0;
+        if(hold>.58){end=t;d.hit(0,2,2.6)}
+      }
+      const f=end<0?0:ease((t-end)/.66);
+      const level=h+(9-h)*f;
+      q('platform',0,level);q('Six silver bowls',0,level);q('lines',0,.56*level);
+      light('Six silver bowls',abs(level-9)<1.05?.5:0);
+      positions.forEach(([x],i)=>q('guest'+i,0,0,0,0,-Math.sign(x)*15*f));
+      if(f===1)d.win('The villagers can reach the bowls.');
+    },auto:t=>[.82*ease((t-.5)/1.7)-.18*ease((t-2.27)/.95),false]};
+});
+machine(29,'The imp’s penny',d=>{
+  const {pose:q,light}=d,stall=split(d,'Bottle and penny');
+  stall('bottle',3,3);stall('penny',4,4);stall('seller',8,14,-4,6,-3);stall('buyer',18,24,4,6,-3);
+  d.view=[0,18];d.focus=[0,11,-2.3,16.5,13.8];
+  const pulse=tap(3.4);let when=-1,x=0,won=false;
+  return {input:'tap',hint:'Tap when the flying imp is directly over the green bottle.',
+    tick(t,u,fire){
+      if(when<0){
+        x=4.6*sin((t-3.4)*(1.25+.16*d.round));
+        if(fire){when=t;won=abs(x)<1.32;d.hit(x,1.4,.4)}
+      }
+      const f=when<0?0:clamp((t-when)/1.06),swoop=sin(PI*ease(f*.95)),drop=ease((f-.48)/.52);
+      q('Imp',x*(1-ease(f*.55)),(when<0?.7*sin(t*6):0)+6*drop,0,0,-4*x*(1-f));
+      q('penny',-1.5*ease(f*2.1),6.4*ease(f*2.1)+5*sin(PI*clamp(2*f))+(won?0:-7.4*drop),won?0:-1.1*drop,720*f);
+      if(!won&&f>.48)q('penny',-1.5+1.5*drop,6.4*(1-drop)+.7*sin(PI*drop),-1.15*sin(PI*drop),720*f);
+      q('seller',0,0,0,0,-8*swoop);q('buyer',0,0,0,0,8*swoop);
+      light('penny',.5);light('bottle',won?drop*.86:0);light('Fairground lamps',won?drop*.68:0);
+      if(f===1){d.hit(0,2,.5);stop(d,won,'A penny seals the bottle.','The imp slipped away.')}
+    },auto:t=>[0,pulse(t)]};
+});
+machine(30,'Up the silver thread',d=>{
+  const {pose:q,light}=d,line=split(d,'Thread and spider'),chest=split(d,'Memory cassette');
+  line('spider',3,3);line('cat',4,4,-3.3,4,-4.7);line('lamp',5,8);
+  chest('lid',1,1,0,30.625,4.9);
+  d.view=[9,24];d.focus=[0,16,0,18,17];
+  let progress=0,last=0,finished=-1;
+  // The original silver bars rise eight plates for every 2.4 studs of depth.
+  return {hint:'Drag right to climb the thread while the cat looks away.',input:'drag',
+    tick(t,u,fire,on,dt){
+      const away=cos((t-1.25)*(2.22+.18*d.round))>-.18;
+      const turn=ease((cos((t-1.25)*(2.22+.18*d.round))+.45)*1.6);
+      q('cat',0,0,0,125*turn);light('lamp',away?.85:0);
+      if(on&&finished<0){
+        if(u>.2)progress=clamp(progress+dt*(away?.49*clamp(u*1.7):-.26));
+        if(last!==floor(progress*9)){last=floor(progress*9);d.hit(0,.7,.22)}
+        if(progress>=1){finished=t;d.hit(0,2,1.6)}
+      }
+      const f=finished<0?0:ease((t-finished)/.83);
+      q('spider',.09*sin(progress*42),10.5*progress,3.15*progress,0,4*sin(progress*42));
+      q('lid',0,0,0,0,0,-69*f);light('Memory cassette',f*.82);light('Circuit paths',progress*.5);
+      if(f===1)d.win('The story chest opened.');
+    },auto:t=>[cos((t-1.25)*(2.22+.18*d.round))>.05?.75:0,false]};
+});
+// Jobs. The operator and all moving cargo come from the unmodified stage steps.
+machine(51,'Balance the freight',d=>{
+  const {pose:q,light}=d;d.view=[0,15];d.focus=[0,7,-1,15.8,9.6];
+  player(d,'porter');
+  for(const key of ['bar','prop','fixed'])d.pivot(key,0,6,-2);
+  const left=[3,4,2][d.round];
+  let x=4.95,a=-11,v=0,hold=0,last=5,done=-1;
+  const rotate=(key,dx)=>q(key,dx*cos(a*rad),dx*2.5*sin(a*rad),0,0,a);
+  function update(){rotate('bar',0);rotate('fixed',3-left);rotate('prop',x)}
+  update();
+  return {hint:'Slide the orange load until the beam stays level.',input:'drag',
+    tick(t,u,fire,on,dt){
+      if(on&&done<0)x+=(clamp(u*7.9,.95,5)-x)*dt*8;
+      if(done>=0)x+=(left-x)*dt*12;
+      v+=(32*(clamp((left-x)*5,-16,16)-a)-7.2*v)*dt;
+      a=clamp(a+v*dt,-17,17);update();
+      if(round(x)!==last){last=round(x);d.hit(x,.8,1.7)}
+      hold=on&&abs(x-left)<.43&&abs(a)<2.1&&abs(v)<4?hold+dt:0;
+      if(hold>.64&&done<0){done=t;d.hit(0,2.4,2)}
+      const f=done<0?0:clamp((t-done)/.7);
+      light('fixed',.46*f);light('prop',.46*f);
+      q('porter',0,0,0,0,4*sin(f*PI),-17*sin(f*PI));
+      if(f===1)d.win('Both crates stayed put.');
+    },auto:t=>[(4.95-3.85*ease((t-.24)/1.41)+(left-1.1)*ease((t-1.83)/1.25))/7.9,false]};
+});
+machine(52,'Follow the actor',d=>{
+  const {pose:q,light}=d;d.view=[-4,29];d.focus=[0,8,0,18,11];
+  const run=t=>4.5*sin(t*(1.25+.17*d.round))+.4*sin(3.4*t);
+  const performer=split(d,'runner');
+  for(const i of [1,2]){
+    const key='leg'+i;performer(key,i,i,0,5,2);d.groups[key].parent='runner';
   }
-  b(8,2,H,0,4,-3);b(8,2,H,0,7,-3);p(8,2,K,0,8,-3);
-  for(let i=0;i<want+1;i++){rod(Y,i-2.5,11,-2.5);coin(Y,i-2.5,12,-2.5)}
-  for(const i of lanes){
-    let x=5*(i-1);g('frame');f(4,2,N,x,2,0);f(4,2,N,x,2,2);
-    g('bid'+i);p(4,2,G,x,3,0);p(4,2,W,x,4,0);
-    for(let j=0;j<order[i];j++){
-      rod(Y,x+j-1.5,7,.5);coin(Y,x+j-1.5,8,.5);
+  player(d,'crew');d.pivot('runner',0,0,2);
+  let x=0,time=0,prev=0,done=-1,subject=0;
+  return {input:'drag',hint:()=>'Track the red actor with the camera. '+floor(100*clamp(time/3.9))+'%',
+    tick(t,u,fire,on,dt){
+      if(done<0){
+        subject=run(t);
+        if(on)x+=(clamp(u*9,-5.4,5.4)-x)*dt*12;
+        time=max(0,time+(on&&abs(x-subject)<1.45?dt:-.5*dt));
+        if(time>3.9){done=t;d.hit(x,2.4,.6)}
+      }
+      let f=done<0?0:clamp((t-done)/.64);
+      q('runner',subject,(1-f)*.45*abs(sin(12*t)),0,-17*(1-f)*cos(t*1.34));
+      for(const i of [1,2])q('leg'+i,0,0,0,0,(i===1?1:-1)*13*sin(12*t)*(1-f));
+      q('prop',x+(subject-x)*ease(f));q('crew',0,0,0,-subject*3,0,12*sin(f*PI));
+      light('runner',on&&abs(x-subject)<1.45?.33+.54*f:0);
+      if(round(x)!==prev){d.hit(x,.67,.62);prev=round(x)}
+      if(f===1)d.win('A clean take.');
+    },auto:t=>[run(t+.068)/9,false]};
+});
+machine(53,'Approve the print',d=>{
+  const {pose:q,light}=d;d.view=[0,20];d.focus=[0,11,-1,18.5,11.5];
+  beside(d,'printer',7,43);
+  // The reference keeps its printed discs. Move the three proofs between slots.
+  const order=[[1,2,0],[2,0,1],[0,1,2]][d.round],goal=order.indexOf(0);
+  let pick=-1,start=0;const pulse=tap(3.15);
+  function place(t){
+    const f=pick<0?0:clamp((t-start)/.92);
+    for(const i of three){
+      let n=order[i],selected=i===pick;
+      q('p'+n,4*(i-n),selected?3.1*sin(PI*f):0,selected?-1.18*ease(f):0,0,
+        selected&&pick!==goal?18*sin(f*PI):0);
+      light('p'+n,selected?.49:0);
+    }
+    light('p3',pick<0?.23+.12*cos(4*t):pick===goal?.59:0);
+    q('printer',0,0,0,0,pick===goal?8*sin(PI*f):0,-8*sin(PI*f));
+    return f;
+  }
+  d.lanes=order.map(i=>'p'+i);place(0);
+  return {input:'tap',hint:'Tap the lower print with the same three colors in order.',
+    tick(t,u,fire){
+      if(fire&&pick<0){pick=lane(u);start=t;d.hit((pick-1)*4,1.8,.7)}
+      if(place(t)===1){d.hit((pick-1)*4,2,1);stop(d,pick===goal,'The press is ready.','The color order changed.')}
+    },auto:t=>[aim(goal),pulse(t)]};
+});
+machine(54,'Find the live line',d=>{
+  const {pose:q,light}=d;d.view=[0,20];d.focus=[0,11,-1,18.5,11.5];
+  d.lanes=['p0','p1','p2'];beside(d,'operator',-7,-38);
+  const master=[1,2,0][d.round],pulse=tap(4.06);
+  let pick=-1,start=0,last=false;
+  return {input:'tap',hint:'Tap the lower lamp that flashes with the top lamp.',
+    tick(t,u,fire){
+      if(fire&&pick<0){pick=lane(u);start=t;d.hit(4*(pick-1),1.7,.55)}
+      const f=pick<0?0:clamp((t-start)/.88);
+      for(let i=0;i<4;i++){
+        const phase=i===3||i===master?0:((i-master+3)%3)*2*PI/3;
+        const signal=clamp((cos((4.48+.25*d.round)*t+phase)-.2)*3.2);
+        let power=pick<0?signal:(i===3||i===pick&&i===master?1:0);
+        light('p'+i,1.58*power);
+        q('p'+i,0,0,i===pick?.31*sin(PI*f):-.1*power);
+        if(i===3&&pick<0){if(!last&&signal>.7)d.hit(0,1,.33);last=signal>.7}
+      }
+      if(pick>=0)q('operator',0,0,0,0,-(pick-1)*10*sin(f*PI));
+      if(f===1)stop(d,pick===master,'A live connection.','The rhythms drift apart.');
+    },auto:t=>[aim(master),pulse(t)]};
+});
+machine(55,'Cue the director',d=>{
+  const {pose:q,light}=d;d.view=[4,25];d.focus=[0,7,-1.6,17.8,11];
+  d.take('cue','coach',(r,i)=>i>=10,6.5,9.75,-1);
+  d.take('lens','cam',r=>r[14]==='30148.dat',-5,13.25,-5);
+  d.pivot('coach',7,0,.5);
+  const path=t=>3.55*cos((1.36+.15*d.round)*t+.3)+.92;
+  let at=-1,director=0,x=-2.5;
+  const pulse=tap(3.36);
+  function show(t){
+    const f=at<0?0:clamp((t-at)/.73);
+    q('coach',director-7,at<0?.37*abs(sin(10*t)):0,-3,0,0,-11*sin(f*PI));
+    q('cue',x-6.5,-6+2*sin(f*PI),-3.34);
+    q('lens',0,0,0,Math.atan2(director+5,2.5)/rad-44);
+    light('cue',abs(x-director)<1.15?.68:.2);light('lens',at<0?0:flash(t-at));
+    return f;
+  }
+  director=path(0);show(0);
+  return {input:'drag',hint:'Slide the white cue under the orange director. Release to film.',
+    tick(t,u,fire,on){
+      if(at<0){
+        director=path(t);if(on)x=clamp(8.9*u,-3,6);
+        if(fire){at=t;d.hit(-5,2.8,.48)}
+      }
+      if(show(t)===1)stop(d,abs(x-director)<1.15,'The answer looked spontaneous.','The cue arrived off camera.');
+    },auto:t=>[path(t)/8.9,pulse(t)]};
+});
+machine(56,'Pass the microphone',d=>{
+  d.view=[0,18];d.focus=[0,8,0,16,10];
+  const {pose:q,light}=d,order=[[2,0,1],[0,1,2],[1,2,0]][d.round];
+  for(const i of three)d.take('voice'+i,'p'+i,(r,k)=>k>=3,4*(i-1),6,1);
+  let record=0,x=0,hold=0,end=-1;
+  return {hint:()=>record===3?'Three stories recorded.':'Follow the speaking guest with the mic. '+record+' of 3.',input:'drag',
+    tick(t,u,fire,on,dt){
+      const who=order[record],f=end<0?0:clamp((t-end)/.68);
+      for(const i of three){
+        const speaking=i===who,emphasis=sin(t*8.5);
+        q('voice'+i,0,0,0,speaking?9*emphasis:0,speaking?7*emphasis:0,
+          speaking?-8-6*sin(13*t):-12*sin(PI*f));
+        light('voice'+i,speaking?.48+.25*sin(t*12):0);
+      }
+      if(on&&end<0)x+=(clamp(u*8,-5,5)-x)*dt*9;
+      q('prop',x,2.4*clamp(hold)-f*1.75,0,0,0,-8*clamp(hold));
+      if(on&&end<0){
+        hold=abs(x-4*(who-1))<1.39?hold+dt:max(0,hold-dt*2.6);
+        if(hold>1.1){d.hit(x,1.8,.6);hold=0;if(++record===3)end=t}
+      }
+      if(f===1)d.win('All three stories recorded.');
+    },auto:t=>[((order[record]??1)-1)/2,false]};
+});
+machine(57,'Strike the test piece',d=>{
+  const {pose:q,light}=d;
+  d.view=[-3,19];d.focus=[0,14,-1.3,16,15];
+  const target=d.round===1?3:-3;
+  d.take('rim','p0',r=>r[14]==='4032a.dat');
+  d.pivot('p0',-3,7,-2);d.pivot('p1',3,7,-2);
+  player(d,'potter');
+  let x=0,start=-1,which=0,struck=false;
+  const pulse=tap(3.2);
+  function place(t){
+    const age=start<0?0:t-start,down=clamp((age-.12)/.26),shock=clamp((age-.38)/.73);
+    const fall=which===target?6:which===0?4:2,side=target/3;
+    q('prop',x,2-down*down*fall+7*ease(shock));
+    if(!struck&&start>=0&&down===1){struck=true;d.hit(x,4.4,2.7)}
+    const broke=struck&&which===target?shock:0;
+    q('p0',target+3+side*.4*broke,1.8*sin(PI*broke),0,0,-side*13*sin(PI*broke));
+    q('rim',target+3-side*1.3*ease(broke),5*sin(PI*broke)-3*ease(broke),-1.9*ease(broke),0,360*side*broke);
+    q('p1',-target-3,0,0,0,which===-target?side*8*sin(PI*shock):0);
+    q('potter',0,0,0,-x*5,0,-14*sin(PI*shock));
+    for(let i=0;i<6;i++)q('a'+i,0,which===0?.09*i*sin(PI*shock):0);
+    light('rim',.54*broke);
+    return shock;
+  }
+  place(0);
+  return {hint:'Drag the hammer to the round pot without gold. Release.',input:'drag',
+    tick(t,u,fire,on,dt){
+      if(start<0){
+        if(on)x=clamp(8*u,-3.45,3.45);
+        if(fire){start=t;which=round(x/3)*3}
+      }else x+=(which-x)*dt*22;
+      if(place(t)===1)stop(d,which===target,'The finished vase survived.',which===0?'That was the stack of chips.':'The gold rim cracked.');
+    },auto:t=>[target/8*ease((t-.47)/2.18),pulse(t)]};
+});
+machine(58,'Share the water',d=>{
+  const {pose:q,light}=d;d.view=[0,13];d.focus=[0,12.5,0,16,14.5];
+  d.take('lever','prop',(r,i)=>i>=2,0,6,0);
+  // Each stand becomes a measuring post. Repurpose its cap as the signal.
+  const goal=[2,6,3][d.round],blocks=[[],[]],posts=[];
+  const gardeners=split(d,'set');
+  for(const s of both){
+    gardeners('gardener'+s,r=>s*r[2]>0&&r.original>=33);
+    q('gardener'+s,2.5*s);
+  }
+  d.focus=[0,10.5,0,19,13.5];
+  for(const i of [0,1]){
+    const s=2*i-1,n=i?8-goal:goal;
+    d.take('mark'+i,'stand'+i,r=>r[14]==='4032a.dat');
+    q('mark'+i,2.5*s,3*n+1-16,.5);light('mark'+i,3.3);
+    for(let j=0;j<4;j++){
+      const name='pole'+i+j;
+      d.take(name,'stand'+i,r=>r[14]==='3062b.dat'&&r[3]===-8*(6+3*j));
+      posts.push({name,x:3*s,y:6+3*j});
+      const key='w'+i+j;
+      blocks[i].push({name:key,x:3*s,y:6+3*j});q(key,0,-3);
+    }
+    q('stand'+i,2*s);
+  }
+  for(const i of [0,1]){
+    const n=i?8-goal:goal,s=2*i-1;
+    for(let j=0;j<n;j++){
+      const post=posts.shift(),foot=j===0;
+      q(post.name,s*(foot?4.5:5.5)-post.x,(foot?6:3*j+3)-post.y,foot?-1.6:-.6);
     }
   }
-  let pick=-1,t0=0,pulse=tapAt(3.15);
-  return {input:'tap',hint:'Tap the tray with one fewer coin than the top row.',
-    tick(t,u,fire){
-      if(fire&&pick<0){pick=lane(u);t0=t;d.hit((pick-1)*5,1,.45)}
-      if(pick<0)return;
-      q('bid'+pick,0,0,2*smooth((t-t0)/.43));
-      if(t-t0>.45){d.hit((pick-1)*5,2,1);pick===goal?d.win('A penny left for resale.'):d.fail('Count one down from the top.')}
-    },auto:t=>[(goal-1)*.62,pulse(t)]};
-});
-machine(60,'Tape synchronizer',d=>{
-  const {b,p,f,g,q,coin,bearing,ring,disk,drum,rails}=kit(d);
-  d.view=[0,57];p(16,8,I,0,1,0);
-  for(const s of signs){
-    g('frame');b(8,2,K,4*s,4,-3);b(8,2,K,4*s,4,-1);
-    p(8,4,N,4*s,5,-2);
-    for(const z of [-3.5,-.5])coin(K,7.5*s,6,z);
-    bearing('reel'+s,s*4,6,-2);
-    p(4,4,I,s*4,7,-2);ring(W,s*4,8,-2);disk(K,s*4,9,-2);
-    coin(Y,s*2.5,8,-.5);coin(K,s*5.5,8,-3.5);
-  }
-  g('frame');f(2,1,W,0,6,-3.5);p(2,2,K,0,6,-2);f(2,2,Y,0,7,-2);
-  f(2,1,W,0,6,-.5);f(2,2,K,0,2,2);for(const s of signs)f(6,2,K,4*s,2,2);
-  for(const s of signs){
-    f(8,1,S,4*s,2,.5);b(1,2,I,7.5*s,4,2);f(1,2,R,7.5*s,5,2);
-    for(let j=0;j<4;j++)f(2,1,j===0?Y:j%2?K:W,(2*j+1)*s,2,3.5);
-  }
-  g('shuttle');p(2,2,R,0,3,2);drum(R,0,6,2);disk(W,0,7,2);
-  // Different radii give the take-up and supply reels different angular speeds.
-  const index=[4.25,-3.5,2.75][d.round];let x=0,prev=0,hold=0;
-  return {hint:'Slide the red knob until both yellow dots face the center.',input:'drag',
+  let flight=null,next=1.62,end=-1;
+  return {input:'tap',hint:'Tap to move water to that side. Match both lit marks.',
     tick(t,u,fire,on,dt){
-      if(on)x+=(cap(u*8,-6,6)-x)*dt*10;
-      q('shuttle',x);let aligned=true;
-      for(const s of signs){
-        const slip=(x-index)*(s>0?37:25);
-        q('reel'+s,0,0,0,slip-s*45);
-        aligned=aligned&&cos(slip*rad)>.92;
+      if(fire&&!flight&&end<0){
+        const to=u<0?0:1,from=1-to;
+        if(blocks[from].length&&blocks[to].length<7){
+          const block=blocks[from].pop();
+          const source=blocks[from].length*3+3,dest=blocks[to].length*3+3;
+          flight={start:t,block,from,to,source,dest};d.hit(from*6-3,1.3,.89);
+        }
       }
-      if(prev!==round(2*x)){prev=round(2*x);d.hit(x,.7,.5,3)}
-      hold=on&&aligned?hold+dt:0;
-      if(hold>.66){d.hit(0,2.7,1);d.win('The tape is cued.')}
-    },auto:t=>[index*(-.36*smooth((t-.3)/.7)+1.36*smooth((t-1.1)/2.35))/8,false]};
+      if(flight){
+        const {start,block,from,to,source,dest}=flight,s=clamp((t-start)/.85);
+        const top=max(20,source+3.5,dest+3.5);
+        const x=6*from-3+6*(to-from)*ease((s-.24)/.5);
+        const h=source+(top-source)*ease(s/.25)+(dest-top)*ease((s-.74)/.26);
+        q(block.name,x-block.x,h-block.y,-.5*sin(PI*s));
+        q('lever',0,0,0,0,(from-to)*20*sin(PI*s));light(block.name,.42*sin(PI*s));
+        if(s===1){
+          d.hit(x,2.5,1.4);blocks[to].push(block);flight=null;
+          if(blocks[0].length===goal)end=t;
+        }
+      }
+      if(end>=0){
+        let f=clamp((t-end)/.9);
+        for(const i of [0,1]){
+          light('mark'+i,3.3+ease(f));
+          for(const brick of blocks[i])light(brick.name,.52*sin(f*PI));
+        }
+        if(f===1)d.win('Both gardens have water.');
+      }
+    },auto:t=>{let fire=t>=next&&!flight&&end<0;if(fire)next+=1.02;return [goal<4?.62:-.62,fire]}};
+});
+machine(59,'A penny less',d=>{
+  const {pose:q,light}=d;d.view=[0,22];d.focus=[0,9,-2,15.9,10.5];
+  d.take('bottle','set',(r,i)=>i>=163);player(d,'merchant');
+  const value=[3,4,2][d.round],goal=value-2;
+  d.lanes=['p0','p1','p2'];
+  // The merchant counts the asking price by tapping the bottle on the counter.
+  const period=.62*value+1.25,pulse=tap(3.78);
+  let last=-1,pick=-1,start=0;
+  return {hint:'Count the bottle hops. Tap one fewer coin.',input:'tap',
+    tick(t,u,fire){
+      const beat=(t%period-.33)/.62,n=floor(beat);
+      if(fire&&pick<0){pick=lane(u);start=t;d.hit(4*(pick-1),1.3,.65)}
+      if(pick<0){
+        let hop=n>=0&&n<value?sin(PI*clamp((beat-n)/.77)):0;
+        q('bottle',0,4*hop);light('bottle',.88*hop);
+        if(n!==last&&n>=0&&n<value)d.hit(0,1.5,.45);
+        last=n;
+      }else{
+        const f=clamp((t-start)/1.06),buy=pick===goal;
+        const arc=sin(PI*f),travel=buy?ease(f):0;
+        const bend=buy?(pick===1?1:0)*arc:0;
+        q('bottle',(pick-1)*4*travel+bend,(buy?8:1.6)*arc,-2*travel,0,buy?0:14*sin(4*PI*f));
+        q('p'+pick,(1-pick)*4*travel-bend,(buy?2:4)*arc,2*travel);
+        light('p'+pick,.45);light('bottle',buy?f*.46:0);
+        q('merchant',0,0,0,0,(pick-1)*8*sin(PI*f),-13*sin(PI*f));
+        if(f===1)stop(d,buy,'A penny left for the next sale.','Count one down from the hops.');
+      }
+    },auto:t=>[aim(goal),pulse(t)]};
+});
+machine(60,'Play the tape back',d=>{
+  const {pose:q,light}=d;d.view=[-1,16];d.focus=[0,10,0,18.2,11.6];
+  d.lanes=['p0','p1','p2'];beside(d,'librarian',-7.05,-13);
+  const seq=[[2,0,1],[1,2,0,1],[0,1,0,2,1]][d.round],tempo=.7,ready=.74+tempo*seq.length;
+  let latest=-1,idx=0,action=-1,pressed=-1,end=-1,error=false;
+  return {input:'tap',hint:()=>d.t<ready?'Watch the three buttons on the tape deck.':'Replay the flashes in order. '+idx+' of '+seq.length+'.',
+    tick(t,u,fire){
+      const p=(t-.45)/tempo,i=floor(p);
+      if(i>=0&&i<seq.length&&i!==latest){latest=i;d.hit((seq[i]-1)*4,1.5,.54)}
+      if(fire&&t>=ready&&t-action>.19&&end<0){
+        action=t;pressed=lane(u);d.hit((pressed-1)*4,1.8,.5);
+        if(pressed!==seq[idx]){error=true;end=t}
+        else if(++idx===seq.length)end=t;
+      }
+      const f=end<0?0:clamp((t-end)/1.05);
+      for(const k of three){
+        const signal=seq[i]===k?sin(PI*clamp((p-i)/.75)):0;
+        const manual=pressed===k?sin(PI*clamp((t-action)/.39)):0;
+        const power=max(signal,manual);
+        q('p'+k,0,0,-.42*power);light('p'+k,1.65*power);
+      }
+      if(!error){
+        q('prop',0,4*ease(2*f),-2.7*ease((f-.5)*2));
+        light('prop',f*.43);q('librarian',0,0,0,0,-12*ease(f));
+      }else q('prop',.29*sin(PI*f*6)*(1-f));
+      if(f===1)stop(d,!error,'The tape unlocked.','That button was out of sequence.');
+    },auto:t=>[aim(seq[idx]??1),t>=ready+.43+idx*.58&&idx<seq.length]};
 });
 })();

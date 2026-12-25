@@ -1,13 +1,21 @@
-const fs=require('fs'),vm=require('vm');
-vm.runInThisContext(fs.readFileSync(__dirname+'/machines.js','utf8')+'\n;globalThis.api={catalog,buildMachine,mpd,advance,direct}');
-const save=process.argv.includes('--export'),folder='take-over-export';
-if (save)fs.mkdirSync(folder);
-let variants=[],bad=0;
+const fs=require('fs'),vm=require('vm'),path=require('path');
+const out=process.argv.includes('--export')?'take-over-export':null;
+if(out)fs.mkdirSync(out,{recursive:true});
+vm.runInThisContext(fs.readFileSync(path.join(__dirname,'machines.js'),'utf8')+'\n;globalThis.api={install,catalog,buildMachine,mpd,advance,direct}');
+const packed=JSON.parse(require('zlib').gunzipSync(fs.readFileSync(path.join(__dirname,'stage.gz'))));
+api.install(packed);
+const sources=packed.slice(0,2).flat();
+let variants=[],bad=0,originalCount=0;
 for(let id=1;id<=60;id++)for(let r=0;r<3;r++){
  let a=api.buildMachine(id,r),b=api.buildMachine(id,r),idle=api.buildMachine(id,r),empty=true,fires=0,first=0,last=0;
- if(save&&r===0){
-  const label=String((id-1)%30+1).padStart(2,'0')+(id<=30?'A':'B');
-  fs.writeFileSync(folder+'/'+label+'.mpd',api.mpd(a));
+ const firstPose={},moving=new Set(),source=sources[id-1].split(/\r?\n/).filter(l=>l.startsWith('1 ')).map(l=>l.trim().split(/\s+/)[14]);
+ const groups=Object.entries(a.groups);
+ if(!r)originalCount+=source.length;
+ const ids=groups.flatMap(([k,g])=>g.rows.filter(x=>x.original)).sort((a,b)=>a.original-b.original);
+ if(ids.length!==source.length||ids.some((v,j)=>j+1!==v.original||v[14]!==source[j]))throw Error('Lost or replaced source parts in '+id);
+ if(out&&!r){
+  const code=String(1+(id-1)%30).padStart(2,'0')+(id<=30?'A':'B');
+  fs.writeFileSync(path.join(out,code+'.mpd'),api.mpd(a))
  }
  for(let j=0;j<1800;j++){
   if(a.finish!==null)break;
@@ -17,14 +25,19 @@ for(let id=1;id<=60;id++)for(let r=0;r<3;r++){
   for(const [k,ps] of Object.entries(a.poses)){
    if(!ps.every(Number.isFinite))throw Error('Bad pose '+id+' '+k)
   }
-
+  for(const [k,g] of groups){
+   const pose=a.poses[k]||[0,0,0,0,0,0];
+   if(!j)firstPose[k]=pose;
+   if(!moving.has(k)&&g.rows.some(v=>v.original)&&pose.some((v,n)=>Math.abs(v-firstPose[k][n])>1e-5))moving.add(k)
+  }
   if(JSON.stringify(a.poses)!==JSON.stringify(b.poses))throw Error('Director only state '+id);
  }
  for(let j=0;j<1800&&idle.finish===null;j++)api.advance(idle,0,false,false);
  const rows=Object.values(a.groups).flatMap(g=>g.rows),dup=rows.length-new Set(rows.map(v=>v.slice(2).join(' '))).size;
- if(!a.finish||!b.finish||idle.finish===true||dup){console.log('ERROR',id,a.finish,b.finish,idle.finish,dup);bad++}
+ if(!a.finish||!b.finish||idle.finish===true||dup||!moving.size){console.log('ERROR',id,a.finish,b.finish,idle.finish,dup);bad++}
 
- variants.push([id,r,rows.length,a.t.toFixed(2),fires,a.finish,b.finish,String(idle.finish),dup]);
+ variants.push([id,r,rows.length,a.t.toFixed(2),fires,a.finish,b.finish,String(idle.finish),dup,ids.length,moving.size]);
 }
-console.log(variants.length,'rounds,',bad,'failed');
-process.exitCode=bad>0?1:0;
+if(out)fs.writeFileSync(path.join(out,'verification.csv'),'id,round,type1,elapsed,actions,director_win,input_replay_win,idle_result,duplicate_placements,original_rows,moving_original_groups\n'+variants.map(x=>x.join(',')).join('\n')+'\n');
+
+console.log({rounds:variants.length,bad,originalCount});process.exitCode=bad>0?1:0;
