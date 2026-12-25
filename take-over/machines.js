@@ -21,7 +21,7 @@ function machine(number,name,make){
  if(catalog.has(number))throw Error('Duplicate model '+number);
  catalog.set(number,{name,make});
 }
-function buildMachine(i,round=0,sound=()=>{}){
+function buildOriginal(i,round=0,sound=()=>{}){
  const {name,make}=catalog.get(i),groups=loadWorld(i),poses={},lights={};let cur;
  function group(key,x=0,h=0,z=0){
    cur=groups[key]??={pivot:[x,h,z],rows:[]};
@@ -68,14 +68,14 @@ function buildMachine(i,round=0,sound=()=>{}){
  for(const g of Object.values(groups))g.pivot??=middle(g.rows);
  return d;
 }
-function advance(d,u,fire,active){
+function advance(d,u,fire,active,extra){
  if(d.finish!==null)return;
- d.tick(d.t,Math.max(-1,Math.min(1,u)),!!fire,!!active,STEP);
+ d.tick(d.t,Math.max(-1,Math.min(1,u)),!!fire,!!active,STEP,extra);
  d.t+=STEP;
 }
 function direct(d){
- const [u,fire]=d.auto(d.t);
- advance(d,u,fire,true);return [u,fire];
+ const [u,fire,on=true]=d.auto(d.t);
+ advance(d,u,fire,on);return [u,fire,on];
 }
 // Output the build pose. Each moving assembly remains a named section with its own local pivot.
 function mpd(a,placement=null){
@@ -1779,3 +1779,1445 @@ machine(60,'Play the tape back',d=>{
     },auto:t=>[aim(seq[idx]??1),t>=ready+.43+idx*.58&&idx<seq.length]};
 });
 })();
+
+;// The tactile edition uses the same part instances, camera and connections as
+// the timing edition. Actions have a driven DOF plus a free carry vector.
+const partsPlay = new Map();
+function act(id,build){
+ if(partsPlay.has(id))throw Error('Duplicate action '+id);
+ partsPlay.set(id,build)
+}
+const keep=(v,l=0,h=1)=>Math.max(l,Math.min(h,v));
+const easeOut=x=>1-(1-keep(x))**3;
+const stepList=s=>Array.isArray(s[0])?s[0]:[s[0]];
+function buildMachine(id,round=0,sound,classic=false){
+ const d=buildOriginal(id,round,sound);
+ if(classic||!partsPlay.has(id))return d;
+ const locked=[];
+ let ready=0,index=0,p=0,back=null,carry=[0,0,0],held=false,notch=0;
+ d.beat=k=>locked[k]===undefined?0:Math.max(0,d.t-locked[k]);
+ for(const key in d.poses)delete d.poses[key];
+ for(const key in d.lights)delete d.lights[key];
+ const action=partsPlay.get(id)(d);
+ for(const g of Object.values(d.groups))g.pivot??=middle(g.rows);
+ const steps=action.steps,handles=steps.map(stepList);
+ for(const [j,step] of steps.entries()){
+  for(const name of [...handles[j],...(step[3]?[step[3]]:[])])if(!d.groups[name]?.rows.length)throw Error(id+' invalid moving piece '+name);
+ }
+ const current=()=>Math.min(index,steps.length-1);
+ // Edits to a frame never change the base LDraw placements.
+ function perform(j,value,extra){
+   const args=[0,0,0];for(let i=0;i<j;i++)args[i]=1;
+   args[j]=value;
+   for(const k in d.poses)delete d.poses[k];
+   for(const k in d.lights)delete d.lights[k];
+   action.draw(d.t,...args);
+   if(extra)for(const n of handles[j]){
+     const ps=d.poses[n]||[0,0,0,0,0,0];
+     d.pose(n,ps[0]+extra[0],ps[1]+extra[1],ps[2]+extra[2],...ps.slice(3))
+   }
+ }
+ function draw(){
+  perform(current(),index===steps.length?1:p,carry);
+  d.step=index;d.grip=p;d.held=held;d.available=index<steps.length&&d.t>=ready&&!back;
+  if(index>=steps.length)return;
+  const flash=.12+.41*(.5+.5*Math.cos(5*d.t));
+  for(const k of handles[index])d.light(k,Math.max(d.lights[k]||0,held?.3:flash));
+  let target=steps[index][3];
+  if(target&&held)d.light(target,Math.max(d.lights[target]||0,p>.77?.49:.27))
+ }
+ function preview(j,val){
+  const saved={...d.poses},glow={...d.lights},ice=d.thaw;
+  perform(j,val);const poses={...d.poses};
+  for(const k in d.poses)delete d.poses[k];
+  for(const k in d.lights)delete d.lights[k];
+  Object.assign(d.poses,saved);Object.assign(d.lights,glow);d.thaw=ice;
+  return poses
+ }
+ function tick(t,u,fire,active,dt,extra){
+   if(index===steps.length){
+    draw();
+    if(d.beat(index-1)>1.38)d.win(action.win);
+    return
+   }
+   const [k,hint,cue,target,kind]=steps[index],handle=handles[index][0];
+   const x=()=>d.groups[handle].pivot[0]+(d.poses[handle]?.[0]||0);
+   if(back){
+    const w=1-easeOut((t-back.t)/.32);
+    p=back.p*w;carry=back.v.map(q=>q*w);
+    if(w<=0)back=null
+   }else if(t>=ready&&(active||held)){
+    if(active&&!held){held=true;notch=0;d.hit(x(),.59,.83,0,'pin')}
+    if(held){
+     if(active){p=keep(u);carry=kind===true&&extra?extra:[0,0,0]}
+     let next=Math.floor(p*(kind==='spin'?7:4));
+     if(next!==notch){
+      if(!fire)d.hit(x(),.25+.06*next,1.1,3,kind==='spin'?'pin':kind===true?'brush':'rub');
+      notch=next
+     }
+     if(fire||!active){
+      const offset=Math.hypot(carry[0],carry[1]*.4,carry[2]);
+      if(fire&&p>=.76&&offset<1.32){
+        const j=index;held=false;p=1;carry=[0,0,0];
+        perform(j,1);locked[j]=t;index++;
+        d.hit(x(),index===steps.length?3.35:2.55,kind==='spin'?1.5:1,1,cue);
+        ready=t+.38;p=0
+      }else{
+        held=false;back={p,v:carry,t};d.hit(x(),.86,1.6,2,'rub')
+      }
+     }
+    }
+   }
+   draw()
+ }
+ Object.assign(d,{hands:true,steps,handles,preview,input:'grip',tick,
+  hint:()=>index===steps.length?action.win:steps[index][1],
+  auto:t=>{
+   let age=t-ready-.48;
+   if(index>=steps.length||age<0)return [0,false,false];
+   let w=keep(age/(1.16-round*.09));
+   return [w*w*(3-2*w),w===1,true]
+  }
+ });
+ draw();return d
+}
+
+;// The two acts in each shot share a prop, a witness or a mechanical coupling.
+;(()=>{
+const {sin,cos,min,max,PI,abs}=Math,cap=u=>max(0,min(1,u)),ease=u=>(u=cap(u),u*u*(3-2*u));
+const arc=u=>sin(PI*cap(u)),bell=(age,delay=0,width=.55)=>arc((age-delay)/width);
+const idx=(a,b=a)=>(_,i)=>i>=a&&i<=b;
+function child(d,key,from,choose,...pivot){
+ const g=d.take(key,from,choose,...pivot);g.parent=from;
+}
+function head(d,from,accessory=5){
+ const k=from+' gaze',r=d.groups[from].rows[4];
+ child(d,k,from,idx(4,accessory),r[2]/20,-r[3]/8,r[4]/20);
+ return k
+}
+function hand(d,from,key,first){
+ const r=d.groups[from].rows[first];
+ child(d,key,from,idx(first,first+1),r[2]/20,-r[3]/8,r[4]/20);
+}
+
+// Rotate about the first LDraw basis vector at the actual joint.
+// The shoulder pins on a minifigure slope, even when the hips are square.
+function hinge(d,key,degrees){
+ const m=d.groups[key].rows[0],x=m[5],y=-m[8],z=-m[11],a=degrees*PI/180,c=cos(a),v=sin(a),u=1-c;
+ const p=max(-1,min(1,x*v-y*z*u)),gimbal=abs(p)>.9999999;
+ const yaw=gimbal?Math.atan2(z*x*u-y*v,c+x*x*u):-Math.atan2(x*z*u+y*v,c+z*z*u);
+ const roll=gimbal?0:Math.atan2(x*y*u+z*v,c+y*y*u);
+ d.pose(key,0,0,0,yaw*180/PI,roll*180/PI,Math.asin(p)*180/PI)
+}
+
+// Both pearls stay parented to the shoulders. The arm is stationary until
+// the ball is seated between the two red teeth, then lifts the whole grip.
+act(1,d=>{
+ const {pose:q,light:l}=d,s=d.round===1?-1:1;
+ d.view=[-s*7,30];d.focus=[0,11.6,-.8,15.5,14];
+ for(const j of [-1,1])hand(d,'diver'+j,'wave'+j,j>0?7:9);
+ return {steps:[
+  ['pearl','Lift the pearl into the open claw.','claw','inside'+s,true],
+  ['otherPearl','Feed the other claw.','crown','inside'+(-s),true]
+ ],win:'Two pearls for the king!',draw(t,a,b){
+   const h=cap((d.beat(1)-.22)/.62),tip=arc(h);
+   q('crown',0,3.85*tip,0,360*ease(h),16*sin(2*PI*h));
+   [s,-s].forEach((j,i)=>{
+    const progress=i?b:a,elapsed=d.beat(i),ready=i?a:1;
+    const close=ease((progress-.84)/.16),lift=ease((elapsed-.05)/.52),kick=bell(elapsed,.36,.39);
+    const open=ready*51+(1-ready)*(24+10*sin(t*4.2));
+    const cheer=bell(elapsed,.15),hop=bell(d.beat(1),.5+i*.11,.42);
+    q('links'+j,0,0,0,90);
+    q(i?'otherPearl':'pearl',(1.575*j-(.5+3*j))*progress,10.125*progress,.9*progress);
+    q('arm'+j,0,0,0,-j*(26*lift+5*kick),0,-36*lift-7*kick);
+    q('inside'+j,0,0,0,j*(open+(17-open)*close));
+    q('outside'+j,0,0,0,-j*(open+(22.4-open)*close));
+    q('eye'+j,0,1.45*tip,0,s*(44*a-21),0,-11*cos(t*3.7)-14*tip);
+    q('diver'+j,0,2.4*cheer+1.65*hop,0,-j*(14*cheer+4*sin(t*3+i)),j*6*cheer);
+    hinge(d,'wave'+j,-10*sin(3*t)-62*cheer-46*hop);
+    l('inside'+j,.18*progress);
+   })
+ }}
+});
+
+act(2,d=>{
+ const {pose:q,light:l}=d,side=d.round===1?-1:1,left='Ice seats and the third explorer';
+ d.view=[10*side,35];d.focus=[0,9,.2,16.6,15];
+ child(d,'left hood',left,idx(5,6),-4,12.375,-1);
+ child(d,'right hood','right',idx(5,6),4,12.375,-1);
+ for(let i=3;i>0;i--)child(d,'wick'+i,'Flare',idx(i));
+ return {steps:[
+  ['Flare','Bring the flare between the two guides.','embers','frozen',true],
+  ['frozen','Pull the explorer out of the ice.','crunch','Flare',true]
+ ],win:'Three warm hands by the fire.',draw(t,a,b){
+   const hot=ease((a-.25)/.75),shake=bell(d.beat(0),0,.74),joy=bell(d.beat(1),.08,.53);
+   q('Flare',-side*4.8*(1-a),.65*arc(a),-2.65*(1-a));
+   for(let i=1;i<=3;i++){
+    const pulse=sin(t*13+i*2.3);
+    q('wick'+i,0,.18*pulse,0,pulse*17,6*pulse);
+    l('wick'+i,.25+.42*hot+.18*pulse)
+   }
+   d.thaw=hot;
+   q('frozen',side*2.5*(1-b)+.09*shake*sin(41*t),2*arc(b)+2.25*joy,1.9-4.5*b,-side*(20*(1-b)+14*joy),6*shake*sin(t*32),6*b-14*joy);
+   q('left hood',0,0,0,-18*sin(t*2.5)-27*b,0,11*joy);
+   q('right hood',0,0,0,9*sin(t*3.4)+23*b,0,14*bell(d.beat(1),.21));
+   l('Glacier arch',.32*shake)
+ }}
+});
+
+act(3,d=>{
+ const {pose:q,light:l,take}=d;
+ take('smith','Boiler and machinist',idx(16,25),-1.5,0,3);
+ hand(d,'smith','beckon',8);const gaze=head(d,'smith');
+ d.view=[13,22];d.focus=[0,13,-.2,16.7,16];
+ return {steps:[
+  ['valve','Fit the loose gear to the boiler.','latch','fire',true],
+  ['valve','Wind the gear to wake the dog.','steam',null,'spin']
+ ],win:'The brass dog howls.',draw(t,a,b){
+   const seat=bell(d.beat(0)),howl=bell(d.beat(1),0,.62),wag=bell(d.beat(1),.42);
+   const teeth=122*b+16*howl;
+   q('valve',0,-11*(1-a),-10.4+4.1*a,0,teeth);
+   for(const j of [-1,1])q('wheel'+j,0,0,0,0,-3*teeth);
+   q('nearGear',0,0,0,0,2*teeth);q('farGear',0,0,0,0,2*teeth);
+   q('head',0,0,0,9*sin(4*t)*(1-b)-14*wag, -24+5*cos(t*2)+53*b+8*howl-19*wag,-7*seat);
+   q(gaze,0,0,0,-30*a+43*b+6*cos(4*t));
+   hinge(d,'beckon',-24*a-43*howl-24*seat);
+   q('smith',0,1.8*howl,0,-8*a+10*b,5*seat);
+   l('eyes',.2*a+.68*b+.24*howl);l('fire',.14+.82*b+.3*seat)
+ }}
+});
+
+act(4,d=>{
+ const {pose:q,light:l}=d;
+ child(d,'plume','king',idx(10));d.groups.plume.parent='king gaze';
+ const gaze=head(d,'king'),theta=47+2*d.round,length=8*cos(PI/15),x=3.25-length*cos(theta*PI/180),z=length*sin(theta*PI/180)-1;
+ d.view=[-7,28];d.focus=[0,12,.7,18.4,15];
+ return {steps:[
+  [['mirror','light ray'],'Slide the mirror left to light the sun.','glass','gold sun'],
+  ['gold sun','Turn the sun to raise the gold gate.','gears','Gold frame','spin']
+ ],win:'Daylight in the temple.',draw(t,a,b){
+   const flash=bell(d.beat(0),0,.5),end=ease(d.beat(1)/.87),lift=bell(d.beat(1),0,.42);
+   for(const n of ['mirror','light ray'])q(n,2.65-3.4*a,0,0,theta-36-35*(1-a));
+   q('gold sun',x+1,-6.96,z+.7-6,0,-140*b);
+   q('Gold frame',0,9*b+.58*lift);
+   q('king',2.15*end,1.1*abs(sin(3*PI*end)),4.8*end,8*sin(2*t)+18*a-150*end);
+   q(gaze,0,0,0,-26*a+38*b,0,-15*flash);
+   l('gold sun',.6*flash+.33*b);l('light ray',.22+.47*a);l('Jungle temple',.3*b)
+ }}
+});
+
+act(5,d=>{
+ const {pose:q,light:l,round:r}=d,target=[3,1,4][r],mark='sweet'+target;
+ const x=[-1.5,-1.5,-.5,.5,1.5,2.5][target],z=2*target-6.5;
+ const gaze=head(d,'Inspector');
+ d.view=[-7,46];d.focus=[0,8.5,0,18.4,18.8];
+ d.take('arch','Sugar gate',idx(32,33));
+ return {steps:[
+  [['lens','Inspector'],'Move the magnifier over the pink sweet.','pop',mark],
+  [mark,'Put the sweet on top of the arch.','glass','arch',true]
+ ],win:'A sugar crown for the gate.',draw(t,a,b){
+   const yaw=-85,roll=-33,offset=-29.5/20*(.473149*cos(roll*PI/180)-.877513*sin(roll*PI/180));
+   const retreat=ease((d.beat(0)-.19)/.52),hop=abs(sin(PI*4*a))*.68;
+   const dx=x+2.53039-cos(yaw*PI/180)*offset-sin(yaw*PI/180)*.1152-3.35*(1-a)-1.49*retreat;
+   const dz=z+2.63157+sin(yaw*PI/180)*offset-cos(yaw*PI/180)*.1152+(target<3?4:-3.6)*(1-a);
+   q('Inspector',dx,hop,dz,yaw);q('lens',dx,hop,dz,yaw,roll+23*retreat);
+   q(gaze,0,0,0,7*sin(3*t)+28*b,0,15*retreat);
+   q(mark,-x*b,22*b,(6.5-z)*b,200*b);
+   for(let j=0;j<6;j++)if(j!==target)q('sweet'+j,0,2.3*bell(d.beat(1),j*.09,.44));
+   l('arch',b*.51);l(mark,.19+.1*cos(6*t))
+ }}
+});
+
+act(6,d=>{
+ const {pose:q,light:l}=d,driver='Racer and courier',flowers='Sleeping machine';
+ d.view=[6,33];d.focus=[0,8,-.8,18,15];
+ d.groups.eyes.parent='dog';
+ hand(d,driver,'reach',8);
+ child(d,'visor',driver,(_,i)=>i===4||i===5||i===8,4,12,1.8);
+ return {steps:[
+  [flowers,'Give the sleeping dog a sniff of flowers.','brush','eyes',true],
+  ['bike','Roll the bike right to the courier.','tread',driver]
+ ],win:'The dog races ahead!',draw(t,a,b){
+   const sniff=bell(d.beat(0),.04,.69),jump=bell(d.beat(1)),dart=ease(d.beat(1)/.79);
+   q(flowers,9.55*a+3.15*dart,2*a+4*arc(a)+3.3*jump,.26*a,0,18*sniff*sin(19*t));
+   q('dog',3.15*dart,.55*sniff+3.3*jump,0,5*sniff*sin(17*t),5*sniff+9*jump);
+   l('eyes',.16+.57*a+.3*sin(18*t)*sniff);
+   q('bike',-1.4+5.3*b,.85*bell(d.beat(1),0,.22),-3.65,0,3*jump);
+   q('visor',0,0,0,7*sin(t*2.4)-27*a+24*b,0,12*sniff-12*jump);
+   hinge(d,'reach',-12*cos(t*2.4)-39*b)
+ }}
+});
+
+act(7,d=>{
+ const {pose:q,light:l,take}=d,band='Missing guest';
+ take('barkeep',band,idx(12,21),5,1,3);
+ take('player',band,idx(2,11),-4.8,1,-1.45);
+ hand(d,'player','play',6);hand(d,'singer','belt',8);
+ child(d,'hat','cowboy',idx(5));
+ const listen=head(d,'guest'),gaze=head(d,'barkeep');
+ child(d,'sit','guest',idx(1,2),0,3.5,3);
+ d.view=[1,41];d.focus=[0,10,-.5,17.5,15.6];
+ return {steps:[
+  ['guest','Lift the guest onto the white seat.','land',band,true],
+  ['singer','Bring the singer left to the piano.','crown','player']
+ ],win:'One more for the road!',draw(t,a,b){
+   const sing=bell(d.beat(1)),tune=a*(.35+.65*b),sway=tune*sin(t*11);
+   q('guest',-.13+1.63*a,3*a+2.5*arc(a)+.48*sing,.86-5.86*a,20*a,-3*sing);
+   hinge(d,'sit',-90*a);
+   q(listen,0,0,0,-27*a+57*b,0,11*sway);
+   q('singer',-7.7*b,abs(sin(6*PI*b))*.96+1.8*sing,-.9*b,31*b,6*sway,-18*sing);
+   hinge(d,'belt',-73*b-21*sway);
+   q('keys',0,-.35*abs(sway));q('player',0,0,0,0,-5*sway);
+   hinge(d,'play',17*sway);
+   q('cowboy',0,1.2*abs(sway),0,-15*a,5*sin(t*3));q('hat',0,4.4*sing,0,360*ease(d.beat(1)/.55),16*sing);
+   q(gaze,0,0,0,44*b+8*sin(t*2),0,-9*sway);l('keys',.29*abs(sway))
+ }}
+});
+
+act(8,d=>{
+ const {pose:q,light:l}=d,keeper='One paper wing',ch=d.groups.chick.pivot;
+ d.view=[-4,32];d.focus=[0,12,-1.5,17.7,15];
+ hand(d,keeper,'release',6);const watch=head(d,keeper);
+ child(d,'neck','crane',idx(5,7),-4.93,16.65,-3.5);
+ return {steps:[
+  ['crane','Glide the crane right to the chick.','swish','chick',true],
+  ['chick','Lift the chick onto the white wing.','puff','crane',true]
+ ],win:'A flying lesson for two.',draw(t,a,b){
+   const age=d.beat(1),flap=bell(age,0,.69),flight=ease(age/1.26),dip=bell(d.beat(0),0,.58);
+   const x=6*a-5.3*flight,h=-5*a+2.9*arc(a)+6*flight+1.9*flap,z=1.5-5.25*arc(a)-a+4*flight;
+   q('crane',x,h,z,0,3*cos(4*t)*(1-a)+15*arc(a),7*flap);
+   q('neck',0,0,0,8*sin(3*t),20*dip-15*flap);
+   q('chick',5.5-ch[0]+(x-8.33)*b,1.67-ch[1]+(14+h)*b+1.7*dip,-6-ch[2]+(1.5+z)*b,0,11*dip,7*flap);
+   hinge(d,'release',-38*arc(a)-25*b-24*flap);
+   q(watch,0,0,0,25-57*a+56*flight,0,17*dip-16*flight);l('chick',.15+.19*flap)
+ }}
+});
+
+act(9,d=>{
+ const {take,pose:q,light:l}=d,tug='Tow tractor',wheels=['wheel3','wheel4','wheel6','wheel7'];
+ for(const n of wheels)d.groups[n].parent=tug;
+ take('pilot','sled',idx(11,21),4,5.375,-2);
+ child(d,'helmet','pilot',(_,i)=>i===4||i===5||i===10,4,12.375,-2);
+ d.view=[0,32];d.focus=[0,8,-1.5,20,16];
+ return {steps:[
+  ['pilot','Set the pilot on the right skid.','land','sled',true],
+  [[tug,'sled','pilot'],'Pull the tow tractor left.','tread','west']
+ ],win:'Skids clear. Launch!',draw(t,a,b){
+   const lock=bell(d.beat(0)),jolt=bell(d.beat(1),0,.31),travel=2.25-4.5*b;
+   q(tug,travel);q('sled',travel);
+   q('pilot',travel-5.25*(1-a),2.2*(1-a)+2.8*arc(a),-4.6*(1-a),-45*(1-a),11*lock-16*arc(b)+19*jolt);
+   q('helmet',0,0,0,14*cos(3.4*t)+25*lock,8*arc(b));
+   for(const n of wheels)q(n,0,0,0,0,285*b);
+   for(const n of ['east','west']){
+    q(n,0,0,0,180*t);l(n,(n==='east'?1-a:a)*(.34+.29*sin(t*8)))
+   }
+ }}
+});
+
+act(10,d=>{
+ const {pose:q,light:l,take}=d,air='Sonar operator and cylinders';
+ take('starboard',air,idx(7,9));take('port',air,idx(4,6));
+ hand(d,'operator','signal',8);const check=head(d,'operator');
+ d.view=[0,27];d.focus=[0,11,-1.4,16.5,16];
+ return {steps:[
+  ['port','Lift the left cell onto the left monitor.','pin','aqua',true],
+  ['starboard','Power the right monitor with the other cell.','bubble','red',true]
+ ],win:'Two signals. One contact.',draw(t,a,b){
+   const age=d.beat(1),ping=bell(d.beat(0)),pulse=bell(age)+bell(age,.55,.47);
+   [a,b].forEach((u,i)=>{
+    const side=i?'starboard':'port',glow=i?'red':'aqua',s=i?1:-1;
+    q(side,0,17*u+2.8*arc(u),4*u);
+    q(glow,s*.4*sin(6*t)*u,.44*cos(6*t)*u);l(glow,.08+.7*u+.3*pulse);
+    q(side+' knob',0,0,0,0,s*(130*u+9*ping+12*pulse))
+   });
+   q('operator',0,2.8*pulse,0,10-19*b);q(check,0,0,0,21*a-45*b+8*cos(3*t),0,-19*pulse);
+   hinge(d,'signal',-23*ping-56*b-22*pulse);
+   q('echo',2.8*ease(age),3*pulse);l('echo',.32*b+.56*pulse)
+ }}
+});
+
+
+act(31,d=>{
+ const {take,pose:q,light:l}=d;
+ take('officer','set',idx(171,180),-4.3,0,1.8);
+ hand(d,'officer','push',8);hand(d,'guest','receive',6);
+ const check=head(d,'officer'),relief=head(d,'guest');
+ d.view=[-6,30];d.focus=[0,13,-1.7,16.9,15];
+ return {steps:[
+  ['s1','Press the red stamp onto the passport.','stamp','seal'],
+  ['paper','Slide the passport to the visitor.','brush','guest']
+ ],win:'Cleared to cross.',draw(t,a,b){
+   const lock=d.beat(0),puff=bell(lock,0,.29),thanks=bell(d.beat(1),.18,.42);
+   q('s1',0,8.5*(1-a)+6*max(b,ease((lock-.09)/.39)));
+   q('s0',0,2.5+1.1*puff);q('paper',3.15*b,0,.83*b);
+   q('guest',0,0,0,-15*b,6*thanks);q(relief,0,0,0,-14*sin(t*2)+25*a-15*b,0,23*thanks);
+   q(check,0,0,0,8*sin(t*3)-14*b,0,14*a-18*b+13*puff);
+   hinge(d,'receive',-34*b-16*thanks);
+   hinge(d,'push',-16*a-24*arc(b)+11*b);l('seal',.48*a+.36*puff)
+ }}
+});
+
+act(32,d=>{
+ const {pose:q,light:l}=d;
+ hand(d,'rider','sendoff',6);
+ const look=head(d,'rider');
+ for(let i=2;i>=0;i--)for(let j=1;j>=0;j--)child(d,'rim'+(2*i+j),'train',idx(11+13*i+j));
+ d.view=[0,29];d.focus=[0,8,-4.6,19,15];
+ return {steps:[
+  ['bag','Put the red bag on the yellow step.','latch','train',true],
+  ['rider','Board next to the bag.','steam','bag',true]
+ ],win:'Last train out!',draw(t,a,b){
+   const age=d.beat(1),depart=5.5*cap(age/1.46)**2,bump=bell(age,.23,.37),call=bell(d.beat(0));
+   q('bag',4.9*(1-a)+.45*a+depart,3.5*a+3*arc(a)+.62*bump,-2.2+3.1*a,0,8*bump);
+   q('rider',-3.9+4.92*b+depart,3.5*b+1.9*arc(b),-2.15+3.05*b,82*b,11*bump);
+   hinge(d,'sendoff',-72*b+27*sin(15*t)*b-23*call);
+   q(look,0,0,0,11*sin(3*t)+21*call+24*bump);
+   q('train',depart);
+   for(let i=0;i<6;i++)q('rim'+i,0,0,0,0,-depart*114);
+   l('stop',.58*(1-b));l('go',.83*b)
+ }}
+});
+
+act(33,d=>{
+ const {round:r,pose:q,light:l}=d,k=[1,0,2][r],key='p'+k;
+ const gaze=head(d,'watchmaker');
+ d.view=[4,22];d.focus=[.55,8,-2.6,16.8,13.5];
+ return {steps:[
+  [key,'Lift the loose gear onto its axle.','pin','stand'+(4*k-4),true],
+  [key,'Turn the new gear one third of a turn.','gears',null,'spin']
+ ],win:'Three gears keeping time.',draw(t,a,b){
+   const tick=bell(d.beat(0)),start=bell(d.beat(1),0,.19),tock=bell(d.beat(1),.36,.19),rot=120*b+15*ease(d.beat(1)/.17)+15*ease((d.beat(1)-.36)/.16);
+   for(let i=0;i<3;i++){
+    const loose=i===k?1-a:0;
+    q('p'+i,0,-7.4*loose,-2.9*loose,0,(i===1?-1:1)*(k===1?-rot:rot));
+    l('p'+i,.28*(i===1?start:tock))
+   }
+   q('watchmaker',4.68,1.6*start+1*tock,0,13,14*tick+8*(start-tock));
+   q(gaze,0,0,0,9*sin(t*3)+14*tick,9*start-9*tock,21*(1-a))
+ }}
+});
+
+act(34,d=>{
+ const {pose:q,light:l}=d,sign=d.round===1?-1:1;
+ hand(d,'dancer','left',8);hand(d,'dancer','right',6);const gaze=head(d,'dancer',6);
+ d.view=[0,22];d.focus=[0,9,-1.3,16,12.8];
+ return {steps:[
+  ['footlight','Slide the lamp under the dancer.','glass','dancer'],
+  ['dancer',sign>0?'Sweep the dancer to the left.':'Sweep the dancer to the right.','swish']
+ ],win:'Curtain call!',draw(t,a,b){
+   const age=d.beat(1),bow=bell(age,.26,.86),lift=bell(d.beat(0)),reach=arc(b),x=sign*(3-6.3*b);
+   q('footlight',x-sign*8*(1-a));
+   q('dancer',x,1.8*lift+4.8*reach,0,sign*(720*b+13*sin(t*2)*(1-b)),sign*(9*lift-12*reach),27*bow);
+   hinge(d,'right',-24*a-53*lift-57*reach+39*bow);
+   hinge(d,'left',-32*a-63*lift-65*reach-32*bow);
+   q(gaze,0,0,0,sign*(21*(1-a)+11*reach),0,12*bow-23*lift);
+   l('dancer',.25*a+.19*reach);l('footlight',.67*a+.16*lift+.13*cos(8*t))
+ }}
+});
+
+act(35,d=>{
+ const {round:r,pose:q,light:l}=d,k=[2,0,1][r],start=[-4,4,-4][r],end=4*(k-1),dx=start-end;
+ const gaze=head(d,'porter');
+ d.view=[0,38];d.focus=[0,6,-2.2,17.5,15.5];
+ return {steps:[
+  ['case'+k,'Carry the tan case down the blue trail.','drop','a0',true],
+  ['p'+k,'Stack its brown twin on top.','thump','case'+k,true]
+ ],win:'A matching pair.',draw(t,a,b){
+   const first=bell(d.beat(0)),jolt=bell(d.beat(1),0,.26),answer=bell(d.beat(1),.21,.5);
+   for(let i=0;i<6;i++){
+    const f=i/5;
+    q('a'+i,start+(end-start)*f+4-i*1.6);
+    l('a'+i,.18+.38*max(0,cos((f+t)*5)))
+   }
+   q('case'+k,dx*a,-4*a+3*arc(a),-6.5*a);
+   q('p'+k,dx*b,6*b+5*arc(b)+1.45*jolt,-6.5*b,0,7*jolt);
+   q('porter',.6*dx*(a-.5),1.35*first+1.85*answer+.65*abs(sin(4*PI*a)),0,-11*dx/4,8*answer);
+   q(gaze,0,0,0,16*sin(t*2.3)+dx*(a-b)*2,0,21*answer)
+ }}
+});
+
+
+act(36,d=>{
+ const {pose:q,light:l,round:r}=d,k=[1,2,0][r],rider='p'+k,home=4*(k-1),start=k===0?3.2:-3.2;
+ hand(d,rider,'bars',8);hand(d,rider,'brake',6);
+ const eyes=['p0','p1','p2'].map(n=>head(d,n));
+ child(d,'knees',rider,idx(1,2),home,3.5,1);
+ d.view=[-3,27];d.focus=[0,8,-1.3,18,14];
+ return {steps:[
+  [rider,'Seat the rider in the matching jacket.','latch','bike',true],
+  [['bike',rider],start<0?'Roll the bike to the right.':'Back the bike to the left.','tread']
+ ],win:'Ready for the road.',draw(t,a,b){
+   const jolt=bell(d.beat(1),0,.37),nod=bell(d.beat(0)),x=start*(1-2*b);
+   q('bike',x,.2,0,-12);
+   q(rider,(x-home-.5)*a,4.85*a+3.8*arc(a),-5*a,-90*a,0,5*a+9*jolt);
+   hinge(d,'knees',-72*a);hinge(d,'bars',-29*a);hinge(d,'brake',-16*a);
+   for(let i=0;i<3;i++){
+    const cheer=bell(d.beat(1),.1*i,.4);
+    if(i===k)q(eyes[i],0,0,0,12*sin(t*3)*(1-a)-15*a,0,17*nod-9*jolt);
+    else{
+     q('p'+i,0,2.1*cheer,0,0,7*cheer);
+     q(eyes[i],0,0,0,6*(4*(i-1)-x),0,-12*nod+10*cheer)
+    }
+   }
+   l('bike',.23*nod+.27*jolt)
+ }}
+});
+
+act(37,d=>{
+ const {round:r,pose:q,light:l}=d,goal=[-4,4,0][r],other=goal===0?4:0;
+ const left='middle diner',right='right diner',cup='cup'+goal;
+ const scans=[head(d,left),head(d,right)];
+ // Take the cups from right to left so that the place setting indices stay stable.
+ for(let i=2;i>=0;i--){
+   d.take('cup'+(4*i-4),'set',idx(156+i*4));
+   d.take('plate'+(4*i-4),'set',idx(155+i*4))
+ }
+ d.view=[0,34];d.focus=[0,10,-.7,16,12.3];
+ return {steps:[
+  ['prop','Slide the letter to the empty plate.','brush','plate'+goal],
+  [cup,'Raise the empty seat’s cup for a toast.','glass','cup'+other,true]
+ ],win:'A toast to the missing guest.',draw(t,a,b){
+   const lift=bell(d.beat(0)),clink=bell(d.beat(1),0,.34),bow=bell(d.beat(1),.28,.7);
+   const dx=other-goal;
+   q('prop',goal+(goal===0?-4:-goal*2)*(1-a),-a,a);
+   q(cup,.68*dx*b,5.75*b+.5*clink,-1.1*b,0,-Math.sign(dx)*(14*b+8*clink));
+   q('cup'+other,-.06*dx*b,5.75*b+.46*clink,-1.1*b,0,Math.sign(dx)*14*b);
+   q(left,goal===0?-4:0,0,0,0,5*lift,7*bow);
+   q(right,goal===4?-8:0,0,0,0,-5*lift,9*bow);
+   scans.forEach((k,i)=>q(k,0,0,0,-7*goal*a+11*sin(t*2+i),0,14*lift-15*b+19*bow));
+   l('prop',.3*lift);l(cup,.46*clink)
+ }}
+});
+
+act(38,d=>{
+ const {pose:q,light:l}=d;
+ const look=head(d,'runner');
+ child(d,'stride','runner',idx(2),-.5,4.5,0);child(d,'step','runner',idx(1),-.5,4.5,0);
+ d.view=[-4,21];d.focus=[0,11,-1,17.8,14];
+ return {steps:[
+  ['prop','Carry the umbrella over the paper.','puff','runner',true],
+  [['runner','prop','paper'],'Run the paper to the right.','brush']
+ ],win:'A dry delivery!',draw(t,a,b){
+   const x=-4+8*b,gust=bell(d.beat(0)),skip=bell(d.beat(1)),walk=sin(PI*6*b),hop=.82*abs(walk)+2.15*skip;
+   q('runner',x,hop,0,-22*arc(b),-6*arc(b)+7*skip);
+   hinge(d,'stride',-24*walk);hinge(d,'step',24*walk);
+   q(look,0,0,0,9*sin(3*t)-19*arc(b),0,-15*gust+13*skip);
+   q('paper',x,hop+.54*gust,0,0,-6*walk+8*skip,12*gust);
+   q('prop',x+7.6*(1-a),hop+2.5*(1-a),-2.15*(1-a),0,4*cos(t*4)*(1-a)+12*gust+7*walk-6*skip);
+   l('paper',.42*gust+.43*skip)
+ }}
+});
+
+act(39,d=>{
+ const {pose:q,light:l,round:r}=d,goal=[2,-2,0][r],sign=r===1?-1:1;
+ for(let j=5;j>=2;j--)child(d,'wheel'+j,'prop',idx(j));
+ hand(d,'handler','haul',6);const gaze=head(d,'handler');
+ d.view=[0,35];d.focus=[0,6,-1,17.2,13];
+ return {steps:[
+  [['prop','load'],'Park the trolley on the yellow bars.','tread','bay'],
+  ['load','Hand the parcel to the baggage handler.','thump','handler',true]
+ ],win:'Baggage delivered.',draw(t,a,b){
+   const x=-5*sign*(1-a)+goal*a,tilt=bell(d.beat(0),0,.42),heave=bell(d.beat(1)),lift=ease(d.beat(1)/.43);
+   q('bay',goal-2);l('bay',.24+.21*a);
+   q('prop',x,.32);
+   for(let j=2;j<=5;j++)q('wheel'+j,0,0,0,0,-x*114);
+   q('load',x+(5.35*sign-goal)*b,.32+1.2*tilt+3*arc(b)-1.12*b+1.4*heave,2.3*b,0,-9*sign*tilt+6*sign*heave);
+   q('handler',4*sign-4,.62*heave,0,-29-41*sign*b,sign*5*lift,9*heave);
+   q(gaze,0,0,0,sign*33*(1-a)+6*sin(t*3),0,9*tilt+14*heave);
+   hinge(d,'haul',-26*b-23*heave)
+ }}
+});
+
+act(40,d=>{
+ const {pose:q,light:l,round:r}=d,slot=[0,1,-1][r],sign=slot<0?-1:1;
+ d.take('packer','set',idx(112,121),-4,0,2);
+ hand(d,'packer','lever',8);const gaze=head(d,'packer');
+ for(let j=4;j>=2;j-=2)child(d,'roller'+j,'prop',idx(j));
+ d.view=[0,21];d.focus=[0,10,-1.5,15.7,13];
+ return {steps:[
+  ['prop','Slide the tray under the can.','rattle','carrier'],
+  ['can','Pull the red can down between the sides.','latch','prop']
+ ],win:'Packed and rolling.',draw(t,a,b){
+   const brake=bell(d.beat(0)),bounce=bell(d.beat(1),0,.23),wave=bell(d.beat(1),.27,.75);
+   const exit=sign*2.4*ease((d.beat(1)-.2)/.81),x=slot*a-sign*3.4*(1-a)+exit;
+   q('prop',x);
+   for(const j of [2,4])q('roller'+j,0,0,0,0,-x*114);
+   q('can',slot+exit,9*(1-b)+.73*bounce);
+   q('carrier',0,.38*brake+.34*bounce);
+   q(gaze,0,0,0,-6*x+7*cos(2*t),0,-21*a+37*b);
+   hinge(d,'lever',-39*a+22*b-(57+23*cos(16*t))*wave);
+   q('packer',0,1.3*bounce,0,0,-6*brake);
+   l('carrier',.29*brake)
+ }}
+});
+})();
+
+
+;// From the pipe organ to the photo finish. All actions use source assemblies.
+;(()=>{
+ const {sin,cos,PI,min,max,abs}=Math;
+ const sat=x=>min(1,max(0,x)),ease=x=>(x=sat(x),x*x*(3-2*x)),arch=x=>4*x*(1-x);
+ const pulse=(d,i,delay=0,width=.55)=>sin(PI*sat((d.beat(i)-delay)/width));
+ const done=(d,i,delay=0,width=.55)=>ease((d.beat(i)-delay)/width);
+ // Isolate a minifigure and rotate the head and its attached hat at the neck.
+ function player(d,source,key,at=0,n=10){
+  const parts=d.groups[source].rows.slice(at,at+n),hip=parts[0];
+  d.take(key,source,r=>parts.includes(r),hip[2]/20,0,hip[4]/20);
+  const head=parts.find(r=>r[14].startsWith('3626b')),hair=parts[parts.indexOf(head)+1];
+  d.take(key+' face',key,r=>r===head||r===hair,head[2]/20,-head[3]/8,head[4]/20).parent=key;
+  return (angle,t=0)=>d.pose(key+' face',0,0,0,angle+4*sin(t*3+at))
+ }
+ function arm(d,k,id,first,last){
+  const a=d.groups[k].rows[first];
+  d.take(id,k,(_,j)=>j>=first&&j<=last,a[2]/20,-a[3]/8,a[4]/20).parent=k;
+ }
+ // A single orb makes a relay. Both jaws track it before the second bite.
+ act(11,d=>{
+  const {pose:q,light:l}=d,side=d.round===1?1:-1;
+  const keeper=[player(d,'Last ember','red keeper',17),player(d,'Last ember','blue keeper',7)];
+  const name=j=>j<0?'frost':'Two dragons';
+  for(const s of [-1,1]){
+   let k=name(s);d.pivot(k,s*5,20.8,5);
+   d.take('jaw'+s,k,(_,i)=>i===1||i===2,s*4.8,18.6,4.9).parent=k;
+  }
+  return {steps:[
+   ['ember','Feed the '+(side<0?'blue':'orange')+' dragon.','embers',name(side),true],
+   ['ember','Pass the spark to the other mouth.','puff',name(-side),true]
+  ],win:'Two dragons share one flame.',draw(t,a,b){
+   const x=side*2.18*(a-2*b),lift=4*pulse(d,1);
+   q('ember',x,10.5*a+2*arch(a)+5*arch(b)+lift,5.48*a-1.7*arch(b));l('ember',.36+.18*cos(10*t));
+   for(const s of [-1,1]){
+    const own=s===side?a-b:b,bite=pulse(d,s===side?0:1,0,.32),tilt=sin(3*t+s);
+    q(name(s),0,.4*tilt+lift,0,-5*s*tilt,5*s*tilt*(1-own),-5*lift);
+    q('jaw'+s,0,0,0,0,s*(4+19*own+7*tilt-11*bite));
+    l(name(s),.36*own+.3*bite);
+    keeper[s<0?1:0](7*x,t);q(s<0?'blue keeper':'red keeper',0,1.9*pulse(d,1,s<0?.16:0,.4));
+   }
+  }}
+ });
+ act(12,d=>{
+  const {pose:q,light:l}=d,side=d.round===1?1:-1;
+  const gaze=[player(d,'Farmers','checker',20),player(d,'Farmers','farmer1',10),player(d,'Farmers','farmer-1',0)];
+  arm(d,'checker','glove',4,5);
+  d.take('balance','Single spanner',(_,i)=>i===0||i>=3,0,7,-3.5);
+  const stage=s=>s<0?'fruit0':'fruit2';
+  return {steps:[
+   [stage(side),'Put the end tomato on the '+(side<0?'left':'right')+' fork.','pop','balance',true],
+   [stage(-side),'Balance it with the opposite tomato.','pop','balance',true],
+   ['fruit1','Drop the last one in the middle.','thump','balance',true]
+  ],win:'Three tomatoes. One perfect balance.',draw(t,a,b,c){
+   const tilt=-side*(a-b)*9+3*sin(22*d.beat(1))*pulse(d,1)+2*sin(32*d.beat(2))*pulse(d,2);
+   q('balance',0,0,0,0,tilt);
+   for(const s of [-1,1]){
+    const f=s===side?a:b,j=s<0?0:2,w=pulse(d,2,s<0?.08:.2,.42);
+    q(stage(s),(s*2.58-(s<0?-2.2:1.3))*f,2+f*(9.1-(14.75+j*2.5)-2+tilt*s*.115)+6*arch(f)+w*3,-6.5*f,0,32*arch(f)*s);
+    q('farmer'+s,0,1.4*w);gaze[s<0?2:1](-22*s*f,t);
+   }
+   q('fruit1',.5*c,2-11.1*c+7*arch(c),-6.5*c,0,25*arch(c));
+   q('glove',0,0,0,0,0,-50*c-12*sin(t*3));gaze[0](side*26*(a-b),t);
+   for(let i=0;i<3;i++)q('gear'+i,0,0,0,0,(i===1?-1:1)*(95*(a+b+c)+6*sin(3*t)));
+   l('balance',.28*b);
+  }}
+ });
+ act(13,d=>{
+  const {pose:q,light:l}=d,seam=[-2,2,0][d.round];
+  const gaze=[player(d,'Tailors and scissors','tailor1',10),player(d,'Tailors and scissors','tailor-1',0)];
+  for(const s of [-1,1]){
+   d.take('handle'+s,'reel'+s,r=>r[14]==='98138.dat').parent='reel'+s;
+  }
+  return {steps:[
+   ['reel-1','Wind the purple reel clockwise.','gears',null,'spin'],
+   ['snips','Slide the snips to the gold pair.','snip','trim-1']
+  ],win:'The two hems spring apart.',draw(t,a,b){
+   let f=done(d,1),snip=pulse(d,1,0,.28),x=(seam>0?-4.4:4.4)*(1-b)+seam*b;
+   for(const s of [-1,1]){
+    q('reel'+s,0,0,0,0,s*(127*a+225*f));q('handle'+s,s*1.04,0,.4);
+    q('trim'+s,s*(1.35*(1-a)+1.6*f),.6*sin(t*2)*arch(a),-.2*f);
+    gaze[s<0?1:0](-x*6,t);q('tailor'+s,0,2*pulse(d,1,s<0?.18:.08,.43),0,s*8*f);
+   }
+   q('snips',x-1.5,1.65-1.2*snip,0,14*snip,65+20*snip);
+   l('reel1',.25*a);
+  }}
+ });
+ act(14,d=>{
+  const {pose:q,light:l}=d,side=d.round===1?-1:1,x=side===1?4.5:-5;
+  const gaze=[];
+  for(let j=2;j>=0;j--){
+   gaze[j]=player(d,'Rescue crew','pilot'+j,11*j,11);
+   d.take('visor'+j,'pilot'+j,r=>r[14]==='2447b.dat').parent='pilot'+j+' face';
+   d.groups['pilot'+j].parent='Hover platform';
+  }
+  d.groups['Rescue crew'].parent='Hover platform';
+  d.focus=[0,15,.2,23,19];
+  return {steps:[
+   [['Hover platform','support'],'Slide the raft under the red roof.','swish','roof'],
+   ['parcel','Carry the white parcel to the roof.','land','roof',true]
+  ],win:'A rooftop delivery.',draw(t,a,b){
+   let dx=x*a-2*side*(1-a),h=.35+.35*sin(t*3),wave=pulse(d,1);
+   q('Hover platform',dx,h,-2.3);q('support',dx,0,-2.3);
+   q('parcel',dx,h*(1-b)+b*1.3+5*arch(b),-2.3+9.8*b);
+   l('roof',.26+.34*b);
+   for(let i=0;i<3;i++){
+    gaze[i](side*(-19+12*a)-32*b,t);q('pilot'+i,0,2.8*pulse(d,1,i*.1,.4),0,-side*b*48,-4*side*arch(a));
+   }
+   l('parcel',wave*.36);
+  }}
+ });
+ act(15,d=>{
+  const {pose:q,light:l}=d,look=player(d,'Falling keys','maestro',0,11);
+  arm(d,'maestro','baton',4,6);
+  for(let i=0;i<5;i++)d.take('pipe cap'+i,'Pipe organ',r=>r[14]==='98138.dat'&&r[3]<-150&&r[2]===-110+i*20);
+  d.view=[-6,31];
+  return {steps:[
+   ['key0','Fit the high key on the left.','pin','Pipe organ',true],
+   ['key1','Fit the middle key beside it.','latch','key0',true],
+   ['key2','Bring up the last key.','glass','key1',true]
+  ],win:'The pipes take a bow.',draw(t,a,b,c){
+   for(let i=0;i<3;i++){
+    const k='key'+i,[x,h,z]=d.groups[k].pivot,p=[a,b,c][i];
+    q(k,(1.08+i*.18)*(1-p)+(-5+2*i-x)*p,(11.8-h)*p+1.5*arch(p)-pulse(d,i,0,.28),(-1.35-z)*p,0,(24+13*i)*p+4*sin(t*3+i)*(1-p),-40*p);
+   }
+   let flourish=0;
+   for(let i=0;i<5;i++){
+    let v=pulse(d,2,i*.085,.34);
+    q('pipe cap'+i,0,v*4);l('pipe cap'+i,v*.55);flourish+=v;
+   }
+   look(12*(a+b+c),t);q('baton',0,0,0,0,18+16*sin(t*3)+21*flourish);l('Cathedral glass',.35*flourish);
+  }}
+ });
+ act(16,d=>{
+  const {pose:q,light:l}=d,s=d.round===1?1:-1;
+  d.take('flame','Burning map',r=>r[14]==='6126b.dat');
+  d.take('second vent','Two vents',r=>r[2]*s<0);
+  d.take('other puff','second vent',r=>r[14]==='15470.dat');
+  d.view=[0,48];d.focus=[0,9,.5,18,16];
+  return {steps:[
+   ['flame','Move the fire to the smoking vent.','steam','smoke',true],
+   ['Burning map','Pull the map out of the lava.','crunch']
+  ],win:'The hidden vent blows.',draw(t,a,b){
+   q('flame',(4*s-1.85)*a,-2.8*a+2*arch(a),4.2*a,0,4*sin(13*t));
+   q('Burning map',.8*s*b,-5.5*b,-5.8*b,29*b,0,4*b);
+   q('smoke',0,1.2+1.1*sin(4*t)+a*5+6*pulse(d,0),0,50*t);l('smoke',.3+.3*sin(t*6));
+   q('other puff',0,b*(7+2*sin(t*5))+7*pulse(d,1),0,55*t);
+   l('flame',.34+.14*cos(t*12));l('second vent',.43*b);
+  }}
+ });
+ act(17,d=>{
+  const {pose:q,light:l}=d;
+  d.take('salute','astronaut',(_,i)=>i===9||i===10,2.8,7.9,-1.9).parent='astronaut';
+  d.focus=[0,11,0,19,16];
+  return {steps:[
+   ['astronaut','Set the astronaut between the rails.','latch','rails',true],
+   ['signal','Pull the red signal straight down.','steam','rails']
+  ],win:'Clear for launch!',draw(t,a,b){
+   let run=done(d,1,.09,.85),blast=pulse(d,1,.08,.82);
+   q('astronaut',-4*a,3*a+3*arch(a)+blast*9,-2*a+9.4*run,130*a+50*run,0,20*blast);
+   q('salute',0,0,0,0,0,-30-14*sin(4*t)-95*b);
+   q('signal',0,-11*b,0,0,160*b);l('rails',.35*a+.28*b);l('signal',.32*(1-b));
+  }}
+ });
+ act(18,d=>{
+  const {pose:q,light:l}=d;
+  d.take('lineman','Worker and power line',(_,i)=>i<10,0,0,-3);
+  d.groups['Worker and power line'].parent='lineman';
+  const s=d.round===1?-1:1;
+  // Transfer the harness into the horse's rotation frame as the plug seats.
+  const [x,h,z]=d.groups['Mechanical horse'].pivot;
+  d.pivot('lead',x+2.1,h-3.6,z-3.8);
+  return {steps:[
+   ['fan'+s,'Turn the '+(s===1?'right':'left')+' rotor clockwise.','gears',null,'spin'],
+   ['lead','Lift the blue lead to the horse.','latch','Mechanical horse',true]
+  ],win:'The wind horse kicks!',draw(t,a,b){
+   let kick=pulse(d,1,.04,.68),run=done(d,1,0,.98);
+   q('fan'+s,0,0,0,0,-130*a-495*run);
+   q('fan'+(-s),0,0,0,0,11*sin(t*2)-104*a-495*run);
+   q('lineman',-1.8*b,0,0,-28*b,6*arch(b));
+   q('Mechanical horse',-.6*kick,6*kick,0,0,-21*kick);
+   q('lead',-2.1*b-.6*kick,3.6*b+6*kick,3.8*b,0,-21*kick);
+   l('lead',.35*a);l('Mechanical horse',.42*kick);
+  }}
+ });
+ act(19,d=>{
+  const {pose:q,light:l}=d;
+  d.take('lamp','Seawall and waves',r=>r[2]===130&&r[4]===110&&r[3]<-48);
+  d.take('tide','Seawall and waves',r=>r[14]==='15068.dat');
+  d.focus=[0,6,-.4,18,17];
+  return {steps:[
+   ['iris','Slide the eye right over the teal wave.','pin','foam'],
+   ['foam','Pull the teal wave up to the eye.','splash','iris',true]
+  ],win:'The lighthouse comes alive.',draw(t,a,b){
+   let rise=pulse(d,1),glow=done(d,1);
+   q('iris',-2+4*a,1+5*b,0,0,0,-12*rise);l('iris',.42*a);
+   q('foam',0,.35*sin(t*3)*(1-b),4*b,0,0,15*arch(b));l('foam',.24);
+   q('tide',0,.41*abs(sin(t*4))+2*rise,-.72*rise);l('tide',.32*rise);
+   q('lamp',0,2*rise,0,255*glow);l('lamp',b*(.9+.46*sin(t*8)));
+  }}
+ });
+ act(20,d=>{
+  const {pose:q,light:l}=d;
+  d.take('clock door','Clockwork gate',r=>r[14]==='3010.dat');
+  for(const sign of [-1,1])d.take('column'+sign,'Clockwork gate',r=>r[2]===sign*100&&r[4]===70);
+  const look=player(d,'Watchmaker','maker',5,11);
+  arm(d,'maker','key hand',6,8);
+  d.view=[0,23];
+  const s=d.round===1?-1:1;
+  return {steps:[
+   ['wheel'+s,'Turn the '+(s>0?'right':'left')+' brass wheel clockwise.','gears',null,'spin'],
+   ['Crystal and gear','Lift the crystal under the crown.','glass','crown',true]
+  ],win:'The gate strikes midnight.',draw(t,a,b){
+   let run=done(d,1,.07,.94),w=-131*a-219*run;
+   for(const j of [-1,1]){
+    q('column'+j,j*1.86,0,.85);
+    q('wheel'+j,0,0,-1.55,0,s*j*w);
+    q('pinion'+j,0,0,-1.55,0,-1.5*s*j*w);
+   }
+   q('clock door',0,17*run);q('crown',0,0,0,0,-s*1.5*w);
+   q('Crystal and gear',3.4*s*(1-b)-1.5,(-7.8)*(1-b)+3*arch(b),4.6*b);
+   q('maker',2-2.95*s+1.6*s*run,0,-1+4.5*run,-14*b+164*run);look(-22*s*(1-b),t);
+   q('key hand',0,0,0,0,0,-28*a-55*b+10*sin(t*4));
+   l('Clockwork gate',.7*pulse(d,1));l('Crystal and gear',.5*b);
+  }}
+ });
+ // The text and photo travel as two physical packets up the same antenna.
+ act(41,d=>{
+  const {pose:q,light:l}=d,swap=d.round===1?6:0;
+  const look=player(d,'set','sender',36);
+  arm(d,'sender','send',4,5);
+  d.focus=[0,13,-.5,16,14];
+  return {steps:[
+   ['lines','Lift the white message to the aerial.','pin','beacon',true],
+   ['lens','Add the pink camera lens.','glass','lines',true]
+  ],win:'Photo and message sent.',draw(t,a,b){
+   let burst=pulse(d,1,0,.42)+pulse(d,1,.46,.58),fire=done(d,1);
+   q('p0',swap);q('p1',-swap);
+   q('lines',swap+(3-swap)*a,9*a+7*fire,4.3*a);
+   q('lens',-swap+(swap-3)*b,9.5*b+7*fire,3.9*b,0,-75*arch(b));
+   q('beacon',0,1.7*burst);l('beacon',.26+.18*sin(9*t)+1.4*burst);
+   l('lines',.55*burst);l('lens',.9*burst);
+   q('sender',0,0,0,0);look(-25+45*a,t);
+   q('send',0,0,0,0,0,-22-48*burst-14*sin(4*t));
+  }}
+ });
+ act(42,d=>{
+  const {pose:q,light:l}=d,s=d.round===1?-1:1;
+  const look=[0,1,2].map(j=>player(d,'stand'+j,'fitter'+j));
+  d.focus=[0,8,-1,15,10.7];
+  // Lay the jaw flat to camera by turning it about the long axis of the handle.
+  const wrench=d.groups.prop.rows[0];
+  for(let i=5;i<14;i+=3)[wrench[i],wrench[i+2]]=[-wrench[i+2],wrench[i]];
+  // After the spanner seats, rotating the index on the wheel drives the other two.
+  return {steps:[
+   ['prop','Fit the spanner on the middle axle.','latch','p1',true],
+   [['p1','prop'],'Turn the center gear clockwise.','gears',null,'spin']
+  ],win:'All three marks line up.',draw(t,a,b){
+   let turn=120*b+360*done(d,1,.17,1),shift=done(d,1,0,.25);
+   q('prop',s*4.35*(1-a),.5+1.6*arch(a)-3*shift,.82*a-shift,0,79-120*b+39*shift);
+   for(let j=0;j<3;j++){
+    const k=(j===1?-1:1),jump=pulse(d,1,.15*j,.52);
+    q('p'+j,0,0,0,0,90+k*(turn-120));l('p'+j,.44*jump);
+    q('fitter'+j,0,2*jump,0,(1-j)*21*a,3*sin(t*3+j)*b);look[j](15*s*(1-a),t);
+   }
+  }}
+ });
+ act(43,d=>{
+  const {pose:q,light:l}=d,j=[8,3,6][d.round],x=j-5.5,s=x>0?1:-1;
+  const gaze=player(d,'set','tailor',144);
+  d.take('button','a'+j,(_,i)=>i===1);
+  d.focus=[0,10,-1,17,13];
+  return {steps:[
+   ['prop','Slide the scissors to the gold stitch.','snip','button'],
+   ['button','Pin the gold button on the tailor’s hat.','crown','tailor face',true]
+  ],win:'A golden hatpin.',draw(t,a,b){
+   let open=done(d,0,0,.34),snip=pulse(d,0,0,.25),bow=pulse(d,1,.1,.82);
+   q('prop',-4*s*(1-a)+x*a+1.8*s*open,2.3-snip*1.5,-1.3+.4*snip,0,72+18*snip);
+   for(let i=0;i<12;i++)q('a'+i,(i<j?-.82:.82)*open,.75*pulse(d,0,abs(j-i)*.028,.28));
+   q('button',(-2-x)*b,(6.25+2*bow)*b+4*arch(b)+1.7*open*(1-b),4.5*b);
+   q('tailor',0,2*bow,0,0,0,0);gaze((x+2)*6*(1-b),t);
+   l('button',.26+.18*sin(7*t)+bow);
+  }}
+ });
+ act(44,d=>{
+  const {pose:q,light:l}=d,s=d.round===1?1:-1;
+  const look=[player(d,'set','host1',44),player(d,'set','host-1',34)];
+  arm(d,'host-1','scarf',4,5);arm(d,'host1','cap',6,7);
+  arm(d,'guest','guest hand',6,7);
+  d.view=[0,38];d.focus=[0,9,-.4,18,15];
+  return {steps:[
+   ['prop','Dock the ferry below the passenger.','splash','guest'],
+   ['guest','Lift the passenger onto the white deck.','land','prop',true]
+  ],win:'One more wave goodbye.',draw(t,a,b){
+   const sail=done(d,1,.16,1.2),x=s*(5.2*(1-a)-4.8*sail),h=.32+.31*sin(t*4);
+   q('prop',x,h,-.7-1.6*sail);
+   q('guest',-s*4.8*sail,h*b+7*arch(b),-5.2*b-1.6*sail,-s*94*sail);
+   q('guest hand',0,0,0,0,0,-72*b-25*sin(10*t)*b);
+   for(const j of [-1,1]){
+    look[j<0?1:0](5*x-j*14,t);
+    q(j<0?'scarf':'cap',0,0,0,0,0,-15-77*b+24*b*sin(12*t+j));
+    q('host'+j,0,2*pulse(d,1,j<0?.21:.08,.45));
+   }
+   l('prop',.32*pulse(d,0));
+  }}
+ });
+ act(45,d=>{
+  const {pose:q,light:l}=d,i=[2,0,1][d.round],k='lamp'+i,s=i===2?1:-1;
+  d.take('charger','set',r=>r[14]==='3062b.dat'&&r[1]===46&&r[2]===120*s);
+  arm(d,'technician','tester',8,9);
+  d.focus=[0,12,-.4,17,15];
+  return {steps:[
+   [k,'Take the dark bulb up to the gold charger.','glass','charger',true],
+   [k,'Return the bulb to the empty black socket.','latch','p'+i,true]
+  ],win:'Three lights for opening night.',draw(t,a,b){
+   let u=a-b,charged=done(d,0,.06,.28),jump=pulse(d,1,.1,.5);
+   q(k,(s*6-(i-1)*4)*u,10*u+1.5*(arch(a)+arch(b)),6*u,240*(a+b));
+   q('technician',-2*s,1.8*jump,0,s*26*u);
+   q('tester',0,0,0,0,0,-25-52*u+11*sin(5*t));
+   for(let j=0;j<3;j++)l('lamp'+j,(i===j?charged*1.7:.24)+.9*pulse(d,1,.21*j,.41));
+   l('charger',.3+.19*cos(5*t)+.59*u);
+  }}
+ });
+ act(46,d=>{
+  const {pose:q,light:l}=d,bay=[2,0,1][d.round],target=(bay-1)*4,start=target<0?4.5:-4.5;
+  d.focus=[0,13,-1.4,19,15];
+  arm(d,'driver','directions',8,9);
+  d.take('freight','prop',r=>r[3]<-48);
+  for(let j=0;j<4;j++){
+   const wheel=d.groups.prop.rows.find(r=>r[14]==='98138.dat');
+   d.take('tire'+j,'prop',r=>r===wheel).parent='prop';
+  }
+  return {steps:[
+   ['p'+bay,'Raise the glowing yellow shutter.','rattle','signal'],
+   ['prop','Roll the red truck to the green bay.','tread','signal']
+  ],win:'A night delivery.',draw(t,a,b){
+   const unload=done(d,1,.08,.58),x=start+(target-start)*b,exit=done(d,1,.63,.68);
+   for(let j=0;j<3;j++){
+    q('stand'+j,0,0,.8);q('p'+j,0,j===bay?14*a-1.1*pulse(d,0,0,.29):0,-.86);
+   }
+   q('signal',target-4,0,1.27);l('signal',.32*a+.42*unload);
+   q('driver',-2.45,0,-1,-10*b);q('directions',0,0,0,0,0,-46*a+23*sin(t*6)*a);
+   q('prop',x+(start-target)*.48*exit,0,1.8*b-1.45*unload);
+   for(let j=0;j<4;j++)q('tire'+j,0,0,0,0,(start-target)*115*(b-.48*exit));
+   // Clear the flatbed before lowering the cargo onto the dock.
+   q('freight',x,-6*done(d,1,.54,.29)+1.6*arch(unload),1.8*b+1.46*unload);
+  }}
+ });
+ act(47,d=>{
+  const {pose:q,light:l}=d,first=d.round===1?1:0,s=first===1?-1:1;
+  d.focus=[0,10,0,27,14];
+  // The two red stop signals become running lights on opposite ends of the train.
+  return {steps:[
+   ['p'+first,'Fit the '+(first?'right':'left')+' red light on the last window.','pin','train',true],
+   ['p'+(1-first),'Fit the other light at the opposite end.','latch','train',true],
+   ['train','Pull the train to the '+(s>0?'right.':'left.'),'steam']
+  ],win:'Express through the junction.',draw(t,a,b,c){
+   const roll=done(d,2,0,1.22),dx=s*(8*c+15*roll),rise=.18*abs(sin(t*22))*(arch(c)+arch(roll));
+   for(let j=0;j<2;j++){
+    const u=first===j?a:b;
+    q('p'+j,(j===0?-6:6)*u+dx,-5.5*u+rise+6*arch(u),-4.69*ease(u*1.35));
+    l('clear'+j,.92*u);l('p'+j,.42*roll);
+   }
+   q('train',dx,rise);
+  }}
+ });
+ act(48,d=>{
+  const {pose:q,light:l}=d,look=player(d,'set','operator',94);
+  d.take('ropes','prop',r=>r[14]==='3062b.dat').parent='prop';
+  arm(d,'operator','encore',6,7);arm(d,'operator','curtain',4,5);
+  d.focus=[0,14,0,17,16];d.view=[0,12];
+  return {steps:[
+   ['prop','Raise the light bar to the yellow stops.','gears','stops'],
+   ['operator','Bring the actor under the center light.','crown','prop',true]
+  ],win:'Take a bow.',draw(t,a,b){
+   let h=9.75*a+1.25*pulse(d,0,0,.29)+3*b,bow=pulse(d,1,.28,.81),hop=pulse(d,1,0,.28);
+   for(let s of [-1,1])q('wheel'+s,0,0,0,0,15*s*h);
+   q('prop',0,h);l('prop',.34*a+.86*b);l('stops',.25+.18*cos(t*6));
+   q('operator',-5*b,1.6*arch(b)+2.2*hop,-1.5*b,15*(1-b),0,-34*bow);
+   q('encore',0,0,0,0,0,-101*b+19*sin(t*7)*b);
+   q('curtain',0,0,0,0,0,-65*b+29*bow);look(-23*(1-b),t);
+  }}
+ });
+ act(49,d=>{
+  const {pose:q,light:l}=d,i=[2,0,1][d.round],x=(i-1)*4,start=x<0?4:-4;
+  d.focus=[0,9,-1,17,14];d.view=[5,43];
+  d.take('bridge','prop',r=>r[14]==='3040b.dat').parent='prop';
+  return {steps:[
+   ['prop','Steer the launch below the flashing buoy.','splash','p'+i],
+   ['p'+i,'Carry its lantern onto the boat.','glass','prop',true]
+  ],win:'A floating lighthouse.',draw(t,a,b){
+   const drift=done(d,1,.08,1.2),sway=sin(4*t),h=.55+.48*sway;
+   const dx=(start-x)*.94*drift;
+   q('prop',start+(x-start)*a+dx,h,-1.7*drift,0,2*sway*(1-b));
+   q('bridge',0,-1,0,90);
+   for(let j=0;j<3;j++){
+    l('p'+j,j===i?.53+.48*sin(t*9):.85*pulse(d,1,.28*j,.31));
+    if(j===i)q('p'+j,dx,h*b+4*arch(b),-6*b-1.7*drift);
+   }
+  }}
+ });
+ act(50,d=>{
+  const {pose:q,light:l}=d;
+  const look=player(d,'camera crew','photographer',2);
+  d.take('shutter','camera crew',(_,j)=>j===1);
+  d.take('saddle','prop',(_,j)=>j===1);
+  d.focus=[0,9,-1,19,14];
+  return {steps:[
+   ['saddle','Fit the red saddle on the horse.','latch','prop',true],
+   [['prop','saddle'],'Ride across the yellow line.','tread','finish']
+  ],win:'Caught in midair!',draw(t,a,b){
+   let leap=pulse(d,1,0,.8),go=done(d,1,0,1.2),flash=pulse(d,1,.19,.17)+pulse(d,1,.44,.18);
+   const x=-3.65+3.65*b+4.7*go,rise=1+4*leap+arch(b)*abs(sin(4*PI*b)),bank=10*leap+4*sin(4*PI*b);
+   q('prop',x,rise,0,0,bank);
+   q('saddle',x+7*(1-a)-.4*sin(bank*PI/180),rise-6.6*(1-a)+6*arch(a),0,0,bank);
+   q('camera crew',-1.37,0,-2.75);q('photographer',-1.37,0,-2.75,0,0,6*flash);
+   q('shutter',-1.37,0,-2.75,-25*b-14*go,0,-9*leap);look(-24*b,t);
+   l('finish',.36*a);l('shutter',3.2*flash);l('prop',1.14*flash);
+  }}
+ });
+})();
+
+;// The second move belongs to the character who witnessed the first.
+;(()=>{
+ const {sin,cos,PI,min,max,abs}=Math, rad=PI/180;
+ const unit=v=>min(1,max(0,v)),arc=v=>sin(PI*unit(v)),curve=v=>(v=unit(v),v*v*(3-2*v));
+ const wave=(d,i,offset=0,time=.67)=>arc((d.beat(i)-offset)/time);
+ const ease=(d,i,offset=0,time=.6)=>curve((d.beat(i)-offset)/time);
+ const pulse=t=>.5-.5*cos(6*t),both=[-1,1];
+ // A head and its hair turn as one about the neck stud. The chest keeps
+ // its own inherited offset when the entire figure crosses the stage.
+ function neck(d,body,key='gaze'){
+  const r=d.groups[body].rows,n=r.findIndex(x=>x[14].startsWith('3626'));
+  if(n<0)throw Error('Missing head on '+body);
+  d.take(key,body,(_,i)=>i===n||i===n+1,r[n][2]/20,-r[n][3]/8-3,r[n][4]/20);
+  d.groups[key].parent=body;
+ }
+ act(21,d=>{
+  const {pose:q,light:l}=d;
+  d.take('plume','walker',r=>r[14]==='64647.dat');
+  neck(d,'walker');
+  for(const j of [1,2]){
+   d.take('boot'+j,'walker',r=>r[14]==='381'+(5+j)+'c.dat',2,20,-1.5);
+   d.groups['boot'+j].parent='walker';
+  }
+  d.focus=[0,16,0,20,17];
+  return {steps:[
+   ['walker','Walk the acrobat across the wire.','rub','beacon'],
+   ['plume','Tuck the red plume into her hair.','pin','gaze',true]
+  ],win:'A curtsy in the clouds.',draw(t,a,b){
+   const bow=wave(d,1,.08,.82),step=sin(8*PI*a),x=7.7*a-3.8;
+   q('walker',x-2,abs(step)*.59,0,0,arc(a)*step*6+(1-b)*sin(t*3)*2,3*step);
+   q('boot1',0,0,0,0,0,17*step-2*bow);q('boot2',0,0,0,0,0,-17*step-2*bow);
+   q('gaze',0,0,0,-24+31*a+7*sin(3*t),0,29*bow);
+   q('plume',(-5.95*(1-b)+x*b)-2,.7*(1-b)+5*arc(b)-.43*bow,1.5*(1-b)-.68*bow,360*b,0,29*bow);
+   l('beacon',(.21+.29*pulse(t))*(1-a)+wave(d,0));
+  }};
+ });
+ act(22,d=>{
+  const {pose:q,light:l}=d;
+  d.take('rider','camel',(_,i)=>i>=1,0,14,0);
+  neck(d,'rider');neck(d,'director','look');
+  d.focus=[0,15,0,22,17];
+  return {steps:[
+   ['rider','Lift the rider onto the camel.','land','camel',true],
+   ['camel','March the camel left past the pyramids.','tread','Pyramids on rods']
+  ],win:'The desert moves behind the rider.',draw(t,a,b){
+   const flash=wave(d,1,0,.27),walk=sin(PI*b*7),x=3.1-6*b;
+   const y=.48*abs(walk),sit=wave(d,0,0,.44);
+   q('Camel puppet',0,0,2.15);
+   q('camel',x,y,0,0,2*walk);
+   q('rider',x-7.1*(1-a),.15*(1-a)+6*arc(a)+a*y+.7*sit,2.15*(1-a),17*(1-a),2*walk);
+   q('gaze',0,0,0,-25+18*b+10*sin(3*t),0,10*sit+8*walk);
+   q('Pyramids on rods',-1.4+2.8*b);
+   q('director',0,0,0,5*x,6*flash,-7*wave(d,0));
+   q('look',0,0,0,-6+12*walk,0,10*flash);
+   q('camera',0,0,0,Math.atan2(x-6,5)/rad+50,0,8*flash);
+   l('camera',2*flash);l('camel',.9*flash);
+  }};
+ });
+ act(23,d=>{
+  const {pose:q,light:l}=d;
+  const source=[2,0,1][d.round],name='cap'+source;
+  const cx=(source-1)*2.5,h=source===1?19:16;
+  d.take('jar','flasks',r=>r[2]===50);
+  d.take('lamp','Specimen flasks and lamp',r=>r[14]==='86500.dat');
+  neck(d,'archivist');
+  return {steps:[
+   [name,'Pick the nodding cap. Set it on the right jar.','pop','jar',true],
+   ['lamp','Lower the yellow shade over the sample.','glass',name,true]
+  ],win:'The whole colony wakes up.',draw(t,a,b){
+   const phase=(t%1.63),nod=arc(phase/.5)+arc((phase-.55)/.5);
+   for(const i of [0,1,2]){
+    if(i===source)continue;
+    const answer=wave(d,1,.09*i,.55);
+    q('cap'+i,0,.3*answer,0,0,7*sin(t*2+i)+28*answer);
+    l('cap'+i,.72*answer);
+   }
+   const ring=wave(d,1),lean=wave(d,0);
+   q(name,(2.5-cx)*a,(14-h)*a+3*arc(a),-10*a,0,15*nod*(1-a));
+   q('lamp',-2.5*b,7.65*b+3.8*arc(b),-1.5*b);
+   q('archivist',0,0,0,0,-6*lean,12*ring);
+   q('gaze',0,0,0,-22*a+12*sin(3*t),0,9*lean-13*ring);
+   l(name,.45*nod*(1-a)+.25*b+.65*ring);l('lamp',.72*b);l('jar',ring);
+  }};
+ });
+ act(24,d=>{
+  const {pose:q,light:l}=d;
+  d.take('phone','listener',r=>r[14]==='4609.dat');
+  neck(d,'listener');
+  // Each little cap on the switchboard is a separate signal, allowing
+  // a call to travel down one bank and an answering beat to travel back.
+  for(const j of both)for(let k=9;k>0;k--)d.take('line'+j+'-'+k,'lights'+j,(_,i)=>i===k);
+  return {steps:[
+   ['horn','Carry the brass horn to the red post.','latch','Receiver and listener',true],
+   ['phone','Lift the black receiver to the listener.','pin','gaze',true]
+  ],win:'Two hearts answer together.',draw(t,a,b){
+   const ring=wave(d,0),swing=wave(d,1,.05,.81);
+   q('horn',-4.5*(1-a),1.1*(1-a)+4*arc(a),-2*(1-a),0,6*sin(44*t)*ring);
+   q('phone',5.5*(1-b),2*(1-b)+3*arc(b),-2*(1-b),0,52*(1-b));
+   q('listener',0,0,0,0,5*sin(3*t)*(1-b)-9*ring,9*swing);
+   q('gaze',0,0,0,18-34*a+18*b,0,6*sin(13*t)*b);
+   for(const j of both)for(let k=0;k<10;k++){
+    const n=k?'line'+j+'-'+k:'lights'+j;
+    const x=(j<0?k:9-k),power=arc((t*9%15-x)/3.6)*(j<0?a:b);
+    l(n,power*1.65);q(n,0,.49*power);
+   }
+   l('glass',b*.4*pulse(t));l('horn',ring+.42*b*pulse(t));
+  }};
+ });
+ act(25,d=>{
+  const {pose:q,light:l}=d;
+  d.take('tripod','Witness cameras',(_,i)=>i<3);
+  d.take('witness','Witness cameras',(_,i)=>i>=3&&i<10,-5,5,-5.5);
+  neck(d,'witness');
+  return {steps:[
+   [['west','tripod'],'Slide the left camera out to the witness.','tread','witness'],
+   ['prize','Lift the gold sphere into both hands.','glass','west hand',true]
+  ],win:'Two angles. One discovery.',draw(t,a,b){
+   const shutter=wave(d,1,0,.26),second=wave(d,1,.24,.27),cheer=wave(d,1,.26,.85);
+   const pan=3.7*(1-a);
+   q('tripod',pan);q('west',pan,0,0,-36*(1-a),0,-7*shutter);
+   q('east',0,0,0,-13*(1-b),0,-7*second);
+   q('witness',0,0,0,0,-5*a,12*shutter+2*sin(t*3));
+   q('gaze',0,0,0,-19*(1-b),0,22*wave(d,0));
+   q('prize',0,-6.4*(1-b)+2.5*cheer,-4.7*(1-b),360*b);
+   for(const j of both){
+    const n=j<0?'west':'east';q(n+' hand',0,0,0,0,-j*(24*cheer+3*sin(t*4)));
+    l(n,j<0?shutter:second);
+   }
+   l('prize',max(shutter,second));
+  }};
+ });
+ act(26,d=>{
+  const {pose:q,light:l}=d;
+  d.view=[0,38];d.focus=[0,10,0,20.5,18];
+  d.take('dragon','Dragon crest',r=>r[14]==='43900.dat');
+  for(let i=0;i<7;i++){
+   neck(d,'seat'+i,'head'+i);
+   d.take('bench'+i,'Rowers',(_,k)=>k<3);
+  }
+  const left=['head1','seat1','seat0','seat2','seat3'],right=['head5','seat5','seat4','seat6'];
+  left.push('bench0','bench1','bench2','bench3');right.push('bench4','bench5','bench6');
+  const hand=d.round===1?1:-1;
+  return {steps:[
+   [hand<0?left:right,hand<0?'Pull the left crew to the right.':'Pull the right crew to the left.','swish'],
+   [hand<0?right:left,hand<0?'Pull the right crew to the left.':'Pull the left crew to the right.','splash','dragon']
+  ],win:'Seven rowers wake the dragon.',draw(t,a,b){
+   const burst=wave(d,1,.07,.81),sprint=ease(d,1,.06,.2);
+   for(let i=0;i<7;i++){
+    const j=i<4?-1:1,k=j===hand?0:1,w=k===0?a:b;
+    const pull=wave(d,k,.055*(i%4),.49);
+    const drive=w*(1-sprint)+sprint*(.5+.46*cos(10*d.beat(1)-.29*(i%4)));
+    const crouch=i===3?.36:1;
+    const lean=(-6+42*drive-14*pull+2*sin(3*t+i))*crouch;
+    const slide=-j*(.47+crouch*1.48*drive);
+    q('bench'+i,slide);
+    q('seat'+i,slide,0,0,0,j*lean);
+    q('head'+i,0,0,0,4*sin(t*4+i),-j*lean*.31,-14*pull);
+   }
+   q('dragon',0,2*burst,0,0,25*burst,0);l('dragon',burst*1.26);
+   l('Dragon crest',.4*burst);
+  }};
+ });
+ act(27,d=>{
+  const {pose:q,light:l}=d;
+  neck(d,'Maker and crucible');
+  const j=d.round===1?-1:1;
+  return {steps:[
+   ['Glass ship','Guide the ship across both fires.','embers','fire'+j],
+   ['Glass ship','Carry the hot hull to the red bowl.','glass','bowl',true]
+  ],win:'The hull rings as it cools.',draw(t,a,b){
+   const x=j*(4*a-2)*(1-b)+3*b,bell=wave(d,1),breathe=sin(5*t);
+   q('Glass ship',x,arc(b)*4-4.46*b,-6*b,0,2*breathe*(1-b)+9*bell*sin(28*t));
+   q('pipe',0,0,0,-10*x,-6+6*breathe-16*bell);
+   q('gaze',0,0,0,-7*x,0,9*bell+3*breathe);
+   for(const s of both)l('fire'+s,.12+(.74+.2*sin(t*14+s))*(1-b)*unit(1-abs(x-2*s)*.42));
+   l('Glass ship',.46*a*(1-b)+.88*bell);l('bowl',.75*bell);
+  }};
+ });
+ act(28,d=>{
+  const {pose:q,light:l}=d;
+  d.take('drink','Six silver bowls',(_,i)=>i===4||i===5);
+  d.take('cup','Six silver bowls',r=>r[14]==='3899.dat');
+  for(let i=0;i<3;i++)neck(d,'guest'+i,'head'+i);
+  return {steps:[
+   [['platform','Six silver bowls','drink','cup'],'Hoist the silver dishes to the rim.','gears'],
+   ['drink','Pass the front bowl to the left bank.','swish','guest0',true],
+   ['cup','Pass the cup to the front right guest.','drop','guest2',true]
+  ],win:'Water on both banks.',draw(t,a,b,c){
+   const h=9*a;
+   q('lines',0,h*.56);q('platform',0,h);q('Six silver bowls',0,h);
+   q('drink',-3*b,h+4.1*b+5*arc(b),.38*b,0,0,-11*wave(d,1));
+   q('cup',5*c,h+4*c+5*arc(c),-1.7*c,0,-23*wave(d,2));
+   for(let i=0;i<3;i++){
+    const j=i?1:-1,bend=wave(d,i===0?1:2,i===1?.24:0,.8);
+    q('guest'+i,0,0,0,0,j*(8*a+8*bend),5*bend);
+    q('head'+i,0,0,0,8*sin(2*t+i)+8*c,0,13*(1-a)-18*bend);
+   }
+  }};
+ });
+ act(29,d=>{
+  const {pose:q,light:l}=d;
+  neck(d,'seller','sell');neck(d,'buyer','buy');
+  d.groups.penny.parent='bottle';
+  const s=d.round===1?-1:1;
+  return {steps:[
+   ['Imp','Lure the imp down to the bottle.','puff','bottle',true],
+   ['penny','Seal the bottle with the penny.','coin','bottle',true]
+  ],win:'The imp missed its chance.',draw(t,a,b){
+   const launch=wave(d,0),rattle=wave(d,1),rock=8*rattle*sin(t*33);
+   q('Imp',s*(2.8*(1-a)-3*b),5.4*(1-a)+sin(5*t)+5*b+2*rattle,0,360*a-360*b,14*sin(6*t)+rock);
+   q('penny',.5-2*b,6*b+5.8*arc(b),0,720*b);
+   q('bottle',0,0,0,0,rock);
+   q('buyer',0,0,0,0,5+11*launch-6*rattle);
+   q('seller',0,0,0,0,-4-10*launch+8*rattle);
+   q('buy',0,0,0,17*(1-a),0,-11+22*a+8*sin(t*15)*rattle);
+   q('sell',0,0,0,-20*(1-a),0,-8+21*a-6*sin(t*15)*rattle);
+   l('bottle',.8*b+.5*rattle);l('Fairground lamps',.65*rattle);
+  }};
+ });
+ act(30,d=>{
+  const {pose:q,light:l}=d;
+  return {steps:[
+   ['cat','Lead the cat to the lamp.','rub','lamp'],
+   ['spider','Run the spider up the silver thread.','latch','Memory cassette']
+  ],win:'A story slips out.',draw(t,a,b){
+   const step=abs(sin(a*6*PI)),lift=ease(d,1,0,.53),fright=wave(d,1,.13,.58);
+   q('cat',6.7*a-1.8*ease(d,1,.13,.55),step*.73+4*fright,.7*a,20+53*a-175*ease(d,1,.12,.58)+8*sin(4*t),0,7*step);
+   q('spider',.16*sin(48*b),10.5*b,3.15*b,0,6*sin(44*b+2*t));
+   q('lid',0,0,0,0,0,-76*lift);
+   l('lamp',.73*a*(1-lift));l('Circuit paths',.57*b);l('Memory cassette',.29*lift+.76*fright);
+  }};
+ });
+
+ act(51,d=>{
+  const {pose:q,light:l}=d;
+  d.take('boots','set',r=>['3815b.dat','3816c.dat','3817c.dat'].includes(r[14]));
+  d.groups.porter.parent='boots';
+  neck(d,'porter');
+  return {steps:[
+   ['fixed','Slide the left crate out to the tip.','rub','bar'],
+   ['prop','Slide the orange crate right to balance.','thump','fixed']
+  ],win:'A level load.',draw(t,a,b){
+   const left=1.05+3.8*a,right=1.05+3.8*b;
+   const angle=3.25*(left-right)+wave(d,0,0,.38)*2+wave(d,1,0,.4)*-4+wave(d,1,.4,.4)*2;
+   // All three pivots coincide at the fulcrum. Both contact patches
+   // follow the beam through the tilt and the recoil after the snap.
+   const slide=(name,x)=>q(name,x*cos(angle*rad),2.5*x*sin(angle*rad),0,0,angle);
+   slide('bar',0);slide('fixed',3-left);slide('prop',right);
+   q('boots',-2.45);
+   q('porter',0,0,0,0,-1.12*angle,2*sin(3*t)+14*wave(d,1,.21));
+   q('gaze',0,0,0,13*a-52*b+3*sin(5*t),-.4*angle,6*sin(t*13)*wave(d,1));
+   l('bar',wave(d,1,.25));l('fixed',.43*wave(d,1));
+  }};
+ });
+ act(52,d=>{
+  const {pose:q,light:l}=d,side=d.round===1?-1:1;
+  neck(d,'crew');neck(d,'runner','star');
+  return {steps:[
+   ['runner',side>0?'Run the actor to the right.':'Run the actor to the left.','tread'],
+   ['prop','Roll the camera after the actor.','gears','runner']
+  ],win:'A running close-up.',draw(t,a,b){
+   const x=side*(9*a-4.5),shot=wave(d,1,.11,.3),greet=wave(d,1,.21);
+   const run=sin(PI*a*12),breath=abs(run);
+   q('runner',x,.73*breath+2.8*greet,0,-side*60*arc(a),-side*(7*arc(a)+16*greet),0);
+   q('star',0,0,0,side*(18*arc(a)+20*(b-a)+3*sin(t*2)),0,11*shot);
+   for(const i of [1,2])q('leg'+i,0,0,0,0,side*(i===1?1:-1)*(20*run+23*greet));
+   q('prop',side*(-2.4+5.4*b),.11*abs(sin(PI*13*b)));
+   q('crew',0,0,0,-2*x,side*6*arc(b),12*shot);
+   q('gaze',0,0,0,-2*x+4*sin(t*2),0,5*sin(t*17)*greet);
+   l('prop',shot);l('runner',.46*shot);
+  }};
+ });
+ act(53,d=>{
+  const {pose:q,light:l}=d;
+  neck(d,'printer');
+  return {steps:[
+   ['p1','Stack the middle proof on the right.','brush','p2',true],
+   [['p0','p3'],'Slide the matching pair to the center.','stamp']
+  ],win:'Both rows match.',draw(t,a,b){
+   const nod=wave(d,1,.08,.52),reveal=wave(d,0),press=ease(d,1,.07,.32);
+   q('printer feet',7,0,0,43);
+   q('printer',0,0,0,0,9*reveal,14*nod);
+   q('gaze',0,0,0,-24*a+26*b+3*sin(t*3),0,16*nod+8*reveal);
+   q('p1',4*curve(2*a-.45),6*curve(2*a)+1.7*arc(a),0,0,-5*arc(a));
+   q('p0',4*b);q('p3',-4+4*b, -1.9+2.1*nod*(1-press),-4);
+   l('p3',.21+.25*pulse(t)+.5*nod);l('p0',.62*nod);l('p2',.42*reveal);
+  }};
+ });
+ act(54,d=>{
+  const {pose:q,light:l}=d;
+  neck(d,'operator');
+  d.view=[0,23];d.focus=[0,10,-2,18.5,13.3];
+  return {steps:[
+   ['p1','Fit the left plug into the middle socket.','pin','stand1',true],
+   ['p3','Lift the last plug to the top socket.','latch','stand3',true]
+  ],win:'A pulse through every line.',draw(t,a,b){
+   q('operator feet',-7,0,0,-38);
+   q('stand3',0,-1.5,-3);
+   q('p1',-3.65*(1-a),-7.4*(1-a),-2.2*(1-a),0,0,-90*(1-a));
+   q('p3',3.65*(1-b),-1.5-13.4*(1-b),-3-2.2*(1-b),0,0,-90*(1-b));
+   for(const j of [0,1,2,3])l('p'+j,1.52*wave(d,1,[.22,.12,.35,0][j],.38)+.65*wave(d,0,.12*j,.32));
+   q('operator',0,0,0,0,-9*wave(d,1,.16),6*sin(3*t));
+   q('gaze',0,0,0,-17*a+13*b,5*sin(t*3),13*a-28*b+14*wave(d,1,.32));
+  }};
+ });
+ act(55,d=>{
+  const {pose:q,light:l}=d;
+  neck(d,'coach');
+  for(const i of [0,1]){
+   const key='guest'+i, x=i?1.5:-1.6;
+   const rows=d.groups.set.rows,idx=rows.findIndex(r=>r[14]==='973.dat');
+   d.take(key,'set',(_,k)=>k>=idx&&k<idx+7,x,5,1);
+   neck(d,key,'look'+i);
+  }
+  return {steps:[
+   ['cue','Lift the cue card to the director.','brush','coach',true],
+   [['lens','cam'],'Slide the camera between the guests.','tread','guest0']
+  ],win:'They both turn on cue.',draw(t,a,b){
+   const cut=wave(d,1,.05,.34),read=wave(d,0,.04);
+   q('coach',-1,0,-1.38,0,0,5*read);
+   q('gaze',0,0,0,13*sin(3*t)-12*read,0,21*(1-a)+18*cut);
+   q('cue',-4.9+2.4*a,-6.75+5.4*a-3*cut,-1.75,0,11*arc(a));
+   q('cam',5.3*b);q('lens',5.3*b,0,0,-43*b,0,-4*cut);
+   for(const i of [0,1]){
+    const doubleTake=wave(d,1,.2*i,.55);
+    q('guest'+i,0,0,0,0,(i?1:-1)*9*doubleTake,6*sin(4*t+i));
+    q('look'+i,0,0,0,-21*a+(i?-21:56)*b,0,14*doubleTake+8*read);
+   }
+   l('lens',cut);l('cue',read*.48);
+  }};
+ });
+
+
+ act(56,d=>{
+  const {pose:q,light:l}=d,s=d.round===1?-1:1;
+  for(let i=0;i<3;i++)neck(d,'voice'+i,'head'+i);
+  return {steps:[
+   ['prop',s>0?'Hand the mic to the right.':'Hand the mic to the left.','swish',s>0?'voice2':'voice0',true],
+   ['prop','Pass it all the way across.','pop',s>0?'voice0':'voice2',true],
+   ['prop','Give the middle guest the last word.','pin','voice1',true]
+  ],win:'All three stories recorded.',draw(t,a,b,c){
+   const x=s*4*(a-2*b+c),relay=arc(a)-arc(b)+arc(c);
+   q('prop',x+.88,1.22*a+2.1*abs(relay),-.34*a,0,13*s*relay,-10*a);
+   for(let i=0;i<3;i++){
+    const j=i-1,step=j===0?2:j===s?0:1;
+    const speaking=unit(1-abs(x-4*j)/3.1)*a,answer=wave(d,step,0,.53);
+    const bow=wave(d,2,.18+.09*i,.63),look=unit((4*j-x)/4+.5)-.5;
+    q('voice'+i,0,0,0,32*look,6*speaking*sin(t*8)-j*10*answer,16*bow+6*speaking);
+    q('head'+i,0,0,0,34*look,4*sin(3*t+i),speaking*10*sin((11+i)*t)-16*answer);
+    l('voice'+i,.3*answer);
+   }
+  }};
+ });
+ act(57,d=>{
+  const {pose:q,light:l}=d;
+  neck(d,'potter');
+  d.focus=[0,15.5,-1.3,16,16];
+  return {steps:[
+   ['prop','Move the mallet over the short pot.','swish','rim'],
+   ['prop','Drive it down to pop the rim.','crunch','p0'],
+   ['rim','Fit the fallen rim back on the pot.','glass','p0',true]
+  ],win:'A clean break and a perfect fit.',draw(t,a,b,c){
+   const rebound=ease(d,1,0,.48),shock=wave(d,1,0,.48),split=curve((b-.84)/.16),tap=wave(d,2,0,.3);
+   q('prop',-3*a+3*rebound,4-8*b+8*rebound,0,0,-6*arc(a)+12*shock);
+   q('p0',0,0,0,0,5*shock-4*tap);
+   const u=split*(1-c);
+   q('rim',-2*u,-9*u+4.6*arc(split)+6*arc(c),-4.15*u,0,360*(split+c));
+   q('p1',0,0,0,0,6*shock*sin(24*t));
+   for(let i=0;i<6;i++)q('a'+i,0,i*.27*wave(d,1,.025*i,.32));
+   q('potter',0,0,0,16*a,12*shock,-18*shock+11*tap);
+   q('gaze',0,0,0,14*u,0,8*a+5*sin(3*t)+22*shock-16*tap);
+   l('rim',.6*tap);l('p1',.5*shock);
+  }};
+ });
+ act(58,d=>{
+  const {pose:q,light:l}=d,start=d.round===1?1:0,side=start?-1:1;
+  const from='w'+start, to='w'+(1-start),posts=[],markers=[];
+  for(const s of both)neck(d,'gardener'+s,'look'+s);
+  for(let i=0;i<2;i++)for(let j=0;j<4;j++)posts.push(['pole'+i+j,i*6-3,6+3*j]);
+  // Rebuild the eight original round bricks into two measuring rods.
+  // Each cap marks a different fill height. No water is created or lost.
+  for(let i=0;i<2;i++){
+   const s=i*2-1,n=i===start?2:6;
+   for(let j=0;j<n;j++){
+    const [name,x,h]=posts.shift();
+    markers.push([name,s*(j?5.5:4.5)-x,(j?3*j+3:6)-h,j?-.6:-1.6]);
+   }
+   markers.push(['stand'+i,2*s],['mark'+i,2.5*s,3*n+1-16,.5]);
+  }
+  return {steps:[
+   [from+'3',side>0?'Carry water to the right garden.':'Carry water to the left garden.','bubble',to+'3',true],
+   [from+'2','Move one more blue brick to reach the mark.','splash','mark'+(1-start),true],
+   ['lever',side>0?'Pull the pump handle to the right.':'Pull the pump handle to the left.','claw']
+  ],win:'Both gardens have water.',draw(t,a,b,c){
+   for(const target of markers)q(...target);
+   const spray=wave(d,2,0,.62);
+   for(let i=0;i<2;i++){
+    const s=2*i-1,gift=wave(d,0,.02*i)+wave(d,1,.1*i);
+    q('gardener'+s,2.5*s,0,0,s*18,0,0);
+    q('look'+s,0,0,0,s*9*sin(t*3),s*12*gift,-22*spray+9*gift);
+    l('mark'+i,1+spray);
+    for(let j=0;j<4;j++){
+     const k='w'+i+j;
+     const p=k===from+'3'?a:k===from+'2'?b:0;
+     q(k,6*side*p,-3+(j===3?3:9)*p+7*arc(p),0,180*p);
+     l(k,.89*wave(d,2,.07*j,.42));
+    }
+   }
+   q('prop',0,0,-3);
+   q('lever',0,0,-3,0,side*(52-104*c-5*spray));
+  }};
+ });
+ act(59,d=>{
+  const {pose:q,light:l}=d;
+  neck(d,'merchant');
+  return {steps:[
+   ['p0','Add the single coin to the pair.','coin','p1',true],
+   ['bottle','Slide the bottle left to the buyer.','glass',null,true]
+  ],win:'Three coins on each side.',draw(t,a,b){
+   const delight=wave(d,0,.04),sold=wave(d,1,.14);
+   q('p0',4*a,2.5*a+4.2*arc(a),0,540*a,38*arc(a));
+   q('bottle',-4*b,2.6*arc(b),-1.2*b,180*b,9*arc(b));
+   q('merchant',0,0,0,0,-10*delight+9*sold,11*sold);
+   q('gaze',0,0,0,-31*a+46*b+6*sin(2*t),0,7+11*delight*sin(t*15)-15*sold);
+   l('p2',.7*delight);l('bottle',.58*sold);
+  }};
+ });
+ act(60,d=>{
+  const {pose:q,light:l}=d,s=d.round===1?-1:1;
+  neck(d,'librarian');
+  return {steps:[
+   ['prop','Slide the tape to the center of the deck.','latch','p1'],
+   ['p1',s>0?'Drag the yellow shuttle right to play.':'Drag the yellow shuttle left to play.','gears',s>0?'p2':'p0']
+  ],win:'A voice from the archive.',draw(t,a,b){
+   const sing=wave(d,1,.09,.96),vibe=sin(d.beat(1)*17)*sing;
+   q('librarian feet',-3.05,0,0,-13);
+   q('librarian',0,0,0,0,10*vibe+4*sin(3*t),12*wave(d,0));
+   q('gaze',0,0,0,22-14*a-8*b,0,14*vibe-13*sing);
+   q('prop',4.1*s*(a-1),0,0);
+   q('p0',-1);q('p2',1);
+   q('p1',s*(5.6*b-2.8),0,0,0,-540*b*s);
+   for(let i=0;i<3;i++)l('p'+i,1.4*wave(d,1,.12*i,.36)+wave(d,1,.78-.1*i,.32));
+   l('prop',.24*sing+.43*wave(d,0));
+  }};
+ });
+})();
+

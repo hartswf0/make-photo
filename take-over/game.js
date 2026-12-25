@@ -232,23 +232,24 @@ key.position.set(-13,25,14);key.shadow.camera.far=90;key.shadow.camera.updatePro
 fill.intensity=1.35;key.intensity=2.20;rim.intensity=1.27;
 const rad=PI/180;
 let bounds,dim,center,units={},yaw=0,el=0;
-function assembly(rows,parent,thaw){
+function assembly(rows,parent,thaw,name){
  const instances=new Map(),box=new T.Box3();
  for(const line of rows){
    const m=new T.Matrix4().makeScale(.05,-.05,-.05).multiply(matrix(line));
    for(const [c,g] of part(line[14])){
      const color=c=='16'?String(line[1]):c,k=g.id+'-'+color+(thaw?'-'+thaw[rows.indexOf(line)]:'');
-     if(!instances.has(k))instances.set(k,{g,color,ms:[],melt:thaw?.[rows.indexOf(line)]});instances.get(k).ms.push(m);
+     if(!instances.has(k))instances.set(k,{g,color,ms:[],slots:[],melt:thaw?.[rows.indexOf(line)]});instances.get(k).ms.push(m);instances.get(k).slots.push(line.original);
      if(!g.boundingBox)g.computeBoundingBox();
      box.union(g.boundingBox.clone().applyMatrix4(m))
    }
  }
- for(const {g,color,ms,melt} of instances.values()){
+ for(const {g,color,ms,slots,melt} of instances.values()){
    let b=new T.InstancedMesh(g,material(color),ms.length);
    if(melt!==undefined){
     b.material=b.material.clone();b.material.transparent=true;b.material.depthWrite=true;
     b.userData={own:true,tint:material(String(melt)).color,ice:b.material.color.clone()};
    }
+   b.userData.slots=slots;b.userData.key=name;
    ms.forEach((v,i)=>b.setMatrixAt(i,v));b.castShadow=b.receiveShadow=true;parent.add(b)
  }
  return box;
@@ -262,12 +263,12 @@ function size(){
 }
 function title(i){return i<=30?titles[i-1]:scripts[i-31][0]}
 function mount(a){
- clear(model);units={};bounds=new T.Box3();
+ liftPart(null);removeGhost();clear(model);units={};bounds=new T.Box3();
  for(const [name,{rows,pivot}] of Object.entries(a.groups)){
-   if(!rows.length)continue;
+   if(!rows.length&&!Object.values(a.groups).some(g=>g.parent===name))continue;
    const p=new T.Group(),c=new T.Group(),v=new V(pivot[0],pivot[1]*.4,-pivot[2]);
    p.name=name;c.position.copy(v).negate();p.add(c);model.add(p);
-   const box=assembly(rows,c,a.groups[name].thaw);
+   const box=assembly(rows,c,a.groups[name].thaw,name);
    units[name]={p,c,v,mid:box.getCenter(new V())};bounds.union(box);
  }
  for(const [name,unit] of Object.entries(units)){
@@ -285,6 +286,159 @@ function mount(a){
  }else rim.color.set('#b0dbff');
  yaw=(a.view?.[0]??12)*rad;el=(a.view?.[1]??27)*rad;
 }
+// Use the actual transformed LDraw triangles, including nested pivots.
+// Small pieces get a finger-width allowance around their projected surface.
+const ray=new T.Raycaster(),ghost=new T.Group(),shadowInk=new T.MeshBasicMaterial({
+ color:0xfff1a9,transparent:true,opacity:.32,depthWrite:false,side:T.FrontSide
+});
+scene.add(ghost);
+let selected=null,guide=null;
+const screen=v=>{const p=v.clone().project(cam);return [(1+p.x)*W*.5,(1-p.y)*H*.5]};
+function transform(name,poses){
+ const mat=new T.Matrix4();
+ for(let j=name;j;j=A.groups[j]?.parent){
+  const {v}=units[j], [x,h,z,y,r,b]=poses[j]||[0,0,0,0,0,0];
+  const m=new T.Matrix4().makeRotationFromEuler(new T.Euler(b*rad,-y*rad,r*rad,'YXZ'));
+  m.setPosition(v.clone().add(new V(x,h*.4,-z)).sub(v.clone().applyMatrix4(m)));
+  mat.premultiply(m)
+ }
+ return mat
+}
+function descends(k,roots){
+ for(let n=k;n;n=A.groups[n]?.parent)if(roots.includes(n))return true;
+ return false
+}
+function removeGhost(){
+ for(const mesh of ghost.children)mesh.dispose();
+ ghost.clear();guide=null
+}
+function echo(grip){
+ removeGhost();
+ if(!grip||grip.spin)return;
+ for(const [k,unit] of Object.entries(units)){
+  if(!descends(k,grip.roots))continue;
+  const m=transform(k,grip.goal);
+  for(const b of unit.c.children){
+   if(!b.isInstancedMesh)continue;
+   const v=new T.InstancedMesh(b.geometry,shadowInk,b.count);
+   v.instanceMatrix=b.instanceMatrix.clone();v.matrixAutoUpdate=false;
+   v.matrix.copy(m);v.frustumCulled=false;ghost.add(v)
+  }
+ }
+ guide=grip
+}
+function pick(x,y){
+ if(!A.hands||A.step>=A.steps.length)return;
+ const roots=A.handles[A.step],near=[],pieces=[];
+ for(const [name,unit] of Object.entries(units)){
+  const wanted=descends(name,roots);
+  for(const b of unit.c.children)if(b.isInstancedMesh)(wanted?near:pieces).push(b)
+ }
+ ray.setFromCamera({x:x*2/W-1,y:1-y*2/H},cam);
+ let hit=ray.intersectObjects(near,false)[0];
+ if(!hit){
+  let best=Math.min(34,Math.max(23,W*.047)),closest;
+  // Test every physical instance, so a long lever also works at its far end.
+  for(const b of near){
+   const m=new T.Matrix4(),mid=b.geometry.boundingBox.getCenter(new V());
+   for(let n=0;n<b.count;n++){
+    b.getMatrixAt(n,m);
+    const p=mid.clone().applyMatrix4(m).applyMatrix4(b.matrixWorld),[u,v]=screen(p);
+    const r=Math.hypot(u-x,v-y);
+    if(r<best){best=r;closest={object:b,instanceId:n,point:p}}
+   }
+  }
+  hit=closest
+ }
+ if(!hit){
+  hit=ray.intersectObjects(pieces,false)[0];if(!hit)return;
+  const b=hit.object,ix=hit.instanceId,slot=b.userData.slots[ix],name=b.userData.key;
+  if(!slot||name==='Plinth'||b.geometry.boundingBox.getSize(new V()).length()>265)return;
+  return {toy:slot,at:hit.point,x,y,name}
+ }
+ const name=roots[0],unit=units[name];
+ const g=plan(name,A.step);
+ g.x=x;g.y=y;g.start=A.grip;g.value=g.start;g.extra=[0,0,0];
+ g.angle=Math.atan2(y-g.from[1],x-g.from[0]);g.turn=0;
+ g.radial=Math.hypot(y-g.from[1],x-g.from[0])>11;
+ echo(g);
+ return g
+}
+function plan(name,j){
+ const start=A.preview(j,0),goal=A.preview(j,1),roots=A.handles[j];
+ const local=units[name].mid;
+ const kind=A.steps[j][4],spin=kind==='spin';
+ const a=local.clone().applyMatrix4(transform(name,start)),b=local.clone().applyMatrix4(transform(name,goal));
+ const from=screen(a),to=screen(b);
+ const rot=(goal[name]?.[4]||0)-(start[name]?.[4]||0);
+ const size=Math.hypot(from[0]-to[0],from[1]-to[1]);
+ return {name,roots,goal,j,from,to,size,spin,free:kind===true,rot,local}
+}
+function onPlane(at,x,y){
+ const v=at.clone().project(cam);
+ return new V(x*2/W-1,1-y*2/H,v.z).unproject(cam).sub(at)
+}
+function move(g,x,y){
+ const dx=x-g.x,dy=y-g.y;
+ if(g.toy){
+  const [u,v]=screen(g.at);
+  const delta=onPlane(g.at,u+dx,v+dy);
+  delta.y=Math.max(delta.y,floor.position.y+.35-g.at.y);
+  const q=units[g.name].c.getWorldQuaternion(new T.Quaternion()).invert();
+  const length=Math.hypot(dx,dy);
+  delta.addScaledVector(cam.getWorldDirection(new V()),-Math.min(1.25,length/36));
+  return delta.applyQuaternion(q).toArray()
+ }
+ if(g.spin){
+  const angle=Math.atan2(y-g.from[1],x-g.from[0]);
+  g.turn+=Math.atan2(sin(angle-g.angle),cos(angle-g.angle));g.angle=angle;
+  const fraction=Math.abs(g.turn)/Math.max(1,Math.abs(g.rot*rad));
+  g.value=clamp(g.start+Math.max(g.radial?fraction:0,Math.abs(dx)/Math.min(115,W*.28),Math.abs(dy)/104));
+  return
+ }
+ let [u,v]=g.from,X=g.to[0]-u,Y=g.to[1]-v;
+ // Keep the grab offset at touch down. A sideways camera can make a rail end-on.
+ const length=Math.max(1,g.size);
+ let w=g.start+(X*dx+Y*dy)/(length*length);
+ if(length<12)w=g.start+Math.hypot(dx,dy)/58;
+ const ax=u+X*g.start+dx,ay=v+Y*g.start+dy;
+ const gap=Math.hypot(g.to[0]-ax,g.to[1]-ay);
+ if(length>=12&&gap<Math.min(23,length*.36))w=1;
+ g.value=clamp(w);
+ if(g.free&&length>=12){
+  // A hand wide of the pocket cannot close the jaw by crossing its axis.
+  if(gap>=Math.min(23,length*.36))g.value=Math.min(g.value,clamp(1-gap/length));
+  const poses=A.preview(g.j,g.value);
+  const expected=g.local.clone().applyMatrix4(transform(g.name,poses));
+  let d=onPlane(expected,ax,ay);
+  if(gap<Math.min(23,length*.36))d.multiplyScalar(0);
+  if(A.groups[g.name].parent){
+    const parent=transform(A.groups[g.name].parent,poses);
+    d.applyQuaternion(new T.Quaternion().setFromRotationMatrix(parent).invert())
+  }
+  g.extra=[d.x,d.y*2.5,-d.z]
+ }
+}
+function liftPart(toy){
+ if(selected){
+  for(const [mesh,n,base] of selected){
+   mesh.setMatrixAt(n,base);mesh.instanceMatrix.needsUpdate=true;mesh.boundingSphere=null
+  }
+  selected=null
+ }
+ if(!toy)return;
+ const unit=units[toy[0]];if(!unit)return;
+ selected=[];
+ for(const mesh of unit.c.children){
+  if(!mesh.isInstancedMesh)continue;
+  const n=mesh.userData.slots.indexOf(toy[1]);if(n===-1)continue;
+  const m=new T.Matrix4();mesh.getMatrixAt(n,m);
+  selected.push([mesh,n,m]);
+  const next=m.clone();next.elements[12]+=toy[2];next.elements[13]+=toy[3];next.elements[14]+=toy[4];
+  mesh.setMatrixAt(n,next);mesh.instanceMatrix.needsUpdate=true;mesh.boundingSphere=null
+ }
+}
+
 let reach=0;
 function show(a,dt,kick=0){
  for(let [n,{p,c,v}] of Object.entries(units)){
@@ -321,6 +475,8 @@ function show(a,dt,kick=0){
  cam.projectionMatrix.elements[9]=aspect<.9?-.036:-.044;
  scene.fog.near=dist+3;scene.fog.far=dist+32;
  reach=W/2*w/viewWidth;
+ liftPart(a.toy);
+ if(guide)shadowInk.opacity=.24+.12*(1+sin(6*a.t));
  renderer.render(scene,cam)
 }
 // Map touches to the projected actors. Three lanes may have different depths.
@@ -356,7 +512,7 @@ function snapshot(name,[x,y,z]){
  const v=new V(x,y,z).applyMatrix4(m),e=m.elements;
  return [v.x,v.y,v.z,e[0],e[4],e[8],e[1],e[5],e[9],e[2],e[6],e[10]].map(v=>+v.toFixed(8))
 }
-return {mount,show,title,size,renderer,reach:()=>reach,aim,cursor,point,snapshot};
+return {mount,show,title,size,pick,plan,move,removeGhost,renderer,reach:()=>reach,aim,cursor,point,snapshot};
 }
 
 const code=i=>String((i-1)%30+1).padStart(2,'0')+(i>30?'B':'A');
@@ -364,6 +520,96 @@ const nextId=(i,step=1)=>{const n=mod(((i-1)%30)*2+(i>30?1:0)+step,60);return fl
 const slug=s=>s.replace(/[^a-z0-9]+/gi,'-').replace(/-$/,'');
 let A,bank=0,watch=false,doing=false,nav=false,finger=null,until=0,flash='',last=0,winTime=0,keys=new Set(),wins={},active=[],replay=null,lastFire=-1;
 try{wins=JSON.parse(localStorage.getItem('world-marks-v2'))||{}}catch{}
+const classic=new URLSearchParams(location.search).has('classic');
+const savePrefix=classic?'world60-':'hands6-';
+let drop=null,returning=null,driver=0;
+function pxOf(e){
+ const rect=canvas.getBoundingClientRect();return [e.clientX-rect.left,e.clientY-rect.top]
+}
+function clearGrip(){
+ stage.removeGhost();finger=null;drop=returning=null;driver=0;
+ if(A)A.toy=null
+}
+function lift(e){
+ const [x,y]=pxOf(e);
+ const g=finger.grab=stage.pick(x,y);
+ if(!g)return;
+ const prev=A.toy;
+ A.toy=null;returning=null;
+ if(g.toy){
+  g.base=prev&&prev[0]===g.name&&prev[1]===g.toy?prev.slice(2):[0,0,0];
+  g.delta=g.base;g.last=e.timeStamp;g.flight=[0,0,0];
+  clicks.play('pin',(x/W-.5)*10,.2,1.25);
+  return
+ }
+ doing=armed=true;manual=performance.now()+1200;nod=false
+}
+function drag(e){
+ const g=finger.grab;if(!g)return;
+ const [x,y]=pxOf(e);
+ if(g.toy){
+  const delta=stage.move(g,x,y).map((v,i)=>v+g.base[i]);
+  const dt=e.timeStamp-g.last;
+  if(dt>0&&(dt>85||delta.some((v,i)=>Math.abs(v-g.delta[i])>.001))){
+   g.flight=delta.map((v,i)=>cl((v-g.delta[i])*45/Math.max(dt,15),-1.7,1.7));
+   g.delta=delta;g.last=e.timeStamp
+  }
+  A.toy=[g.name,g.toy,...delta];return
+ }
+ stage.move(g,x,y);
+ if(!g.magnet&&g.value>=.86&&Math.hypot(g.extra[0],g.extra[1]*.4,g.extra[2])<1.1){
+   g.magnet=true;clicks.play('pin',0,.15,1.56)
+ }else if(g.value<.75)g.magnet=false
+}
+function release(p){
+ const g=p.grab;if(!g)return;
+ stage.removeGhost();
+ if(g.toy){
+  if(A.toy)returning={from:A.toy,t:A.t,flight:g.flight,power:Math.min(1,Math.hypot(...g.flight)/1.7)};
+  return
+ }
+ drop={index:g.j,value:g.value,extra:g.extra};
+ manual=performance.now()+600;nod=false
+}
+function partReturn(){
+ if(!returning)return;
+ const {power,flight}=returning;
+ const f=cl((A.t-returning.t)/(.32+.24*power));
+ if(f===1){
+  touchSound(cl(returning.from[2],-6,6),.56+.84*power,1+.55*power,1,'pin');returning=null;A.toy=null;return
+ }
+ const [k,n,...dist]=returning.from;
+ A.toy=[k,n,...dist.map(z=>z*(1-f*f*(3-2*f)))]
+}
+function handFrame(){
+ partReturn();
+ const g=finger?.grab;
+ if(g&&!g.toy&&g.j===A.step)return [g.value,false,true,g.extra];
+ if(drop&&A.available){
+  const shot=drop;drop=null;
+  if(shot.index===A.step)return [shot.value,true,true,shot.extra]
+ }
+ const arrow=keys.has('arrowright')||keys.has('d')||keys.has('arrowleft')||keys.has('a');
+ if(arrow)driver=cl(driver+STEP*1.05);
+ if(nod&&keys.has(' '))return [driver,true,true];
+ if(arrow||driver>0)return [driver,nod,true];
+ if(profile!=='touch'&&tracking&&armed&&!finger&&manual<performance.now()){
+  return [cl(Math.abs(raw)/4.8),nod,true]
+ }
+ return [0,false,false]
+}
+function toyFrame(r){
+ if(r)A.toy=r[4]||null
+}
+function grabTip(){
+ if(finger?.grab?.toy)return 'Let go to snap it back';
+ if(A.step>=A.steps.length)return '';
+ const spin=A.steps[A.step][4]==='spin';
+ if(A.held)return A.grip>=.76&&(!finger?.grab||Math.hypot(finger.grab.extra[0],finger.grab.extra[1]*.4,finger.grab.extra[2])<1.32)?'Release to set it':spin?'Turn the wheel':'Follow the outline';
+ if(keys.size)return 'Hold an arrow · Space to set';
+ return spin?'Turn or slide the lit part':'Drag the lit piece'
+}
+
 function note(s,t=2){flash=s;until=performance.now()+t*1000}
 function resize(){
  let rect=$('wrap').getBoundingClientRect();W=rect.width;H=rect.height;
@@ -388,7 +634,7 @@ function touchSound(x,f,m,k,cue){
 }
 function printFrame(){
  if(++stepNo%4!==0&&A.finish===null)return;
- reel.push({poses:{...A.poses},lights:{...A.lights},t:A.t,thaw:A.thaw,hits:pending});
+ reel.push({poses:{...A.poses},lights:{...A.lights},t:A.t,thaw:A.thaw,toy:A.toy,hits:pending});
  pending=[];
  if(reel.length>300)reel.shift()
 }
@@ -428,9 +674,9 @@ function shove(){
 function start(i,r){
  if(r===undefined)r=watch?Math.max(0,(wins[i]||1)-1):(wins[i]||0)%3;
  reel=[];pending=[];stepNo=0;playhead=null;impact=0;clicks.enter(i);
- A=buildMachine(i,r,touchSound);stage.mount(A);
+ clearGrip();A=buildMachine(i,r,touchSound,classic);stage.mount(A);
  bank=winTime=until=manual=raw=0;lastFire=-1;doing=armed=nod=false;finger=null;keys.clear();active=[];replay=null;
- if(watch)try{const frames=JSON.parse(localStorage.getItem('world60-'+i+'-'+r));if(frames?.length>0)replay=frames}catch{}
+ if(watch)try{const frames=JSON.parse(localStorage.getItem(savePrefix+i+'-'+r));if(frames?.length>0)replay=frames}catch{}
  $('job').textContent=code(i)+'  '+stage.title(i)+'  ⌄';
  $('job').title=A.name;filmIcon();marks();
  if(location.hash.toUpperCase()!=='#'+code(i))history.replaceState(null,'','#'+code(i));
@@ -446,7 +692,7 @@ function remember(){
  if(A.finish){
   wins[A.i]=A.round+1;marks();try{
    localStorage.setItem('world-marks-v2',JSON.stringify(wins));
-   if(active.length<14000)localStorage.setItem('world60-'+A.i+'-'+A.round,JSON.stringify(active))
+   if(active.length<14000)localStorage.setItem(savePrefix+A.i+'-'+A.round,JSON.stringify(active))
   }catch{}
  }
 }
@@ -471,31 +717,34 @@ canvas.onpointerdown=e=>{
  if(take&&after){watch=false;filmIcon();replay=null}else user();
  finger={id:e.pointerId,x:e.clientX,y:e.clientY,after,take,origin:playhead??(reel.length-1)};
  if(!after){
+  if(A.hands){lift(e);return}
   setHand(e);
   if(!take)clicks.play('pin',raw,.155,A.input==='tap'?1.21:.9)
  }
 };
 canvas.onpointermove=e=>{
- if(finger?.id===e.pointerId)finger.after?wind(e):setHand(e)
+ if(finger?.id===e.pointerId)finger.after?wind(e):A.hands?drag(e):setHand(e)
 };
 canvas.onpointerup=e=>{
  if(finger?.id!==e.pointerId)return;
- if(finger.after)wind(e);
+ if(finger.after)wind(e);else if(A.hands&&finger.grab)drag(e);
  const p=finger;finger=null;
  const dx=e.clientX-p.x,dy=e.clientY-p.y;
+ if(p.grab){release(p);return}
+ if(A.hands&&!p.after&&abs(dy)<=max(70,abs(dx)*1.6))return;
  if(abs(dy)>max(70,abs(dx)*1.6)){start(nextId(A.i,dy<0?1:-1));return}
  if(p.pull){winTime=0;return}
  if(p.after){start(A.finish?nextId(A.i):A.i);return}
  if(p.take&&abs(dx)+abs(dy)<9){nod=false;return}
  setHand(e);nod=true;
 };
-canvas.onpointercancel=()=>{finger=null;armed=nod=false};
+canvas.onpointercancel=()=>{clearGrip();armed=nod=false};
 function side(which){
  for(const [n,b] of [...document.querySelectorAll('.tab')].entries())b.setAttribute('aria-pressed',n===which);
  for(const b of $('tray').querySelectorAll('[data-i]'))b.hidden=(+b.dataset.i>30?1:0)!==which
 }
 function toggleTray(force=!nav){
- nav=force;$('tray').style.display=nav?'grid':'none';finger=null;nod=false;
+ nav=force;$('tray').style.display=nav?'grid':'none';clearGrip();nod=false;
  if(nav){side(A.i>30?1:0);clicks.stop()}
  if(nav)for(const b of $('tray').querySelectorAll('[data-i]')){
   const id=+b.dataset.i;b.className=(id===A.i?'here ':'')+(wins[id]?'done':'')
@@ -530,6 +779,7 @@ function draw(dt){
  const sensor=profile!=='touch'&&!watch&&!finger&&manual<performance.now();
  let msg=typeof A.hint==='function'?A.hint():A.hint;
  let tip=watch?'Touch to take over':A.input==='tap'?(A.lanes?'Tap a piece':'Tap to act'):(A.tip||'Drag left or right');
+ if(A.hands&&!watch)tip=grabTip();
  if(A.finish!==null){
   msg=A.result;tip=watch?'':A.finish?'Tap for next · Pull left to replay':'Tap to retry · Pull left to replay';
   if(playhead!==null){msg='';tip=finger?'Release to play':''}
@@ -537,9 +787,10 @@ function draw(dt){
   if(!tracking||!camReady){
    msg=opening?'Allow the front camera to play.':profile==='tilt'?'Hold the phone steady.':handOn()?'Point with an open hand.':'Look straight ahead to center.';
    tip='Touch to play manually';previewCam()
-  }else tip=handOn()?'Point · Pinch to act':profile==='tilt'?'Tilt · Dip to act':'Lean · Nod to act'
+  }else if(A.hands)tip=handOn()?'Move sideways · Pinch to set':'Lean · Nod to set';
+  else tip=handOn()?'Point · Pinch to act':profile==='tilt'?'Tilt · Dip to act':'Lean · Nod to act'
  }
- if((sensor&&tracking||keys.size>0)&&A.finish===null){
+ if(!A.hands&&(sensor&&tracking||keys.size>0)&&A.finish===null){
   const [x,y]=stage.cursor(cl(raw/5.4,-1,1));
   g.save();g.shadowColor='#0008';g.shadowBlur=3;g.fillStyle=sceneT-lastFire<.15?'#ffd542':'#fff';
   g.beginPath();g.arc(x,y,sceneT-lastFire<.15?6:3.5,0,2*pi);g.fill();g.restore()
@@ -569,18 +820,25 @@ function frame(ms){
   }else if(!paused){
     bank+=dt;
     while(bank>=STEP&&A.finish===null){
-     let u=cl(raw/5.4,-1,1),fire=nod,on=armed;
+     let u=cl(raw/5.4,-1,1),fire=nod,on=armed,extra;
      if(watch){
-      if(replay&&active.length<replay.length){[u,fire,on]=replay[active.length]}
-      else if(replay&&A.i===1){
+      if(replay&&active.length<replay.length){const row=replay[active.length];[u,fire,on,extra]=row;toyFrame(row)}
+      else if(!A.hands&&replay&&A.i===1){
        // A one-pearl take from the earlier version has no bonus input.
        u=0;fire=false;on=false
-      }else{[u,fire]=A.auto(A.t);on=true}
+      }else{[u,fire,on=true]=A.auto(A.t)}
       raw=u*5.4
+     }else if(A.hands)[u,fire,on,extra]=handFrame();
+     if(active.length<15000){
+      const row=[u,+!!fire,+!!on];
+      if(extra||A.toy)row.push(extra||null);
+      if(A.toy)row.push(A.toy);
+      active.push(row)
      }
-     if(active.length<15000)active.push([u,+!!fire,+!!on]);
      if(fire)lastFire=sceneT;
-     advance(A,u,fire,on);nod=false;bank-=STEP;
+     advance(A,u,fire,on,extra);
+     if(fire)driver=0;
+     nod=false;bank-=STEP;
      const grain=clicks.travel(A);if(grain)pending.push(grain);printFrame();
      if(A.finish!==null){clicks.end(A.finish);remember()}
     }
@@ -624,7 +882,7 @@ async function loadSet(url){
 }
 async function boot(){
  const [packed,parts]=await Promise.all([loadSet('./stage.gz'),loadSet('./parts.gz?v=world3')]);
- if(packed[0].length!==30||packed[1].length!==30||catalog.size!==60)throw Error('Incomplete scenes');
+ if(packed[0].length!==30||packed[1].length!==30||catalog.size!==60||partsPlay.size!==60)throw Error('Incomplete scenes');
  install(packed);stage=createStage(packed,parts);setup()
 }
 boot().catch(e=>{console.error(e);$('goal').textContent='Could not start 3D. Tap to retry.';canvas.onclick=()=>location.reload()});

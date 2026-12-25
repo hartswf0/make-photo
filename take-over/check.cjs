@@ -8,6 +8,10 @@ const sources=packed.slice(0,2).flat();
 let variants=[],bad=0,originalCount=0;
 for(let id=1;id<=60;id++)for(let r=0;r<3;r++){
  let a=api.buildMachine(id,r),b=api.buildMachine(id,r),idle=api.buildMachine(id,r),empty=true,fires=0,first=0,last=0;
+ if(!a.hands||a.steps.length<2||a.steps.length>3)throw Error('Missing linked gestures '+id);
+ const tap=api.buildMachine(id,r);
+ for(let k=0;k<69;k++)api.advance(tap,0,k===5,k<=5);
+ if(tap.step!==0||tap.grip||tap.finish)throw Error('Tapped through '+id);
  const firstPose={},moving=new Set(),source=sources[id-1].split(/\r?\n/).filter(l=>l.startsWith('1 ')).map(l=>l.trim().split(/\s+/)[14]);
  const groups=Object.entries(a.groups);
  if(!r)originalCount+=source.length;
@@ -19,9 +23,9 @@ for(let id=1;id<=60;id++)for(let r=0;r<3;r++){
  }
  for(let j=0;j<1800;j++){
   if(a.finish!==null)break;
-  const [u,f]=api.direct(a);if(!Number.isFinite(u))throw Error(id+' auto');
+  const [u,f,on]=api.direct(a);if(!Number.isFinite(u))throw Error(id+' auto');
   if(f){fires++;if(!first)first=a.t;last=a.t}
-  api.advance(b,u,f,true);
+  api.advance(b,u,f,on);
   for(const [k,ps] of Object.entries(a.poses)){
    if(!ps.every(Number.isFinite))throw Error('Bad pose '+id+' '+k)
   }
@@ -34,7 +38,7 @@ for(let id=1;id<=60;id++)for(let r=0;r<3;r++){
  }
  for(let j=0;j<1800&&idle.finish===null;j++)api.advance(idle,0,false,false);
  const rows=Object.values(a.groups).flatMap(g=>g.rows),dup=rows.length-new Set(rows.map(v=>v.slice(2).join(' '))).size;
- if(!a.finish||!b.finish||idle.finish===true||dup||!moving.size){console.log('ERROR',id,a.finish,b.finish,idle.finish,dup);bad++}
+ if(fires!==a.steps.length||a.step!==fires||b.step!==fires||!a.finish||!b.finish||idle.finish===true||dup||!moving.size){console.log('ERROR',id,a.finish,b.finish,idle.finish,dup);bad++}
 
  variants.push([id,r,rows.length,a.t.toFixed(2),fires,a.finish,b.finish,String(idle.finish),dup,ids.length,moving.size]);
 }
