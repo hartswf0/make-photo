@@ -10,7 +10,7 @@ Play: https://hartswf0.github.io/make-photo/fare-enough/lab/mega-fare-lab/up-bac
 - **Cranes.** The three on the beach can be driven. Walk or drive up and touch CRANE. They lift trucks, sloplings, people, animals, loose parts and pails of paint.
 - **Garage.** The train engine, every sea creature and the submarine go up on the stand like anything else, and parts stay on when they leave. Boats do not.
 - **Elves.** The sloplings have a workshop beside the tree.
-- **Teaser.** Add `?teaser` to the address.
+- **Teaser.** A film of its own, played live by the game: https://hartswf0.github.io/make-photo/fare-enough/lab/mega-fare-lab/up-back-p-day/teaser/ . It is the same page with `?teaser` on the address. It waits for a touch, because phones give no sound before one.
 
 ## Source
 `src/` holds the pieces. `python3 build.py` in that folder writes `index.html` one level up; `syn.py` checks that it parses. All files share one closure, so names must not clash.
