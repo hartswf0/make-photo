@@ -20,7 +20,7 @@ if(w_.y<g-.5||low>.5&&w_.y>g+1.)discard;float v=clamp((w_.y+30.)/100.,0.,.999999
   const top=(x,z)=>get(topM,x,z),foot=(x,z,y)=>{let g=ground(x,z,y);const l=get(lowM,x,z);if(l>g&&l<=y+.4)g=l;const t=get(topM,x,z);if(t>g&&t<=y+.4)g=t;return g};
   /* walls, for something small at a height */
   const past=(x,z,y,r=.15)=>{const q=WORKS.push(x,z,y+.12,r);if(q){x=q[0];z=q[1]}if(y<ground(x,z)+1.3){const s=separate(x,z,r*.6);x=s[0];z=s[1]}return[x,z]};
-  const step=dt=>{if(dead)return;if(queue.length){if(++n>40&&n%3===0)try{if(!rt)init();draw(...queue.shift());if(!queue.length)roosts()}catch(e){dead=true;console.warn('high',e)}return}if(wait.size&&(soul?.q||n++%30===0))for(const [k,t] of wait)if(clock>t||t>clock+2){wait.delete(k);queue.push([k,0],[k,1]);break}};
+  const step=dt=>{if(dead)return;if(queue.length){if(handheld||++n>40&&n%3===0)try{if(!rt)init();draw(...queue.shift());if(!queue.length)roosts()}catch(e){dead=true;console.warn('high',e)}return}if(wait.size&&(soul?.q||n++%30===0))for(const [k,t] of wait)if(clock>t||t>clock+2){wait.delete(k);queue.push([k,0],[k,1]);break}};
   /* the birds that live here take to the roofs too */
   const ROOST=[[17.6,8.4],[82,33.2],[70.2,33.4],[94,33.4],[79,54],[-16,-32],[9,-98],[-20,2],[-28,-52],[-14,45]];const roosts=()=>{if(roosts.d)return;roosts.d=1;const L=ROOST.map(([x,z])=>{let b=null;for(let i=-6;i<=6;i++)for(let j=-6;j<=6;j++){const X=x+i*.5,Z=z+j*.5,y=top(X,Z);if(y>ground(X,Z)+1.5&&(!b||y>b.y+.05))b=new V(X,y,Z)}return b}).filter(Boolean);let i=0;for(const q of herd.targets())if(q.a.bird&&q.a.sites){let b=null,bd=48;for(const s of L){const d=s.distanceTo(q.a.sites[0]);if(d<bd&&!s.n){bd=d;b=s}}if(b&&i++%2===0){b.n=1;q.a.sites[1]=b}}HI.L=L};
   api.foot=foot;api.top=top;api.past=past;

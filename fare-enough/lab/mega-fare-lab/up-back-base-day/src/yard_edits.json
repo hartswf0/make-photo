@@ -1,0 +1,122 @@
+[
+[
+"  for(let i=0;i<22;i++)bug('Locust',i%2);\n",
+"  for(let i=0;i<22;i++)bug('Locust',i%2);\n  for(const [type,x,z] of [['Butterfly',1.35,40.35],['Bee',-1.4,41.4]]){\n    bug(type,0);const a=creatures[creatures.length-1];\n    a.bed=[0,1,2,3].map(j=>new V(x+.55*sin(j*1.6),ground(x,z)+.77+.19*cos(j*1.5),z+.46*cos(j*1.6)));\n    a.goal=a.f=a.bed[0];a.root.position.copy(a.f);a.root.scale.setScalar(type==='Butterfly'?2.1:1.8)\n  }\n"
+],
+[
+"   const mat=new T.MeshPhongMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide,shininess:24,specular:0x47443a});\n",
+"   const mat=new T.MeshPhongMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide,shininess:24,specular:0x47443a});\n   const clip=x=>Math.min(1,Math.max(0,x)),ease=x=>(x=clip(x),x*x*(3-2*x)),turn=x=>Math.atan2(sin(x),cos(x));\n   // Project the original trunk mesh once onto its curved centre line. During\n   // grasping, carry each cross section along a new curve, including the studs.\n   function proboscis(a,node,isM){\n    const geo=node.geometry, pos=geo.attributes.position,rest=pos.array.slice(),N=64;\n    const base=isM?1.58:1.43;\n    const axis=new T.CatmullRomCurve3((isM?[[base,1.52],[1.30,1.60],[1.02,1.68],[.80,1.86],[.77,2.14],[.95,2.36],[1.26,2.38]]:[[base,1.55],[1.16,1.58],[.84,1.62],[.59,1.77],[.52,2.04],[.66,2.29],[.97,2.36]]).map(([y,z])=>new V(0,y,z)));\n    const R=axis.getSpacedPoints(N),tags=new Uint8Array(pos.count),F=R.map(v=>v.clone()),M=R.map(()=>new T.Matrix4());\n    function tangent(v,j){return v[min(j+1,N)].clone().sub(v[max(j-1,0)]).normalize()}\n    const old=R.map((_,j)=>tangent(R,j));\n    for(let j=0;j<pos.count;j++){let best=Infinity;R.forEach((p,k)=>{const d=(pos.getY(j)-p.y)**2+(pos.getZ(j)-p.z)**2;if(d<best){best=d;tags[j]=k}})}\n    const q=new T.Quaternion(),u=new V(),sway=new V(),point=new V();\n    a.flex=(t,stride,reach,tip,lift)=>{\n     const b=isM?.52:1;\n     for(let j=0;j<=N;j++){\n      const f=j/N,g=f*f,k=1-f,p=R[j];\n      sway.set(f*(.094*sin(2.8*t-2*f)+.13*stride*sin(a.step-1.3*f)),g*(.064*cos(t*2.4-2*f)+stride*.077*cos(a.step-1.2)),g*.06*sin(a.step-2*f)*stride).multiplyScalar(b);\n      F[j].copy(p).add(sway);\n      if(reach>0){\n       // Lift the tip first. The bend then travels back to the face.\n       const w=ease(f*1.6),wrap=.27*lift,dy=tip.y-base;\n       point.set(tip.x*f*w,base+dy*g-k*f*(1.12+lift*.92)+wrap*4*f*k*(.5-f),\n        R[0].z+(tip.z-R[0].z)*ease(f)+f*g*k*(.6+wrap*5));\n       if(lift>0){\n        // The last section slips underneath, then turns up on the far rim.\n        const r=a.curlR||.24,u=ease(f/.74),v=ease((f-.74)/.26),under=tip.y-r-.074;\n        const z=R[0].z+(tip.z-R[0].z)*u+r*sin(v*pi*.51);\n        point.lerp(sway.set(tip.x*u,base+(under-base)*u-.19*sin(pi*u)+v*(r+.13),z),lift)\n       }\n       F[j].lerp(point,reach)\n      }\n     }\n     for(let j=0;j<=N;j++){\n      u.copy(F[min(j+1,N)]).sub(F[max(j-1,0)]).normalize();q.setFromUnitVectors(old[j],u);\n      M[j].makeRotationFromQuaternion(q).setPosition(point.copy(R[j]).applyQuaternion(q).negate().add(F[j]))\n     }\n     for(let j=0;j<pos.count;j++)u.fromArray(rest,j*3).applyMatrix4(M[tags[j]]).toArray(pos.array,j*3);\n     pos.needsUpdate=true;geo.computeVertexNormals()\n    }\n   }\n   function tongue(a,g){\n    const material=new T.MeshPhongMaterial({color:0xf65d73,shininess:92,specular:0xffbda2});\n    const tube=new T.CylinderGeometry(.85,1,1,10),axis=new V(0,1,0),organ=new T.Group(),link=[],p=new V(),q=new V(),dir=new V();\n    const tip=new T.Mesh(new T.SphereGeometry(1,14,10),material);organ.add(tip);organ.visible=false;g.add(organ);\n    for(let j=0;j<12;j++){const b=new T.Mesh(tube,material);organ.add(b);link.push(b)}\n    a.tongue=(end,wet)=>{\n     organ.visible=!!end;if(!end)return;\n     const lip=new V(0,.81,1.01);p.copy(lip);\n     for(let j=0;j<12;j++){\n      const f=(j+1)/12,r=.055+.048*(1-f)**3+.025*f;\n      q.copy(lip).lerp(end,f);q.y+=sin(pi*f)*(.13-.22*wet);q.x+=.04*sin(tau*f)*(1-wet);\n      const b=link[j];dir.copy(q).sub(p);b.scale.set(r,dir.length()+.046,r);\n      b.position.copy(q).lerp(p,.5);b.quaternion.setFromUnitVectors(axis,dir.normalize());p.copy(q)\n     }\n     tip.position.copy(end);tip.scale.set(.12+.08*wet,.091,.17-.067*wet);tip.quaternion.copy(link[11].quaternion)\n    }\n   }\n"
+],
+[
+"    const a=specimen(['Elephant','Mammoth','Toad'][i],[.15,-3.8,4.4][i],[34,29.4,41][i],[3.65,4.2,2.35][i]),g=a.root;\n    const K=[2.45,2.78,1.38][i]/ht, rig=new T.Group(),legs=[],P=g.position;\n    g.add(rig);a.grove=true;a.quad=true;a.run=[4.7,5.6,3.7][i];a.h=0;a.yaw=[-1.35,-1.83,-1.92][i];g.rotation.y=a.yaw;a.modelKey=key;a.partCount=pieces.length;\n    const groups=Array.from({length:5},()=>({pos:[],col:[]}));\n",
+"    const a=specimen(['Elephant','Mammoth','Toad'][i],[.15,-3.8,4.4][i],[34,29.4,41][i],[3.65,4.2,2.35][i]),g=a.root,P=g.position;\n    const anuran=i===2,heavy=i===1,K=[2.45,2.78,1.38][i]/ht,body=new T.Group(),head=new T.Group(),limbs=[],nodes={};\n    g.add(body);body.add(head);head.position.set(0,anuran?.72:1.45,anuran?.23:.69);\n    a.grove=true;a.quad=true;a.run=[3.14,3.67,3.4][i];a.species=i;a.h=0;a.yaw=[-1.35,-1.83,-1.92][i];g.rotation.y=a.yaw;a.modelKey=key;a.partCount=pieces.length;\n    const groups={};let idx=-1;\n"
+],
+[
+"     const raw=lib[ix],color=new T.Color(c).multiplyScalar(1.03),Y=base-y;\n     const leg=Y<ht*(i===2?.25:.33)&&Math.abs(x)>ht*.057&&z>-ht*.50&&z<ht*.55;\n     const group=groups[leg?1+(x<0?1:0)+(z<0?2:0):0];\n     for(let q=0;q<raw.length;q+=3){\n      const A=raw[q]/80,B=raw[q+1]/80,C=raw[q+2]/80;\n",
+"     ++idx;const raw=lib[ix],color=new T.Color(c).multiplyScalar(1.03),Y=base-y,X=Math.abs(x),front=z<0,side=x>0?1:-1;\n     let name='body';\n     if(anuran){\n      if(Y<179&&X>52&&(z<-82||X>164||z>20))name=(z<-77&&X<193?'front':'rear')+side;\n      else if(z<-93&&Y>149)name=Y<212&&z<-152?'jaw':'head';\n     }else{\n      const from=heavy?50:114;\n      if(idx>=from&&idx<from+20)name='trunk';\n      else if(idx===from+20||idx===from+21)name='tail';\n      else if(heavy&&idx>=682||!heavy&&idx>=70&&idx<114)name='head';\n      else if(Y<167&&X>23&&Math.abs(z)<197)name=(front?'front':'rear')+side;\n      else if(!heavy&&X>102&&z<-124&&Y>183)name='ear'+side;\n      else if(z<-151&&Y>155)name='head'\n     }\n     const group=groups[name]??={pos:[],col:[]};\n     for(let w=0;w<raw.length;w+=3){\n      const A=raw[w]/80,B=raw[w+1]/80,C=raw[w+2]/80;\n"
+],
+[
+"      group.col.push(color.r,color.g,color.b);\n",
+"      group.col.push(color.r,color.g,color.b)\n"
+],
+[
+"    groups.forEach(({pos,col},q)=>{\n     if(!pos.length)return;\n     const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(col,3));geo.computeVertexNormals();geo.computeBoundingBox();\n     const pivot=new T.Group(),at=geo.boundingBox.getCenter(new T.Vector3());at.y=geo.boundingBox.max.y;\n     if(q){geo.translate(-at.x,-at.y,-at.z);pivot.position.copy(at);legs.push([pivot,q,at.y])}\n     const mesh=new T.Mesh(geo,mat);mesh.name=key+' / '+q;mesh.receiveShadow=true;mesh.castShadow=true;pivot.add(mesh);rig.add(pivot);\n    });\n    a.pulse=0;a.show=()=>{};a.pose=t=>{\n     const amp=Math.min(1,a.speed/a.run),hop=a.leap?Math.max(0,a.leap.y):0;\n     rig.rotation.z=.028*amp*Math.sin(a.step);rig.rotation.x=(i===2?-.12*Math.sin(hop*2):0)+Math.sin(t*2.2+a.phase)*.009;\n     rig.position.y=.009+.035*amp*Math.abs(Math.sin(a.step))+.004*Math.sin(t*3);\n     for(const [obj,q,y] of legs){\n      const r=(q===1||q===4?1:-1)*Math.sin(a.step);\n      obj.rotation.x=(i===2?(q>2?-.22:.24)*Math.min(1,hop*3):.29*amp*r);obj.position.y=y+.083*amp*Math.max(0,r)\n",
+"    for(const [name,v] of Object.entries(groups)){\n     const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v.pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(v.col,3));geo.computeVertexNormals();geo.computeBoundingBox();\n     const m=nodes[name]=new T.Mesh(geo,mat),at=new V();m.name=key+' / '+name;m.receiveShadow=true;m.castShadow=true;\n     let parent=body;\n     if(/^(front|rear)/.test(name)){\n      const side=name.endsWith('-1')?-1:1,fore=name.startsWith('front');\n      geo.boundingBox.getCenter(at);at.y=anuran?(fore?.62:.50):.81;\n      if(anuran)at.z=fore?.46:-.18;\n      parent=g;limbs.push({m,at:at.clone(),fore,side,prev:0})\n     }else if(name==='tail')at.set(0,1.25,-.9);\n     else if(name!=='body'){\n      parent=head;\n      if(name==='jaw')at.set(0,.80,.6);\n      if(name.startsWith('ear'))at.set(name==='ear1'?.51:-.51,1.69,.86)\n     }\n     geo.translate(-at.x,-at.y,-at.z);m.position.copy(at);if(parent===head)m.position.sub(head.position);parent.add(m)\n    }\n    if(!anuran)proboscis(a,nodes.trunk,heavy);else tongue(a,g);\n    Object.assign(a,{pulse:0,brace:0,dip:0,reach:0,wrap:0,aimTip:new V(),jaw:0,nod:0,step:0,show:()=>{},rest:34+i*4});\n    a.pose=t=>{\n     const amp=clip(a.speed/a.run),hop=a.leap,up=hop?clip(hop.y*3):0,beat=sin(a.step*2),pace=anuran?0:amp,coil=a.coil||0;\n     body.position.y=.014+.028*pace*beat+.008*sin(2.9*t+a.phase)-a.dip*(anuran?.125:.075)-coil*.105;\n     body.rotation.z=.024*pace*cos(a.step)+.009*sin(1.45*t+a.phase);\n     body.rotation.x=anuran?(-.23*clip((hop?.vy||0)*.4)+.16*clip(-(hop?.vy||0)*.5))*up+.09*a.dip:.019*pace*beat;\n     head.rotation.x=.024*sin(2*t+a.phase)+a.nod+(heavy?.235*a.brace:0)-.017*pace*beat;\n     if(nodes.jaw)nodes.jaw.rotation.x=.40*a.jaw;\n     if(nodes.tail)nodes.tail.rotation.z=.26*sin(t*2.6+pace*sin(a.step));\n     if(nodes.ear1)for(const s of [-1,1])nodes['ear'+s].rotation.y=s*(.061*sin(t*3.3+s*.25)+.034*sin(a.step)*pace);\n     if(a.flex&&(a.drive||a.root.visible||a.lod<24)){\n      if(a.reach>0){\n       // Transform the world contact into the swaying head's frame.\n       const end=a.aimTip.clone().sub(body.position).applyQuaternion(body.quaternion.clone().invert());\n       end.sub(head.position).applyQuaternion(head.quaternion.clone().invert()).add(head.position);\n       a.flex(t,pace,a.reach,end,a.wrap)\n      }else a.flex(t,pace,0,a.aimTip,0)\n     }\n     for(const L of limbs){\n      const {m,at,fore,side}=L;\n      m.position.copy(at);\n      if(anuran){\n       const thrust=hop?clip(hop.vy*.42)*up:0,catching=hop?clip(-hop.vy*.55)*up:0;\n       m.rotation.x=fore?-.29*thrust-.34*catching+.24*a.dip:.82*thrust-.16*catching-.25*coil;\n       m.position.z+=fore?.10*catching:-.25*thrust+.08*coil;m.position.y+=.10*up+.07*thrust-.045*coil-.063*a.dip\n      }else{\n       // Same-side rear foot leads front by a quarter cycle. Loaded feet\n       // travel backwards at ground speed, then lift on the shorter return.\n       const f=(a.step/tau+(side>0?.5:0)+(fore?.75:0))%1,stance=heavy&&a.brace>.5?.56:.64;\n       const u=clip((f-stance)/(1-stance)),lift=sin(pi*u),reach=(f<stance?.5-f/stance:ease(u)-.5)*pace*(a.brace>.5?1.39:1.06);\n       m.rotation.x=-reach*.68;m.position.z+=reach*.53;m.position.y+=pace*lift*(fore?.123:.148)-.165*reach**2;\n       if(f<L.prev&&amp>.14&&!hop)api.field?.foot(a,fore,side);\n       L.prev=f\n      }\n"
+],
+[
+"    a.ragSkin=()=>{a.pose(0)};\n    a.go=(t,dt)=>{\n     let cmd=a.drive,walk=cmd?.s||0,dir=walk?cmd.h:a.yaw;\n     if(!cmd&&a.fear>0&&a.tx!==undefined){dir=Math.atan2(a.tx-P.x,a.tz-P.z);walk=.49}\n     a.yaw+=Math.atan2(Math.sin(dir-a.yaw),Math.cos(dir-a.yaw))*Math.min(1,dt*(i===2?9:5.6));\n     let v=walk*a.run;\n     a.pulse=Math.max(0,a.pulse-dt);\n     if(i===1&&a.pulse>0)v=10.8;\n     a.speed+=(v-a.speed)*Math.min(1,dt*6.5);a.step+=dt*a.speed*(i===2?4:2.25);\n     let vx=Math.sin(a.yaw)*a.speed,vz=Math.cos(a.yaw)*a.speed;\n     if(i===2&&a.speed>1&&!a.leap&&t>(a.nextHop||0)){a.leap={y:.01,vy:2.55,vx,vz};a.nextHop=t+.58}\n",
+"    // Reuse the yard's hip, head and rider attachment queries.\n    a.rig={limbs:limbs.map(l=>({Av:l.at,side:l.side,front:l.fore,get w(){return l.m.getWorldPosition(new V())}}))};\n    a.neck=head.position.clone();\n    a.ragSkin=()=>a.pose(0);\n    a.go=(t,dt,alert)=>{\n     const cmd=a.drive;let walk=cmd?.s||0,dir=walk?cmd.h:a.yaw;\n     if(!cmd){\n      a.rest-=dt;\n      if(a.rest<0||alert){\n       const x=a.tx-P.x,z=a.tz-P.z,D=Math.hypot(x,z);\n       if(D>.32){dir=Math.atan2(x,z);walk=min(alert?.56:anuran?.37:.21,D*.6)}\n       if(D<.34||a.rest< -2.4)a.rest=rand(3.8,7.2)\n      }\n     }\n     if(a.intent){const d=a.intent;dir=d.dir;walk=d.walk}\n     const change=turn(dir-a.yaw);a.yaw+=change*min(1,dt*(a.intent?12:anuran?10:heavy&&a.pulse>0?2.1:6));\n     let want=walk*a.run*max(.12,cos(change));a.dip*=Math.exp(-dt*10);\n     if(heavy&&a.pulse>0)want=a.pulse>1.04?0:7.95;\n     a.speed+=(want-a.speed)*(1-Math.exp(-dt*(a.intent?15:heavy?6.7:10)));\n     let vx=sin(a.yaw)*a.speed,vz=cos(a.yaw)*a.speed;\n     if(anuran&&!a.leap){\n      if((a.speed>.37||a.bigHop)&&!a.intent){\n       a.coil=min(1,(a.coil||0)+dt*9);\n       if(a.coil>=1){\n        const sp=a.bigHop?5.2:max(a.speed*1.27,1.25);\n        a.leap={y:.01,vy:a.bigHop?6.9:2.64,vx:sp*sin(a.yaw),vz:sp*cos(a.yaw)};a.bigHop=false;api.field?.sound(a,'hop')\n       }\n      }else a.coil=0;\n      vx=vz=0\n     }\n"
+],
+[
+"      const u=a.leap;u.vy-=11*dt;u.y+=u.vy*dt;vx=u.vx;vz=u.vz;\n      if(u.y<=0){a.leap=null;if(i===2)a.nextHop=t+.13}\n",
+"      a.coil=0;const u=a.leap;u.vy-=11*dt;u.y+=u.vy*dt;vx=u.vx;vz=u.vz;\n      if(u.y<=0){a.leap=null;a.dip=1;api.field?.sound(a,'land')}\n"
+],
+[
+"     let x=P.x+vx*dt,z=P.z+vz*dt;\n",
+"     const oldX=P.x,oldZ=P.z;let x=P.x+vx*dt,z=P.z+vz*dt;\n     if(heavy&&a.pulse>0)api.field?.ram(a,x,z,dt);\n"
+],
+[
+"     P.set(x,a.gy+(a.leap?.y||0)+(a.lift||0),z);g.rotation.set(0,a.yaw,0);a.pose(t)\n",
+"     a.step+=tau*Math.hypot(x-oldX,z-oldZ)/(a.brace>.5?2.59:1.82);\n     P.set(x,a.gy+(a.leap?.y||0)+(a.lift||0),z);g.rotation.set(0,a.yaw,0);\n     api.field?.tick(a,t,dt);a.pose(t)\n"
+],
+[
+"      const g=a.root,p=g.position,off=a.phase;if(a.hush&&!a.bird)continue;if(a.apart){g.visible=false;continue}if(a.seat&&a.name!=='Donkey'){a.fear=a.speed=0;if(a.shadow)a.shadow.position.y=-50;if(a.bird){a.trip=0;a.wait=3;a.pose(t,0,0,0,0,0)}else a.pose(t);continue}\n",
+"      const g=a.root,p=g.position,off=a.phase;if(a.caughtBy||a.hush&&!a.bird)continue;if(a.apart){g.visible=false;continue}if(a.seat&&a.name!=='Donkey'){a.fear=a.speed=0;if(a.shadow)a.shadow.position.y=-50;if(a.bird){a.trip=0;a.wait=3;a.pose(t,0,0,0,0,0)}else a.pose(t);continue}\n"
+],
+[
+" const species={Donkey:2,Dog:.83,Raccoon:.62,Cat:.5,Turtle:.58};\n",
+" const species={Elephant:2.4,Mammoth:3.2,Toad:.75,Donkey:2,Dog:.83,Raccoon:.62,Cat:.5,Turtle:.58};\n"
+],
+[
+"   const a=q.a;\n",
+"   const a=q.a;\n   api.field?.interrupt(q);\n"
+],
+[
+"     radius:clamp(a.L*.31,.115,.56),offset:a.h||0,\n",
+"     radius:a.grove?[.89,.97,.57][a.species]:clamp(a.L*.31,.115,.56),offset:a.h||0,\n"
+],
+[
+"     const a=q.a;a.drive=a.leap=null;a.limp=a.apart=false;\n",
+"     const a=q.a;a.drive=a.leap=null;a.limp=a.apart=false;api.field?.cancel(a);\n"
+],
+[
+" requestAnimationFrame(loop);\n",
+"\n"
+],
+[
+"  if(++cadence%80===0&&!studio.live){let next=slow>35?Math.max(.78,dpr-.18):fast>70?Math.min(1.55,dpr+.1):dpr;if(api.cerebro?.active&&api.fingers?.active)next=Math.min(next,1.0);if(next!==dpr){dpr=next;resize()}fast=0;slow=0}\n",
+"  if(++cadence%(handheld?26:80)===0&&!studio.live){let next=slow>(handheld?9:35)?Math.max(.78,dpr-.14):fast>(handheld?22:70)?Math.min(handheld?1.15:1.55,dpr+.1):dpr;if(api.cerebro?.active&&api.fingers?.active)next=Math.min(next,1.0);if(next!==dpr){dpr=next;resize()}fast=0;slow=0}\n"
+],
+[
+"   if(pauseStamp===snapKey&&cadence%4!==0){requestAnimationFrame(loop);return}\n",
+"   if(pauseStamp===snapKey&&cadence%4!==0)return\n"
+],
+[
+" if(!document.hidden&&!$('panel').open&&(!$('drawer').open||api.coop?.linked)){\n  const dt=Math.min(.10,delta)*scrub;\n",
+" if(!lostGL&&!document.hidden&&!$('panel').open&&(!$('drawer').open||api.coop?.linked)){\n  const dt=Math.min(handheld&&!api.coop?.linked&&!api.all?.together?.on&&!studio.live?4/90:.10,Math.max(0,delta))*scrub;\n"
+],
+[
+" if(studio.on){studio.loop(t);last=t;requestAnimationFrame(loop);return}\n",
+" // Keep the animation loop alive across an interrupted frame.\n requestAnimationFrame(loop);\n if(studio.on){studio.loop(t);last=t;return}\n"
+],
+[
+"function advance(dt){carry+=dt;while(carry>=1/90-1e-10){simulate(1/90);carry-=1/90}}\n",
+"function advance(dt){carry+=dt;while(carry>=1/90-1e-10){carry-=1/90;simulate(1/90)}}\n"
+],
+[
+"const land=new T.Mesh(tg,groundMat);land.receiveShadow=true;scene.add(land);\n",
+"const land=new T.Mesh(tg,groundMat);land.receiveShadow=true;scene.add(land);\n// Render the same deformable height field in tiles. They share the exact\n// position and normal attributes with the earthworks and collision grid.\nconst landTiles=[],sunDirection=new V(-41,46,-37);\nif(handheld){\n land.visible=false;\n for(let j=0;j<N;j+=40)for(let i=0;i<N;i+=40){\n  const gg=new T.BufferGeometry(),indices=new Uint32Array(40*40*6);\n  for(const [name,attribute] of Object.entries(tg.attributes))gg.setAttribute(name,attribute);\n  for(let row=0;row<40;row++){\n   const off=((j+row)*N+i)*6;indices.set(tg.index.array.subarray(off,off+240),row*240)\n  }\n  gg.setIndex(new T.BufferAttribute(indices,1));\n  const m=new T.Mesh(gg,groundMat);m.receiveShadow=true;m.frustumCulled=false;\n  m.userData.offset=(j*N+i)*6;m.userData.version=tg.index.version;\n  m.userData.cell=new T.Box3(new V(i-160,-16,j-190),new V(i-120,46,j-150));\n  landTiles.push(m);scene.add(m)\n }\n}\n\n"
+],
+[
+" api.sight.value=camera.position.distanceTo(focus);sun.target.position.copy(focus);sun.position.copy(focus).add(new V(-41,46,-37));sun.target.updateMatrixWorld();\n",
+" api.sight.value=camera.position.distanceTo(focus);\n const reuse=handheld&&!studio.on&&!api.all?.whole&&!api.all?.film&&!still;\n const redraw=!reuse||clock<shadowAt||clock-shadowAt>=.076||shadowFocus.distanceToSquared(focus)>1.44;\n renderer.shadowMap.autoUpdate=!reuse;\n if(redraw){\n  shadowAt=clock;shadowFocus.copy(focus);renderer.shadowMap.needsUpdate=true;\n  sun.target.position.copy(focus);sun.position.copy(focus).addScaledVector(sunDirection,1);sun.target.updateMatrixWorld()\n }\n if(handheld)for(const o of landTiles){\n  o.visible=cone.intersectsBox(o.userData.cell);\n  const tile=o.userData;\n  if(!o.visible||tile.version===tg.index.version)continue;\n  tile.version=tg.index.version;\n  const src=tg.index.array,dst=o.geometry.index.array;\n  let changed=false;\n  for(let j=0;j<40;j++){\n   const off=tile.offset+j*N*6;\n   for(let i=0;i<240;i+=6)if(dst[j*240+i+1]!==src[off+i+1]){\n    dst.set(src.subarray(off,off+240),j*240);changed=true;break\n   }\n  }\n  if(changed)o.geometry.index.needsUpdate=true\n }\n\n"
+],
+[
+"          float rad=sqrt((float(i)+.3)/${matchMedia('(pointer:coarse)').matches?15:22}.);\n",
+"          float rad=sqrt((float(i)+.3)/${matchMedia('(pointer:coarse)').matches?8:22}.);\n"
+],
+[
+"        for(int i=0;i<${matchMedia('(pointer:coarse)').matches?11:16};i++){\n",
+"        for(int i=0;i<${matchMedia('(pointer:coarse)').matches?6:16};i++){\n"
+],
+[
+"renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;\nsun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-31,right:31,bottom:-31,top:31,near:2,far:159});sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00021;sun.shadow.normalBias=.029;\n",
+"renderer.shadowMap.enabled=true;renderer.shadowMap.type=handheld?T.PCFShadowMap:T.PCFSoftShadowMap;\nlet shadowAt=-1,shadowFocus=new V(),lostGL=false;\nview.addEventListener('webglcontextlost',e=>{e.preventDefault();lostGL=true});\nview.addEventListener('webglcontextrestored',()=>{lostGL=false;last=0;carry=0;shadowAt=-1;resize()});\nconst spanSun=handheld?19:31;sun.shadow.mapSize.setScalar(handheld?768:1024);Object.assign(sun.shadow.camera,{left:-spanSun,right:spanSun,bottom:-spanSun,top:spanSun,near:2,far:159});sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00021;sun.shadow.normalBias=.029;\n"
+],
+[
+"let seed=901173;const rand=()=>((seed=seed*16807%2147483647)/2147483647);\n",
+"let seed=901173;const rand=()=>((seed=seed*16807%2147483647)/2147483647);\nconst handheld=matchMedia('(pointer:coarse)').matches;\n"
+],
+[
+"     api.field?.tick(a,t,dt);a.pose(t)\n",
+"     api.field?.tick(a,t,dt);api.grove?.react(a,t);a.pose(t)\n"
+],
+[
+"     if(!cmd){\n",
+"     const social=api.grove?.think(a,t,dt);\n     if(social){dir=social.dir;walk=social.walk}else if(!cmd){\n"
+],
+[
+"     pos.needsUpdate=true;geo.computeVertexNormals()\n",
+"     pos.needsUpdate=true; // flat shading derives normals in the fragment shader\n"
+]
+]

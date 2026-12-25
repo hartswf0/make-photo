@@ -42,7 +42,7 @@ with sync_playwright() as p:
     pump(1.5);sn('step 4');pump(1);sn('step 4 finger');print(E('()=>JSON.stringify(yard.all.LEARN.dbg)'))
     if len(sys.argv)>3:b.close();sys.exit()
     for i in range(3):
-        s=[W-38,242];m=E("()=>{const d=yard.peek('driver'),v=d.root.position.clone();v.y+=2.3;v.project(yard.peek('camera'));return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight+44]}");print(s,m)
+        s=[W-34,172] if W>H else [W-38,242];m=E("()=>{const d=yard.peek('driver'),v=d.root.position.clone();v.y+=2.3;v.project(yard.peek('camera'));return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight+44]}");print(s,m)
         if not s:break
         T('down',*s);pump(.05)
         for q in range(1,9):T('move',s[0]+(m[0]-s[0])*q/8,s[1]+(m[1]-s[1])*q/8);pump(.05)

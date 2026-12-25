@@ -37,10 +37,10 @@ with sync_playwright() as p:
     def typ(g,c):
         for d in c:
             k=g.evaluate(K)[-12:];tap(g,*k['123456789X0<'.index(d)])
-    typ(B,'0000' if code!='0000' else '1111');run(9,[A,B])
-    tap(B,390-162,30);k=B.evaluate(K);tap(B,*k[1]);typ(B,code);run(7,[A,B]);shot('B typed the right number')
+    typ(B,'0000' if code!='0000' else '1111');run(8,[A,B])
+    tap(B,390-162,30);shot('nobody there: stop trying');k=B.evaluate(K);tap(B,*next(q for q in k if q[0]<120 and q[1]>100));run(.5,[A,B]);tap(B,390-162,30);k=[q for q in B.evaluate(K) if q[1]>100];tap(B,*k[1]);typ(B,code);run(7,[A,B]);shot('B typed the right number')
     print('dist',B.evaluate("()=>{const d=yard.peek('driver');return [d.x,d.z]}"),A.evaluate("()=>{const d=yard.peek('driver');return [d.x,d.z]}"))
-    run(3,[A,B]);shot('later')
+    run(14,[A,B]);shot('later')
     # A's phone sleeps 12 seconds
     pass
     # the line breaks

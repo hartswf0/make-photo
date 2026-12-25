@@ -60,4 +60,43 @@
   for(const c of cars){const m=c.root.children.filter(q=>q.isMesh&&q.geometry.userData.parts).sort((a,b)=>b.geometry.userData.parts.length-a.geometry.userData.parts.length)[0];if(m)WORKS.add(m,{name:c.k==='engine'?'Engine':cap1(c.k),move:1,car:c,fix:p=>p.b.max.y<1.32,off:()=>!!tr.wreck})}
   for(const m of wetG.children.slice()){if(m.isMesh&&!m.isInstancedMesh&&!m.isSkinnedMesh&&m.geometry.userData.parts&&m.matrixWorld.equals(QM)&&!loot.some(l=>l.o===m||l.o.geometry===m.geometry))WORKS.add(m,{name:m.geometry.boundingSphere?.center.z>100?'Reef':'Lake shore'});else WORKS.sign(m,{name:'Sign'})}
   for(const g_ of[garG,frameG])for(const m of g_.children.slice())if(m.isMesh&&m.geometry.userData.parts)WORKS.add(m,{name:'Garage',fix:p=>p.b.max.y<ground(p.wc.x,p.wc.z)+.16||g_===garG&&length(p.wc.x-GAR0.x,p.wc.z-GAR0.z)<4});
+  // A short section of garden wall. Its pieces use the same damage, support,
+  // vehicle collision and MEND data as the station and Dry Creek.
+  {
+   const x=-8.65,z=28.12,y=ground(x,z)-.09,B=bag();
+   for(const side of [-1,1]){
+    const Z=z+side*1.95;
+    for(let j=0;j<6;j++)B.box(.74,.28,.74,x,y+.14+j*.285,Z,j===0||j===5?0x473d40:j%2?0xbb6134:0x974725);
+    B.box(.91,.15,.91,x,y+1.78,Z,0xf1bf77);
+    B.cyl(.225,.28,x,y+1.985,Z,0xffb229);B.cyl(.15,.075,x,y+2.158,Z,0x78391f)
+   }
+   for(let j=0;j<5;j++){
+    let left=-1.60;
+    for(const len of (j%2?[.4,.8,.8,.8,.4]:[.8,.8,.8,.8])){
+     const shade=[0xc05533,0x9f4930,0xd96c33,0xb44522,0x9a3a23][(j+Math.round((left+1.6)/.4))%5];
+     B.box(.44,.28,len-.009,x,y+.14+j*.285,z+left+len/2,j===4?0xffcf84:shade);left+=len
+    }
+   }
+   for(let j=-3;j<=3;j++)B.cyl(.105,.06,x,y+1.45,z+j*.4,0xe79e5d);
+   const wall=B.mesh(scene);wall.name='Orchard wall';WORKS.add(wall,{name:'Orchard wall',solid:1});
+  }
+  // These are ordinary, reclaimable yard payloads.
+  api.harvest=[];
+  for(const [name,x,z,r,tint] of [['Pear crate',-4.28,34.58,.42,0xe29036],['Apple',-.55,38.2,.26,0xe83121],['Lime',3,38.45,.21,0xb2ca19],['Pumpkin',-4.9,32.4,.38,0xfe8121]]){
+   const B=bag(),root=new T.Group();root.position.set(x,ground(x,z)+.045,z);scene.add(root);root.name=name;
+   if(name==='Pear crate'){
+    B.box(.83,.09,.83,0,.05,0,0x8c411b);
+    for(const s of [-1,1])for(const u of [-1,1])B.box(.12,.66,.12,s*.32,.34,u*.32,0x6f391f);
+    for(const side of [-1,1])for(let j=0;j<3;j++){
+     B.box(.84,.15,.075,0,.15+j*.19,side*.39,j===1?0xffca75:tint);
+     B.box(.075,.15,.76,side*.39,.15+j*.19,0,j===1?0xffca75:tint)
+    }
+    for(const s of [-1,1])for(const u of [-1,1]){B.cyl(.18,.23,s*.17,.58,u*.17,s===u?0xa7c327:0x779524,'y',.14,10);B.cyl(.06,.07,s*.17,.719,u*.17,0x608922)}
+   }else{
+    B.cyl(.72*r,r*.48,0,.24*r,0,tint,'y',r);B.cyl(r,r*.82,0,r*.88,0,tint);
+    B.cyl(r,r*.47,0,r*1.52,0,tint,'y',r*.7);B.cyl(.30*r,.28*r,0,1.9*r,0,0x693719);
+    B.box(r*.94,.066,r*.42,r*.38,1.98*r,0,0x559a22,null,0,0,.38)
+   }
+   B.mesh(root);api.harvest.push(tether.register({root,name,radius:r,halfX:r,halfZ:r,halfY:r*.98,rise:r,mass:r*1.3,tint}))
+  }
   WORKS.ready()}

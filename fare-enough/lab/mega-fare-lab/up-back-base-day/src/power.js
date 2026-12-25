@@ -18,6 +18,7 @@
  const tones=(...f)=>f.forEach((x,i)=>setTimeout(()=>beep(x,.07),i*70));
  const take1=(G,i)=>{if(i.body)unbody(i);i.hung=G;G.L.push(i)};
  const useGear=(G,quiet_)=>{if(!G||G.busy>clock)return false;const h=G.h,r=rootOf(h),n=MANY[G.kind];
+  if(!war&&G.kind==='hands'&&h.a?.grove&&soul?.q===h&&!G.L.length)return api.field.action(h.a);
   if(G.kind==='dash'){const m=h;G.busy=clock+1.4;G.u=0;m.boost=clock+.9;tones(180,260,380);impact=Math.max(impact,.12);return true}
   if(G.L.length){fling(G);return true}
   const T_=seek(G,n);

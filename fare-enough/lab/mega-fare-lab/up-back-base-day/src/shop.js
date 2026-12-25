@@ -8,7 +8,7 @@
   const clones=m=>m.map(({geo,mat})=>({geo:geo.clone(),mat}));
   const landParts=who=>{const q=herd.targets().find(q=>q.name===who);if(!q)return[];const K=kitOf(q),N=SAY[who]||who,out=[],add=(...a)=>{try{out.push(cook(...a))}catch(e){console.warn('part',a[0],e)}};
    if(K.head)add(who+'-head',N+' head','head',clones(K.head.m),K.head.at,{who});
-   if(q.a.quad){const B=q.root.userData.bind(),part=q.root.userData.partOf,t=[];for(let i=0;i<B.idx.length;i+=3){const k=part(B.idx[i]);if(k===0||k===23)t.push(B.idx[i],B.idx[i+1],B.idx[i+2])}if(t.length)add(who+'-body',N+' body','body',[{geo:cutGeo([['position',B.data,3],['color',B.cols,3],['skinAt',B.data,3]],t),mat:B.mat}],new V(0,-.12,0),{who})}
+   if(q.a.quad&&!q.a.grove){const B=q.root.userData.bind(),part=q.root.userData.partOf,t=[];for(let i=0;i<B.idx.length;i+=3){const k=part(B.idx[i]);if(k===0||k===23)t.push(B.idx[i],B.idx[i+1],B.idx[i+2])}if(t.length)add(who+'-body',N+' body','body',[{geo:cutGeo([['position',B.data,3],['color',B.cols,3],['skinAt',B.data,3]],t),mat:B.mat}],new V(0,-.12,0),{who})}
    if(K.tail)add(who+'-tail',N+' tail','tail',clones(K.tail.m),K.tail.at,{who});
    if(K.wings)for(const w of K.wings)add(who+'-wing'+(w.s>0?'L':'R'),N+' wing','wing',clones(w.m),w.at,{side:w.s,who});
    if(K.legs){const l=K.legs.find(l=>l.front)||K.legs[0];add(who+'-leg',N+' leg','leg',l.segs.flatMap(s=>clones(s.m)),l.segs[0].A,{who})}

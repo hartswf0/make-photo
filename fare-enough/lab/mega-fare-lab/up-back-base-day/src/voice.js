@@ -11,6 +11,9 @@
    let out=g_;if(r){const am=ctx.createGain(),l=ctx.createOscillator(),lg=ctx.createGain();am.gain.value=1-rd/2;l.type='triangle';l.frequency.value=r;lg.gain.value=rd/2;l.connect(lg).connect(am.gain);g_.connect(am);out=am;src.push(l)}
    out.connect(mix);for(const s of src){s.start(t);s.stop(t+d+.03)}return d};
   const J=(k=.08)=>1+(rand()*2-1)*k,V_={
+   Elephant:(t,v,h)=>say(t,.71,{f:[178,345,455,284,158],m:[[560,1320,510],[1770,2030,1120]],a:.16,b:.23,r:23,rd:.16,at:.07},v),
+   Mammoth:(t,v,h)=>say(t,.85,{f:[87,155,178,101,67],m:[[273,550,244],[875,1240,682]],a:.29,b:.45,r:18,rd:.32,at:.065},v),
+   Toad:(t,v,h)=>say(t,.42,{f:[179,235,146],m:[[397,850,533],[990,1320,922]],a:.17,b:.22,r:37,rd:.76},v),
    Dog:(t,v,h)=>{const n=h==='idle'?1:h==='hurt'?1:2;if(h==='hurt')return say(t,.34,{f:[620,880,520],m:[[900,1300,800],[2000,1700]],a:.2},v);let e=0;for(let i=0;i<n;i++)e=.2*i,say(t+e,.15,{f:[210*J(),330,170],m:[[500,900,480],[1300,1500,1100]],a:.36,b:.28,at:.008,q:3},v);return e+.16},
    Cat:(t,v,h)=>h==='hurt'?say(t,.42,{f:[700,980,620],m:[[1100,1600,900],[2500,2200]],a:.2,b:.12},v):say(t,.62*J(),{f:[430,560,600,400],m:[[600,1000,1250,650],[1900,1700,1500,1100]],a:.21},v),
    Donkey:(t,v,h)=>{const n=h==='idle'?1:2;let e=0;for(let i=0;i<n;i++){say(t+e,.34,{f:[520,690,640],m:[[900,1200],[2100,1900]],a:.15,b:.4,r:31,rd:.4},v);e+=.36;say(t+e,.46,{f:[300,250,190],m:[[720,620,480],[1200,1000]],a:.34,b:.16,r:24,rd:.5},v);e+=.5}return e},

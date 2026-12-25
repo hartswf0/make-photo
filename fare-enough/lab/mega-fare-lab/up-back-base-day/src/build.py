@@ -1,8 +1,8 @@
 # Builds ../index.html from the Breakaway yard, the D-Day sea and the files beside this one.
 import os
 B=M=os.path.dirname(os.path.abspath(__file__))+'/';LAB=B+'../../'
-MOVIE=(open(M+'head.js').read().replace('/*EDITION*/{}',open(M+'edition.json').read().strip())+open(M+'apart.js').read()+open(M+'who.js').read()+open(M+'weave.js').read()+open(M+'kit.js').read()+open(M+'mount.js').read()+open(M+'roll.js').read()+open(M+'net.js').read()+open(M+'power.js').read()+open(M+'bench.js').read()+open(M+'smoke.js').read()+open(M+'rail.js').read()+open(M+'war.js').read()+open(M+'desert.js').read()+open(M+'town.js').read()+open(M+'cine.js').read()+open(M+'water.js').read()+open(M+'aqua.js').read()+open(M+'swim.js').read()+open(M+'bio.js').read()+open(M+'break.js').read()+open(M+'works.js').read()+open(M+'high.js').read()+open(M+'folk.js').read()+open(M+'cast.js').read()+open(M+'voice.js').read()+open(M+'shop.js').read()+open(M+'paint.js').read()+open(M+'xmas.js').read()+open(M+'crane.js').read()+open(M+'games.js').read()+open(M+'teaser.js').read()+open(M+'space.js').read()+open(M+'ease.js').read()+open(M+'signs.js').read()+open(M+'learn.js').read()+open(M+'wide.js').read()+open(M+'tail.js').read())
-import json,re
+MOVIE=(open(M+'head.js').read().replace('/*EDITION*/{}',open(M+'edition.json').read().strip())+open(M+'apart.js').read()+open(M+'who.js').read()+open(M+'weave.js').read()+open(M+'kit.js').read()+open(M+'mount.js').read()+open(M+'roll.js').read()+open(M+'relay.js').read()+open(M+'net.js').read()+open(M+'power.js').read()+open(M+'bench.js').read()+open(M+'smoke.js').read()+open(M+'rail.js').read()+open(M+'war.js').read()+open(M+'desert.js').read()+open(M+'town.js').read()+open(M+'cine.js').read()+open(M+'water.js').read()+open(M+'aqua.js').read()+open(M+'swim.js').read()+open(M+'bio.js').read()+open(M+'break.js').read()+open(M+'works.js').read()+open(M+'high.js').read()+open(M+'folk.js').read()+open(M+'cast.js').read()+open(M+'voice.js').read()+open(M+'shop.js').read()+open(M+'paint.js').read()+open(M+'xmas.js').read()+open(M+'crane.js').read()+open(M+'games.js').read()+open(M+'teaser.js').read()+open(M+'space.js').read()+open(M+'edge.js').read()+open(M+'ease.js').read()+open(M+'signs.js').read()+open(M+'learn.js').read()+open(M+'ride.js').read()+open(M+'wide.js').read()+open(M+'tail.js').read())
+import json,re,os
 s=open(LAB+'up-back-cerebro/breakaway-v2-leonidas.html').read();n0=len(s)
 def r(a,b,c=1,must=1):
     global s
@@ -116,4 +116,7 @@ r("function separate(x,z,pad){\n for(let b of obstacles){","""const obsG={m:new 
 function separate(x,z,pad){
  for(let b of pad>2.5?obstacles:obsNear(x,z)){""")
 exec(open(B+'quiet.py').read())
+r('  forest.add(animals);animals.traverse(o=>',open(B+'bonsai.txt').read()+'\n forest.add(animals);animals.traverse(o=>')
+i_=s.index('</style></head>');s=s[:i_]+'</style><'+open(B+'bonsai_meta.txt').read()+s[i_+9:]
+for a_,b_ in(json.load(open(B+'yard_edits.json')) if os.path.exists(B+'yard_edits.json') else []):r(a_,b_)
 open(B+'../index.html','w').write(s);print(n0,len(s))
