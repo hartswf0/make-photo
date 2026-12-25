@@ -12,6 +12,12 @@ Play: https://hartswf0.github.io/make-photo/fare-enough/lab/mega-fare-lab/up-bac
 - **Elves.** The sloplings have a workshop beside the tree.
 - **Teaser.** A film of its own, played live by the game: https://hartswf0.github.io/make-photo/fare-enough/lab/mega-fare-lab/up-back-p-day/teaser/ . It is the same page with `?teaser` on the address. It waits for a touch, because phones give no sound before one.
 
+## Controls
+- **Move:** the ring at the bottom left. Press an arrow and keep holding. Or touch the ground, and whoever you are goes there.
+- **JUMP** is a button. A resting thumb does nothing.
+- **Who you are** changes only at the left edge.
+- **Together:** touch Play together. One phone starts a yard, the other scans the code or joins with its four digit number. The tag at the top left shows the yard number and who is in it; the same number on both phones means the same yard. A dropped line reconnects by itself. There is no relay of our own, so some networks may still refuse; the same Wi-Fi is the safest.
+
 ## Source
 `src/` holds the pieces. `python3 build.py` in that folder writes `index.html` one level up; `syn.py` checks that it parses. All files share one closure, so names must not clash.
 | file | what |
@@ -23,6 +29,7 @@ Play: https://hartswf0.github.io/make-photo/fare-enough/lab/mega-fare-lab/up-bac
 | bench.js, shop.js | the garage |
 | teaser.js | the teaser |
 | cast.js, folk.js | sloplings, Chip, Marvelle, Wood Chip |
+| ease.js | the ring, touch to go, JUMP |
 | net.js | playing together (PeerJS; one phone runs the sloplings and keeps the score) |
 
 The guns are invented toys. No real or licensed gun model is used.
