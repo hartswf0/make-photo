@@ -1,0 +1,72 @@
+# UP BACK: BASE-DAY
+
+The plain edition every other edition starts from. One HTML file, made for a phone, works on a desktop.
+
+Play: https://hartswf0.github.io/make-photo/fare-enough/lab/mega-fare-lab/up-back-base-day/
+Play the six steps again: add `?learn` to the address.
+
+## What it does
+
+**Six steps, no film.** Each step asks for one act and ends when the act is done.
+
+| | the line on screen | ends when |
+|---|---|---|
+| 1 | Press the top arrow. Keep holding. | the truck is on the sand |
+| 2 | Touch the ground at the gold ring. | you reach the ring that you touched |
+| 3 | Go to the gold ring. Press the big button. | the truck has picked something up |
+| 4 | Pull a brick from the right edge. Let go on your truck. | the brick is on |
+| 5 | Touch a face on the left edge. | you are that person or animal |
+| 6 | Touch the flag. Pick a game. | the game starts |
+
+Shelves stay off the screen until the step that needs them. The phone remembers that you are done. Skip ends it.
+
+**Three signs for a change.** Each has one meaning, on every phone in the yard.
+
+| what you see | what happened |
+|---|---|
+| a hat flies from one to another | someone became someone else |
+| a hat drops from the sky, or goes back up | a person came, or left |
+| two coloured doors shut and open | you are now in a different place |
+
+**Together.** One phone starts a yard, the other scans the code or types four digits. The tag at the top left shows the yard number and who is in it. Touch the tag to go to a friend, call a friend, show the code or leave. A game asks everyone first: it starts when all press READY, or after 20 seconds.
+
+## Make a new edition
+
+1. In `src/`: `python3 new_edition.py up-back-moon "MOON-DAY"`. This makes the folder beside this one, with its own address and its own yards.
+2. Change the new folder's `src/`. Put what is new in a file of its own, and add that file to the list in `build.py` before `wide.js`.
+3. `python3 build.py` writes `index.html`. `python3 syn.py` prints nothing when the page parses.
+4. `cd test; python3 alone.py 390x780; python3 alone.py 844x390; npm install peer; python3 together.py`. Look at every picture in `out/`.
+5. Push. Then compare the served file with yours.
+
+A repair that every edition needs goes into Base-Day first.
+
+`edition.json`: `id` is the folder and the address. `name` is the word under the title. `season` turns on the Christmas camp and film. `learn` turns on the six steps.
+
+## Rules
+
+- **No menu on top of the world.** Things to choose slide in from a side, as pieces, and go back.
+- **A line on screen names an act**: a verb, then a thing you can see. "Touch the flag", not "Explore game modes".
+- **One line at a time**, and it goes when the act is done, not when a timer ends. A line from a friend goes first.
+- **Hold to move, touch to do.** Nothing needs a swipe. A resting thumb does nothing.
+- **A new kind of change uses one of the three signs**, or it needs a very good reason for a fourth.
+- **What only teaches or decorates may not stop the game.** Run it through `safe_` in `tail.js`.
+
+## Source
+
+All files share one closure, so names must not clash. The order is in `build.py`. It also reads `../../up-back-d-day/src/` (the sea) and `../../up-back-cerebro/` (the yard), so keep those folders.
+
+| file | what |
+|---|---|
+| learn.js | the six steps |
+| signs.js | hats, doors, sleep |
+| ease.js | the ring, touch the ground to go, JUMP |
+| net.js | yards, the code, the tag, calling |
+| games.js | the games, and the ready check |
+| who.js | the faces on the left edge |
+| bench.js, shop.js | the garage |
+| paint.js, crane.js, rail.js, swim.js | weapons, cranes, train, sea creatures |
+
+## Known limits
+
+- The two-phone test runs on one computer. It has not been run on two real phones on different networks.
+- There is no relay of our own, so some networks may refuse a connection. The same Wi-Fi is the safest.
