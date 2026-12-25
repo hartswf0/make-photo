@@ -89,12 +89,73 @@ body:has(#build:not([hidden])) footer{padding-bottom:env(safe-area-inset-bottom)
 #vdetail a{padding:0;color:var(--accent);min-height:29px}
 @media(max-width:381px){.modes button{padding:0 7px;font-size:10px}#hud .group{gap:3px}.hudbtn{width:33px}#vbuttons>*{padding:0 4px}}
 @media(max-height:500px){#theater[open]{display:grid;grid-template-columns:1fr 245px;grid-template-rows:auto auto auto 1fr;height:100dvh}#vidwell{grid-area:1/1/5/2;max-height:100%;height:100%;aspect-ratio:auto}#vdetail{overflow:auto}#vbuttons>*{padding:0 1px;font-size:10px}#vidnav button{padding:0 4px}}
+#cmpOpen{color:var(--accent)}
+@media(max-width:480px){.modes button{padding-inline:7px;font-size:10px}#hud .group{gap:3px}.hudbtn{width:33px}}
+@media(max-width:379px){.modes button{padding-inline:5px}#hud{padding-inline:5px;gap:4px}}
+#compare{background:#11110f;color:var(--paper);border:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);--bar:38px}
+#compare::backdrop{background:#111}
+#compare[open]{display:grid;grid-template-rows:46px minmax(0,1fr) 48px 24px}
+.cmpRail{display:flex;gap:6px;padding:0 8px;align-items:center;min-width:0;background:var(--ink)}
+#compare button,#compare a{padding:0 9px;min-height:var(--bar);font-size:11px}
+#compare select{font-size:16px;min-width:0;background:#272722;color:var(--paper);height:40px;border:none;border-radius:3px;padding:0 6px}
+#cmpSelect,#cmpSeek,#cmpClock,.srcPick{flex:1;min-width:0}
+#cmpSelect{max-width:440px;font-weight:bold}
+.cmpTop{justify-content:center;border-bottom:1px solid var(--edge)}
+.cmpTop b{font:25px Range;letter-spacing:1px;margin-right:10px}
+#cmpClose{border-left:1px solid var(--edge)}
+#cmpLanes{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:2px;background:#3a3933}
+#cmpLanes section{display:grid;min-width:0;grid-template-rows:var(--bar) minmax(0,1fr);background:#060605;min-height:0}
+#compare[data-view=arc] #cmpY,#compare[data-view=yt] #cmpA{display:none}
+.cmpFrame{position:relative;overflow:hidden;isolation:isolate}
+.cmpFrame video,.cmpFrame iframe{position:absolute;display:block;inset:0;width:100%;height:100%;border:0;background:#000}
+.cmpFrame .retry{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px}
+.retry button{border:1px solid var(--accent)}
+.cmpRail strong{color:var(--accent);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+#cmpA strong{color:#90dfbf}
+#cmpY strong{color:#ff9988}
+.srcPick{position:relative;display:flex;align-items:center;overflow:hidden;height:100%;padding-left:4px;gap:5px}
+.srcPick span,#cmpClock{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.srcPick:has(option:nth-child(2))::after{content:'▾';color:var(--accent)}
+#compare .srcPick select{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.srcPick:focus-within{outline:1px solid var(--accent);outline-offset:-1px}
+#compare .cmpRail a{font-size:20px;min-width:40px;border-left:1px solid var(--edge);color:var(--paper)}
+#cmpClock{padding-left:6px;color:var(--fade)}
+#cmpReset{color:var(--fade)}
+.cmpBottom{justify-content:center}
+#cmpPlay{background:var(--accent);border-radius:3px;color:#17130a;min-width:84px}
+#cmpSeek{height:38px;touch-action:none;max-width:660px}
+#compare #cmpView{width:114px;font-size:14px}
+#cmpHint{display:flex;align-items:center;justify-content:center;background:var(--ink);color:#d5c9ac;font-size:11px;text-align:center;padding:0 3px;line-height:1.1}
+@media(orientation:portrait),(max-width:559px){
+ #cmpLanes{grid-auto-flow:row;grid-template-columns:1fr;grid-template-rows:repeat(2,minmax(0,1fr))}
+ #compare[data-view=all] #cmpLanes{grid-template-rows:1fr 1fr minmax(calc(200px + var(--bar)),1fr)}
+ #compare[data-view=yt] #cmpLanes{grid-template-rows:1fr minmax(calc(200px + var(--bar)),1fr)}
+ .cmpTop b{display:none}
+ .cmpRail{gap:3px;padding:0 5px}
+}
+@media(max-height:680px){#compare{--bar:32px}#compare[open]{grid-template-rows:42px minmax(0,1fr) 44px 23px}}
+@media(orientation:landscape) and (max-height:359px){
+ #compare[open]{grid-template-rows:40px minmax(0,1fr) 40px}#cmpHint{display:none}
+ #compare{--bar:30px}#compare select{height:36px}
+}
+@media(max-width:375px){#compare button{padding:0 6px}#compare #cmpView{width:99px;font-size:13px}#cmpHint{font-size:10px}}
+@media(orientation:landscape) and (max-width:660px){
+ #compare[data-view=all] #cmpLanes{grid-template-columns:1fr 1fr minmax(200px,1fr)}
+ .cmpRail{gap:2px;padding:0 4px}
+ #cmpReset{font-size:0!important}#cmpReset:after{content:'Reset';font-size:10px}
+}
+#cmpLanes section:has(video) .cmpFrame:has(.loading)::before{content:'Loading archive…';font-size:11px;color:#e9d9bc;position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);z-index:2;pointer-events:none;white-space:nowrap}
+@media(min-height:700px) and (orientation:landscape){#compare[open]{grid-template-rows:62px minmax(0,1fr) 60px 32px}.cmpFrame{align-self:center;width:100%;aspect-ratio:4/3;max-height:100%}#cmpLanes section{background:#0c0c0a}}
+@media(min-width:560px) and (max-height:380px) and (orientation:landscape){#compare[open]{grid-template-rows:40px minmax(0,1fr) 40px}#cmpHint{display:none}}
+#vbuttons>*{padding:0 4px;font-size:10px}@media(max-width:365px),(max-height:500px){#vbuttons>*{font-size:9px;padding:0;letter-spacing:0}} #compare #originalYT{font-size:10px;padding:0 6px;border-left:1px solid #534638;color:#ffcf78;letter-spacing:0}
+@media(max-height:500px) and (max-width:800px){#compare #originalYT{font-size:9px;padding:0 3px}#cmpY .cmpRail{gap:2px;padding:0 2px}#compare #cmpYT{min-width:31px;padding:0 3px}}
+#cmpLanes section:has(.srcPick) .cmpRail{gap:3px}
 </style>
 <header><div class="group"><svg class="logo" viewBox="0 0 40 32"><path d="M1 28h38v3H1zM6 22h29v4H6zm5-6h19v4H11zm4-5h10v3H15zM8 3h4v4H8zm20 0h4v4h-4zM3 11h5v3H3zm29 0h5v3h-5zM18 0h4v6h-4z"/></svg><b>CINEOSIS<i> LAB</i></b><span class="tag hdr">LDraw Western &nbsp; / &nbsp; 01</span></div>
 <nav><button data-tab="chapters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h7v6H3zM14 4h7v6h-7zM3 14h7v6H3zM14 14h7v6h-7z"/></svg> Patches</button><button data-tab="crate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18l-2 12H5zM5 8V5h14v3M8 5V3h8v2M10 12h4"/></svg> Crate</button><button data-tab="export"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg> Export</button></nav></header>
 <main><section id="stage"><img id="still" alt="Rendered patch" hidden><canvas id="canvas" aria-label="Horse film in 3D. Drag to orbit. Tap to rear."></canvas>
 <div id="title"><span>21 PATCHES &nbsp; / &nbsp; A BRICK WESTERN</span><h1>A HORSE WITH<br>NO NAME</h1><button id="begin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4L20 12 6 20z"/></svg> Play film &nbsp; 03:48</button></div>
-<div id="hud"><div class="modes"><button data-mode="film" class="on">Film</button><button data-mode="inspect">Model</button><button data-mode="paper">Ink</button><button id="videoOpen">Videos</button></div>
+<div id="hud"><div class="modes"><button data-mode="film" class="on">Film</button><button data-mode="inspect">Model</button><button data-mode="paper">Ink</button><button id="cmpOpen">Compare</button><button id="videoOpen">Videos</button></div>
 <div class="group"><button id="home" title="Reset camera" aria-label="Reset camera" class="hudbtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8a8.5 8.5 0 1 1 0 8M4 3v6h6"/></svg></button><button id="expand" title="Full screen" aria-label="Full screen" class="hudbtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M4 14v6h6"/></svg></button></div></div>
 <div class="lower"><button class="label" id="frameInfo"></button><span id="guide">DRAG TO ORBIT &nbsp; / &nbsp; TAP TO REAR</span></div>
 <div id="build" hidden><select id="modelName" aria-label="Select model"></select><span id="pieces"></span><input type="range" id="course" min="1" step="1" aria-label="Visible layers from the ground up"><button id="separate">Explode</button><button id="propSave"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg> MPD</button></div>
@@ -105,11 +166,41 @@ body:has(#build:not([hidden])) footer{padding-bottom:env(safe-area-inset-bottom)
 <div class="group"><span id="reinlabel">REINS</span><input type="range" min="0" max="100" value="72" id="rein" aria-label="Rein slack, release above 85"></div>
 <button id="audio" class="accent" aria-pressed="true" aria-label="Sound effects" title="Sound effects"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg> <span class="wide">Foley</span></button></div>
 <div id="strip"></div></footer>
+<dialog id="compare" aria-label="Compare this scene">
+ <div class="cmpRail cmpTop">
+  <b>Compare</b>
+  <button id="cmpPrev" aria-label="Previous scene"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5L8 12l11 7zM5 5v14"/></svg></button>
+  <select id="cmpSelect" aria-label="Compare scene"></select>
+  <button id="cmpNext" aria-label="Next scene"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l11 7L5 19zM19 5v14"/></svg></button>
+  <button id="cmpClose" aria-label="Return to film"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+ </div>
+ <div id="cmpLanes">
+  <section>
+   <div class="cmpRail"><strong>LEGO</strong><span id="cmpClock"></span><button id="cmpReset">Reset view</button></div>
+   <div class="cmpFrame" id="cmpStage"></div>
+  </section>
+  <section id="cmpA">
+   <div class="cmpRail"><strong>Archive</strong><label class="srcPick"><span id="cmpArcTitle"></span><select id="cmpArchive" aria-label="Archive reel or shot"></select></label><a target="_blank" rel="noopener" id="cmpIA" aria-label="Open archive source">↗</a></div>
+   <div class="cmpFrame" id="aScreen"></div>
+  </section>
+  <section id="cmpY">
+   <div class="cmpRail"><strong>YouTube</strong><label class="srcPick"><span id="cmpRefTitle"></span><select id="cmpRef" aria-label="YouTube version"></select></label><a id="originalYT" href="#" target="_blank" rel="noopener" hidden>Original ↗</a><a target="_blank" rel="noopener" id="cmpYT" aria-label="Watch on YouTube">↗</a></div>
+   <div class="cmpFrame" id="yScreen"></div>
+  </section>
+ </div>
+ <div class="cmpRail cmpBottom">
+  <button id="cmpPlay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4L20 12 6 20z"/></svg> Pair</button>
+  <input id="cmpSeek" type="range" min="0" max="11" step="0.08333333333" value="0" aria-label="LEGO and archive position in scene">
+  <button id="cmpRepeat" aria-label="Return to cue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8a8.5 8.5 0 1 1 0 8M4 3v6h6"/></svg></button>
+  <select id="cmpView" aria-label="Visible players"><option value="all">All 3</option><option value="arc">+ Archive</option><option value="yt">+ YouTube</option></select>
+ </div>
+ <div id="cmpHint" aria-live="polite"></div>
+</dialog>
 <dialog id="theater" aria-label="Videos">
 <div class="rail"><b>CINEOSIS LAB</b><button id="videoClose" aria-label="Close videos">Close <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
 <div id="vidwell"></div>
 <div id="vidnav"><button id="vprev" aria-label="Previous video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5L8 12l11 7zM5 5v14"/></svg></button><select id="vselect" aria-label="Video scene"></select><button id="vnext" aria-label="Next video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l11 7L5 19zM19 5v14"/></svg></button></div>
-<div class="rail" id="vbuttons"><button id="shortCut">Brick cut</button><button id="varchive">Archive</button><a id="vsource" href="#" target="_blank" rel="noopener noreferrer">Reference ↗</a></div>
+<div class="rail" id="vbuttons"><button id="shortCut">Brick cut</button><button id="varchive">Archive</button><button id="vcompare">Compare</button><a id="vsource" href="#" target="_blank" rel="noopener noreferrer">Reference ↗</a></div>
 <div id="vdetail"></div></dialog>
 <script src="./three.min.js"></script>
 <script>
@@ -638,7 +729,7 @@ function syncTrack(){
  track.play().catch(()=>msg('Local track could not play.'))
 }
 function play(value){
- if(value&&$('reel')?.childElementCount)setTab('')
+ 
  if(value&&mode==='inspect')setMode('film')
  poster=false;running=value;dirty=true;lastTick=performance.now()
  if(T>=227.99&&value)go(0)
@@ -670,7 +761,7 @@ const matchedPhone=matchMedia("(pointer:coarse)").matches
 function draw(){
  sync()
  if(!drawGL)return
- let {width:w,height:h}=stage.getBoundingClientRect(),dpr=Math.min(devicePixelRatio,matchedPhone?(running?1.6:2.25):3,Math.sqrt((running?1100000:2000000)/(w*h)))
+ let {width:w,height:h}=(canvas.parentElement||stage).getBoundingClientRect(),dpr=Math.min(devicePixelRatio,matchedPhone?(running?1.6:2.25):3,Math.sqrt((running?1100000:2000000)/(w*h)))
  let a=Math.round(w*dpr),b=Math.round(h*dpr)
  if(a!==canvas.width||b!==canvas.height){canvas.width=a;canvas.height=b}
  let options={poster,slack,buck,zoom,spin,tilt,paper:mode==='paper',inspect:mode==='inspect'}
@@ -679,6 +770,7 @@ function draw(){
  drawGL(trim(d))
 }
 function loop(now){
+ compareTick(now)
  let dt=cl((now-lastTick)/1000,0,10);lastTick=now
  if(running){
   let clock=track&&!track.paused&&isFinite(track.duration)?track.currentTime:T+dt
@@ -701,7 +793,7 @@ function panel(reset){
  if(reset)content.querySelector('.scene.on').scrollIntoView({block:'nearest'})
  }else if(tab==='patch'){
  let sel=(items,id)=>items.map(x=>'<option value="'+x[0]+'" '+(x[0]===id?'selected':'')+'>'+x[0]+' · '+html(x[1])+'</option>').join('')
- content.innerHTML=tag(p[4])+'<h3>'+titles[I]+'</h3><img style="width:100%;display:block" src="'+thumbs[I]+'"><p>'+tc(p[0])+' – '+tc(C.p[I+1]?.[0]??228)+'</p><div class="item">'+tag('Archive source')+'<select id="chooseA">'+sel(C.a,a[0])+'</select><p>'+html(a[5])+'</p><div class="row">'+button('−2s','minus')+'<strong>'+tc(a[3])+'</strong>'+button('+2s','plus')+link('IA','https://archive.org/details/'+a[2])+(a[6]?link('MIA',a[6]):'')+'</div><div class="row">'+button('Preview reel','stream')+'<small>Online · unverified</small></div><div id="reel"></div></div><div class="item">'+tag('Scene reference')+'<select id="chooseR">'+sel(C.r.map(x=>[x[0],x[2]]),r[0])+'</select><p>'+html(r[3])+'</p>'+videoLinks(r)+'</div><div class="item">'+tag('Foley cue')+button(p[3].replace('_',' '),'role','feature')+'<p>'+html(p[5])+'</p>'+tag('Original shot request')+'<p>'+html(p[6])+'</p></div><div class="row">'+button('‹ Back','patchprev')+button('Next ›','patchnext')+button(mode==='inspect'?'Model MPD':'Scene MPD','mpd')+'</div>'
+ content.innerHTML=tag(p[4])+'<h3>'+titles[I]+'</h3><img style="width:100%;display:block" src="'+thumbs[I]+'"><p>'+tc(p[0])+' – '+tc(C.p[I+1]?.[0]??228)+'</p><div class="item">'+tag('Archive source')+'<select id="chooseA">'+sel(C.a,a[0])+'</select><p>'+html(a[5])+'</p><div class="row">'+button('−2s','minus')+'<strong>'+tc(a[3])+'</strong>'+button('+2s','plus')+link('IA','https://archive.org/details/'+a[2])+(a[6]?link('MIA',a[6]):'')+'</div><div class="row">'+button('Compare videos','compare','feature')+'</div></div><div class="item">'+tag('Scene reference')+'<select id="chooseR">'+sel(C.r.map(x=>[x[0],x[2]]),r[0])+'</select><p>'+html(r[3])+'</p>'+videoLinks(r)+'</div><div class="item">'+tag('Foley cue')+button(p[3].replace('_',' '),'role','feature')+'<p>'+html(p[5])+'</p>'+tag('Original shot request')+'<p>'+html(p[6])+'</p></div><div class="row">'+button('‹ Back','patchprev')+button('Next ›','patchnext')+button(mode==='inspect'?'Model MPD':'Scene MPD','mpd')+'</div>'
  $('chooseA').onchange=e=>{checkpoint();p[1]=e.target.value;panel(false)}
  $('chooseR').onchange=e=>{checkpoint();p[2]=e.target.value;panel(false)}
  }else if(tab==='crate'){
@@ -732,17 +824,7 @@ content.onclick=async e=>{
  if(a.startsWith('jump')){jump(+a.slice(4));setTab('patch');return}
  if(a.startsWith('use')){checkpoint();C.p[I][filter==='Archive'?1:2]=a.slice(3);msg('Saved to '+code(I));cards();return}
  if(a.startsWith('alt')){let r=C.r.find(x=>x[0]===a.slice(3)),choices=[r[4],...r[6].map(x=>x[0])];checkpoint();alt[r[0]]=choices[(choices.indexOf(alt[r[0]]||r[4])+1)%choices.length];panel(false);return}
- if(a==='stream'){
-  play(false)
-  let here=$('reel')
-  if(here.childElementCount){here.replaceChildren();e.target.textContent='Preview reel';return}
-  let a=ar(I),iframe=document.createElement('iframe')
-  iframe.src='https://archive.org/embed/'+encodeURIComponent(a[2])+'?start='+a[3]
-  iframe.title=a[1];iframe.allowFullscreen=true
-  here.append(iframe);e.target.textContent='Close reel'
-  here.scrollIntoView({block:'nearest'})
-  return
- }
+ if(a==='compare'){compareScene(I);return}
  if(a==='mpd'){if(mode==='inspect'){saveProp();return}let name=code(I)+'-'+titles[I].replace(/[^a-zA-Z]/g,'');save(name+'.mpd',mpd(name,frame(I,poster?5.5:Math.min(T,228-1/12)-C.p[I][0],16/9,{slack,buck,inspect:mode==='inspect',all:true}).list));return}
  if(a==='horse'||a==='mounted'){save(a+'.mpd',mpd(a,standing(0,a==='mounted')));return}
  if(a==='remove'){clearTrack();syncMix();panel(false);return}
@@ -761,7 +843,7 @@ q('[data-tab]').forEach(b=>b.onclick=()=>setTab(tab===b.dataset.tab?'':b.dataset
 q('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode))
 $('close').onclick=()=>setTab('')
 $('frameInfo').onclick=()=>setTab(tab==='patch'?'':'patch')
-$('run').onclick=$('begin').onclick=()=>{if(tab&&(innerWidth<851||$('reel')?.childElementCount))setTab('');play(!running)}
+$('run').onclick=$('begin').onclick=()=>{if(tab&&innerWidth<851)setTab('');play(!running)}
 $('next').onclick=()=>jump((I+1)%21)
 $('prev').onclick=()=>jump((I+20)%21)
 $('stop').onclick=()=>{play(false);setMode('film');go(0);poster=true;setTab('')}
@@ -787,7 +869,7 @@ canvas.onpointerup=e=>{if(point&&!point[4]){if(mode==='inspect'){course=course%p
 canvas.onpointercancel=()=>{point=null;touch.clear()}
 canvas.onwheel=e=>{e.preventDefault();poster=false;zoom=cl(zoom*Math.exp(e.deltaY*.001),.55,2.45);dirty=true}
 document.addEventListener('keydown',e=>{
- if(cinema.open||e.target.matches('input,select'))return
+ if(desk.open||cinema.open||e.target.matches('input,select'))return
  if(e.key===' '&&!e.target.matches('button,a')){e.preventDefault();play(!running)}
  if(e.key==='Escape')setTab('')
  if(e.key==='ArrowRight'){play(false);go((Math.round(T*12)+1)/12)}
@@ -812,16 +894,16 @@ function showSource(){
  $('vsource').href='https://www.youtube.com/watch?v='+id+'&t='+(id===r[4]?r[5]:0)+'s'
  $('varchive').classList.toggle('on',showArchive)
  $('shortCut').classList.toggle('on',!showArchive)
- $('vdetail').innerHTML=showArchive?html(a[1])+' · '+tc(a[3])+'<br>'+link('Open archive','https://archive.org/details/'+a[2])+(a[6]?' · '+link('MIA',a[6]):'')+'<br>Supplied archive lead. Availability and timing vary.':'21 scenes · 01:00 · Original effects<br>'+link('Open MP4','./reel.mp4')+' &nbsp;·&nbsp; '+button('Play from start','restart')
+ $('vdetail').innerHTML=showArchive?html(filmReels(a)[0].name)+'<br>'+link('Open archive',filmReels(a)[0].href)+(a[6]?' · '+link('MIA',a[6]):'')+'<br>Compare to view all three players.':'21 scenes · 01:00 · Original effects<br>'+link('Open MP4','./reel.mp4')+' &nbsp;·&nbsp; '+button('Play from start','restart')
 }
 function screen(archive){
  showArchive=archive;showSource()
  let a=ar(choice)
  if(archive){
-  let f=document.createElement('iframe')
-  f.title=a[1];f.src='https://archive.org/embed/'+encodeURIComponent(a[2])+'?start='+a[3];f.allowFullscreen=true;well.querySelector('video')?.pause();well.replaceChildren(f)
+  let f=document.createElement('video');f.className='archiveMovie';f.controls=true;f.playsInline=true;f.preload='metadata'
+  let source=filmReels(a)[0];f.title=source.name;f.src=source.url+'#t='+source.at;f.allowFullscreen=true;well.querySelector('video')?.pause();well.replaceChildren(f)
  }else{
-  let v=well.querySelector('video')
+  let v=well.querySelector('video:not(.archiveMovie)')
   if(!v){
    v=document.createElement('video')
    v.playsInline=true;v.controls=true;v.preload='auto';v.poster=thumbs[choice];v.src='./reel.mp4'
@@ -855,6 +937,179 @@ $('shortCut').onclick=()=>screen(false)
 $('vdetail').onclick=e=>{if(e.target.closest('[data-act=restart]')){choice=0;screen(false)}}
 if(location.hash==='#videos')videos()
 window.addEventListener('hashchange',()=>{if(location.hash==='#videos')videos();else if(cinema.open)cinema.close()})
+
+// The film canvas moves into the comparison desk. Keep a single WebGL context.
+const [reels,refTitles]=[{"A01": {"url": "https://archive.org/download/010112-001/010112_001.ia.mp4", "id": "010112-001", "duration": 941.81, "title": "Home movie: 010112_001: 1950s road trip Las Vegas and desert southwest"}, "A02": {"url": "https://archive.org/download/AmericasWildHorses/Nature.S05E14.Americas.Wild.Horses.1987.VHSRip.AAC2.0.x264-rattera.mp4", "id": "AmericasWildHorses", "duration": 3303.87, "title": "America's Wild Horses"}, "A03": {"url": "https://archive.org/download/hells-hinges-1916_202507/Hell%27s%20Hinges%20%281916%29.mp4", "id": "hells-hinges-1916_202507", "duration": 3815.68, "title": "Hell's Hinges (1916)"}, "A04": {"url": "https://archive.org/download/SallieGardnerAtGallop/SallieGardnerAtAGallop.mp4", "id": "SallieGardnerAtGallop", "duration": 1.5, "title": "Sallie Gardner at Gallop"}, "A05": {"url": "https://archive.org/download/American1955/American1955.mp4", "id": "American1955", "duration": 791.79, "title": "American Harvest (Part I)"}, "A06": {"url": "https://archive.org/download/xd-30512-discovery-1968-the-grand-canyon-vwr/XD30512%2BDiscovery%2B1968%2BThe%2BGrand%2BCanyon_vwr.mp4", "id": "xd-30512-discovery-1968-the-grand-canyon-vwr", "duration": 1347.69, "title": "\" THE GRAND CANYON \" (1968) EDUCATIONAL / TRAVEL FILM WITH BILL OWEN   ARIZONA NATIONAL PARK XD30512"}, "A07": {"url": "https://archive.org/download/Adventures_of_Gallant_Bess/Adventures_of_Gallant_Bess.mp4", "id": "Adventures_of_Gallant_Bess", "duration": 4274.48, "title": "Adventures of Gallant Bess"}, "A08": {"url": "https://archive.org/download/DesertVe1958/DesertVe1958.mp4", "id": "DesertVe1958", "duration": 833.57, "title": "Desert Venture (Part I)"}, "A09": {"url": "https://archive.org/download/PET1001_R-5C/PET1001_R-5C.mp4", "id": "PET1001_R-5C", "duration": 270.18, "title": "[Western Film Scenes]"}, "A10": {"url": "https://archive.org/download/0884_Plow_that_Broke_the_Plains_The_16_30_36_10/0884_Plow_that_Broke_the_Plains_The_16_30_36_10_3mb.mp4", "id": "0884_Plow_that_Broke_the_Plains_The_16_30_36_10", "duration": 1530.64, "title": "Plow that Broke the Plains, The", "clip": {"url": "https://pub-075ff01374c04555b51c9bc50f258b42.r2.dev/sources/c55a0283-7f93-5e05-adaf-b9bdcb365f37/v4-conditional-luna-1/clips/02374e7b-44b4-5191-9705-9f393e9f2e16.mp4?v=2026-08-26%2013%3A20%3A19.207186%2B00", "title": "1960 Corvair Uses Stream As Roadbed", "duration": 5.84, "at": 26.193}}, "A11": {"url": "https://archive.org/download/66274-summer-olympics-xi-berlin-germany-1936-vwr/66274%2BSummer%2BOlympics%2BXI%2BBerlin%2BGermany%2B1936_vwr.mp4", "id": "66274-summer-olympics-xi-berlin-germany-1936-vwr", "duration": 3335.34, "title": "“ XI OLYMPICS \" 1936 SUMMER OLYMPIC GAMES   BERLIN, GERMANY  TRACK & FIELD / EQUESTRIAN EVENTS 66274"}, "A12": {"url": "https://archive.org/download/sHrUVGpp605DAHm4ZDet85l9bX59nw/tmp2jo6k9wx.mp4", "id": "sHrUVGpp605DAHm4ZDet85l9bX59nw", "duration": 1273.32, "title": "“SEABISCUIT” 1930s CAREER OF SEABISCUIT, FAMOUS RACEHORSE & TRIPLE CROWN WINNER  DOCUMENTARY XD8125"}, "A13": {"url": "https://archive.org/download/RidersofDestiny_/RidersofDestiny.mp4", "id": "RidersofDestiny_", "duration": 3165.58, "title": "Riders of Destiny"}, "A14": {"url": "https://archive.org/download/the-iron-horse-1924/The_Iron_Horse_%281924%29.mp4", "id": "the-iron-horse-1924", "duration": 8961.05, "title": "The Iron Horse (1924)"}, "A15": {"url": "https://archive.org/download/Tumbleweeds/MyMovie-Tumbleweeds_512kb.mp4", "id": "Tumbleweeds", "duration": 4789.52, "title": "Tumbleweeds"}, "A16": {"url": "https://archive.org/download/queerosities_diving_horses/queerosities_diving_horses.mp4", "id": "queerosities_diving_horses", "duration": 68.23, "title": "Queerosities - Diving Horses"}, "A17": {"url": "https://archive.org/download/The_General_Buster_Keaton/The_General.mp4", "id": "The_General_Buster_Keaton", "duration": 4723.85, "title": "The General (complete & clearer) (1926)", "clip": {"url": "https://pub-075ff01374c04555b51c9bc50f258b42.r2.dev/sources/71fe9022-1750-5cb9-b997-846d5e404dde/v3-ffmpeg-openclip-1/clips/6f9f2fb6-e18d-5da7-9bb2-8392cbad09ef.mp4?v=2026-08-26%2004%3A53%3A14.345602%2B00", "title": "This Is My Railroad (Part I)", "duration": 25.292, "at": 179.88}}, "A18": {"url": "https://archive.org/download/WildHorsePhantom/WildHorsePhantom.mp4", "id": "WildHorsePhantom", "duration": 3278.72, "title": "Wild Horse Phantom"}, "A19": {"url": "https://archive.org/download/CityWate1941/CityWate1941.mp4", "id": "CityWate1941", "duration": 639.44, "title": "City Water Supply", "clip": {"url": "https://pub-075ff01374c04555b51c9bc50f258b42.r2.dev/sources/370791ea-07c0-579b-a041-5436fd4f597b/v4-conditional-luna-1/clips/b4aa8b5f-21d7-547e-b489-a7d0199c6b8a.mp4?v=2026-08-26%2019%3A50%3A22.652461%2B00", "title": "Story of a City: New York", "duration": 5.606, "at": 699.566}}, "A20": {"url": "https://archive.org/download/dreamofthewildhorses_202601/dreamofthewildhorses.mp4", "id": "dreamofthewildhorses_202601", "duration": 572.65, "title": "Dream of The Wild Horses"}, "A21": {"url": "https://archive.org/download/gov.fws.aws.3.4/gov.fws.aws.3.4_512kb.mp4", "id": "gov.fws.aws.3.4", "duration": 1779.18, "title": "Celebrating Chincoteague National Wildlife Refuge", "clip": {"url": "https://pub-075ff01374c04555b51c9bc50f258b42.r2.dev/sources/43465a1a-2efa-58be-be0d-afa328b05b8d/v4-conditional-luna-1/clips/ef2cc7fc-6405-5f81-b56f-60627c3673fc.mp4?v=2026-08-26%2013%3A33%3A01.848131%2B00", "title": "Celebrating Chincoteague National Wildlife Refuge", "duration": 19.92, "at": 533.967}, "pony": {"url": "https://pub-075ff01374c04555b51c9bc50f258b42.r2.dev/sources/43465a1a-2efa-58be-be0d-afa328b05b8d/v4-conditional-luna-1/clips/37b157ab-a9c9-5670-8955-ed3a16b5b5da.mp4?v=2026-08-26%2013%3A33%3A01.848131%2B00", "href": "https://www.movingimagearchive.com/sources/celebrating-chincoteague-national-wildlife-refuge-43465a1a?clip=37b157ab-a9c9-5670-8955-ed3a16b5b5da", "duration": 28.829}}}, {"QDoFqvCS3Y4": "America – A Horse With No Name (Official Music Video)", "na47wMFfQCo": "America - A Horse With No Name (Official Audio)", "0Ahn7dSjid4": "A FISTFUL OF DOLLARS Movie Clip - My Mule Don't Like Laughing (1964) Clint Eastwood Western Movie HD", "pB7zjxKtQ-c": "Clint Eastwood’s Most Iconic Movie Lines Compilation | MGM", "MIlGqjUH_cc": "Two Mules For Sister Sara | Soundtrack Suite (Ennio Morricone)", "Y4OaWHh8zCU": "Words of Wisdom (Clint Eastwood in \"Two Mules for Sister Sara\")", "FmCNFbNiGrU": "Clint Eastwood’s Iconic Riding And High-Stakes Action in Joe Kidd (1972) | Full Throttle", "Trzsn_kX3Gs": "The Stranger Rides Into Town | High Plains Drifter (4K)", "8IhindipjIM": "High Plains Drifter - Eastwood rides into town", "JRLqnia8mpM": "The Outlaw Josey Wales | Trading Post Showdown | Warner Classics", "hRwSjDcnCmI": "The Outlaw Josey Wales | Josey Meets Lone Watie | Warner Bros. Rewind", "atzmdijMfRY": "Endeavor to Persevere", "4VBMRb7TsWM": "Clint Eastwood intro scene - Pale Rider", "E_fyA3QYSYc": "His name was death & hell followed with him - Pale Rider", "R_Yx1PHMr0k": "Pale Rider (1985) - The stranger reveals himself to be Preacher", "aKqJ-f0K1fg": "Unforgiven 1992- Kids left home", "2X0044_jxFo": "Clint Eastwood UNFORGIVEN (HQ) Given to Mistreating Animals", "yuLxm1X2HX0": "CRY MACHO - Clint Eastwood Rides Again Featurette", "FiO1YByb8EM": "CRY MACHO - Opening Scene | Clint Eastwood", "CJGJHcq1txQ": "Clint Eastwood Appearance on The Tonight Show Starring Johnny Carson - 04/03/1973 - Pt. 02", "1AJATDC6Q14": "Johnny Carson Asked Clint Eastwood About That Horse Twice", "z7OejQudjdE": "Why Clint Eastwood Avoided Yelling “Action!”", "XYfiQ9pbKys": "Remembering Clint Eastwood (1930–2026)", "yg8QRYd9Ey8": "The 2 Words Clint Eastwood Says Instead of \"Action\" #shorts", "rzTQQSKfMV0": "Spirit - Stallion Of The Cimarron (Opening Scene)", "q9ikblV9Cyg": "Here I Am | Spirit: Stallion of the Cimarron | TUNE", "KHQBxBf63T8": "Spirit: Stallion of the Cimarron - Homeland Opening (Scene with Score Only)", "-Kztqrjp2yw": "Spirit (2002) - Breaking Spirit Scene (3/10) | Movieclips", "1h12MfavAhA": "Spirit Breaks Free | Spirit: Stallion of the Cimarron (2002) | Family Flicks", "IMfw3pzoBxw": "The Best Of Spirit and Little Creek | Spirit Stallion of the Cimarron (2002) | Cinemation", "CIjkIQ9FQRo": "Spirit and the Native Americans | Spirit: Stallion of the Cimarron (2002) | Family Flicks", "NZ6dDwdTVQk": "Spirit saves Rain | Spirit: Stallion of the Cimarron | CLIP", "IF6dc_ynqVY": "Spirit Saves Rain! | Spirit: Stallion of the Cimarron (2002)", "PiDhR5_KZuQ": "Attack On The Village | Spirit: Stallion of the Cimarron (2002) | Family Flicks", "XWe2ab6aDgw": "Spirit's Great Escape | Spirit: Stallion of the Cimarron (2002) | Screen Bites", "0J4K03Owgwc": "Spirit (2002) - Canyon Chase Scene (9/10) | Movieclips", "CDWYMAOzubo": "SPIRIT (2002) Scene: 'The Leap'", "k1EdcUDl4Gw": "Spirit Stallion Of The Cimarron - End Scene", "KhS2-vKr1JY": "Spirit (2002) - Finally Home Scene (10/10) | Movieclips", "FDD-bnpjwIM": "The dead pool Opening scene", "95fwccrwJyo": "The Dead pool 1988 Toy car bombing scene", "gijHaltKQTQ": "😎🔫 The Dead Pool 1988 Dirty Harry's Elevator Trap & Street Showdown", "zeeJpGiz6-0": "\"You wanna know what a real criminal is?\" - 1990 The Rookie", "nzeQlLwPVmw": "What would Liesl do after Nick spat water to her", "1RQnUOnHtOE": "The Gauntlet 1977 \"Haul ass\" Ben Hijacks a bus scene", "ALtkgzVknHk": "The Gauntlet - Theatrical Trailer", "93n203GRSYM": "A Tribute to Clint Eastwood | Where Eagles Dare – A Legendary Classic!", "w1_QYo9FyY8": "Where Eagles Dare: Part 2", "d01lr4KHUjk": "Changeling | Angelina Jolie \"That Is Not My Son\"", "IF5hwg4FNEU": "Changeling Official Trailer #1 - John Malkovich Movie (2008) HD", "XP9cfQx2OZY": "The Good, the Bad & the Ugly Finale", "QpVaoA8RfIk": "The Good, the Bad and the Ugly (1966) | Cemetery Scene | MGM Studios", "aEuUJdF7ph0": "Ennio MORRICONE (Il Triello / The Good The Bad and the Ugly) Bluray HD Film", "KALhynXxKp0": "Do you feel lucky, punk? #DirtyHarry #ClintEastwood", "IKFthgUbCdY": "Dirty Harry (1/10) Movie CLIP - That's My Policy (1971) HD", "J1JZkimM4vA": "Pale Rider | Preacher Takes on LaHood's Gang | Warner Classics", "pZNHc6o8wjU": "Unforgiven | I'm Here to Kill You, Little Bill | Warner Classics", "7_uvEuNwUj4": "Unforgiven (9/10) Movie CLIP - I'm Here to Kill You (1992) HD", "Nn3gdH0nI9g": "Clint Eastwood — \"Get off my lawn\" (Gran Torino, 2008) — RIP Legend", "s4MLZ4WsXc4": "Clint Eastwood Collection | \"Gran Torino\" - No More | Warner Bros. Entertainment", "HE_yd4EBa-o": "FOR A FEW DOLLARS MORE Clip - \"Two Cards\" (1965) Clint Eastwood", "0i8a5HfcPY8": "FOR A FEW DOLLARS MORE Clip - \"Going Alone\" (1965) Clint Eastwood"}]
+const desk=$('compare'),board=$('cmpStage'),av=$('aScreen'),yv=$('yScreen')
+let ci=0,span=0,elapsed=0,paired=false,started=0,arc=null,cue=0,arcDuration=0,arcPick=[],watchTimer
+const stamp=t=>pad(Math.floor(t/60))+':'+pad(Math.floor(t%60))
+function filmReels(a){
+ const data=reels[a[0]],list=[]
+ const head=Math.min(a[3],Math.max(0,data.duration-11))
+ if(data.pony)list.push({...data.pony,at:10,name:'Ponies at the shore · MIA 56'})
+ list.push({...data,at:data.pony?786:head,name:(a[2]!==data.id?'ALT · ':'')+stamp(data.pony?786:head)+' · '+data.title,href:'https://archive.org/details/'+data.id})
+ if(data.clip)list.push({...data.clip,at:0,name:'MIA · '+data.clip.title+(data.pony?' · waterfowl, shot 35':''),href:a[6]})
+ if(a[2]!==data.id)list.push({name:'Original listing ↗ '+({A04:'GIF',A14:'short transfer',A20:'restricted',A21:'The River'}[a[0]]),href:'https://archive.org/details/'+a[2]})
+ return list
+}
+function selectOptions(el,rows,value=0){
+ el.replaceChildren(...rows.map(([s,v])=>new Option(s,v)));el.value=String(value)
+}
+function hint(s){$('cmpHint').textContent=s||(desk.dataset.view==='yt'?'Loop LEGO here. Start YouTube in its player.':desk.dataset.view==='arc'?'Pair loops LEGO and the muted archive.':'Pair loops LEGO + archive. Tap YouTube separately.')}
+function stopPair(){
+ paired=false;arc?.pause()
+ $('cmpPlay').innerHTML=icons.play+(desk.dataset.view==='yt'?' LEGO':' Pair')
+}
+function showElapsed(t){
+ elapsed=cl(t,0,span-1/120)
+ const n=Math.floor(elapsed*12)
+ if(n!==Math.floor((T-C.p[ci][0])*12)||I!==ci){go(C.p[ci][0]+n/12+.0001,true);dirty=true}
+ $('cmpSeek').value=elapsed
+ $('cmpClock').textContent=elapsed.toFixed(1)+' / '+span+'s'
+}
+function arcTime(){
+ return cue+elapsed%Math.max(.01,arcDuration-cue)
+}
+function alignArc(){
+ if(arc&&arc.readyState>=1&&!arc.error&&Math.abs(arc.currentTime-arcTime())>.065)arc.currentTime=arcTime()
+}
+function playPair(){
+ if(paired){stopPair();return}
+ if(elapsed>=span-.1)showElapsed(0)
+ paired=true;started=performance.now()-elapsed*1000;hint()
+ $('cmpPlay').innerHTML=icons.pause+' Pause'
+ if(arc&&!arc.error){
+  const v=arc;alignArc()
+  v.play().catch(e=>{if(arc===v&&paired&&e.name!=='AbortError')hint('Tap the archive player to start it on this device.')})
+ }
+}
+function compareTick(now){
+ if(!desk.open||!paired)return
+ if(arc&&!arc.error&&!arc.paused&&arc.readyState>=2&&!arc.seeking&&arcDuration-cue>=span){
+  const pos=arc.currentTime-cue
+  if(pos>=span || pos<-.2){showElapsed(0);alignArc();started=now}
+  else{showElapsed(Math.max(0,pos));started=now-elapsed*1000}
+  return
+ }
+ const seconds=Math.max(0,(now-started)/1000),t=seconds%span
+ const wrapped=t<elapsed
+ showElapsed(t)
+ if(arc&&!arc.error&&arc.readyState>=2&&!arc.seeking&&!arc.paused&&(wrapped||Math.abs(arc.currentTime-arcTime())>.36))alignArc()
+}
+function dropArchive(){
+ const v=arc;arc=null;clearTimeout(watchTimer)
+ if(v){v.pause();v.removeAttribute('src');v.load()}
+ av.replaceChildren()
+}
+function loadArchive(){
+ stopPair();dropArchive()
+ if(desk.dataset.view==='yt')return
+ let o=arcPick[+$('cmpArchive').value]
+ $('cmpArcTitle').textContent=o.name;$('cmpIA').href=o.href
+ if(!o.url){
+  av.innerHTML='<div class="retry">'+link(o.name,o.href)+button('Back to video','return')+'</div>'
+  av.querySelector('button').onclick=()=>{$('cmpArchive').value='0';loadArchive()}
+  stopPair();hint('Original source page only. Choose Back to video.');return
+ }
+ cue=o.at;arcDuration=o.duration
+ const v=arc=document.createElement('video')
+ v.controls=true;v.playsInline=true;v.defaultMuted=v.muted=true;v.preload='metadata'
+ v.loop=arcDuration<span;v.className='loading';if(arcDuration<3)v.preload='auto'
+ v.title=o.name;v.setAttribute('aria-label',o.name)
+ v.onloadedmetadata=()=>{
+  if(arc!==v)return
+  arcDuration=isFinite(v.duration)?v.duration:o.duration
+  if(cue>=arcDuration)cue=0
+  alignArc()
+ }
+ v.onloadeddata=()=>{if(arc===v){v.className='';clearTimeout(watchTimer);hint()}}
+ v.onplaying=()=>{if(arc===v&&paired&&!v.loop&&v.currentTime<cue-.3)alignArc()}
+ v.onended=()=>{if(arc===v&&paired){alignArc();v.play().catch(()=>{})}}
+ v.onerror=()=>{
+  if(arc!==v)return
+  clearTimeout(watchTimer)
+  av.innerHTML='<div class="retry">Archive stream unavailable<div>'+button('Retry','retry')+link('Open ↗',o.href)+'</div></div>'
+  av.querySelector('button').onclick=loadArchive
+  hint('Try another source in the archive menu.')
+ }
+ v.src=o.url+'#t='+arcTime().toFixed(3)
+ av.append(v)
+ watchTimer=setTimeout(()=>{if(arc===v&&v.readyState<2){v.className='';hint('Still loading? Tap the archive player or ↗.')}},12000)
+ hint()
+}
+const embedAlternate={"C12": "q9ikblV9Cyg", "E07": "E_fyA3QYSYc", "E02": "Y4OaWHh8zCU", "S02": "QDoFqvCS3Y4"}
+function loadYT(){
+ yv.replaceChildren()
+ if(desk.dataset.view==='arc')return
+ const r=ref(ci),id=$('cmpRef').value,sec=id===r[4]||r[0]==="S02"?r[5]:0
+ const title=(id!==r[4]?'ALT · ':'')+stamp(sec)+' · '+refTitles[id]
+ $('originalYT').hidden=id===r[4]
+ $('originalYT').href='https://www.youtube.com/watch?v='+r[4]+'&t='+r[5]+'s'
+ $('originalYT').title=refTitles[r[4]]
+ $('cmpRefTitle').textContent=title
+ $('cmpYT').href='https://www.youtube.com/watch?v='+id+'&t='+sec+'s'
+ const frame=document.createElement('iframe')
+ frame.title=title;frame.allowFullscreen=true
+ frame.allow='encrypted-media; picture-in-picture; fullscreen'
+ frame.referrerPolicy='strict-origin-when-cross-origin'
+ frame.src='https://www.youtube-nocookie.com/embed/'+id+'?start='+sec+'&playsinline=1&rel=0'
+ yv.append(frame)
+}
+function changeView(){
+ const view=$('cmpView').value
+ desk.dataset.view=view;stopPair()
+ if(view==='yt'||!arc)loadArchive()
+ if(view==='arc'||!yv.childElementCount)loadYT()
+ dirty=true;hint()
+}
+function compareScene(index){
+ if(cinema.open)cinema.close()
+ setTab('');play(false);setMode('film');ci=(index+21)%21;jump(ci)
+ span=(C.p[ci+1]?.[0]??228)-C.p[ci][0]
+ if(!desk.open){
+  desk.showModal();board.append($('still'),canvas)
+ }
+ $('cmpSelect').value=ci
+ $('cmpSeek').max=span
+ const a=ar(ci),r=ref(ci)
+ arcPick=filmReels(a)
+ selectOptions($('cmpArchive'),arcPick.map((o,i)=>[o.name,i]))
+ selectOptions($('cmpRef'),[[r[4]],...r[6]].map(([id])=>[(id===r[4]?'Original · ':'Alt · ')+refTitles[id],id]),alt[r[0]]||embedAlternate[r[0]]||r[4])
+ desk.dataset.view=$('cmpView').value
+ showElapsed(0);loadArchive();loadYT()
+ history.replaceState(null,'','#compare/'+code(ci))
+}
+function returnFilm(){
+ stopPair();dropArchive();yv.replaceChildren()
+ stage.prepend($('still'),canvas)
+ if(location.hash.startsWith('#compare'))history.replaceState(null,'','#'+code(ci))
+ dirty=true
+}
+desk.onclose=returnFilm
+$('cmpOpen').onclick=()=>compareScene(I)
+$('cmpClose').onclick=()=>desk.close()
+$('cmpView').onchange=changeView
+$('cmpPlay').onclick=playPair
+$('cmpArchive').onchange=loadArchive
+$('cmpRef').onchange=loadYT
+$('cmpSeek').oninput=e=>{stopPair();showElapsed(+e.target.value);alignArc()}
+$('cmpRepeat').onclick=()=>{stopPair();showElapsed(0);alignArc();loadYT();hint()}
+$('cmpReset').onclick=resetCamera
+$('cmpNext').onclick=()=>compareScene(ci+1)
+$('cmpPrev').onclick=()=>compareScene(ci-1)
+selectOptions($('cmpSelect'),titles.map((name,i)=>[code(i)+' · '+name,i]))
+$('cmpSelect').onchange=e=>compareScene(+e.target.value)
+new ResizeObserver(()=>{dirty=true}).observe(board)
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&desk.open)stopPair()})
+function compareLink(){
+ const m=location.hash.match(/^#compare(?:\/P?(0?[1-9]|1[0-9]|2[01]))?$/i)
+ if(m)compareScene(m[1]?Number(m[1])-1:I)
+ else if(desk.open)desk.close()
+}
+window.addEventListener('hashchange',compareLink)
+compareLink()
+
+$('vcompare').onclick=()=>compareScene(choice)
 
 // Standalone prop inspection. Courses are a height study, not assembly instructions.
 const partsMenu=[
