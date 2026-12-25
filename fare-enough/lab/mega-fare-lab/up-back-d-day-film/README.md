@@ -102,7 +102,8 @@ Rule: no menu, panel or card is ever drawn over the world. Anything you can choo
 - **Paint** (`dye`): pull a pot onto a piece you added. **Mirror** (in tools): what goes on one side goes on the other.
 - **The left edge** is who you can be. In the garage, touching one drives it onto the stand while the other rolls off.
 - Nothing appears or vanishes: pieces grow out of the edge into your hand (`outOf`), overshoot and settle when they click on (`it.pop`), and shrink back into the edge (`back`). Trucks roll aside (`roll1`), the roof lifts (`roof`), and the camera swings round what it looks at (`SPACE.glide`).
-- In the garage, push the left thumb left, right, up or down to drive out that way.
+- Ways out of the garage: the OUT sign at the bottom left, the house at the top, the left thumb in any direction, or pinching out past the whole garage.
+- Slopfeeders carry parts on their drawn bodies (`TOYS.skin`, `frameT`), and bricks stack on top of them. They face you on the stand.
 - Sound: no noise bed. The engine is silent when parked, the air is heard only at speed, and a compressor stops clipping (end of `quiet.py`).
 - A part you touch gets three rings (turn, tilt, roll) and a ball (size), in the world. Drag the part to slide it; pull it clear to take it off. This works outside the garage too.
 - The arm is its own handle: drag it to swing, tap it to centre, tap what hangs from it to let go.
