@@ -116,3 +116,15 @@ Rule: no menu, panel or card is ever drawn over the world. Anything you can choo
 - `VOX` gives every land animal, water animal and slopling its own voice, made in the browser from a buzz, moving mouth resonances and breath. They speak when hit, scared, jumping, biting, picked up, landing or when you become them, and now and then when you are close. One idle voice at a time, 4 to 10 seconds apart.
 - Sloplings are solid (`bump`): trucks, trains, junk, loose bricks, walls, animals, people and each other. A slow truck shoves them, a fast one sends them flying and loses a little speed.
 - There are 18, not 63. Touching one makes it hop and talk; it no longer multiplies. Extra ones from a train wreck leave after about 14 seconds, and there are never more than about 26.
+
+## Chip Upback
+
+You are Chip: straw hat, round white glasses, a red beard that ends silver, a blue plaid shirt. He is kind 4 of the drawn people in `src/cast.js` (kind 6 is the same man without his head, for when he wears an animal's). While you drive he sits on the roof; at the helm he stands on the boat; on foot he is you. He is first on the left edge. Everyone who joins is a Chip in a shirt of their own colour.
+
+## Playing in the same yard
+
+Touch the small square code at the top of the screen. A code slides in at the left edge. Point the other phone's camera at it, or touch it to send the link. Play goes on behind it; it leaves when somebody arrives, or when you flick it off the edge. Up to four.
+
+## Christmas
+
+`src/xmas.js`. A tree of pressed cars stands between the beach and the yard. In December and the first week of January it snows, and the film plays once when you come near. Touch the tree to see it again; touch the screen to stop it. Add `?xmas` to the address for snow in any month. The Kettle, where Great-Aunt Marvelle lives, is hidden far to the north. Knock three times.
