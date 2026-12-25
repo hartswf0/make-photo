@@ -119,7 +119,11 @@ Rule: no menu, panel or card is ever drawn over the world. Anything you can choo
 
 ## Chip Upback
 
-You are Chip: straw hat, round white glasses, a red beard that ends silver, a blue plaid shirt. He is kind 4 of the drawn people in `src/cast.js` (kind 6 is the same man without his head, for when he wears an animal's). While you drive he sits on the roof; at the helm he stands on the boat; on foot he is you. He is first on the left edge. Everyone who joins is a Chip in a shirt of their own colour.
+You are Chip, a brick-toy man: straw hat, round white glasses, a red beard that ends silver, a blue check shirt, legs that swing from a hinge. The figures are in `src/folk.js`; `src/cast.js` draws them. He has seven expressions (happy, grin, shock, grit, sad, smirk, sleep) and `mood` picks one from what is happening to him. While you drive he sits on the roof; at the helm he stands on the boat; on foot he is you. Everyone who joins is a Chip in a shirt of their own colour.
+
+## Paintball
+
+`src/paint.js`. On foot, hold PAINT. He turns to the nearest thing in front of him and fires. Paint stays where it lands, on trucks, sloplings, the tree, the motorhome and the ground, and moves with it. The other players see it too.
 
 ## Playing in the same yard
 
@@ -127,4 +131,4 @@ Touch the small square code at the top of the screen. A code slides in at the le
 
 ## Christmas
 
-`src/xmas.js`. A tree of pressed cars stands between the beach and the yard. In December and the first week of January it snows, and the film plays once when you come near. Touch the tree to see it again; touch the screen to stop it. Add `?xmas` to the address for snow in any month. The Kettle, where Great-Aunt Marvelle lives, is hidden far to the north. Knock three times.
+`src/xmas.js`. Between the beach and the yard: a tree, presents, and Great-Aunt Marvelle's motorhome with its awning, fire drum and flamingos. In December and the first week of January it snows, and the film plays once when you come near. Touch the presents to see it again; touch the screen to stop it. Add `?xmas` to the address for snow in any month. The tree is Wood Chip. Touch him and you are the tree. Knock three times on the motorhome.
