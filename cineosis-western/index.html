@@ -154,6 +154,78 @@ body:has(#build:not([hidden])) footer{padding-bottom:env(safe-area-inset-bottom)
 #compare .cmpRail.cmpTop button{min-width:37px}
 @media(max-width:360px){#compare .cmpBottom button{padding:0 5px}#compare #cmpPlay{min-width:80px}}
 @media(orientation:landscape) and (max-height:330px){#compare[open]{grid-template-rows:36px minmax(0,1fr) 37px 17px}#compare{--bar:30px}#compare .cmpBottom button{min-height:36px}}
+#compare{color-scheme:dark;--hud:42px;--lane:36px;background:#090908}
+#compare[open]{grid-template-rows:var(--hud) minmax(0,1fr) 45px 30px}
+#compare .cmpRail{gap:6px}
+#compare .cmpTop{background:#151512;padding-inline:7px}
+#compare .cmpTop button{min-height:100%}
+#compare select{font-size:16px;height:calc(var(--hud) - 5px)}
+#compare #cmpView{width:106px;height:38px;font-size:13px}
+#compare #cmpPlay{width:104px;font-size:12px;min-height:40px}
+#compare #cmpRepeat{padding:0;width:38px}
+#cmpLanes section{grid-template-rows:var(--lane) minmax(0,1fr)}
+#compare .cmpFrame{width:100%;height:100%;aspect-ratio:auto;display:grid;place-items:center}
+#compare #cmpStage{container-type:size;background:#050505}
+#cmpStage #canvas,#cmpStage #still{inset:auto;position:relative;width:min(100cqw,177.778cqh);height:min(100cqh,56.25cqw)}
+#compare #cmpStage #still[hidden],#compare #cmpStage #canvas[hidden]{display:none}
+#compare .cmpRail strong{white-space:nowrap;display:flex;align-items:center;gap:5px}
+#compare .cmpRail strong:before{content:'';display:block;width:6px;height:6px;box-shadow:inset 0 0 0 1px currentColor;border-radius:50%}
+#compare .cmpRail strong[data-state=live]:before,#compare[data-play=on] #cmpStage + strong:before,#compare[data-play=on] #cmpLanes section:first-child strong:before{background:currentColor}
+#compare .cmpRail strong[data-state=late]:before{border-radius:0;transform:rotate(45deg);background:#ff754d}
+#compare .cmpRail strong[data-state=loading]:before{border-radius:1px;background:repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 3px)}
+#compare #cmpClock{font-weight:bold;color:#eee1c5;letter-spacing:.04em;font-size:12px;text-align:center}
+#cmpFoot{display:flex;justify-content:center;align-items:center;gap:9px;background:#151512;padding-inline:5px}
+#compare #cmpHint{color:#d3ccb8;font-size:11px;overflow:hidden;text-overflow:ellipsis;min-width:0;white-space:nowrap;display:block}
+#compare #cmpRetry{height:100%;min-height:0;color:var(--accent);border-left:1px solid #504e44;padding:0 9px}
+#compare #cmpRetry[hidden]{display:none}
+#cmpTrack{position:relative;flex:1;min-width:0;display:flex;align-items:center;max-width:740px}
+#cmpMarks{display:flex;position:absolute;inset:auto 7px;gap:1.5px;height:12px;pointer-events:none}
+#cmpMarks i{background:#4c4940}
+#cmpMarks i.done{background:#bc873e}
+#cmpMarks i.now{background:#ffb338}
+#compare #cmpSeek{width:100%;max-width:none;position:relative;margin:0;appearance:none;-webkit-appearance:none;background:transparent;cursor:ew-resize;border:none;padding:0;touch-action:none}
+#compare #cmpSeek::-webkit-slider-runnable-track{height:12px;background:transparent;border:0}
+#compare #cmpSeek::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;height:24px;width:12px;background:#fff7e6;border:2px solid #201b12;border-radius:4px;margin-top:-6px}
+#compare #cmpSeek::-moz-range-track{background:transparent}
+#compare #cmpSeek::-moz-range-thumb{height:22px;width:10px;background:#fff7e6;border:2px solid #201b12;border-radius:4px}
+@media(orientation:portrait),(max-width:559px){
+ #compare[data-view=all] #cmpLanes{grid-template-rows:1fr 1fr minmax(calc(200px + var(--lane)),1fr)}
+ #compare[data-view=yt] #cmpLanes{grid-template-rows:1fr minmax(calc(200px + var(--lane)),1fr)}
+}
+@media(max-width:460px){
+ #compare .cmpRail{gap:3px;padding-inline:5px}
+ #compare #cmpPlay{min-width:82px;width:92px;font-size:11px;padding:0 4px}
+ #compare #cmpView{width:90px;font-size:12px;padding:0 3px}
+ #compare #cmpClock{letter-spacing:0}
+ #compare #cmpHint{font-size:10px}
+}
+@media(min-height:770px){#compare{--hud:50px;--lane:41px}#compare[open]{grid-template-rows:var(--hud) minmax(0,1fr) 52px 35px}}
+@media(orientation:landscape) and (max-height:390px),(max-height:660px) and (orientation:portrait){
+ #compare{--hud:38px;--lane:30px}
+ #compare[open]{grid-template-rows:var(--hud) minmax(0,1fr) 40px 24px}
+}
+@media(orientation:landscape) and (max-height:340px){
+ #compare{--hud:34px;--lane:25px}
+ #compare[open]{grid-template-rows:var(--hud) minmax(0,1fr) 36px 20px}
+ #compare .cmpBottom button,#compare #cmpPlay,#compare #cmpView,#compare #cmpSeek{min-height:32px;height:32px}
+}
+@media(max-width:400px){
+ #compare #cmpView{width:73px;min-width:0}
+ #compare #cmpPlay{width:81px}
+ #compare #cmpRepeat{min-width:34px;width:34px}
+ #compare .cmpBottom{gap:2px;padding-inline:3px}
+}
+@media(orientation:landscape) and (max-width:790px){
+ #compare #cmpReset{font-size:0!important;min-width:26px;padding:0 3px}
+ #compare #cmpReset:after{content:'↺';font-size:18px}
+ #compare #cmpClock{font-size:11px;letter-spacing:0;padding:0}
+ #compare #cmpLanes .cmpRail{gap:2px;padding-inline:3px}
+ #compare #cmpLanes .cmpRail strong{font-size:9px;letter-spacing:0;gap:2px}
+ #compare .srcPick span{font-size:10px}
+ #compare #originalYT{font-size:0;min-width:34px;padding:0 3px}
+ #compare #originalYT:after{content:'Orig ↗';font-size:9px}
+}
+
 </style>
 <header><div class="group"><svg class="logo" viewBox="0 0 40 32"><path d="M1 28h38v3H1zM6 22h29v4H6zm5-6h19v4H11zm4-5h10v3H15zM8 3h4v4H8zm20 0h4v4h-4zM3 11h5v3H3zm29 0h5v3h-5zM18 0h4v6h-4z"/></svg><b>CINEOSIS<i> LAB</i></b><span class="tag hdr">LDraw Western &nbsp; / &nbsp; 01</span></div>
 <nav><button data-tab="chapters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h7v6H3zM14 4h7v6h-7zM3 14h7v6H3zM14 14h7v6h-7z"/></svg> Patches</button><button data-tab="crate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18l-2 12H5zM5 8V5h14v3M8 5V3h8v2M10 12h4"/></svg> Crate</button><button data-tab="export"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg> Export</button></nav></header>
@@ -170,7 +242,7 @@ body:has(#build:not([hidden])) footer{padding-bottom:env(safe-area-inset-bottom)
 <div class="group"><span id="reinlabel">REINS</span><input type="range" min="0" max="100" value="72" id="rein" aria-label="Rein slack, release above 85"></div>
 <button id="audio" class="accent" aria-pressed="true" aria-label="Sound effects" title="Sound effects"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg> <span class="wide">Foley</span></button></div>
 <div id="strip"></div></footer>
-<dialog id="compare" aria-label="Compare this scene">
+<dialog id="compare" aria-label="21-scene comparison">
  <div class="cmpRail cmpTop">
   <b>Compare</b>
   <button id="cmpPrev" aria-label="Previous scene"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5L8 12l11 7zM5 5v14"/></svg></button>
@@ -184,21 +256,21 @@ body:has(#build:not([hidden])) footer{padding-bottom:env(safe-area-inset-bottom)
    <div class="cmpFrame" id="cmpStage"></div>
   </section>
   <section id="cmpA">
-   <div class="cmpRail"><strong>Archive</strong><label class="srcPick"><span id="cmpArcTitle"></span><select id="cmpArchive" aria-label="Archive reel or shot"></select></label><a target="_blank" rel="noopener" id="cmpIA" aria-label="Open archive source">↗</a></div>
+   <div class="cmpRail"><strong id="arcFlag">Archive</strong><label class="srcPick"><span id="cmpArcTitle"></span><select id="cmpArchive" aria-label="Archive reel or shot"></select></label><a target="_blank" rel="noopener" id="cmpIA" aria-label="Open archive source">↗</a></div>
    <div class="cmpFrame" id="aScreen"></div>
   </section>
   <section id="cmpY">
-   <div class="cmpRail"><strong>YouTube</strong><label class="srcPick"><span id="cmpRefTitle"></span><select id="cmpRef" aria-label="YouTube version"></select></label><a id="originalYT" href="#" target="_blank" rel="noopener" hidden>Original ↗</a><a target="_blank" rel="noopener" id="cmpYT" aria-label="Watch on YouTube">↗</a></div>
+   <div class="cmpRail"><strong id="ytFlag">YouTube</strong><label class="srcPick"><span id="cmpRefTitle"></span><select id="cmpRef" aria-label="YouTube version"></select></label><a id="originalYT" href="#" target="_blank" rel="noopener" hidden>Original ↗</a><a target="_blank" rel="noopener" id="cmpYT" aria-label="Watch on YouTube">↗</a></div>
    <div class="cmpFrame" id="yScreen"></div>
   </section>
  </div>
  <div class="cmpRail cmpBottom">
   <button id="cmpPlay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4L20 12 6 20z"/></svg> Play all</button>
-  <input id="cmpSeek" type="range" min="0" max="11" step="0.08333333333" value="0" aria-label="Shared playback position in scene">
-  <button id="cmpRepeat" aria-label="Return to cue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8a8.5 8.5 0 1 1 0 8M4 3v6h6"/></svg></button>
+  <div id="cmpTrack"><div id="cmpMarks" aria-hidden="true"></div><input id="cmpSeek" type="range" min="0" max="228" step="0.08333333333" value="0" aria-label="Position in the 3 minute 48 second film"></div>
+  <button id="cmpRepeat" aria-label="Return to beginning of film"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8a8.5 8.5 0 1 1 0 8M4 3v6h6"/></svg></button>
   <select id="cmpView" aria-label="Visible players"><option value="all">All 3</option><option value="arc">+ Archive</option><option value="yt">+ YouTube</option></select>
  </div>
- <div id="cmpHint" aria-live="polite"></div>
+ <div id="cmpFoot"><span id="cmpHint" role="status"></span><button id="cmpRetry" hidden>Retry</button></div>
 </dialog>
 <dialog id="theater" aria-label="Videos">
 <div class="rail"><b>CINEOSIS LAB</b><button id="videoClose" aria-label="Close videos">Close <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
@@ -1403,7 +1475,7 @@ const matchedPhone=matchMedia("(pointer:coarse)").matches
 function draw(){
  sync()
  if(!drawGL)return
- let {width:w,height:h}=(canvas.parentElement||stage).getBoundingClientRect(),dpr=Math.min(devicePixelRatio,matchedPhone?(running||paired?1.6:2.25):3,Math.sqrt((running||paired?1100000:2000000)/(w*h)))
+ let {width:w,height:h}=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio,matchedPhone?(running||paired?1.6:2.25):3,Math.sqrt((running||paired?1100000:2000000)/(w*h)))
  let a=Math.round(w*dpr),b=Math.round(h*dpr)
  if(a!==canvas.width||b!==canvas.height){canvas.width=a;canvas.height=b}
  let options={poster,slack,buck,zoom,spin,tilt,paper:mode==='paper',inspect:mode==='inspect'}
@@ -1584,7 +1656,6 @@ window.addEventListener('hashchange',()=>{if(location.hash==='#videos')videos();
 // The film canvas moves into the comparison desk. Keep a single WebGL context.
 const [reels,refTitles]=[{"A01": {"url": "https://archive.org/download/010112-001/010112_001.ia.mp4", "id": "010112-001", "duration": 941.81, "title": "Home movie: 010112_001: 1950s road trip Las Vegas and desert southwest"}, "A02": {"url": "https://archive.org/download/AmericasWildHorses/Nature.S05E14.Americas.Wild.Horses.1987.VHSRip.AAC2.0.x264-rattera.mp4", "id": "AmericasWildHorses", "duration": 3303.87, "title": "America's Wild Horses"}, "A03": {"url": "https://archive.org/download/hells-hinges-1916_202507/Hell%27s%20Hinges%20%281916%29.mp4", "id": "hells-hinges-1916_202507", "duration": 3815.68, "title": "Hell's Hinges (1916)"}, "A04": {"url": "https://archive.org/download/SallieGardnerAtGallop/SallieGardnerAtAGallop.mp4", "id": "SallieGardnerAtGallop", "duration": 1.5, "title": "Sallie Gardner at Gallop"}, "A05": {"url": "https://archive.org/download/American1955/American1955.mp4", "id": "American1955", "duration": 791.79, "title": "American Harvest (Part I)"}, "A06": {"url": "https://archive.org/download/xd-30512-discovery-1968-the-grand-canyon-vwr/XD30512%2BDiscovery%2B1968%2BThe%2BGrand%2BCanyon_vwr.mp4", "id": "xd-30512-discovery-1968-the-grand-canyon-vwr", "duration": 1347.69, "title": "\" THE GRAND CANYON \" (1968) EDUCATIONAL / TRAVEL FILM WITH BILL OWEN   ARIZONA NATIONAL PARK XD30512"}, "A07": {"url": "https://archive.org/download/Adventures_of_Gallant_Bess/Adventures_of_Gallant_Bess.mp4", "id": "Adventures_of_Gallant_Bess", "duration": 4274.48, "title": "Adventures of Gallant Bess"}, "A08": {"url": "https://archive.org/download/DesertVe1958/DesertVe1958.mp4", "id": "DesertVe1958", "duration": 833.57, "title": "Desert Venture (Part I)"}, "A09": {"url": "https://archive.org/download/PET1001_R-5C/PET1001_R-5C.mp4", "id": "PET1001_R-5C", "duration": 270.18, "title": "[Western Film Scenes]"}, "A10": {"url": "https://archive.org/download/0884_Plow_that_Broke_the_Plains_The_16_30_36_10/0884_Plow_that_Broke_the_Plains_The_16_30_36_10_3mb.mp4", "id": "0884_Plow_that_Broke_the_Plains_The_16_30_36_10", "duration": 1530.64, "title": "Plow that Broke the Plains, The", "clip": {"url": "https://pub-075ff01374c04555b51c9bc50f258b42.r2.dev/sources/c55a0283-7f93-5e05-adaf-b9bdcb365f37/v4-conditional-luna-1/clips/02374e7b-44b4-5191-9705-9f393e9f2e16.mp4?v=2026-08-26%2013%3A20%3A19.207186%2B00", "title": "1960 Corvair Uses Stream As Roadbed", "duration": 5.84, "at": 26.193}}, "A11": {"url": "https://archive.org/download/66274-summer-olympics-xi-berlin-germany-1936-vwr/66274%2BSummer%2BOlympics%2BXI%2BBerlin%2BGermany%2B1936_vwr.mp4", "id": "66274-summer-olympics-xi-berlin-germany-1936-vwr", "duration": 3335.34, "title": "“ XI OLYMPICS \" 1936 SUMMER OLYMPIC GAMES   BERLIN, GERMANY  TRACK & FIELD / EQUESTRIAN EVENTS 66274"}, "A12": {"url": "https://archive.org/download/sHrUVGpp605DAHm4ZDet85l9bX59nw/tmp2jo6k9wx.mp4", "id": "sHrUVGpp605DAHm4ZDet85l9bX59nw", "duration": 1273.32, "title": "“SEABISCUIT” 1930s CAREER OF SEABISCUIT, FAMOUS RACEHORSE & TRIPLE CROWN WINNER  DOCUMENTARY XD8125"}, "A13": {"url": "https://archive.org/download/RidersofDestiny_/RidersofDestiny.mp4", "id": "RidersofDestiny_", "duration": 3165.58, "title": "Riders of Destiny"}, "A14": {"url": "https://archive.org/download/the-iron-horse-1924/The_Iron_Horse_%281924%29.mp4", "id": "the-iron-horse-1924", "duration": 8961.05, "title": "The Iron Horse (1924)"}, "A15": {"url": "https://archive.org/download/Tumbleweeds/MyMovie-Tumbleweeds_512kb.mp4", "id": "Tumbleweeds", "duration": 4789.52, "title": "Tumbleweeds"}, "A16": {"url": "https://archive.org/download/queerosities_diving_horses/queerosities_diving_horses.mp4", "id": "queerosities_diving_horses", "duration": 68.23, "title": "Queerosities - Diving Horses"}, "A17": {"url": "https://archive.org/download/The_General_Buster_Keaton/The_General.mp4", "id": "The_General_Buster_Keaton", "duration": 4723.85, "title": "The General (complete & clearer) (1926)", "clip": {"url": "https://pub-075ff01374c04555b51c9bc50f258b42.r2.dev/sources/71fe9022-1750-5cb9-b997-846d5e404dde/v3-ffmpeg-openclip-1/clips/6f9f2fb6-e18d-5da7-9bb2-8392cbad09ef.mp4?v=2026-08-26%2004%3A53%3A14.345602%2B00", "title": "This Is My Railroad (Part I)", "duration": 25.292, "at": 179.88}}, "A18": {"url": "https://archive.org/download/WildHorsePhantom/WildHorsePhantom.mp4", "id": "WildHorsePhantom", "duration": 3278.72, "title": "Wild Horse Phantom"}, "A19": {"url": "https://archive.org/download/CityWate1941/CityWate1941.mp4", "id": "CityWate1941", "duration": 639.44, "title": "City Water Supply", "clip": {"url": "https://pub-075ff01374c04555b51c9bc50f258b42.r2.dev/sources/370791ea-07c0-579b-a041-5436fd4f597b/v4-conditional-luna-1/clips/b4aa8b5f-21d7-547e-b489-a7d0199c6b8a.mp4?v=2026-08-26%2019%3A50%3A22.652461%2B00", "title": "Story of a City: New York", "duration": 5.606, "at": 699.566}}, "A20": {"url": "https://archive.org/download/dreamofthewildhorses_202601/dreamofthewildhorses.mp4", "id": "dreamofthewildhorses_202601", "duration": 572.65, "title": "Dream of The Wild Horses"}, "A21": {"url": "https://archive.org/download/gov.fws.aws.3.4/gov.fws.aws.3.4_512kb.mp4", "id": "gov.fws.aws.3.4", "duration": 1779.18, "title": "Celebrating Chincoteague National Wildlife Refuge", "clip": {"url": "https://pub-075ff01374c04555b51c9bc50f258b42.r2.dev/sources/43465a1a-2efa-58be-be0d-afa328b05b8d/v4-conditional-luna-1/clips/ef2cc7fc-6405-5f81-b56f-60627c3673fc.mp4?v=2026-08-26%2013%3A33%3A01.848131%2B00", "title": "Celebrating Chincoteague National Wildlife Refuge", "duration": 19.92, "at": 533.967}, "pony": {"url": "https://pub-075ff01374c04555b51c9bc50f258b42.r2.dev/sources/43465a1a-2efa-58be-be0d-afa328b05b8d/v4-conditional-luna-1/clips/37b157ab-a9c9-5670-8955-ed3a16b5b5da.mp4?v=2026-08-26%2013%3A33%3A01.848131%2B00", "href": "https://www.movingimagearchive.com/sources/celebrating-chincoteague-national-wildlife-refuge-43465a1a?clip=37b157ab-a9c9-5670-8955-ed3a16b5b5da", "duration": 28.829}}}, {"QDoFqvCS3Y4": "America – A Horse With No Name (Official Music Video)", "na47wMFfQCo": "America - A Horse With No Name (Official Audio)", "0Ahn7dSjid4": "A FISTFUL OF DOLLARS Movie Clip - My Mule Don't Like Laughing (1964) Clint Eastwood Western Movie HD", "pB7zjxKtQ-c": "Clint Eastwood’s Most Iconic Movie Lines Compilation | MGM", "MIlGqjUH_cc": "Two Mules For Sister Sara | Soundtrack Suite (Ennio Morricone)", "Y4OaWHh8zCU": "Words of Wisdom (Clint Eastwood in \"Two Mules for Sister Sara\")", "FmCNFbNiGrU": "Clint Eastwood’s Iconic Riding And High-Stakes Action in Joe Kidd (1972) | Full Throttle", "Trzsn_kX3Gs": "The Stranger Rides Into Town | High Plains Drifter (4K)", "8IhindipjIM": "High Plains Drifter - Eastwood rides into town", "JRLqnia8mpM": "The Outlaw Josey Wales | Trading Post Showdown | Warner Classics", "hRwSjDcnCmI": "The Outlaw Josey Wales | Josey Meets Lone Watie | Warner Bros. Rewind", "atzmdijMfRY": "Endeavor to Persevere", "4VBMRb7TsWM": "Clint Eastwood intro scene - Pale Rider", "E_fyA3QYSYc": "His name was death & hell followed with him - Pale Rider", "R_Yx1PHMr0k": "Pale Rider (1985) - The stranger reveals himself to be Preacher", "aKqJ-f0K1fg": "Unforgiven 1992- Kids left home", "2X0044_jxFo": "Clint Eastwood UNFORGIVEN (HQ) Given to Mistreating Animals", "yuLxm1X2HX0": "CRY MACHO - Clint Eastwood Rides Again Featurette", "FiO1YByb8EM": "CRY MACHO - Opening Scene | Clint Eastwood", "CJGJHcq1txQ": "Clint Eastwood Appearance on The Tonight Show Starring Johnny Carson - 04/03/1973 - Pt. 02", "1AJATDC6Q14": "Johnny Carson Asked Clint Eastwood About That Horse Twice", "z7OejQudjdE": "Why Clint Eastwood Avoided Yelling “Action!”", "XYfiQ9pbKys": "Remembering Clint Eastwood (1930–2026)", "yg8QRYd9Ey8": "The 2 Words Clint Eastwood Says Instead of \"Action\" #shorts", "rzTQQSKfMV0": "Spirit - Stallion Of The Cimarron (Opening Scene)", "q9ikblV9Cyg": "Here I Am | Spirit: Stallion of the Cimarron | TUNE", "KHQBxBf63T8": "Spirit: Stallion of the Cimarron - Homeland Opening (Scene with Score Only)", "-Kztqrjp2yw": "Spirit (2002) - Breaking Spirit Scene (3/10) | Movieclips", "1h12MfavAhA": "Spirit Breaks Free | Spirit: Stallion of the Cimarron (2002) | Family Flicks", "IMfw3pzoBxw": "The Best Of Spirit and Little Creek | Spirit Stallion of the Cimarron (2002) | Cinemation", "CIjkIQ9FQRo": "Spirit and the Native Americans | Spirit: Stallion of the Cimarron (2002) | Family Flicks", "NZ6dDwdTVQk": "Spirit saves Rain | Spirit: Stallion of the Cimarron | CLIP", "IF6dc_ynqVY": "Spirit Saves Rain! | Spirit: Stallion of the Cimarron (2002)", "PiDhR5_KZuQ": "Attack On The Village | Spirit: Stallion of the Cimarron (2002) | Family Flicks", "XWe2ab6aDgw": "Spirit's Great Escape | Spirit: Stallion of the Cimarron (2002) | Screen Bites", "0J4K03Owgwc": "Spirit (2002) - Canyon Chase Scene (9/10) | Movieclips", "CDWYMAOzubo": "SPIRIT (2002) Scene: 'The Leap'", "k1EdcUDl4Gw": "Spirit Stallion Of The Cimarron - End Scene", "KhS2-vKr1JY": "Spirit (2002) - Finally Home Scene (10/10) | Movieclips", "FDD-bnpjwIM": "The dead pool Opening scene", "95fwccrwJyo": "The Dead pool 1988 Toy car bombing scene", "gijHaltKQTQ": "😎🔫 The Dead Pool 1988 Dirty Harry's Elevator Trap & Street Showdown", "zeeJpGiz6-0": "\"You wanna know what a real criminal is?\" - 1990 The Rookie", "nzeQlLwPVmw": "What would Liesl do after Nick spat water to her", "1RQnUOnHtOE": "The Gauntlet 1977 \"Haul ass\" Ben Hijacks a bus scene", "ALtkgzVknHk": "The Gauntlet - Theatrical Trailer", "93n203GRSYM": "A Tribute to Clint Eastwood | Where Eagles Dare – A Legendary Classic!", "w1_QYo9FyY8": "Where Eagles Dare: Part 2", "d01lr4KHUjk": "Changeling | Angelina Jolie \"That Is Not My Son\"", "IF5hwg4FNEU": "Changeling Official Trailer #1 - John Malkovich Movie (2008) HD", "XP9cfQx2OZY": "The Good, the Bad & the Ugly Finale", "QpVaoA8RfIk": "The Good, the Bad and the Ugly (1966) | Cemetery Scene | MGM Studios", "aEuUJdF7ph0": "Ennio MORRICONE (Il Triello / The Good The Bad and the Ugly) Bluray HD Film", "KALhynXxKp0": "Do you feel lucky, punk? #DirtyHarry #ClintEastwood", "IKFthgUbCdY": "Dirty Harry (1/10) Movie CLIP - That's My Policy (1971) HD", "J1JZkimM4vA": "Pale Rider | Preacher Takes on LaHood's Gang | Warner Classics", "pZNHc6o8wjU": "Unforgiven | I'm Here to Kill You, Little Bill | Warner Classics", "7_uvEuNwUj4": "Unforgiven (9/10) Movie CLIP - I'm Here to Kill You (1992) HD", "Nn3gdH0nI9g": "Clint Eastwood — \"Get off my lawn\" (Gran Torino, 2008) — RIP Legend", "s4MLZ4WsXc4": "Clint Eastwood Collection | \"Gran Torino\" - No More | Warner Bros. Entertainment", "HE_yd4EBa-o": "FOR A FEW DOLLARS MORE Clip - \"Two Cards\" (1965) Clint Eastwood", "0i8a5HfcPY8": "FOR A FEW DOLLARS MORE Clip - \"Going Alone\" (1965) Clint Eastwood"}]
 const desk=$('compare'),board=$('cmpStage'),av=$('aScreen'),yv=$('yScreen')
-let ci=0,span=0,elapsed=0,paired=false,started=0,arc=null,cue=0,arcDuration=0,arcPick=[],watchTimer
 const stamp=t=>pad(Math.floor(t/60))+':'+pad(Math.floor(t%60))
 function filmReels(a){
  const data=reels[a[0]],list=[]
@@ -1598,158 +1669,6 @@ function filmReels(a){
 function selectOptions(el,rows,value=0){
  el.replaceChildren(...rows.map(([s,v])=>new Option(s,v)));el.value=String(value)
 }
-let apiReady=null,yt=null,ytReady=false,ytCue=0,ytProblem='',waiting=0,holdingYT=false,heldArc=false,seekMark=null,seekStarted=0,arcIssue='',lastCorrection=-1000,stallTime=0,stallPoint=-1
-const wantYT=()=>desk.dataset.view!=='arc',wantArc=()=>desk.dataset.view!=='yt'
-function hint(s){
- let text=s||(wantYT()&&ytProblem)||(wantArc()&&arcIssue)||(paired?'Playing together · drag to seek':'Play together · muted start · loops this scene')
- if($('cmpHint').textContent!==text)$('cmpHint').textContent=text
-}
-function api(){
- if(window.YT?.Player)return Promise.resolve()
- if(!apiReady)apiReady=new Promise((resolve,reject)=>{
-  window.onYouTubeIframeAPIReady=resolve
-  const script=document.createElement('script')
-  script.src='https://www.youtube.com/iframe_api'
-  script.onerror=()=>{apiReady=null;reject(Error('YouTube API unavailable'))}
-  document.head.append(script)
- })
- return apiReady
-}
-function stopPair(note){
- paired=false;holdingYT=heldArc=false;seekMark=null;waiting=0;stallTime=0
- if(arc){arc.pause();arc.playbackRate=1}
- if(ytReady)yt.pauseVideo()
- $('cmpPlay').innerHTML=icons.play+(desk.dataset.view==='all'?' Play all':' Play')
- hint(typeof note==='string'?note:'')
-}
-function showElapsed(t){
- elapsed=cl(t,0,span-1/120)
- const n=Math.floor(elapsed*12)
- if(n!==Math.floor((T-C.p[ci][0])*12)||I!==ci){go(C.p[ci][0]+n/12+.0001,true);dirty=true}
- $('cmpSeek').value=elapsed
- $('cmpClock').textContent=elapsed.toFixed(1)+' / '+span+'s'
-}
-function arcTime(){return cue+elapsed%Math.max(.01,arcDuration-cue)}
-function alignArc(){
- if(arc&&arc.readyState>=1&&!arc.error&&Math.abs(arc.currentTime-arcTime())>.054)arc.currentTime=arcTime()
-}
-function playArc(){
- const v=arc
- if(!v||v.error)return
- heldArc=false
- v.play().catch(e=>{
-  if(arc===v&&paired&&e.name!=='AbortError')stopPair('Archive blocked · tap Play again or choose + YouTube')
- })
-}
-function cueYT(force=false){
- if(!ytReady)return
- if(force||Math.abs(yt.getCurrentTime()-ytCue-elapsed)>.16){
-  seekMark=elapsed;seekStarted=performance.now()
-  yt.seekTo(ytCue+elapsed,true)
- }
- if(paired){yt.mute();yt.playVideo()}
- else yt.pauseVideo()
-}
-function playPair(){
- if(paired){stopPair();return}
- if(elapsed>=span-.1)showElapsed(0)
- if(wantYT()&&ytProblem&&!ytReady)loadYT()
- if(wantArc()&&(!arc||arc.error)){if(!arc)$('cmpArchive').value='0';loadArchive()}
- paired=true;waiting=performance.now();started=waiting-elapsed*1000
- stallTime=0;stallPoint=-1;lastCorrection=-1000
- $('cmpPlay').innerHTML=icons.pause+' Pause'
- if(arc){arc.muted=true;alignArc();playArc()}
- cueYT()
- hint('Starting players…')
-}
-function compareTick(now){
- if(!desk.open||!paired)return
- const useY=wantYT(),useA=wantArc()
- const arcOk=!useA||(arc&&arc.readyState>=2&&!arc.seeking&&!arc.error)
- if(useA&&arc?.error){stopPair('Archive unavailable · retry or choose + YouTube');return}
- let pos=elapsed
- if(useY&&ytReady){
-  pos=yt.getCurrentTime()-ytCue
-  if(seekMark!==null&&Math.abs(pos-seekMark)<.65)seekMark=null
-  if(seekMark!==null&&now-seekStarted>4500){
-   stopPair('YouTube missed the cue · reset or choose + Archive');return
-  }
-  if(!arcOk&&yt.getPlayerState()===1&&!holdingYT){
-   holdingYT=true;yt.pauseVideo()
-  }else if(arcOk&&holdingYT){holdingYT=false;yt.playVideo()}
- }
- const yOk=!useY||(ytReady&&yt.getPlayerState()===1&&seekMark===null&&pos>=-.06)
- if(!arcOk||!yOk){
-  if(!waiting)waiting=now
-  if(!yOk&&arcOk&&arc&&!heldArc&&!arc.paused){heldArc=true;arc.pause();alignArc()}
-  if(now-waiting>25000){
-   stopPair(!arcOk?'Archive stalled · retry or choose + YouTube':'YouTube stalled · retry or choose + Archive');return
-  }
-  hint(!arcOk?'Waiting for archive…':'Waiting for YouTube…')
-  return
- }
- if(waiting){started=now-elapsed*1000;waiting=0;hint()}
- if(!useY)pos=arcDuration-cue>=span?arc.currentTime-cue:(now-started)/1000
- if(pos>=span-.009||pos<-.35){
-  showElapsed(0);started=now;waiting=now;stallTime=0
-  alignArc();cueYT(true);if(arc)playArc()
-  return
- }
- if(Math.abs(pos-stallPoint)>.008){stallTime=now;stallPoint=pos}
- if(stallTime&&now-stallTime>2500){stopPair('Paused · tap Play to resume together');return}
- showElapsed(pos)
- if(arc){
-  if(heldArc){alignArc();playArc()}
-  else if(arc.paused&&!arc.ended&&!arc.seeking){stopPair();return}
-  const drift=arcTime()-arc.currentTime
-  if(Math.abs(drift)>.32&&now-lastCorrection>750){lastCorrection=now;alignArc()}
-  else {
-   const rate=Math.abs(drift)<.055?1:cl(1+drift*.64,.88,1.12)
-   if(Math.abs(arc.playbackRate-rate)>.008)arc.playbackRate=rate
-  }
- }
-}
-function dropArchive(){
- const v=arc;arc=null;clearTimeout(watchTimer)
- if(v){v.pause();v.removeAttribute('src');v.load()}
- av.replaceChildren()
-}
-function loadArchive(){
- stopPair();dropArchive();arcIssue=""
- if(desk.dataset.view==='yt')return
- let o=arcPick[+$('cmpArchive').value]
- $('cmpArcTitle').textContent=o.name;$('cmpIA').href=o.href
- if(!o.url){
-  av.innerHTML='<div class="retry">'+link(o.name,o.href)+button('Back to video','return')+'</div>'
-  av.querySelector('button').onclick=()=>{$('cmpArchive').value='0';loadArchive()}
-  stopPair();hint('Original source page only. Choose Back to video.');return
- }
- cue=o.at;arcDuration=o.duration
- const v=arc=document.createElement('video')
- v.controls=true;v.playsInline=true;v.defaultMuted=v.muted=true;v.preload='metadata'
- v.loop=arcDuration<span;v.className='loading';if(arcDuration<3)v.preload='auto'
- v.title=o.name;v.setAttribute('aria-label',o.name)
- v.onloadedmetadata=()=>{
-  if(arc!==v)return
-  arcDuration=isFinite(v.duration)?v.duration:o.duration
-  if(cue>=arcDuration)cue=0
-  alignArc()
- }
- v.onloadeddata=()=>{if(arc===v){v.className='';clearTimeout(watchTimer);if(!paired)hint()}}
- v.onplaying=()=>{if(arc===v&&paired&&!v.loop&&v.currentTime<cue-.3)alignArc()}
- v.onended=()=>{if(arc===v&&paired){alignArc();v.play().catch(()=>{})}}
- v.onerror=()=>{
-  if(arc!==v)return
-  clearTimeout(watchTimer)
-  av.innerHTML='<div class="retry">Archive stream unavailable<div>'+button('Retry','retry')+link('Open ↗',o.href)+'</div></div>'
-  av.querySelector('button').onclick=loadArchive
-  arcIssue='Archive unavailable · retry or choose + YouTube';stopPair(arcIssue)
- }
- v.src=o.url+'#t='+arcTime().toFixed(3)
- av.append(v)
- watchTimer=setTimeout(()=>{if(arc===v&&v.readyState<2&&!paired){v.className='';hint('Still loading? Tap the archive player or ↗.')}},12000)
- hint()
-}
 const embedAlternate={"C12": "q9ikblV9Cyg", "E07": "E_fyA3QYSYc", "E02": "Y4OaWHh8zCU", "S02": "QDoFqvCS3Y4"}
 function version(i){
  const r=ref(i)
@@ -1762,81 +1681,348 @@ function startAt(i,id){
  if(i===20&&r[0]==='C17')return 205
  return r[5]
 }
+// One session for the whole picture. Loading and source failures are lane-local.
+let ci=0,span=0,elapsed=0,paired=false,finished=false,baseWall=0,deadline=0,priming=false
+let arc=null,spare=null,cue=0,arcDuration=0,arcPick=[],arcIssue='',arcSeek=0,heldArc=false
+let yt=null,ytReady=false,ytCue=0,ytProblem='',ytId='',sentId='',apiReady=null,ytSeek=0,ytRetry=0
+let ySeen=0,yAt=-1,pendingYT=false,heldYT=false,arcAt=-1,arcSeen=0,firstPlay=true
+let coldUntil=0,slowYT=false,slowArc=false
+const wantYT=()=>desk.dataset.view!=='arc',wantArc=()=>desk.dataset.view!=='yt'
+const totalTime=228,here=()=>C.p[ci][0]+elapsed
+const atScene=t=>Math.max(0,C.p.findLastIndex(r=>r[0]<=t))
+const marks=C.p.map(([t],i)=>{
+ const m=document.createElement('i')
+ m.style.flex=(C.p[i+1]?.[0]??totalTime)-t
+ $('cmpMarks').append(m);return m
+})
+function hint(message,problem=false){
+ const h=$('cmpHint')
+ if(h.textContent!==message)h.textContent=message
+ $('cmpRetry').hidden=!problem
+}
+function flags(a,y){
+ for(let [el,state] of [[$('arcFlag'),a],[$('ytFlag'),y]]){
+  if(el.dataset.state!==state){
+   el.dataset.state=state
+   el.title=state==='live'?'Playing':state==='loading'?'Buffering':state==='late'?'Out of sync':'Paused'
+  }
+ }
+}
+function transport(){
+ desk.dataset.play=paired?'on':'off'
+ $('cmpPlay').innerHTML=paired?icons.pause+' Pause':icons.play+(finished?' Replay':here()<.05?' Play all':' Play')
+}
+function showElapsed(sec){
+ elapsed=cl(sec,0,span)
+ const frameNo=Math.min(span*12-1,Math.floor(elapsed*12+.0001))
+ const t=C.p[ci][0]+frameNo/12+.0001
+ if(Math.abs(t-T)>.001||I!==ci){go(t,true);dirty=true}
+ const time=here(),label=stamp(time)+' / 03:48'
+ if($('cmpClock').textContent!==label)$('cmpClock').textContent=label
+ if(!scrubbing)$('cmpSeek').value=time
+}
+function stopPair(note){
+ paired=false;priming=false;heldYT=heldArc=false
+ if(arc){arc.pause();arc.playbackRate=1;if(!finished)alignArc(true)}
+ if(ytReady)yt.pauseVideo()
+ transport();flags('idle','idle')
+ hint(note||(finished?'End of film · 21 scenes':'Paused · drag to seek'))
+ dirty=true
+}
+function arcTime(){
+ return cue+elapsed%Math.max(.01,arcDuration-cue)
+}
+function alignArc(force=false){
+ if(!arc||arc.readyState<1||arc.error)return
+ const gap=arcTime()-arc.currentTime
+ if(Math.abs(gap)>(force?.045:.285)){
+  arcSeek=performance.now()
+  arc.currentTime=arcTime()
+ }
+}
+function playArc(){
+ if(!arc||arc.error||!paired)return
+ const v=arc
+ heldArc=false
+ v.play().catch(e=>{
+  if(v===arc&&paired&&e.name!=='AbortError')arcIssue='Archive blocked'
+ })
+}
+function release(v){
+ if(!v)return
+ v.onloadedmetadata=v.onloadeddata=v.onended=v.onerror=null
+ v.pause();v.removeAttribute('src');v.load();v.remove()
+}
+function dropArchive(){
+ release(arc);release(spare);arc=spare=null;av.replaceChildren()
+}
+function makeVideo(o,offset){
+ const v=document.createElement('video')
+ v.muted=v.defaultMuted=v.playsInline=true
+ v.setAttribute('playsinline','');v.setAttribute('muted','')
+ v.preload='metadata';v.controls=true;v.title=o.name
+ v.dataset.source=o.url;v.setAttribute('aria-label',o.name)
+ v.src=o.url+'#t='+offset.toFixed(3)
+ return v
+}
+function primeNext(){
+ if(!wantArc()||!paired||ci===20||spare)return
+ const o=filmReels(ar(ci+1))[0]
+ spare=makeVideo(o,o.at)
+}
+function loadArchive(){
+ const o=arcPick[+$('cmpArchive').value]
+ arcIssue='';arcSeek=0;arcAt=-1;arcSeen=performance.now();heldArc=false
+ if(!wantArc()){dropArchive();return}
+ $('cmpArcTitle').textContent=o.name;$('cmpIA').href=o.href
+ if(!o.url){
+  dropArchive()
+  av.innerHTML='<div class="retry">'+link(o.name,o.href)+button('Back to video','return')+'</div>'
+  av.querySelector('button').onclick=()=>{$('cmpArchive').value='0';loadArchive()}
+  arcIssue='Archive link only';return
+ }
+ cue=o.at;arcDuration=o.duration
+ let v=spare?.dataset.source===o.url&&!spare.error?spare:null
+ if(v)spare=null
+ else {release(spare);spare=null;v=makeVideo(o,arcTime())}
+ release(arc);arc=v;v.className='loading';av.replaceChildren(v)
+ v.onloadedmetadata=()=>{
+  if(v!==arc)return
+  arcDuration=isFinite(v.duration)?v.duration:o.duration
+  if(cue>=arcDuration)cue=0
+  v.loop=arcDuration<span
+  alignArc(true)
+ }
+ v.onloadeddata=()=>{if(v===arc)v.className=''}
+ v.onended=()=>{if(v===arc&&paired&&elapsed<span-.2){alignArc(true);playArc()}}
+ v.onerror=()=>{
+  if(v!==arc)return
+  arcIssue='Archive unavailable'
+  av.innerHTML='<div class="retry">Archive unavailable<div>'+button('Retry','retry')+link('Open ↗',o.href)+'</div></div>'
+  av.querySelector('button').onclick=loadArchive
+  if(!paired)hint(arcIssue,true)
+ }
+ if(v.readyState>=1)v.onloadedmetadata()
+ if(v.readyState>=2)v.onloadeddata()
+ if(paired)playArc()
+}
+function api(){
+ if(window.YT?.Player)return Promise.resolve()
+ if(!apiReady)apiReady=new Promise((resolve,reject)=>{
+  window.onYouTubeIframeAPIReady=resolve
+  const script=document.createElement('script')
+  script.src='https://www.youtube.com/iframe_api'
+  script.onerror=()=>{apiReady=null;reject(Error('API'))}
+  document.head.append(script)
+ })
+ return apiReady
+}
 function dropYT(){
- ytReady=false;ytProblem=''
+ ytReady=false;ytProblem='';sentId='';pendingYT=false
  const previous=yt;yt=null;previous?.destroy()
  yv.replaceChildren()
 }
+function isCurrent(){
+ if(!ytReady||sentId!==ytId)return false
+ const id=yt.getVideoData?.()?.video_id
+ return !id||id===ytId
+}
+function cueYT(force=false){
+ if(!ytReady||!wantYT())return
+ const startSeconds=ytCue+elapsed
+ ytSeek=performance.now();yAt=-1; ySeen=ytSeek
+ heldYT=false;pendingYT=true
+ yt.mute()
+ if(sentId!==ytId||force){
+  sentId=ytId
+  const src={videoId:ytId,startSeconds}
+  if(paired)yt.loadVideoById(src)
+  else yt.cueVideoById(src)
+ }else{
+  if(Math.abs(yt.getCurrentTime()-startSeconds)>.145)yt.seekTo(startSeconds,true)
+  if(paired)yt.playVideo()
+  else yt.pauseVideo()
+ }
+}
 function loadYT(){
- stopPair();dropYT()
- if(!wantYT())return
- const r=ref(ci),id=$('cmpRef').value
+ if(!wantYT()){dropYT();return}
+ const r=ref(ci),id=ytId=$('cmpRef').value
  const sec=ytCue=startAt(ci,id)
- const title=(id!==r[4]?'ALT · ':'')+stamp(sec)+' · '+refTitles[id]
+ const title=stamp(sec)+(id!==r[4]?' · Alt · ':' · ')+refTitles[id]
  $('originalYT').hidden=id===r[4]
  $('originalYT').href='https://www.youtube.com/watch?v='+r[4]+'&t='+r[5]+'s'
  $('originalYT').title=refTitles[r[4]]
  $('cmpRefTitle').textContent=title
  $('cmpYT').href='https://www.youtube.com/watch?v='+id+'&t='+sec+'s'
+ ytProblem='';heldYT=false;ytRetry=0;pendingYT=true
+ const f=yv.querySelector('iframe')
+ if(f){
+  f.title=title
+  if(ytReady)cueYT()
+  return
+ }
  const frame=document.createElement('iframe')
  frame.title=title;frame.allowFullscreen=true
  frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen'
  frame.referrerPolicy='strict-origin-when-cross-origin'
- frame.src='https://www.youtube-nocookie.com/embed/'+id+'?start='+sec+'&playsinline=1&rel=0&enablejsapi=1&origin='+encodeURIComponent(location.origin)
- yv.append(frame)
+ frame.src='https://www.youtube.com/embed/'+id+'?'+new URLSearchParams({start:sec,playsinline:1,rel:0,enablejsapi:1,origin:location.origin})
+ sentId=id;yv.append(frame)
  api().then(()=>{
   if(frame.parentNode!==yv)return
   yt=new YT.Player(frame,{events:{
    onReady(e){
     if(e.target!==yt)return
     ytReady=true;ytProblem='';yt.mute()
-    if(paired)cueYT()
-    hint()
+    if(paired||id!==ytId||elapsed>.1)cueYT()
    },
    onAutoplayBlocked(e){
-    if(e.target===yt&&paired)stopPair('YouTube blocked playback · tap Play again')
+    if(e.target===yt&&paired&&!heldYT)ytProblem='YouTube blocked'
    },
    onError(e){
     if(e.target!==yt)return
-    ytReady=false;ytProblem='YouTube '+e.data+' · try another version or + Archive'
-    stopPair(ytProblem)
+    ytProblem='YouTube error '+e.data
+    if(!paired)hint(ytProblem+' · try another version',true)
    },
    onStateChange(e){
-    if(e.target!==yt||!paired||holdingYT||waiting||seekMark!==null)return
-    if(e.data===2)stopPair()
-    if(e.data===0){showElapsed(0);alignArc();cueYT(true)}
+    if(e.target!==yt||!isCurrent())return
+    if(e.data===1)ytProblem=''
+    if(e.data===2&&paired&&!priming&&!heldYT&&!pendingYT&&performance.now()-ytSeek>800)stopPair()
    }
   }})
  }).catch(()=>{
   if(frame.parentNode!==yv)return
-  ytProblem='YouTube controls offline · select + Archive'
-  stopPair(ytProblem)
+  ytProblem='YouTube controls offline'
+  if(!paired)hint(ytProblem,true)
  })
 }
-function changeView(){
- const view=$('cmpView').value
- desk.dataset.view=view;stopPair()
- if(view==='yt'||!arc)loadArchive()
- if(view==='arc'||!yv.childElementCount)loadYT()
- dirty=true;hint()
+function gate(first=false){
+ const now=performance.now()
+ priming=true;deadline=now+(first?9500:4600)
+ coldUntil=first?now+30000:0
+ baseWall=now-elapsed*1000
+ ySeen=arcSeen=now;arcAt=yAt=-1;ytRetry=0
+ hint('Starting '+code(ci)+'…');flags('loading','loading')
 }
-function compareScene(index){
- if(cinema.open)cinema.close()
- setTab('');play(false);setMode('film');ci=(index+21)%21;jump(ci)
- span=(C.p[ci+1]?.[0]??228)-C.p[ci][0]
- if(!desk.open){
-  desk.showModal();board.append($('still'),canvas)
+function playPair(){
+ if(paired){stopPair();return}
+ if(finished)compareScene(0)
+ slowArc=slowYT=false;paired=true;transport();gate(firstPlay);firstPlay=false
+ if(wantArc()){
+  if(!arc||arc.error){$('cmpArchive').value='0';loadArchive()}
+  else {arcIssue='';arc.muted=true;alignArc(true);playArc()}
  }
+ if(wantYT()){
+  if(ytProblem&&!ytReady){dropYT();loadYT()}
+  else {const retry=!!ytProblem;ytProblem='';cueYT(retry)}
+ }
+}
+function advanceScene(){
+ if(ci===20){showElapsed(span);finished=true;stopPair('End of film · 21 scenes');return}
+ compareScene(ci+1,0,true)
+}
+function compareTick(){
+ const now=performance.now()
+ if(!desk.open||!paired)return
+ const a=wantArc(),y=wantYT()
+ let aOK=a&&arc&&!arc.error&&arc.readyState>=2&&!arc.seeking
+ const matching=y&&isCurrent(),state=matching?yt.getPlayerState():-1
+ let yOK=matching&&state===1
+ const pos=matching?yt.getCurrentTime()-ytCue:NaN
+ if(yOK&&Math.abs(pos-yAt)>.003){yAt=pos;ySeen=now}
+ if(aOK&&Math.abs(arc.currentTime-arcAt)>.003){arcAt=arc.currentTime;arcSeen=now}
+ if(priming){
+  // Wait at a cut for both streams. A failed host cannot lock the transport.
+  const availableA=!a||aOK||arcIssue||slowArc,availableY=!y||yOK||ytProblem||slowYT
+  // A cold page may still be negotiating both connections at the first tap.
+  if(coldUntil&&(aOK||yOK)){
+   deadline=Math.max(deadline,Math.min(coldUntil,now+5500));coldUntil=0
+  }
+  if(now<Math.max(coldUntil,deadline)&&(!availableA||!availableY)){
+   if(aOK&&!availableY&&!heldArc){heldArc=true;arc.pause();alignArc(true)}
+   if(yOK&&!availableA&&!heldYT){heldYT=true;yt.pauseVideo()}
+   if(heldYT&&availableA){heldYT=false;yt.playVideo()}
+   hint(!availableY&&!availableA?'Loading both sources…':!availableY?'Loading YouTube…':'Loading archive…')
+   return
+  }
+  if(a&&!aOK)slowArc=true
+  if(y&&!yOK)slowYT=true
+  if(heldArc){alignArc(true);playArc()}
+  if(heldYT){heldYT=false;yt.playVideo()}
+  priming=false;arcSeen=ySeen=now;baseWall=now-elapsed*1000
+ }
+ let next=Math.max(0,(now-baseWall)/1000)
+ // Phase lock to a moving YouTube clock. Reject jumps, stale samples and ad time.
+ if(yOK&&now-ySeen<240&&Math.abs(pos-next)<.32){
+  const nudge=cl((pos-next)*.17,-.014,.014)
+  baseWall-=1000*nudge;next=Math.max(elapsed,next+nudge)
+ }
+ if(next>=span){advanceScene();return}
+ showElapsed(next)
+ if(a)primeNext()
+ let aFlag='loading',yFlag='loading'
+ if(aOK&&!arcIssue){
+  const drift=arcTime()-arc.currentTime
+  if(arc.paused&&!arc.ended&&now-arcSeek>500&&now-arcSeen>500){stopPair();return}
+  if(Math.abs(drift)>.285&&now-arcSeek>900){alignArc()}
+  else{
+   const rate=Math.abs(drift)<.06?1:cl(1+drift*.56,.89,1.11)
+   if(Math.abs(arc.playbackRate-rate)>.012)arc.playbackRate=rate
+  }
+  aFlag=Math.abs(drift)<.32&&now-arcSeen<900?'live':'loading'
+ }
+ if(yOK){
+  const error=pos-elapsed
+  if(Math.abs(error)<.32&&now-ySeen<850){
+   pendingYT=false;yFlag='live'
+  }else if(Math.abs(error)>=.32&&now-ytSeek>1400&&elapsed<span-.45){
+   ytSeek=now;pendingYT=true;yt.seekTo(ytCue+elapsed,true)
+  }
+ }else if(matching&&!ytProblem&&!ytRetry&&!heldYT&&elapsed<span-.65&&
+   (state===3?now-Math.max(ySeen,ytSeek)>2650:now-ytSeek>1450)){
+  ytRetry=1;cueYT(state!==2)
+ }
+ if(a&&(arcIssue||now-arcSeen>1600))aFlag='late'
+ if(y&&(ytProblem||now-ySeen>1600))yFlag='late'
+ if(a&&aFlag!=='loading')slowArc=aFlag==='late'
+ if(y&&yFlag!=='loading')slowYT=yFlag==='late'
+ flags(aFlag,yFlag)
+ const issues=[]
+ if(y&&yFlag!=='live')issues.push(ytProblem||(yFlag==='late'?'YouTube stalled':'YouTube loading'))
+ if(a&&aFlag!=='live')issues.push(arcIssue||(aFlag==='late'?'Archive stalled':'Archive loading'))
+ hint(issues.join(' · ')||(a&&y?'All three playing':'Playing together')+' · '+(ci===20?'Final scene':'Next '+code(ci+1)),yFlag==='late'||aFlag==='late')
+}
+function compareScene(index,offset=0,keep=false){
+ if(cinema.open)cinema.close()
+ const run=paired&&keep
+ if(!run&&desk.open)stopPair()
+ if(!desk.open){
+  setTab('');play(false);setMode('film')
+  desk.showModal();board.append($('still'),canvas);firstPlay=true
+ }
+ ci=(index+21)%21;finished=false;paired=run;jump(ci)
+ span=(C.p[ci+1]?.[0]??totalTime)-C.p[ci][0]
  $('cmpSelect').value=ci
- $('cmpSeek').max=span
+ marks.forEach((m,j)=>m.className=j<ci?'done':j===ci?'now':'')
  const a=ar(ci),r=ref(ci)
  arcPick=filmReels(a)
  selectOptions($('cmpArchive'),arcPick.map((o,i)=>[o.name,i]))
  selectOptions($('cmpRef'),[[r[4]],...r[6]].map(([id])=>[(id===r[4]?'Original · ':'Alt · ')+refTitles[id],id]),version(ci))
  desk.dataset.view=$('cmpView').value
- showElapsed(0);loadArchive();loadYT()
+ showElapsed(offset);transport()
+ if(run)gate()
+ else {hint(ci===0?'One tap · 21 scenes · muted start':'Play from '+code(ci)+' to P21 · muted start');flags('idle','idle')}
+ loadArchive();loadYT()
  history.replaceState(null,'','#compare/'+code(ci))
 }
+function changeView(){
+ const view=$('cmpView').value
+ desk.dataset.view=view
+ if(view==='yt'||!arc)loadArchive()
+ if(view==='arc'||!yv.childElementCount)loadYT()
+ if(!paired)hint('Play from '+code(ci)+' to P21')
+ dirty=true
+}
+
 function returnFilm(){
  stopPair();dropArchive();dropYT()
  stage.prepend($('still'),canvas)
@@ -1848,18 +2034,65 @@ $('cmpOpen').onclick=()=>compareScene(I)
 $('cmpClose').onclick=()=>desk.close()
 $('cmpView').onchange=changeView
 $('cmpPlay').onclick=playPair
-$('cmpArchive').onchange=loadArchive
-$('cmpRef').onchange=loadYT
-$('cmpSeek').oninput=e=>{stopPair();showElapsed(+e.target.value);alignArc()}
-$('cmpSeek').onchange=()=>cueYT(true)
-$('cmpRepeat').onclick=()=>{stopPair();showElapsed(0);alignArc();cueYT(true);hint()}
+$('cmpArchive').onchange=()=>{loadArchive();if(!paired&&!arcIssue)hint('Archive cue changed')}
+$('cmpRef').onchange=()=>{loadYT();if(!paired)hint('Reference cue changed')}
+$('cmpRetry').onclick=()=>{
+ if(wantYT()&&($('ytFlag').dataset.state==='late'||ytProblem)){
+  if(!ytReady)dropYT()
+  else sentId=''
+  loadYT()
+ }
+ if(wantArc()&&($('arcFlag').dataset.state==='late'||arcIssue)){if(!arc)$('cmpArchive').value='0';loadArchive()}
+ hint('Reconnecting…')
+}
+let scrubbing=false,resumeScrub=false
+function scrubPreview(){
+ if(!scrubbing){resumeScrub=paired;scrubbing=true;stopPair()}
+ const t=+$('cmpSeek').value,i=atScene(t)
+ go(Math.min(t,totalTime-.0001),true);dirty=true
+ $('cmpClock').textContent=stamp(t)+' / 03:48'
+ hint(code(i)+' · '+titles[i])
+}
+function scrubEnd(){
+ if(!scrubbing)return
+ scrubbing=false
+ const t=Math.min(totalTime-.04,+$('cmpSeek').value),i=atScene(t)
+ if(ci!==i)compareScene(i,t-C.p[i][0])
+ else {finished=false;showElapsed(t-C.p[i][0]);alignArc(true);if(!resumeScrub)cueYT();transport();hint('Paused · drag to seek')}
+ if(resumeScrub)playPair()
+ resumeScrub=false
+}
+$('cmpSeek').oninput=scrubPreview
+$('cmpSeek').onchange=scrubEnd
+$('cmpSeek').onpointercancel=scrubEnd
+$('cmpRepeat').onclick=()=>compareScene(0,0,true)
 $('cmpReset').onclick=resetCamera
-$('cmpNext').onclick=()=>compareScene(ci+1)
-$('cmpPrev').onclick=()=>compareScene(ci-1)
+$('cmpNext').onclick=()=>compareScene(ci+1,0,true)
+$('cmpPrev').onclick=()=>compareScene(ci-1,0,true)
 selectOptions($('cmpSelect'),titles.map((name,i)=>[code(i)+' · '+name,i]))
-$('cmpSelect').onchange=e=>compareScene(+e.target.value)
+$('cmpSelect').onchange=e=>compareScene(+e.target.value,0,true)
 new ResizeObserver(()=>{dirty=true}).observe(board)
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&desk.open)stopPair()})
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&desk.open){resumeScrub=false;stopPair()}})
+// Some touch browsers move a range only when its thumb is hit directly.
+const filmRange=$('cmpSeek')
+let scrubPointer=null
+function scrubPointerAt(e){
+ const box=filmRange.getBoundingClientRect()
+ filmRange.value=totalTime*cl((e.clientX-box.left-6)/(box.width-12),0,1)
+ scrubPreview()
+}
+filmRange.onpointerdown=e=>{
+ if(scrubPointer!==null||e.button!==0)return
+ e.preventDefault()
+ scrubPointer=e.pointerId;filmRange.setPointerCapture(e.pointerId)
+ scrubPointerAt(e)
+}
+filmRange.onpointermove=e=>{if(e.pointerId===scrubPointer)scrubPointerAt(e)}
+filmRange.onpointerup=filmRange.onlostpointercapture=filmRange.onpointercancel=e=>{
+ if(e.pointerId!==scrubPointer)return
+ scrubPointer=null;scrubEnd()
+}
+
 function compareLink(){
  const m=location.hash.match(/^#compare(?:\/P?(0?[1-9]|1[0-9]|2[01]))?$/i)
  if(m)compareScene(m[1]?Number(m[1])-1:I)
