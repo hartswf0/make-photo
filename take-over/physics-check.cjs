@@ -87,6 +87,43 @@ const checkHandling=ids=>{
  return {actors,omissions,errs,samples}
 }
 ;
+const checkPlaymates=ids=>{
+ stage.renderer.render=(s,c)=>{s.updateMatrixWorld(true);c.updateMatrixWorld(true)};
+ const runs=[],errors=[];
+ function tick(n){
+   for(let i=0;i<n;i++){advance(A,0,false,false);stage.physics.step()}
+   draw(.06)
+ }
+ for(const id of ids){
+  try{
+   watch=false;start(id,0);tick(10);
+   let ph=stage.physics;
+   const s={id};
+   tick(1620);s.idle={...ph.story};
+   if(s.idle.received<3||A.finish!==null||A.step!==0||ph.actors.length<2||/NaN|Infinity/.test(mpd(A,stage.snapshot)))errors.push(['idle',id]);
+   const toss=(fast)=>{
+    start(id,0);tick(25);ph=stage.physics;
+    const [first,second]=ph.actors,g=first.body,other=ph.pos(second.body),p=ph.pos(g);
+    const aim=other.clone().sub(p);const n=aim.length();
+    aim.normalize();const launch=aim.clone().multiplyScalar(fast?24:11.3);
+    launch.y+=fast?3:7;
+    ph.input([1,g.id,...p.toArray()]);
+    for(let i=1;i<=12;i++){
+     const q=p.clone().addScaledVector(aim,i/12*Math.max(0,n-4));q.y+=1.4*i/12;
+     ph.input([2,g.id,...q.toArray()]);tick(5)
+    }
+    ph.input([3,g.id,...launch.toArray()]);
+    tick(fast?540:226);
+    return {...ph.story,gap:ph.stats().gap,history:A.company.history}
+   };
+   s.soft=toss(false);s.fast=toss(true);
+   if((!s.fast.duck&&!s.fast.history.some(q=>q[1]==="floored"))||(!s.soft.rush&&!s.soft.history.some(q=>q[1]==="floored")))errors.push(['response',id]);
+   runs.push(s)
+  }catch(e){errors.push([id,e.message,e.stack?.slice(0,330)])}
+ }
+ return {runs,errors}
+}
+;
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined,args:['--enable-unsafe-swiftshader']});
  try{
@@ -96,12 +133,16 @@ const checkHandling=ids=>{
   await page.waitForFunction(()=>window.document.querySelector('#job')&&typeof A!=='undefined'&&A&&stage.physics,null,{polling:150});
   const {result,errors,k,rigs,bricks}=await page.evaluate(test,Array.from({length:60},(_,i)=>i+1));
   console.log({trials:k,rigs,bricks,maxGap:Math.max(...result.map(r=>r.gap)),errors});
-  if(errors.length||k!==157||rigs!==97||bricks!==6753)process.exitCode=1
+  if(errors.length||k!==200||rigs!==140||bricks!==7243)process.exitCode=1
   const reactions=await page.evaluate(checkScenes,Array.from({length:60},(_,i)=>i+1));
   console.log({rescuePairs:reactions.k,errors:reactions.errors});
   if(reactions.errors.length||reactions.k!==60)process.exitCode=1
   const {actors,omissions,errs,samples}=await page.evaluate(checkHandling,Array.from({length:60},(_,i)=>i+1));
   console.log({mappedActors:actors-omissions.length,handlingScenes:samples.length,omissions,errs});
-  if(omissions.length||errs.length||samples.length!==55)process.exitCode=1
+  if(omissions.length||errs.length||samples.length!==60)process.exitCode=1
+  const batch=await page.evaluate(checkPlaymates,Array.from({length:60},(_,i)=>i+1));
+  const catches=batch.runs.filter(r=>r.soft.caught).length,returns=batch.runs.filter(r=>r.fast.returns).length;
+  console.log({idle:batch.runs.length,catches,returns,errors:batch.errors});
+  if(batch.errors.length||batch.runs.length!==60||!catches||!returns)process.exitCode=1
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

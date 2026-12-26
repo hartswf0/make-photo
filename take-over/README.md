@@ -15,6 +15,16 @@ Every stage has at least two linked moves. Seven have three. Try these first.
 - [17B · Signal Box](./#17B) Move two red lamps onto the train and pull it out.
 - [27B · The Glaze Test](./#27B) Drive the mallet down and recover the rim you knocked off.
 
+## Let them play
+
+Put the phone down. The cast starts passing a spare part. Watch for a wind-up, a fake and a second player breaking toward the ball. In the interview they pass a coffee mug. At the dragons they play with a snowball. Touch a flying part, hold and drag to take it. A rally can continue through several exchanges without advancing the puzzle.
+
+Flick a figure gently toward another player. The receiver steps in, raises a hand and tries to hold whichever part comes within reach. A miss gives them first choice on the next rally. Hard throws and repeated scares make the nearest witness dodge and try to throw the spare back. A keeper who gets flattened can get up and finish the throw. Intercept the spare during the wind-up to stop it. Starting a puzzle move or a rescue takes priority.
+
+The 33 solo stages gained one supporting player each. Five empty stages gained two each. The 43 new players use ten-part outfits from the original cast. Each scene also gained one loose LDraw element. The archive lists the new cast and prop in playmates.csv. All 6,742 original instances remain.
+
+Idle passes and recovery use directed movements. Targets, timing and turns depend on who's upright and who was last hit. Returns, thrown figures and the grip used for a catch use Rapier. The pinned shoulder and hip poses also drive the moving colliders. A short collision check limits a sidestep. There is no full path planner. In crowded scenes a pass can still brush through scenery and a figure can get up through debris. The original directed film, tactile puzzles and classic timing mode remain available. Autonomous play runs in the default WebAssembly game.
+
 ## The cast and the room
 
 Touch a face and wait for the answer. In the Pearl Court, lift the crown and brush an eye. The eye recoils and the crown changes course. Pull the two pearls into the claws and listen for the king. In The Interview each guest competes for the microphone.
@@ -37,7 +47,7 @@ Head, arm and leg turns use the installed pin axes. Split lower bodies follow th
 
 The default game uses Rapier 3D 0.14.0 from the existing [Make Photo motion lab](../highland-exposure/motion-lab/vendor/rapier.es.js). Serve the repository root so this module is accessible. With WebAssembly unavailable the earlier guided play remains available. Classic mode keeps its timing rules.
 
-The 97 minifigs use a torso and hip body with independent neck, shoulder and hip pins for the installed limbs. Hats move with heads and hands with arms. A damped grip applies impulses at the picked point. The crab can hold one point on the helmet while gravity acts on the rest of the diver. Body rotation, loose brick impacts and joint motion are solved at 120 Hz. A release preserves momentum. Resetting loose parts, knocking them free, and clamping the diver are game rules.
+The 140 minifigs use a torso and hip body with independent neck, shoulder and hip pins for the installed limbs. Hats move with heads and hands with arms. A damped grip applies impulses at the picked point. The crab can hold one point on the helmet while gravity acts on the rest of the diver. Body rotation, loose brick impacts and joint motion are solved at 120 Hz. A release preserves momentum. Resetting loose parts, knocking them free, and clamping the diver are game rules.
 
 Collision shapes use LDraw part bounds with an inset for stud clearance, plus round proxies for selected parts. Density, friction, break thresholds and gravity are tuned for play. The plinth and large supports stay anchored. Attached pieces follow their animated transforms until detached. Breakage propagation stops at 25 loose groups to limit work on phones. You can still pull more off by hand. Contacts within one figure are disabled. Slopes, tiny details and fast strikes can overlap. This is not a stud fit or clutch strength simulation.
 
@@ -67,7 +77,7 @@ The title menu pauses the action. Choose **↓ MPD** to save the displayed pose,
 
 Serve this folder over HTTP with WebGL and DecompressionStream support. Run `node take-over/check.cjs` from the repository root. Each of the 180 trials runs the director, an independent player receiving the same input and idle and tap-only controls. The checker verifies source instance retention by row ID and part file, finite poses, live motion of original parts, replay agreement, initial duplicate placements and outcomes. Use `node take-over/check.cjs --export` to write the first round of each MPD and verification.csv into take-over-export.
 
-With Playwright installed, run `node take-over/physics-check.cjs` against a server on port 8000. Set GAME_URL for a different address. The test throws every minifig and one prop per scene and checks finite MPDs and sampled joint drift. It compares immediate and delayed rescues across all 60 worlds.
+With Playwright installed, run `node take-over/physics-check.cjs` against a server on port 8000. Set GAME_URL for a different address. The test throws every minifig and one prop per scene and checks finite MPDs and sampled joint drift. It compares immediate and delayed rescues across all 60 worlds. It also checks untouched rallies, soft and hard throws, voice mapping and repeated handling.
 
 These are digital play scenes. The game supplies hand movement, timing, buoyancy, gravity, stops and couplings. Motion is scripted or constrained by each scene's rules. The checks do not establish physical connections, clearance throughout every movement, color availability or operation with real bricks.
 

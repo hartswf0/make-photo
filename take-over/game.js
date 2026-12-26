@@ -236,7 +236,7 @@ let slots,physics;
 function assembly(rows,parent,thaw,name){
  const instances=new Map(),box=new T.Box3();
  for(const line of rows){
-   if(!slots.has(line))slots.set(line,{line,name,id:line.original||10000+slots.size,pieces:[],box:new T.Box3()});
+   if(!slots.has(line))slots.set(line,{line,name,id:line.original||line.castID||10000+slots.size,pieces:[],box:new T.Box3()});
    const m=new T.Matrix4().makeScale(.05,-.05,-.05).multiply(matrix(line));
    for(const [c,g] of part(line[14])){
      const color=c=='16'?String(line[1]):c,k=g.id+'-'+color+(thaw?'-'+thaw[rows.indexOf(line)]:'');
@@ -309,7 +309,438 @@ function stuntSet(a,slots){
   for(const item of actor.parts)item.group=actor;
   actors.push(actor)
  }
- const at=(item,map)=>map.get(item.name).clone().multiply(item.matrix);
+ // Stage business. A player always has first claim on a part. The actors
+ // use the very same transforms for contacts, touch, replay and MPD export.
+ const ball=order.find(s=>s.name===a.ball), moves=new Map();
+ const around=(p,m)=>m.setPosition(p.clone().sub(p.clone().applyMatrix4(m)));
+ const pos=s=>s.body?vec(s.body.translation()):s.local.clone().applyMatrix4(moves.get(s)||transform(s.name,a.poses));
+ const smooth=v=>{v=cl(v);return v*v*(3-2*v)};
+ const story={passes:0,received:0,duck:0,rush:0,caught:0,returns:0,hits:0,up:0,steals:0,feints:0};
+ let race=null,carry=null,reply=null,game=null,turn=0,beat=0,waitUntil=1.05+(a.i%5)*.12;
+ const log=(event,n)=>{story[event]++;cast.trace(event,n)};
+ const crew=actors.map((g,j)=>{
+   const point=s=>new V().setFromMatrixPosition(s.matrix);
+   const joints=g.groups.map(([s],k)=>({
+    p:point(s),axis:axis(s.matrix,k===3?1:0).normalize()
+   }));
+
+   const front=axis(g.body.matrix,2).negate();
+   // Forward is the local negative LDraw Z axis.
+   const yaw=Math.atan2(front.x,front.z);
+   const base=g.body.local.clone(),feet=point(g.groups[1][0]).y-1.4;
+   return g.player={g,j,base,feet,yaw,joints,heat:0,luck:0,until:-1,offset:new V(),reach:0,
+     arm:g.groups.length===5?4:5,mood:(a.i*7+j*3)%5,voice:g.voice}
+ });
+ function clearMoves(){
+  race=carry=reply=game=null;moves.clear();waitUntil=a.t+2;
+  for(const f of crew){f.offset.setScalar(0);f.reach=0;f.until=-1;f.rise=null;f.walk=null;f.heat=0}
+ }
+ function call(f,id,power=2,lag=.04){
+  if(!a.trouble&&!hand)cast.line(f.voice,id,lag,power,.9,'partner')
+ }
+ function spot(f){return pos(f.g.body)}
+ function sound(f,fx,power=.46,rate=1){
+  cast.fx(fx,spot(f).x,power,rate)
+ }
+ function aimAt(f,p,raise=1,duration=.18){
+   f.target=p.clone();f.until=a.t+duration;f.strength=raise;
+   const dx=p.x-f.base.x;
+   if(Math.abs(dx)>.7&&f.g.groups.length>5)f.arm=dx<0?4:5
+ }
+ function stride(f,delta,t){
+  if(f.g.live||f.base.y>5.7||f.g.body.name==='frozen')return;
+  const v=delta.clone();v.y=0;
+  const wall=Math.min(6.35,dim.x*.5-1.5);
+  v.x=cl(f.base.x+v.x,-wall,wall)-f.base.x;
+  v.z=cl(f.base.z+v.z,-6.1,6.1)-f.base.z;
+  v.clampLength(0,2.5);
+  // Reject steps into scenery at shin, chest or head height.
+  const clear=vec(f.base);
+  for(let i=1;i<=6;i++){
+   const c=f.base.clone().addScaledVector(v,i/6);
+   if(order.some(s=>{
+    if(s.group===f.g||s.body||s===ball||s.name==='Plinth')return false;
+    const h=s.half,p=s.local;
+    if(p.y+h.y<f.feet+.28||p.y-h.y>f.feet+4.65)return false;
+    const gap=(q)=>Math.hypot(Math.max(0,abs(q.x-p.x)-h.x),Math.max(0,abs(q.z-p.z)-h.z));
+    return gap(c)<.87&&gap(c)<gap(f.base)-.05
+   }))break;
+   clear.copy(c)
+  }
+  v.copy(clear).sub(f.base);
+  f.walk={start:a.t,delta:v,duration:t,step:-1}
+ }
+ function posePlayer(f){
+   const g=f.g,t=a.t,walk=f.walk;let pace=0,bob=0;
+   if(g.live)return;
+   if(f.rise){
+    const h=smooth((t-f.rise.at)/.56);
+    let root;
+    for(let k=0;k<g.groups.length;k++){
+     const [s]=g.groups[k],old=f.rise.poses.get(s);
+     const end=transform(s.name,a.poses).multiply(s.matrix);
+     const rot=old.q.clone().slerp(orient(end),h);
+     const x=old.p.clone().lerp(new V().setFromMatrixPosition(end),h);
+     x.y+=sin(h*PI)*1.48;
+     const m=ref(x,rot).scale(new V(.05,.05,.05)).multiply(s.matrix.clone().invert());
+     if(k===0)root=m;
+     else{
+       const joint=f.joints[k].p;
+       const offset=joint.clone().applyMatrix4(root).sub(joint.clone().applyMatrix4(m));
+       m.elements[12]+=offset.x;m.elements[13]+=offset.y;m.elements[14]+=offset.z
+     }
+     for(const piece of g.groups[k])moves.set(piece,m)
+    }
+    if(h>=1)f.rise=null;
+    return
+   }
+   if(walk){
+    const u=(t-walk.start)/walk.duration;
+    const run=smooth(u/.32)*(1-smooth((u-.6)/.4));
+    f.offset.copy(walk.delta).multiplyScalar(run);
+    const k=Math.floor(u*7);
+    if(k!==walk.step&&k<7&&k!==3){
+     walk.step=k;sound(f,'step',.21,1+.09*(k%2))
+    }
+    pace=sin(u*7*PI)*(1-smooth((u-.32)/.15)+smooth((u-.52)/.15))*Math.min(1,walk.delta.length()+.4);
+    bob=abs(pace)*.25;
+    if(u>=1){f.walk=null;f.offset.setScalar(0);pace=bob=0}
+   }
+   f.reach+=cl((t<f.until?f.strength:0)-f.reach,-STEP*4.8,STEP*7.8);
+   if(f.reach<.001&&!walk)return;
+   const base=transform(g.body.name,a.poses),pivot=f.base.clone().applyMatrix4(base);
+   const target=f.target||pivot;
+   const diff=target.clone().sub(pivot).sub(f.offset);
+   const yaw=cl(Math.atan2(diff.x,Math.max(1.8,diff.z))-f.yaw,-1.36,1.36)*f.reach;
+   const root=around(pivot,new M().makeRotationY(yaw));
+   const duck=f.flee>t?sin(cl((f.flee-t)/.64)*PI):0;
+   const tilt=around(pivot,new M().makeRotationX(.45*duck+(f.angry>t?.185:0)));
+   root.multiply(tilt).multiply(base);
+   root.elements[12]+=f.offset.x;root.elements[13]+=bob-.49*duck;root.elements[14]+=f.offset.z;
+   const flex=f.flee>t?1.96:cl(.78+diff.y*.28,.28,1.88);
+   for(let n=0;n<g.groups.length;n++){
+     const {p,axis}=f.joints[n];
+     let swing=n===0?0:n===3?.23*yaw:n<3?(n===1?1:-1)*(.72*pace)-duck*.58:
+      (n===4?1:-1)*pace*.52-(n===f.arm||f.brace>t?flex:.12)*f.reach;
+     if(n===f.arm&&f.wind>t)swing=mix(swing,-1.63,smooth((f.wind-t)/.14));
+     const delta=root.clone().multiply(around(p,new M().makeRotationAxis(axis,swing)));
+     for(const s of g.groups[n])moves.set(s,delta)
+   }
+ }
+ function palm(f){
+   const s=f.g.groups[f.arm][1];
+   return new V(0,0,-12).applyMatrix4(s.matrix).applyMatrix4(moves.get(s)||transform(s.name,a.poses))
+ }
+ function putBall(p,spin){
+   const m=new M().makeRotationZ(spin);
+   moves.set(ball,m.setPosition(p.clone().sub(ball.local.clone().applyMatrix4(m))))
+ }
+ function releaseClaim(s){
+   if(s===ball){
+    if(ball.body)ball.collider.setCollisionGroups(0xffffffff);park=null;ball.park=null;ball.thrownUntil=-1;ball.owner=null;
+    if(game||reply)log('steals',s.id);
+    game=reply=null
+   }
+   if(carry&&(s.group===carry.g||s.group===carry.f.g))carry=null;
+   if(s.group.player){
+    const f=s.group.player;
+    if(f===race?.f||race?.g===s.group)race=null;
+    if(f===reply?.f){reply=null;if(!ball.body)park={at:a.t,src:pos(ball)}}
+    if(f===game?.to||f===game?.from){
+     if(!ball.body){ball.park=pos(ball);park={at:a.t,src:ball.park}}
+     game=null
+    }
+    f.rise=f.walk=null;f.until=-1;f.reach=0;f.offset.setScalar(0)
+   }
+   waitUntil=a.t+1.55
+ }
+ function thrown(s,v){
+   const g=s.group;
+   if(v.length()<3.8||a.trouble||!g.live)return;
+   const p=vec(s.body.translation()),incoming=v.clone().multiplyScalar(.8);
+   const choices=crew.filter(f=>!f.g.live&&!f.rise&&g!==f.g);
+   const path=f=>{
+    const dx=spot(f).sub(p);
+    const eta=cl(dx.dot(incoming)/(incoming.lengthSq()+.001),.02,.66);
+    const miss=dx.addScaledVector(incoming,-eta);miss.y+=18*eta*eta;
+    return miss.length()+eta*.38
+   };
+   choices.sort((u,w)=>path(u)-path(w));
+   if(!choices.length){
+    const down=crew.find(f=>f.g!==g&&f.g.live);
+    if(down){if(v.length()>15)protest(down,g,s);cast.trace("floored",down.j)}
+    return
+   }
+   const f=choices[0],speed=v.length(),hard=speed>17.3;
+   f.luck++;f.heat+=hard?2:.56;
+   const flee=hard||f.heat>2.2||f.luck%4===3;
+   const src=g.groups?g.body:s;
+   if(!flee){
+    race={f,g,src,t:a.t,prev:p};aimAt(f,p,1,1);f.brace=a.t+1;
+    const d=p.clone().addScaledVector(incoming,.22).sub(spot(f));
+    stride(f,d.multiplyScalar(.57),1.3);log('rush',f.j);
+    call(f,71,2,.1)
+   }else{
+    race=null;dodge(f,p,v);
+    protest(f,g,s)
+   }
+   for(const w of choices.slice(1)){
+    if(path(w)<5.6||hard&&w===choices[1])dodge(w,p,v);
+    else aimAt(w,p,.48,.85)
+   }
+   waitUntil=a.t+2.25
+ }
+ function dodge(f,p,v){
+  const d=spot(f).sub(p);
+  let dir=new V(-v.z,0,v.x);
+  if(dir.length()<1)dir.copy(d);
+  if(dir.dot(d)<0)dir.negate();
+  dir.normalize().multiplyScalar(2.35);
+  if(abs(f.base.z+dir.z)>6)dir.z*=-1;
+  f.flee=a.t+.74;f.brace=a.t+.79;
+  stride(f,dir,1.36);aimAt(f,p,1,.86);sound(f,'scuff',.49);
+  log('duck',f.j)
+ }
+ function protest(f,g,s){
+   f.angry=a.t+2.7;
+   if(!reply&&hand?.s!==ball&&s!==ball&&!a.trouble){
+    if(game||park)ball.park=pos(ball);park=null;
+    game=null;reply={f,born:a.t,target:g.groups?g.body:s,start:a.t,from:pos(ball)};
+    call(f,62,4,.32)
+   }
+ }
+
+ function catchFlight(){
+  if(race){
+   const {g,f,t,src}=race;
+   if(!g.live||f.g.live||a.t-t>.94||g===hand?.s.group||a.trouble){
+    if(!a.trouble&&g!==hand?.s.group){f.next=true;cast.trace('missed',f.j)}
+    race=null;return
+   }
+   const p=pos(src);aimAt(f,p,1,.22);
+   const at=palm(f),point=spot(f);
+   let best=Infinity,hit;
+   for(const b of g.bodies){
+    const pt=vec(b.translation()),dist=at.distanceTo(pt);
+    if(dist<best){best=dist;hit=b}
+   }
+   if(a.t-t>.03&&best<(g.groups?1.69:1.29)&&vec(hit.linvel()).length()<23){
+    carry={g,f,b:hit,t:a.t};
+    f.brace=a.t+.75;f.next=true;
+    log('caught',f.j);sound(f,'click',.81);
+    call(f,75,5,.08);race=null
+   }else if(point.distanceTo(p)>11&&a.t-t>.6){f.next=true;cast.trace("missed",f.j);race=null}
+  }
+  if(!carry)return;
+  const {g,f,b,t}=carry;
+  if(!g.live||f.g.live||hand?.s.group===g||a.trouble){carry=null;return}
+  const age=a.t-t;
+  if(age>.86){
+    for(const x of g.bodies)x.applyImpulse({x:(f.base.x<0?1:-1)*x.mass()*2,y:x.mass()*3,z:1},true);
+    carry=null;return
+  }
+  f.until=a.t+.18;
+  const gap=palm(f).sub(vec(b.translation()));
+  if(gap.length()>3.3){carry=null;return}
+  const accel=gap.multiplyScalar(230).addScaledVector(vec(b.linvel()),-26);
+  accel.y+=36;
+  b.applyImpulse(accel.clampLength(0,450).multiplyScalar(STEP*(g.groups?4.1:b.mass())),true)
+ }
+ function getUp(f,map){
+   const g=f.g;g.safe=a.t+(reply?.f===f?2.4:1.25);
+   const poses=new Map(g.parts.map(s=>{
+    const mat=bodyMatrix(s.body).multiply(s.relative);
+    return [s,{p:new V().setFromMatrixPosition(mat),q:orient(mat)}]
+   }));
+   home(g,map);f.rise={at:a.t,poses};f.walk=null;f.offset.setScalar(0);f.reach=0;
+   sound(f,'ratchet',.36);log('up',f.j)
+ }
+ function respondToHit(g,other,amount){
+  const f=g?.player;
+  if(!f||!other||!other.body||other===ball&&ball.owner===f||f.rise||g.safe>a.t||amount<3.4||a.trouble||hand||g===carry?.g||g===race?.g||f.ouch>a.t)return;
+  f.ouch=a.t+.68;f.heat+=1.35;
+  log('hits',f.j);
+  if(other===ball&&ball.thrownUntil>a.t){f.payback=ball.owner;return}
+  if(f.heat>2.15&&!reply&&other!==ball&&other.group.groups&&newStrike&&a.t-other.group.when<1.35)protest(f,other.group,other)
+ }
+ function collect(f,t,src,duration){
+   const p=palm(f),u=smooth(t/duration);
+   const v=src.clone().lerp(p,u);
+   v.y+=sin(PI*u)*Math.min(3,src.distanceTo(p)*.42);
+   putBall(v,u*PI*2);
+   return p
+ }
+ function retort(map){
+   const {target,f,start,from}=reply,age=a.t-start,tally=a.t-reply.born;
+   if(target.group===f.g){reply=null;return}
+   if(f.g.live||f.rise){
+    // A knocked-down player finishes getting up before winding up.
+    reply.start=a.t-.51;reply.got=false;
+    if(tally>5.4){reply=null;ball.park=null}
+    return
+   }
+   const p=pos(target);
+   aimAt(f,p,1,.48);
+   if(age<.94)return;
+   if(!reply.got){
+    if(ball.body){
+     reply.from=pos(ball);home(ball.group,map)
+    }
+    reply.got=true;f.wind=start+1.39;
+    sound(f,'windup',.49);ball.park=null
+   }
+   const h=collect(f,age-.94,reply.from,.41);
+   if(age<1.55)return;
+   const time=cl(p.distanceTo(h)*.053,.32,.77),delta=p.clone().sub(h);
+   if(target.body)delta.addScaledVector(vec(target.body.linvel()).clampLength(0,4),time*.55);
+   const velocity=delta.multiplyScalar(1/time);velocity.y+=18*time;
+   if(!sim)startWorld(map);
+   spawn(ball.group,map);
+   ball.collider.setCollisionGroups(((1<<16)|(65535^(2<<f.j)))>>>0);
+   ball.body.setLinvel(velocity.clampLength(0,24),true);
+   ball.body.setAngvel({x:2,y:1,z:-8},true);
+   ball.thrownUntil=a.t+1.1;ball.owner=f;log('returns',f.j);
+   cast.fx('swipe',h.x,.79,1.34);call(f,117,4);
+   reply=null;waitUntil=a.t+1.9
+ }
+ // A short round of keep-away. No timer can advance a player's puzzle.
+ // A catch transfers possession. An interruption keeps the token where it was.
+ function invite(available,map){
+   const origin=pos(ball);newStrike=false;
+   let from=available.reduce((best,f)=>spot(f).distanceToSquared(origin)<spot(best).distanceToSquared(origin)?f:best);
+   const missed=available.find(f=>f.next);
+   if(missed){missed.next=false;from=missed}
+   let next=available.filter(f=>f!==from);
+   let to=next[(a.i+turn*7)%next.length];
+   const hurt=available.find(f=>f.payback&&available.includes(f.payback)&&f.payback!==f);
+   if(hurt){from=hurt;to=hurt.payback;hurt.payback=null;from.angry=a.t+1.4}
+   if(ball.body)home(ball.group,map);
+   ball.park=null;
+   game={from,to,origin,at:a.t,style:(turn+a.i+from.mood)%4,passes:0};
+   cast.trace('invite',[from.j,to.j]);
+   aimAt(from,origin,.84,.4);
+   stride(from,origin.clone().sub(spot(from)).multiplyScalar(.53),1.12);
+   if((turn+a.i)%3===1)call(from,70,1);
+   turn++
+ }
+ function rally(available,map){
+   const r=game,{from,to,at,origin,style}=r,t=a.t-at;
+   if(!available.includes(from)||!available.includes(to)||ball.body){
+    if(!ball.body){ball.park=pos(ball);park={at:a.t,src:ball.park}}game=null;waitUntil=a.t+1;return
+   }
+   const recv=spot(to),src=spot(from);
+   aimAt(from,recv,.98,.26);aimAt(to,src,.94,.32);
+   const take=r.passes?.09:.56,wind=take+(style===2?.75:.32),send=wind+.18;
+   const flight=cl(.37+src.distanceTo(recv)*.039+(style===1?.24:0),.5,1.19);
+   const u=cl((t-send)/flight);
+   if(t<take){
+    collect(from,t,origin,take);
+    if(t>.32&&!r.tap){sound(from,'click',.33);r.tap=true}
+    return
+   }
+   if(t<wind){
+    from.wind=at+wind;
+    if(style===2&&t>take+.14&&!r.fake){
+     log('feints',from.j);r.fake=true;
+     stride(to,src.clone().sub(recv).multiplyScalar(.15),.86);
+     sound(from,'squeak',.41)
+    }
+   }
+   const srcHand=palm(from),goal=palm(to);
+   if(!r.start&&t<send&&t>wind)from.wind=0;
+   if(!r.start&&t>=send){
+    log('passes',[from.j,to.j]);r.start=srcHand;
+    sound(from,'swipe',.43,style===1?.87:1.3);
+    for(const f of available)if(f!==from&&f!==to)aimAt(f,goal,.58,flight)
+   }
+   if(!r.start){putBall(srcHand,0);return}
+   const p=r.start.clone().lerp(goal,u);
+   const dy=style===1?4.2:style===0?2.1:style===3?1.16:2.9;
+   p.y+=4*u*(1-u)*dy;
+   p.z+=sin(PI*u)*Math.min(3.2,src.distanceTo(recv)*.33);
+   // Lift the arc over a player or set piece blocking a pass.
+   if(r.clearance===undefined){
+    let lift=0;
+    for(const s of order){
+     if(s===ball||s.group===from.g||s.group===to.g||s.name==='Plinth')continue;
+     const q=pos(s),h=s.half;
+     if(q.y+h.y<Math.min(goal.y,r.start.y))continue;
+     for(let j=2;j<=8;j++){
+      const v=j/10,z=mix(r.start.z,goal.z,v)+sin(PI*v)*Math.min(3.2,src.distanceTo(recv)*.33);
+      if(abs(q.z-z)>h.z+.45||abs(q.x-mix(r.start.x,goal.x,v))>h.x+.45)continue;
+      lift=Math.max(lift,(q.y+h.y+.63-mix(r.start.y,goal.y,v))/(4*v*(1-v))-dy)
+     }
+    }
+    r.clearance=cl(lift,0,Math.max(0,6-dy))
+   }
+   p.y+=4*u*(1-u)*r.clearance;
+   putBall(p,(style===1?4:2)*PI*u);
+   if(u<1)return;
+   if(!r.grabbed){
+    r.grabbed=true;to.brace=a.t+.25;log('received',to.j);
+    sound(to,material(ball)==='metal'?'tin':material(ball)==='wet'?'drip':'click',.58,.89);
+    if(beat++%5===2)call(to,turn%2?76:74,1)
+   }
+   if(t<send+flight+.29)return;
+   if(r.passes<1+(a.i+turn)%3){
+    const pals=available.filter(f=>f!==to);
+    const circle=pals.filter(f=>f!==from);
+    const next=circle.length?circle[(to.j+turn+r.passes)%circle.length]:from;
+    game={from:to,to:next,at:a.t,origin:goal,style:(style+1+to.mood)%4,passes:r.passes+1}
+   }else{
+    ball.park=goal;game=null;waitUntil=a.t+1.1+((turn*3+a.i)%5)*.31;
+    // Let the props settle on the table after a rally.
+    park={at:a.t,f:to,src:goal}
+   }
+ }
+ let park=null,pressUntil=-1;
+ function social(){
+   const t=a.t;
+   if(ball.body&&ball.thrownUntil&&t>ball.thrownUntil-.89){
+    ball.collider.setCollisionGroups(0xffffffff);
+    if(t>ball.thrownUntil)ball.thrownUntil=0
+   }
+   if(t<pressUntil&&!a.held&&!a.trouble&&!hand&&game){
+    game.at+=STEP;return
+   }
+   const busy=a.held||a.trouble||a.toy||a.step>=a.steps.length||hand;
+   if(busy){
+    waitUntil=t+1.52;
+    if(game){if(!ball.body){ball.park=pos(ball);park={at:a.t,src:ball.park}}game=null}
+    if(a.trouble||a.held||a.step>=a.steps.length){
+     if(reply&&!ball.body){park={at:t,src:pos(ball)};ball.park=null}
+     race=reply=carry=null
+    }
+   }
+   moves.clear();
+   if(!ball.body&&ball.park)putBall(ball.park,0);
+   const available=[];
+   let map;
+   for(const f of crew){
+    const g=f.g;
+    if(g.live&&!busy&&g!==snag?.g&&g!==race?.g&&g!==carry?.g&&t-g.when>(reply?.f===f?1.21:2.15)&&(t>(f.ouch||0)+.24||t-g.when>3.0)){
+      getUp(f,map??=poseMap())
+    }
+    f.heat=Math.max(0,f.heat-STEP*.117);
+    if(!g.live&&!f.rise&&!(a.i===2&&g.body.name==="frozen"&&a.thaw<.8))available.push(f);
+    posePlayer(f)
+   }
+   if(park&&!ball.body){
+    const u=smooth((t-park.at)/.53);
+    putBall(park.src.clone().lerp(ball.local,u),2*PI*u);
+    if(u>=1){park=null;ball.park=null}
+   }
+   if(busy)return;
+   if(reply){retort(map??=poseMap());return}
+   if(carry||race)return;
+   if(!game&&available.length>1&&t>waitUntil){
+    invite(available,map??=poseMap())
+   }
+   if(game)rally(available,map)
+ }
+
+
+ const at=(item,map)=>(moves.get(item)||map.get(item.name)).clone().multiply(item.matrix);
  function poseMap(){
   const map=new Map();
   for(const s of order)if(!map.has(s.name))map.set(s.name,transform(s.name,a.poses));
@@ -486,7 +917,7 @@ function stuntSet(a,slots){
   }
  }
  function reset(){
-  hand=null;snag=null;
+  clearMoves();park=null;ball.park=null;hand=null;snag=null;
   if(sim){queue.free();sim.free();sim=queue=null}
   for(const s of order){s.body=s.mount=s.collider=null;s.group.live=false}
   recent.clear();pins.length=0;moving.clear();colliders.clear()
@@ -494,6 +925,7 @@ function stuntSet(a,slots){
  function pointOn(b,local){return local.clone().applyQuaternion(qof(b.rotation())).add(vec(b.translation()))}
  function input([op,id,...args]){
   if(op===0){callBack=false;spills.length=0;cast.reset();reset();newStrike=false;return}
+  if(op===6){pressUntil=a.t+.34;waitUntil=a.t+1.5;return}
   if(op===1||op===5)newStrike=!a.trouble;
   if(op===4){
    if(sim){const map=poseMap();for(const g of moving)if(g.parts.some(s=>descends(s.name,id)))home(g,map)}
@@ -510,7 +942,7 @@ function stuntSet(a,slots){
   if(op===1){
    const s=byID.get(id);if(!s?.group||s.hard)return;
    const map=poseMap();if(!sim)startWorld(map);
-   spawn(s.group,map);
+   spawn(s.group,map);releaseClaim(s);
    const b=s.body,target=new V(...args);
    const local=target.clone().sub(vec(b.translation())).applyQuaternion(qof(b.rotation()).invert());
    hand={s,b,local,target};b.wakeUp();
@@ -522,11 +954,11 @@ function stuntSet(a,slots){
    const v=new V(...args).clampLength(0,27);
    cast.toss(s.group.voice??-1,v.length(),b.translation().x);
    if(v.length()>1.25){
-    const boost=v.sub(vec(b.linvel()).multiplyScalar(.42)).clampLength(0,22);
+    const boost=v.clone().sub(vec(b.linvel()).multiplyScalar(.42)).clampLength(0,22);
     for(const body of s.group.bodies)body.applyImpulse(boost.clone().multiplyScalar(body.mass()*.82),true);
     b.applyImpulseAtPoint(boost.multiplyScalar(.16*b.mass()),pointOn(b,local),true)
    }
-   hand=null
+   hand=null;thrown(s,v)
   }
  }
  function drive(){
@@ -567,6 +999,7 @@ function stuntSet(a,slots){
   anchor.setNextKinematicTranslation(pos.add(target.sub(pos).clampLength(0,.137)))
  }
  function step(){
+  social();
   // Debris from a mishap may still be bouncing when the rescue ends.
   // Keep solving those contacts without replaying the same scripted beat.
   if(a.trouble){callBack=true;newStrike=false;protectedUntil=a.t+.8}
@@ -590,7 +1023,7 @@ function stuntSet(a,slots){
   }
   eject(map);flutter();
   for(const s of order)if(s.mount){
-   const m=map.get(s.name);
+   const m=moves.get(s)||map.get(s.name);
    if(s.previous?.equals(m))continue;
    s.previous=m;
    const p=s.local.clone().applyMatrix4(m);
@@ -598,8 +1031,23 @@ function stuntSet(a,slots){
    s.mount.setNextKinematicRotation(orient(m.clone().multiply(s.matrix)))
   }
   if(hand)drive();
+  catchFlight();
   for(const g of moving)for(const b of g.bodies)b.prior=vec(b.linvel());
   sim.step(queue);
+  // After a hard squeeze between two colliders the velocity solver can
+  // leave a gap. Project the two pin anchors back together by inverse mass.
+  for(let iter=0;iter<3;iter++){
+   let bad=false;
+   for(const {base,b,u,v} of pins){
+    const diff=pointOn(base,u).sub(pointOn(b,v));
+    if(diff.lengthSq()<.007225)continue;
+    const share=b.mass()/(b.mass()+base.mass());
+    base.setTranslation(vec(base.translation()).addScaledVector(diff,-share),true);
+    b.setTranslation(vec(b.translation()).addScaledVector(diff,1-share),true);
+    bad=true
+   }
+   if(!bad)break
+  }
   const breakage=new Map();let accident=0;
   let peak=0,struck,other,where,mass;
   queue.drainContactForceEvents(e=>{
@@ -618,7 +1066,13 @@ function stuntSet(a,slots){
    if(impulse>peak){
     peak=impulse;struck=t?.group.groups?t:s;other=struck===s?t:s;where=s.body.translation().x;mass=s.body.mass()
    }
-   if(!t||t.hard||a.t-s.group.when<.085)return;
+   if(t&&s.group!==t.group){
+    if(t.group.groups)respondToHit(t.group,s,impulse);
+    if(s.group.groups&&t.body)respondToHit(s.group,t,impulse);
+    if((race?.g===s.group||carry?.g===s.group)&&t.group===(race||carry).f.g)return;
+    if(s===ball&&ball.thrownUntil>a.t&&t.group.player===ball.owner)return
+   }
+   if(!t||t.hard||t.group.safe>a.t||(!hand&&a.t-s.group.when>1.9&&t.group.groups&&speed<4)||a.t-s.group.when<.085)return;
    if(newStrike&&!a.trouble&&!hand&&!a.held&&!a.finish&&impulse>1.3&&a.step<a.steps.length){
     for(const side of a.i===1?[1,-1]:[1]){
      const [left,right]=a.pair(side);
@@ -672,8 +1126,9 @@ function stuntSet(a,slots){
   }
  }
  function snapshot(){
-  if(!moving.size)return null;
+  if(!moving.size&&!moves.size)return null;
   const out=[];
+  for(const [s,m] of moves)if(!s.body)out.push([s.id,m.clone().multiply(s.matrix)]);
   for(const g of moving)for(const s of g.parts){
    const m=bodyMatrix(s.body).multiply(s.relative);
    out.push([s.id,m])
@@ -723,7 +1178,7 @@ function stuntSet(a,slots){
   for(const g of moving)if(g.bodies.every(b=>b.isSleeping()))sleep++;
   return {launched,hung:!!snag,actors:actors.length,loose:moving.size,sleep,falls,bust,blows,gap,joints:pins.length,grab:hand?.s.id}
  }
- return {input,paint,step,reset,snapshot,pick,target,stats,socket,byID,actors,slots,get active(){return !!moving.size}}
+ return {story,ball,crew,pos,palm,input,paint,step,reset,snapshot,pick,target,stats,socket,byID,actors,slots,get active(){return !!moving.size}}
 }
 
 
@@ -1463,7 +1918,7 @@ canvas.onpointerdown=e=>{
  if(take&&after){watch=false;filmIcon();replay=null}else user();
  finger={id:e.pointerId,x:e.clientX,y:e.clientY,after,take,origin:playhead??(reel.length-1)};
  if(!after){
-  if(A.hands){lift(e);return}
+  if(A.hands){stunt([6]);lift(e);return}
   setHand(e);
   if(!take)clicks.play('pin',raw,.155,A.input==='tap'?1.21:.9)
  }
