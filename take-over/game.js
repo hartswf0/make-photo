@@ -1608,6 +1608,7 @@ const rush=(()=>{
  let free=params.has('free'),caption=params.has('captions');
  let run=false,level=0,streak=0,cold=0,heat=0,rounds=0,clears=0,misses=0;
  let turn,spokenAt=-1,sequence=0;
+ const lastRound=new Map();
  const recent=[],events=[];
  const cues=[null,[["a1",0],["a1",1]],[["a1",2],["a1",3]],[["a1",4],["a1",5]],[["a1",6],["a1",7]],[["a1",8],["a1",9]],[["a1",10],["a1",11]],[["a1",12],["a1",13]],[["a1",14],["a1",15]],[["a1",16],["a1",17]],[["a1",18],["a1",19]],[["a2",0],["a2",1]],[["a2",2],["a2",3],["a2",4]],[["a2",5],["a2",6]],[["a2",7],["a2",8]],[["a2",9],["a2",10],["a2",11]],[["a2",12],["a2",13]],[["a2",14],["a2",15]],[["a2",16],["a2",17]],[["a2",18],["a2",19]],[["a2",20],["a2",21]],[["a3",0],["a3",1]],[["a3",2],["a3",3]],[["a3",4],["a3",5]],[["a3",6],["a3",7]],[["a3",8],["a3",9]],[["a3",10],["a3",11]],[["a3",12],["a3",13]],[["a3",14],["a3",15],["a3",16]],[["a3",17],["a3",18]],[["a3",19],["a3",20]],[["pace",0],["pace",7]],[["pace",1],["pace",6]],[["pace",0],["pace",7]],[["pace",4],["pace",1]],[["pace",1],["pace",7]],[["pace",4],["pace",6]],[["pace",0],["pace",7]],[["pace",1],["pace",6]],[["pace",0],["pace",1]],[["pace",4],["pace",7]],[["b2",0],["b2",1]],[["b2",2],["b2",3]],[["b2",4],["b2",5]],[["b2",6],["b2",7]],[["b2",8],["b2",9]],[["b2",10],["b2",11]],[["b2",12],["b2",13],["b2",14]],[["b2",15],["b2",16]],[["b2",17],["b2",18]],[["b2",19],["b2",20]],[["b3",0],["b3",1]],[["b3",2],["b3",3]],[["b3",4],["b3",5]],[["b3",6],["b3",7]],[["b3",8],["b3",9]],[["b3",10],["b3",11],["b3",12]],[["b3",13],["b3",14],["b3",15]],[["b3",16],["b3",17],["b3",18]],[["b3",19],["b3",20]],[["b3",21],["b3",22]]];
  const on=()=>!!(A?.hands&&!watch&&!free);
@@ -1625,33 +1626,43 @@ const rush=(()=>{
   if(!judge&&name!=='pace'&&turn.hint===0&&turn.left<lag+1.15)return 0;
   let d=clicks.booth(name,id,lag,speed,judge?.94:name==='pace'?.62:.84);
   actor(judge?1:A.step,d,lag);spokenAt=A.t+lag+d;log(name,id);
-  if(judge){recent.unshift(name[0]+id);recent.length=Math.min(recent.length,12)}
+  if(judge){lastRound.set(name[0]+id,rounds);recent.unshift(name[0]+id);recent.length=Math.min(recent.length,12)}
   return d+lag
  }
  function crowd(id,lag=.06, gain=.29){clicks.booth('room',id,lag,.97+.04*(sequence%4),gain)}
  function choose(opts){
   let available=opts.split(' ').filter(s=>!recent.includes(s));
-  if(!available.length)available=opts.split(' ');
+  if(!available.length){
+   // If this category has run dry, bring back the oldest eligible line.
+   const order=opts.split(' ').sort((a,b)=>recent.indexOf(b)-recent.indexOf(a));
+   available=order.slice(0,1)
+  }
+  if(rounds>=4){
+    const oldest=Math.min(...available.map(k=>lastRound.get(k)??-1));
+    available=available.filter(k=>(lastRound.get(k)??-1)===oldest)
+  }
   const s=available[(++sequence*7+level+misses)%available.length];
   return [s[0]==='r'?'roast':'burn',+s.slice(1)]
  }
  function taunt(final){
   const tier=heat+Math.min(5,Math.floor(rounds/4));
-  if(A.i===1&&misses>=2&&!recent.includes('r11'))return ['roast',11];
-  if(!final&&misses===2&&!recent.includes('b5')&&tier<5)return ['burn',5];
+  if(A.i===1&&turn.bad>=2&&!recent.includes('r11'))return ['roast',11];
+  if(!final&&turn.bad===2&&!recent.includes('b5')&&tier<5)return ['burn',5];
   if(final&&!turn.bad&&tier<=2)return ['burn',0];
   if(final&&turn.bad>1&&tier<4)return choose('b2 b3 b4 r3');
-  if(tier<=1)return ['roast',0];
+  if(tier<=1)return !recent.includes('r0')?['roast',0]:choose('r1 r17');
   if(final&&turn.bad>=3&&tier<=5)return choose('r18 r13 b13 b14');
-  if(final&&tier>6)return choose('b17 b18 b20 b21 b22 r20 r21');
-  if(tier<=3)return choose('r3 r6 r7 r10 r5 b9 b8');
+  if(final&&!turn.bad&&tier>3)return choose('b0 b1 b4 b10 b14 b15 b16 b17 b18 b19 b20 b21 b22 b29 r3 r7 r8 r16 r19 r20 r21');
+  if(final&&tier>6)return choose('b7 b12 b13 b14 b15 b16 b17 b18 b19 b20 b21 b22 b23 b29 r8 r13 r14 r18 r19 r20 r21');
+  if(tier<=3)return choose('r3 r6 r7 r10 r5 b9 b8 r1 r17');
   if(tier<=6)return choose('r8 r13 r18 r19 b7 b13 b12 b10 b11');
-  return choose('b14 b15 b16 b17 b18 b19 b20 b21 b22 r20 r21 b29')
+  return choose('b12 b13 b14 b15 b16 b17 b18 b19 b20 b21 b22 r20 r21 b29 r7 r8 r18 r19 b11')
  }
  function answer(){
+  if(turn.saved&&turn.bad===1)return ['pace',25];
   if(turn.bad)return choose(heat>4?'b26 b6 b29 r22 r23 r24':'r4 r22 r23 r24 b26');
   if(streak===2||streak===3||streak===5||streak%10===0)return ['pace',({2:18,3:19,5:20})[streak]??21];
-  if(!rounds||turn.saved)return ['pace',turn.saved?25:16];
+  if(!rounds)return ['pace',16];
   return choose(streak>3?'b25 b27 r26 r27 r28 r29':'b24 b28 b27 b1 r25 r29')
  }
  function instruct(){
