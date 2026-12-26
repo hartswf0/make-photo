@@ -269,7 +269,7 @@ function mount(a){
    const p=new T.Group(),c=new T.Group(),v=new V(pivot[0],pivot[1]*.4,-pivot[2]);
    p.name=name;c.position.copy(v).negate();p.add(c);model.add(p);
    const box=assembly(rows,c,a.groups[name].thaw,name);
-   units[name]={p,c,v,mid:box.getCenter(new V())};bounds.union(box);
+   units[name]={p,c,v,mid:box.getCenter(new V())};if(!a.groups[name].transient)bounds.union(box);
  }
  for(const [name,unit] of Object.entries(units)){
    const parent=a.groups[name].parent;
@@ -357,7 +357,7 @@ function greet(g,x,y){
   return true
  }
 }
-function collide(g,x,y,stamp){
+function collide(g,x,y,stamp=A.t*1000){
  if(g.spin)return [x,y];
  const ox=g.toy?0:g.from[0]+g.start*(g.to[0]-g.from[0])-g.x;
  const oy=g.toy?0:g.from[1]+g.start*(g.to[1]-g.from[1])-g.y;
@@ -401,10 +401,82 @@ function collide(g,x,y,stamp){
  return [u-ox,v-oy]
 }
 
+// Find the real group under the fingertip, with leeway for small props.
+// Attachment tests use the point grabbed as well as the group's center.
+function worldPoint(name){
+ const b=units[name];return b.mid.clone().applyMatrix4(b.c.matrixWorld)
+}
+function pixel(name){return screen(worldPoint(name))}
+function prank(x,y,primary){
+ if(!A.accident||A.step>=A.steps.length)return;
+ const dist=([u,v])=>Math.hypot(x-u,y-v);
+ const options=[];
+ if(A.trouble){
+  const at=pixel(A.rescue);
+  if(dist(at)<Math.max(78,min(W,H)*.23)||A.fireVisible&&dist(pixel('blaze'))<65)return {undo:true,x,y};
+  ray.setFromCamera({x:x*2/W-1,y:1-y*2/H},cam);
+  const hit=ray.intersectObject(units[A.rescue].p,true).length;
+  return hit?{undo:true,x,y}:null
+ }
+ for(const side of (A.i===1?[1,-1]:[1])){
+   const [source,target]=A.pair(side);
+   for(const [a,b] of [[source,target],[target,source]]){
+    const from=pixel(a),to=pixel(b);
+    let rank=dist(from);
+    if(primary?.name===a||primary&&descends(primary.name,[a]))rank=Math.min(rank,19);
+    if(rank>32){
+     ray.setFromCamera({x:x*2/W-1,y:1-y*2/H},cam);
+     if(!ray.intersectObject(units[a].p,true).length)continue;
+     rank=27
+    }
+    // Carry a whole figure when its helmet or head is touched.
+    let name=a;
+    const parent=A.groups[a].parent;
+    if(parent&&A.links.some(l=>l.name===a)&&A.groups[parent].rows.length<=14)name=parent;
+    options.push({a,b,name,rank,side,x,y,from,to,at:worldPoint(a),span:Math.hypot(from[0]-to[0],from[1]-to[1])})
+   }
+ }
+ if(options.length)return options.sort((u,v)=>u.rank-v.rank)[0];
+ if(primary?.toy){
+  let name=primary.name;
+  if(A.links.some(l=>l.name===name))name=A.groups[name].parent;
+  name=A.belts.find(p=>p.feet===name)?.name||name;
+  const rows=A.groups[name].rows;
+  if(rows.length<=14&&rows.some(r=>r[14]==='973.dat')){
+   return {name,b:name,solo:true,x,y,from:[x,y],to:[x,y],span:0,side:1,at:primary.at}
+  }
+ }
+}
+function misdirect(alt,x,y,g){
+ const dx=x-alt.x,dy=y-alt.y,d=Math.hypot(dx,dy);
+ if(alt.undo){
+  alt.pull=cl(d/Math.min(80,W*.21));return
+ }
+ const q=pixel(alt.b),start=alt.from;
+ const end=([u,v])=>Math.min(Math.hypot(x-u,y-v),Math.hypot(start[0]+dx-u,start[1]+dy-v));
+ const gap=Math.min(end(q),end(alt.to));
+ const goal=g&&!g.toy&&g.to&&!g.spin?Math.hypot(g.from[0]+dx-g.to[0],g.from[1]+dy-g.to[1]):Infinity;
+ const near=cl(alt.span*.47,16,36);
+ alt.hit=!alt.solo&&d>=Math.min(15,alt.span*.42)&&gap<near&&gap+3<goal;
+ if(g?.spin&&(A.step>0||alt.rank>7&&gap>12))alt.hit=false;
+ const off=g?.to&&!g.spin?Math.abs((g.to[1]-g.from[1])*dx-(g.to[0]-g.from[0])*dy)/Math.max(1,g.size):0;
+ alt.loose=(!g||g.toy||alt.hit||off>20&&gap<alt.span*.8)&&d>3;
+ if(!alt.loose)return;
+ const delta=onPlane(alt.at,start[0]+dx,start[1]+dy);
+ const lift=Math.min(2.25,d/24);
+ delta.addScaledVector(cam.getWorldDirection(new V()),-lift);
+ delta.y=Math.max(delta.y,floor.position.y+.65-alt.at.y);
+ if(A.groups[alt.name].rows.some(r=>r[14]==='973.dat'))delta.y=Math.max(delta.y,0);
+ const parent=A.groups[alt.name].parent;
+ if(parent)delta.applyQuaternion(units[parent].c.getWorldQuaternion(new T.Quaternion()).invert());
+ alt.delta=[delta.x,delta.y*2.5,-delta.z]
+}
+
 function pick(x,y){
  if(!A.hands||A.step>=A.steps.length)return;
  const roots=A.handles[A.step],near=[],pieces=[];
  for(const [name,unit] of Object.entries(units)){
+  if(!unit.p.visible)continue;
   const wanted=descends(name,roots);
   for(const b of unit.c.children)if(b.isInstancedMesh)(wanted?near:pieces).push(b)
  }
@@ -486,6 +558,7 @@ function move(g,x,y){
   const expected=g.local.clone().applyMatrix4(transform(g.name,poses));
   let d=onPlane(expected,ax,ay);
   if(gap<Math.min(23,length*.36))d.multiplyScalar(0);
+  if(A.groups[g.name].rows.some(r=>r[14]==='973.dat'))d.y=Math.max(d.y,0);
   if(A.groups[g.name].parent){
     const parent=transform(A.groups[g.name].parent,poses);
     d.applyQuaternion(new T.Quaternion().setFromRotationMatrix(parent).invert())
@@ -517,6 +590,7 @@ let reach=0;
 function show(a,dt,kick=0){
  for(let [n,{p,c,v}] of Object.entries(units)){
    const [x,h,z,y,r,b]=a.poses[n]||[0,0,0,0,0,0];
+   if(a.groups[n].transient)p.visible=!!a.fireVisible;
    p.position.copy(v);p.position.x+=x;p.position.y+=h*.4;p.position.z-=z;
    p.rotation.set(b*rad,-y*rad,r*rad,'YXZ');
    if(a.groups[n].thaw)for(const m of c.children){
@@ -587,7 +661,7 @@ function snapshot(name,[x,y,z]){
  const v=new V(x,y,z).applyMatrix4(m),e=m.elements;
  return [v.x,v.y,v.z,e[0],e[4],e[8],e[1],e[5],e[9],e[2],e[6],e[10]].map(v=>+v.toFixed(8))
 }
-return {mount,show,title,size,pick,greet,collide,silhouettes,plan,move,removeGhost,renderer,reach:()=>reach,aim,cursor,point,snapshot};
+return {mount,show,title,size,pixel,prank,misdirect,pick,greet,collide,silhouettes,plan,move,removeGhost,renderer,reach:()=>reach,aim,cursor,point,snapshot};
 }
 
 const code=i=>String((i-1)%30+1).padStart(2,'0')+(i>30?'B':'A');
@@ -601,18 +675,24 @@ let drop=null,returning=null,driver=0;
 function pxOf(e){
  const rect=canvas.getBoundingClientRect();return [e.clientX-rect.left,e.clientY-rect.top]
 }
-let contacts=[];
+let contacts=[],outtakes=[];
+function playTrick(event){
+ A.misplay(event);outtakes.push(event)
+}
 function registerContact(...args){
  A.respond(...args);contacts.push(args)
 }
 function clearGrip(){
- contacts=[];
+ contacts=[];outtakes=[];
+ if(finger?.alt){A.misplay([5]);outtakes.push([5])}
  stage.removeGhost();finger=null;drop=returning=null;driver=0;
  if(A)A.toy=null
 }
 function lift(e){
  const [x,y]=pxOf(e);
- const g=finger.grab=stage.pick(x,y);
+ const g=finger.grab=A.trouble?null:stage.pick(x,y);
+ const alt=finger.alt=stage.prank(x,y,g);
+ if(A.trouble){if(alt)clicks.play('pin',0,.21,1.04);return}
  finger.greeted=stage.greet(g,x,y);
  if(!g)return;
  const prev=A.toy;
@@ -626,7 +706,18 @@ function lift(e){
  doing=armed=true;manual=performance.now()+1200;nod=false
 }
 function drag(e){
- const g=finger.grab;if(!g)return;
+ const {grab:g,alt}=finger;
+ if(alt){
+  stage.misdirect(alt,...pxOf(e),g);
+  if(alt.undo){playTrick([3,alt.pull]);return}
+  if(alt.loose){
+    if(!alt.used)stage.removeGhost();
+    alt.used=true;alt.moving=true;A.toy=null;returning=null;
+    playTrick([1,alt.name,alt.side,...alt.delta]);return
+  }
+  if(alt.moving){playTrick([5]);alt.moving=false}
+ }
+ if(!g)return;
  const [x,y]=stage.collide(g,...pxOf(e),e.timeStamp);
  if(g.toy){
   const delta=stage.move(g,x,y).map((v,i)=>v+g.base[i]);
@@ -643,7 +734,17 @@ function drag(e){
  }else if(g.value<.75)g.magnet=false
 }
 function release(p){
- const g=p.grab;if(!g)return;
+ const {grab:g,alt}=p;
+ if(alt?.undo){
+  playTrick(alt.pull>.52?[4,alt.pull]:[3,0]);return
+ }
+ if(alt?.moving){
+  stage.removeGhost();drop=returning=null;A.toy=null;
+  if(alt.hit)playTrick([2,alt.name,alt.side,...alt.delta]);
+  else playTrick([5]);
+  return
+ }
+ if(!g)return;
  stage.removeGhost();
  if(g.toy){
   if(A.toy)returning={from:A.toy,t:A.t,flight:g.flight,power:Math.min(1,Math.hypot(...g.flight)/1.7)};
@@ -664,6 +765,11 @@ function partReturn(){
 }
 function handFrame(){
  partReturn();
+ if(A.trouble){
+  if(nod&&!finger){playTrick([4,1]);driver=0}
+  return [0,false,false]
+ }
+ if(finger?.alt?.moving)return [0,false,false];
  const g=finger?.grab;
  if(g&&!g.toy&&g.j===A.step)return [g.value,false,true,g.extra];
  if(drop&&A.available){
@@ -682,7 +788,8 @@ function handFrame(){
 function toyFrame(r){
  if(r){
   A.toy=r[4]||null;
-  if(r[5])for(const args of r[5])A.respond(...args)
+  if(r[5])for(const args of r[5])A.respond(...args);
+  if(r[6])for(const op of r[6])A.misplay(op)
  }
 }
 function grabTip(){
@@ -718,7 +825,7 @@ function touchSound(x,f,m,k,cue){
 }
 function printFrame(){
  if(++stepNo%4!==0&&A.finish===null)return;
- reel.push({poses:{...A.poses},lights:{...A.lights},t:A.t,thaw:A.thaw,toy:A.toy,hits:pending});
+ reel.push({poses:{...A.poses},lights:{...A.lights},t:A.t,thaw:A.thaw,fireVisible:A.fireVisible,toy:A.toy,hits:pending});
  pending=[];
  if(reel.length>300)reel.shift()
 }
@@ -811,10 +918,10 @@ canvas.onpointermove=e=>{
 };
 canvas.onpointerup=e=>{
  if(finger?.id!==e.pointerId)return;
- if(finger.after)wind(e);else if(A.hands&&finger.grab)drag(e);
+ if(finger.after)wind(e);else if(A.hands&&(finger.grab||finger.alt))drag(e);
  const p=finger;finger=null;
  const dx=e.clientX-p.x,dy=e.clientY-p.y;
- if(p.grab){release(p);return}
+ if(p.grab||p.alt){release(p);return}
  if(A.hands&&!p.after&&abs(dy)<=max(70,abs(dx)*1.6)){
   if(!p.greeted&&!p.take&&Math.hypot(dx,dy)<16)clicks.air(p.x/W,p.y/H);
   return
@@ -866,7 +973,9 @@ function draw(dt){
  const sensor=profile!=='touch'&&!watch&&!finger&&manual<performance.now();
  let msg=typeof A.hint==='function'?A.hint():A.hint;
  let tip=watch?'Touch to take over':A.input==='tap'?(A.lanes?'Tap a piece':'Tap to act'):(A.tip||'Drag left or right');
- if(A.hands&&!watch)tip=!finger&&!A.held&&!A.step&&A.t>4&&A.t%12<7?'Touch a face · Listen':grabTip();
+ if(A.hands&&!watch){
+  tip=A.trouble?(finger?.alt?.pull>.52?'Let go':'Pull the lit piece free'):finger?.alt?.hit?'Let go!':!finger&&!A.held&&A.accident&&A.t%10>3.5?A.accident.tease:grabTip();
+ }
  if(A.finish!==null){
   msg=A.result;tip=watch?'':A.finish?'Tap for next · Pull left to replay':'Tap to retry · Pull left to replay';
   if(playhead!==null){msg='';tip=finger?'Release to play':''}
@@ -922,6 +1031,8 @@ function frame(ms){
       if(A.toy)row.push(A.toy);
       if(contacts.length){row[5]=contacts;contacts=[]}
       else if(replay&&watch&&replay[active.length]?.[5])row[5]=replay[active.length][5];
+      if(outtakes.length){row[6]=outtakes;outtakes=[]}
+      else if(replay&&watch&&replay[active.length]?.[6])row[6]=replay[active.length][6];
       active.push(row)
      }
      if(fire)lastFire=sceneT;

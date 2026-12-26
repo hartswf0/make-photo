@@ -17,7 +17,15 @@ Every stage has at least two linked moves. Seven have three. Try these first.
 
 Touch a face and wait for the answer. In the Pearl Court, lift the crown and brush an eye. The eye recoils and the crown changes course. Pull the two pearls into the claws and listen for the king. In The Interview each guest competes for the microphone.
 
-Tap open space after the page loads to start sound. Tap in different places to play the room. Left to right selects five moments in the ambient recording. Height changes the octave. Three loops of unequal length keep going across scene changes. A placement brings the high layer forward. Voices and effects share the sound switch in the title menu.
+Drag a character or prop onto the wrong partner. Hold the pose for as long as you like. Pull the pulsing part away to rescue the cast, then continue from the last successful move. Every scene has its own pairing. See accidents.csv in the archive for the full list.
+
+- [The Pearl Court](./#01A) Feed either diver into the claw on that side. Pull the diver out by the boots.
+- [One Ember Left](./#11A) Drop the ember on the red keeper. Pull him clear to put out the fire.
+- [The Interview](./#26B) Bring the outside guests together. Pull the microphone out of the argument.
+
+A tap in empty space plays one short sound. Horizontal position selects the recording fragment and height sets pitch. The room falls silent between events. The title menu sound switch also controls voices and effects.
+
+Head, arm and leg turns use the installed pin axes. Split lower bodies follow their torsos. These constraints reduce joint separation. The actors can still overlap each other and parts of a set. A loose flame appears only during a fire in 02A, 11A or 27A. Export a burning pose to include it in the MPD.
 
 The game projects head and torso contacts into the plane of the shot. It checks the full path between touch samples. Free pieces can glance off or slide around a character. A piece entering its own final socket gets priority. Guided mechanisms stay on their rails. An impact triggers movement in the rig, a sound and sometimes a vocal reaction. A saved take includes the contact cues. These are screen-space contacts with the cast. They do not simulate rigid collisions between every pair of physical elements.
 

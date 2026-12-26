@@ -19,6 +19,22 @@ for(let id=1;id<=60;id++)for(let r=0;r<3;r++){
   tap.respond(j,1,.88,2);api.advance(tap,0,false,false);
   if(f.hit<0||!Object.values(tap.poses).every(p=>p.every(Number.isFinite)))throw Error('No reaction '+id)
  }
+ const mishap=api.buildMachine(id,r);
+ const side=r===1?-1:1;
+ for(const k of mishap.pair(side))if(!mishap.groups[k]?.rows.length)throw Error('Missing participant '+id+' '+k);
+ for(let move=0;move<mishap.steps.length;move++){
+  mishap.misplay([2,null,side]);
+  for(let j=0;j<150;j++){
+   api.advance(mishap,0,false,false);
+   if(j%15===0&&!Object.values(mishap.poses).every(p=>p.every(Number.isFinite)))throw Error('Accident pose '+id)
+  }
+  if(!mishap.trouble||mishap.step!==move)throw Error('Accident failed to hold '+id);
+  mishap.misplay([4,1]);
+  for(let j=0;j<75;j++)api.advance(mishap,0,false,false);
+  if(mishap.trouble||mishap.step!==move)throw Error('Lost progress '+id);
+  for(let j=0;j<500&&mishap.step===move;j++)api.direct(mishap);
+  if(mishap.step!==move+1)throw Error('Blocked after rescue '+id)
+ }
  const firstPose={},moving=new Set(),source=sources[id-1].split(/\r?\n/).filter(l=>l.startsWith('1 ')).map(l=>l.trim().split(/\s+/)[14]);
  const groups=Object.entries(a.groups);
  if(!r)originalCount+=source.length;
@@ -44,7 +60,7 @@ for(let id=1;id<=60;id++)for(let r=0;r<3;r++){
   if(JSON.stringify(a.poses)!==JSON.stringify(b.poses))throw Error('Director only state '+id);
  }
  for(let j=0;j<1800&&idle.finish===null;j++)api.advance(idle,0,false,false);
- const rows=Object.values(a.groups).flatMap(g=>g.rows),dup=rows.length-new Set(rows.map(v=>v.slice(2).join(' '))).size;
+ const rows=Object.values(a.groups).filter(g=>!g.transient).flatMap(g=>g.rows),dup=rows.length-new Set(rows.map(v=>v.slice(2).join(' '))).size;
  if(!spoken||fires!==a.steps.length||a.step!==fires||b.step!==fires||!a.finish||!b.finish||idle.finish===true||dup||!moving.size){console.log('ERROR',id,a.finish,b.finish,idle.finish,dup);bad++}
 
  variants.push([id,r,rows.length,a.t.toFixed(2),fires,a.finish,b.finish,String(idle.finish),dup,ids.length,moving.size,a.cast.length,spoken]);

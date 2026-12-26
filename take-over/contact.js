@@ -40,36 +40,9 @@ const clicks=(()=>{
  let last={},anchor,lastX=0,epoch=0,trackTime=0;
  try{mute=localStorage.getItem('stud-sound')==='off'}catch{}
  const files=['studs.wav','foley.mp3?v=1','troupe.mp3?v=1','air.mp3?v=1','critters.mp3?v=1'].map(f=>fetch(f).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null));
- // Three tape paths share one performance. Two loops run at different
- // lengths and octaves. A successful placement opens the high register.
+ // The score only plays a short note on an intentional tap in open space.
  const lines=[[0.0,1.47],[1.57,1.7],[3.37,1.14],[4.61,1.88],[6.59,1.37],[8.06,1.66],[9.82,1.15],[11.07,1.34],[12.51,1.43],[14.04,1.39],[15.53,1.18],[16.81,1.19],[18.1,1.29],[19.49,1.45],[21.04,1.36],[22.5,1.35],[23.95,1.16],[25.21,1.33],[26.64,1.31],[28.05,1.42],[29.57,1.09],[30.76,1.31],[32.17,1.33],[33.6,1.28],[34.98,1.35],[36.43,1.22],[37.75,1.32],[39.17,1.34],[40.61,1.86],[42.57,1.13],[43.8,1.51],[45.41,1.4],[46.91,1.27],[48.28,1.35],[49.73,1.6],[51.43,1.31],[52.84,1.55],[54.49,1.39],[55.98,1.48],[57.56,1.06],[58.72,1.4],[60.22,1.27],[61.59,1.55],[63.24,1.26],[64.6,1.51],[66.21,1.21],[67.52,1.46],[69.08,1.58],[70.76,1.4],[72.26,1.43],[73.79,1.26],[75.15,0.65],[75.9,1.26],[77.26,1.26],[78.62,1.0],[79.72,1.32],[81.14,1.22],[82.46,1.4],[83.96,1.55],[85.61,1.5],[87.21,0.33],[87.64,1.59],[89.33,0.85],[90.28,1.05],[91.43,1.34],[92.87,1.36],[94.33,1.5],[95.93,0.98],[97.01,2.03],[99.14,1.2],[100.44,0.85],[101.39,1.23],[102.72,0.67],[103.49,1.92],[105.51,1.07],[106.68,0.93],[107.71,1.17],[108.98,1.25],[110.33,0.94],[111.37,0.71]];
- let beds=[],space,solo,lastGesture=-1,measure=0;
- function roomTone(){
-  if(!bank[3]||beds.length)return;
-  const now=ctx.currentTime;
-  space=ctx.createGain();space.gain.value=.91;space.connect(main);
-  for(let i=0;i<3;i++){
-   const s=ctx.createBufferSource(),f=ctx.createGain(),pan=ctx.createStereoPanner?.();
-   s.buffer=bank[3];s.loop=true;
-   s.loopStart=[0,4.2,11.6][i];s.loopEnd=Math.min(s.buffer.duration,[42,39.2,38.1][i]);
-   s.playbackRate.value=[1,.5,2][i];f.gain.value=0;
-   let out=s.connect(f);
-   if(pan){pan.pan.value=[0,-.47,.53][i];out=out.connect(pan)}
-   out.connect(space);
-   // Bring a different bell into earshot on entering each world.
-   s.start(now,[39.05,6.1,19.4][i]-(i===0?scene%4*.12:0));beds.push(f);
-  }
-  openWindow(0);
- }
- function openWindow(step){
-  if(!beds.length)return;
-  const now=ctx.currentTime;
-  const levels=[.42,.078+((scene*7)%5)*.027,step?.14:.051];
-  beds.forEach((v,i)=>{
-   v.gain.cancelScheduledValues(now);
-   v.gain.setTargetAtTime(levels[i],now,step?.48:.84)
-  })
- }
+ let space,solo,lastGesture=-1,measure=0;
  function say(cue,x){
   const [,id,wait]=cue.split('/').map(Number);
   if(!bank[2]){
@@ -105,31 +78,20 @@ const clicks=(()=>{
  const pets={1:7,3:0,6:1,8:3,11:11,14:10,18:5,22:6,26:10,27:10,28:10,30:2,44:10,49:10,50:5,58:10};
  function score(a){
   if(!a.hands||!ctx||mute)return;
-  if(!a.held&&a.step<a.steps.length&&a.t>(last.aside??(2.8+a.i*.217%3))){
+  if(!a.trouble&&!a.held&&a.step<a.steps.length&&a.t>(last.aside??(2.8+a.i*.217%3))){
    last.aside=a.t+10.3+a.i%7;
    const pet=pets[a.i];
    if(pet!==undefined)play('live/'+pet,-lastX,.26,.94);
    else if(a.cast.some(v=>v.person))play('live/8',-3,.21,1.1,0,false,.84)
   }
   if(a.step!==measure){
-   measure=a.step;openWindow(measure);
+   measure=a.step;
    const pet=pets[a.i];
    if(pet!==undefined&&a.step===1)play('live/'+pet,lastX,.41,1.03,.06);
    if(a.i===22&&a.step===2)play('live/5',-3,.26,1.45);
    if(a.i===3&&a.step===2)play('live/0',-4,.21,.82,.86);
    last.aside=a.t+7;
    
-   if(!mute&&bank[3]){
-    // Echo a resonant fragment of the performance at the point of contact.
-    const start=ctx.currentTime+.018;
-    const s=ctx.createBufferSource(),f=ctx.createGain();
-    s.buffer=bank[3];s.playbackRate.value=[.5,1,2][(a.i+measure)%3];
-    s.connect(f).connect(space);
-    f.gain.setValueAtTime(0,start);f.gain.linearRampToValueAtTime(.25,start+.038);
-    f.gain.exponentialRampToValueAtTime(.001,start+2.3);
-    s.start(start,[38.93,6.31,20.3][(a.i*5+measure)%3]);s.stop(start+2.35);
-    const pair=[s,f];voices.add(pair);s.onended=()=>{voices.delete(pair);s.disconnect();f.disconnect()}
-   }
   }
   if(!a.held){lastGesture=-1;return}
   const h=a.grip;
@@ -147,7 +109,7 @@ const clicks=(()=>{
   try{
    if(!ctx){
     ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
-    main=ctx.createGain();main.gain.value=.88;
+    main=ctx.createGain();space=ctx.createGain();space.connect(main);main.gain.value=.88;
     const limit=ctx.createDynamicsCompressor();
     limit.threshold.value=-11;limit.knee.value=8;limit.ratio.value=6;limit.attack.value=.002;limit.release.value=.08;
     main.connect(limit).connect(ctx.destination);
@@ -158,7 +120,7 @@ const clicks=(()=>{
      for(let j=0;j<y.length;j++)y[j]=(Math.random()*2-1)*(1-j/y.length)**4
     }
     room.buffer=ir;send=ctx.createGain();send.gain.value=.115;send.connect(room).connect(main);
-    ready=files.map((f,k)=>f.then(b=>b&&ctx.decodeAudioData(b)).then(b=>{bank[k]=b;if(k===3)roomTone();return b}).catch(()=>null));
+    ready=files.map((f,k)=>f.then(b=>b&&ctx.decodeAudioData(b)).then(b=>{bank[k]=b;return b}).catch(()=>null));
    }
    if(ctx.state!=='running')ctx.resume().catch(()=>{});
   }catch{}
@@ -174,7 +136,7 @@ const clicks=(()=>{
   voices.clear();solo=null
  }
  function enter(i){
-  stop();scene=i;measure=0;lastGesture=-1;openWindow(0);last={};anchor=undefined;lastX=0;trackTime=0;
+  stop();scene=i;measure=0;lastGesture=-1;last={};anchor=undefined;lastX=0;trackTime=0;
   if(send)send.gain.value=[1,10,19,27,28,49].includes(i)?.23:i>30?.073:.14
  }
  function play(key,x,volume=1,rate=1,delay=0,back=false,duration=0){
@@ -281,7 +243,7 @@ const clicks=(()=>{
   const pitch=y<.37?2:y>.66?.5:1;
   const offset=[38.94,6.38,9.84,20.36,30.04][Math.min(4,Math.floor(cl(x)*5))];
   src.playbackRate.value=pitch;
-  const stop=Math.min(4.35,(src.buffer.duration-offset)/pitch-.01);
+  const stop=Math.min(1.28,(src.buffer.duration-offset)/pitch-.01);
   f.gain.setValueAtTime(0,now);f.gain.linearRampToValueAtTime(.58*amount,now+.06);
   f.gain.exponentialRampToValueAtTime(.001,now+stop);
   let out=src.connect(f);

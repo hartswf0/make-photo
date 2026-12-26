@@ -84,7 +84,7 @@ function mpd(a,placement=null){
  const root=header(id,a.name),sub=[];
  let n=0;
  for(const [k,g] of Object.entries(a.groups)){
-  if(!g.rows.length)continue;
+  if(!g.rows.length||g.transient&&(!placement||!a.fireVisible))continue;
   const [x,h,z]=g.pivot,o=[x*20,-h*8,z*20].map(v=>+v.toFixed(7)),file='m'+(++n)+'-'+k.replace(/[^a-z0-9-]/gi,'-')+'.ldr';
   if(n>1)root.push('0 STEP');
   const xf=placement?placement(k,o):[...o,1,0,0,0,1,0,0,0,1];
@@ -1801,6 +1801,7 @@ function buildMachine(id,round=0,sound,classic=false){
  const action=partsPlay.get(id)(d);
  const crew=company(d);d.cast=crew.cast;d.respond=crew.respond;
  for(const g of Object.values(d.groups))g.pivot??=middle(g.rows);
+ const constrain=pinConstraints(d);mishaps(d);
  const steps=action.steps,handles=steps.map(stepList);
  for(const [j,step] of steps.entries()){
   for(const name of [...handles[j],...(step[3]?[step[3]]:[])])if(!d.groups[name]?.rows.length)throw Error(id+' invalid moving piece '+name);
@@ -1821,7 +1822,9 @@ function buildMachine(id,round=0,sound,classic=false){
  function draw(){
   perform(current(),index===steps.length?1:p,carry);
   d.step=index;d.grip=p;d.held=held;d.available=index<steps.length&&d.t>=ready&&!back;
-  crew.act();
+  crew.act();constrain();
+  d.aftermath?.();constrain();
+  if(d.trouble){d.available=false;return}
   if(index>=steps.length)return;
   const flash=.12+.41*(.5+.5*Math.cos(5*d.t));
   for(const k of handles[index])d.light(k,Math.max(d.lights[k]||0,held?.3:flash));
@@ -1837,6 +1840,9 @@ function buildMachine(id,round=0,sound,classic=false){
   return poses
  }
  function tick(t,u,fire,active,dt,extra){
+   if(d.trouble){
+    held=false;p=0;carry=[0,0,0];back=null;draw();return
+   }
    if(index===steps.length){
     draw();
     if(d.beat(index-1)>1.38)d.win(action.win);
@@ -1873,7 +1879,7 @@ function buildMachine(id,round=0,sound,classic=false){
    draw()
  }
  Object.assign(d,{hands:true,steps,handles,preview,input:'grip',tick,
-  hint:()=>index===steps.length?action.win:steps[index][1],
+  hint:()=>d.trouble?d.accident.fix:index===steps.length?action.win:steps[index][1],
   auto:t=>{
    let age=t-ready-.48;
    if(index>=steps.length||age<0)return [0,false,false];
@@ -3597,3 +3603,772 @@ function company(d){
  }
  return {cast,respond,act}
 }
+
+;// Alternate outcomes for the same LDraw take. All displacements are local,
+// with the same YXZ order and 20:8 unit conversion as the stage.
+const accidents=new Map();
+function gag(id,source,target,rescue,fix,tease,cue,act){
+ if(accidents.has(id))throw Error('Repeated accident '+id);
+ accidents.set(id,{source,target,rescue,fix,tease,cue,act})
+}
+function mishaps(d){
+ const entry=accidents.get(d.i);
+ if(!entry)return;
+ const G=d.groups,zero=[0,0,0,0,0,0],rad=Math.PI/180;
+ if(d.i===2||d.i===11||d.i===27){
+   d.group('blaze');d.part('6126b',57,0,0,0,[1,0,0,0,0,-1,0,1,0]);
+   G.blaze.transient=true
+ }
+ d.accident=entry;d.side=1;
+ const center={},vec=([x,h,z])=>[x,h*.4,-z];
+ for(const [n,g] of Object.entries(G))center[n]=vec(middle(g.rows));
+ function rot(p,pose,reverse){
+   const angles=[pose[5],-pose[3],pose[4]],order=reverse?[1,0,2]:[2,0,1];
+   for(let k of order){
+    const a=angles[k]*rad*(reverse?-1:1);if(!a)continue;
+    const i=(k+1)%3,j=(k+2)%3,v=p[i],c=Math.cos(a),s=Math.sin(a);
+    p[i]=v*c-p[j]*s;p[j]=v*s+p[j]*c
+   }
+   return p
+ }
+ function locate(k){
+  let p=center[k].slice();
+  for(;k;k=G[k].parent){
+   const pivot=vec(G[k].pivot),ps=d.poses[k]||zero,move=vec(ps);
+   for(let j=0;j<3;j++)p[j]-=pivot[j];
+   rot(p,ps,false);
+   for(let j=0;j<3;j++)p[j]+=pivot[j]+move[j]
+  }
+  return p
+ }
+ function add(name,x=0,h=0,z=0,y=0,r=0,b=0){
+   const ps=d.poses[name]||zero;
+   d.pose(name,ps[0]+x,ps[1]+h,ps[2]+z,ps[3]+y,ps[4]+r,ps[5]+b)
+ }
+ let w=0;
+ function meet(name,target,x=0,h=0,z=0,weight=w,anchor=name){
+  const s=locate(anchor),a=locate(target),v=vec([x,h,z]).map((u,j)=>(a[j]-s[j]+u)*weight);
+  const chain=[];for(let key=G[name].parent;key;key=G[key].parent)chain.push(key);
+  for(const k of chain.reverse())rot(v,d.poses[k]||zero,true);
+  add(name,v[0],v[1]*2.5,-v[2])
+ }
+ const smooth=u=>{u=keep(u);return u*u*(3-2*u)};
+ const paint={add,meet,d,light:d.light};
+ let drop,carry,free=0,clearing=null,losing=null;
+ d.pair=side=>d.i===1&&side===-1?['diver-1','inside-1','diver-1']:[entry.source,entry.target,entry.rescue];
+ d.misplay=msg=>{
+  if(!msg||d.step>=d.steps.length)return;
+  const [kind,key,side=1,...v]=msg;
+  if(kind===1&&!d.trouble){
+   d.side=side;carry={key,v};losing=null
+  }else if(kind===2&&!d.trouble){
+   d.side=side;drop=d.t;d.trouble=true;d.rescue=d.pair(side)[2];free=0;clearing=losing=null;
+   carry=key?{key,v}:null;
+   d.hit(3*side,3.5,1.45,4,entry.cue);
+   d.hit(2*side,.5,1,0,'voice/'+[60,62,65,66,67,76,77][d.i%7]+'/.14')
+  }else if(kind===3&&d.trouble&&clearing===null){
+   free=keep(key)
+  }else if(kind===4&&d.trouble&&clearing===null){
+   clearing=d.t;free=keep(key);
+   d.hit(-d.side,2,.81,3,d.i===1?'splash':G.blaze?'steam':'latch')
+  }else if(kind===5){
+   if(!d.trouble&&carry)losing=d.t;
+   free=0
+  }
+ };
+ d.aftermath=()=>{
+  d.fireVisible=false;
+  let residual=1,drag=carry;
+  if(d.trouble){
+   const t=d.t-drop;
+   const heal=clearing===null?free*.6:free*.6+(1-free*.6)*smooth((d.t-clearing)/.42);
+   w=smooth(t/.48)*(1-heal);
+   residual=1-smooth(t/.48);
+   if(heal>=1){
+    d.trouble=false;carry=null;d.rescue=null;clearing=null;return
+   }
+   paint.t=t;paint.w=w;
+   entry.act(paint);
+   d.fireVisible=!!G.blaze&&w>.2;
+   d.light(d.rescue,.12+.095*Math.sin(t*7));
+   if(!residual)carry=null
+  }else if(losing!==null){
+    residual=1-smooth((d.t-losing)/.32);
+    if(!residual)carry=null
+  }
+  if(drag&&residual){
+   const [x,y,z]=drag.v;
+   add(drag.key,x*residual,y*residual,z*residual)
+  }
+ }
+}
+
+;// Preserve the pin origin. Decompose free rotations into a twist around the
+// installed LDraw axis, dropping swing that would put a joint through its socket.
+function pinConstraints(d){
+ const {abs,atan2,sin,cos,asin,PI,hypot}=Math,rad=PI/180;
+ // Some source shots packed a figure's lower half with the furniture.
+ // Extract just the three original leg/hip rows, never a copy. The hip origin
+ // on the pelvis is the hinge the animated torso was authored around.
+ const belts=[];
+ for(const [name,g] of Object.entries(d.groups)){
+  if(g.rows[0]?.[14]!=='973.dat'||g.rows.some(r=>/^3815/.test(r[14])))continue;
+  const [x,h,z]=g.pivot;
+  for(const [other,part] of Object.entries(d.groups)){
+   const j=part.rows.findIndex(r=>/^3815/.test(r[14])&&Math.hypot(r[2]-20*x,r[3]+8*h,r[4]-20*z)<1);
+   if(j<0)continue;
+   const cluster=part.rows.slice(j,j+3);
+   if(cluster.length!==3||!cluster.every(r=>/^381[567]/.test(r[14])))continue;
+   const feet=part.rows.length===3?other:name+' boots';
+   if(feet!==other)d.take(feet,other,r=>cluster.includes(r),x,h,z);
+   d.groups[feet].pivot=[x,h,z];
+   belts.push({name,feet});
+   break
+  }
+ }
+ d.belts=belts;
+
+ const links=[];
+ for(const [name,g] of Object.entries(d.groups)){
+  const r=g.rows[0];if(!g.parent||!r||g.rows.some(x=>x[14]==='973.dat'))continue;
+  const head=/^3626/.test(r[14]),arm=/^381[89]\./.test(r[14]),leg=/^381[67]/.test(r[14]);
+  if(!head&&!arm&&!leg)continue;
+  const axis=head?[r[6],-r[9],-r[12]]:[r[5],-r[8],-r[11]];
+  const norm=hypot(...axis);
+  if(norm<.95)continue;
+  g.pivot=[r[2]/20,-r[3]/8,r[4]/20];
+  links.push({name,axis:axis.map(v=>v/norm),limit:(head?53:leg?66:139)*rad})
+ }
+ d.links=links;
+ return ()=>{
+  for(const {name,feet} of belts){
+   const [x,h,z,y]=d.poses[name]||[0,0,0,0];
+   d.pose(feet,x,h,z,y)
+  }
+  for(const {name,axis:[x,y,z],limit} of links){
+   const pose=d.poses[name];if(!pose)continue;
+   const [a,b,c]=[pose[5]*rad/2,-pose[3]*rad/2,pose[4]*rad/2];
+   const i=sin(a),j=sin(b),k=sin(c),l=cos(a),m=cos(b),n=cos(c);
+   const q=x*(i*m*n+l*j*k)+y*(l*j*n-i*m*k)+z*(l*m*k-i*j*n),r=l*m*n+i*j*k;
+   const phi=keep(2*atan2(r<0?-q:q,abs(r)),-limit,limit),s=sin(phi),u=cos(phi),v=1-u;
+   const p=keep(x*s-y*z*v,-1,1),pole=abs(p)>.99999999;
+   const yaw=pole?atan2(z*x*v-y*s,u+x*x*v):-atan2(x*z*v+y*s,u+z*z*v);
+   const roll=pole?0:atan2(x*y*v+z*s,u+y*y*v);
+   d.pose(name,0,0,0,yaw/rad,roll/rad,asin(p)/rad)
+  }
+ }
+}
+
+;// Twenty wrong handoffs. Keep all secondary motion local to the original
+// hinges. A grabbed object follows its captor even while the rig is moving.
+;(()=>{
+ const {sin,cos,abs,max,min,PI}=Math;
+ const ease=x=>(x=min(1,max(0,x)),x*x*(3-2*x));
+ const hop=t=>sin(PI*min(1,max(0,t)));
+ function set({d,w,add},key,...v){
+  const p=d.poses[key]||[];
+  add(key,...v.map((x,j)=>(x-(p[j]||0))*w))
+ }
+ // Rotate round the actual local pin rather than the stage's X axis.
+ function swing(b,key,a){
+  const m=b.d.groups[key].rows[0],x=m[5],y=-m[8],z=-m[11],th=a*PI/180,c=cos(th),v=sin(th),u=1-c;
+  const pitch=max(-1,min(1,x*v-y*z*u)),gimbal=abs(pitch)>.9999999;
+  const yaw=gimbal?Math.atan2(z*x*u-y*v,c+x*x*u):-Math.atan2(x*z*u+y*v,c+z*z*u);
+  const roll=gimbal?0:Math.atan2(x*y*u+z*v,c+y*y*u);
+  set(b,key,0,0,0,yaw*180/PI,roll*180/PI,Math.asin(pitch)*180/PI)
+ }
+ gag(1,'diver1','inside1','diver1','Pull the diver out by the boots.','Feed a diver to a claw.','claw',b=>{
+  const {d,t,w,add,meet,light}=b,j=d.side||1,first=d.round===1?-1:1;
+  const lift=ease((t-.31)/.52),snap=ease((t-.21)/.24),shake=sin(8*t)*(.28+.72*cos(2*t)**4);
+  const occupied=d.step>0&&j===first;
+  const arm='arm'+j,man='diver'+j,teeth='inside'+j;
+  // Keep the pearl back on the weighing pan if the claw was already full.
+  set(b,arm,0,0,0,-j*9*lift,0,-(29+4*shake)*lift);
+  set(b,teeth,0,0,0,j*(53-26*snap));
+  set(b,'outside'+j,0,0,0,-j*(53-22*snap));
+  const pearl=j===first?'pearl':'otherPearl';
+  const plate='links'+j;
+  meet(pearl,plate,0,-5.875,0,w);
+  set(b,man,0,0,0,j*(8+13*sin(t*3)),j*(31+11*shake),-23+9*shake);
+  set(b,'mask'+j,0,0,0,0,0,0);
+  // The helmet is the anchor. Swing the boots, never the neck.
+  meet(man,teeth,j*(.02+.48*lift),-.13+1.16*lift,-1.99+.48*lift,w,'mask'+j);
+  swing(b,'wave'+j,-53+35*sin(t*16));
+  swing(b,'wave'+(-j),-54+29*sin(t*9));
+  add('diver'+(-j),0,w*1.85*abs(sin(6*t)));
+  add('crown',0,w*(4*hop((t-.18)*2)+.8*abs(shake)),0,0,8*w*shake);
+  light(teeth,.47*w);
+  if(occupied)light(pearl,.45*w)
+ });
+ gag(2,'Flare','right hood','right hood','Pull the burning hood out of the fire.','Touch the flare to the right hood.','embers',b=>{
+  const {t,w,meet,add,light}=b,f=sin(11*t),head='right hood';
+  set(b,head,0,0,0,32*f,0,0);
+  for(let i=1;i<=3;i++){
+   const spark='wick'+i;
+   add(spark,0,0,0,32*w*sin(t*7+i),7*w*cos(i*2+13*t));
+   meet(spark,head,(i-2)*.41,1.05+.33*abs(sin(14*t+i)),.05,w);
+   light(spark,w*(.75+.22*sin(19*t+i)))
+  }
+  meet('blaze',head,0,1.6,-.15,w);
+  light('blaze',w);light(head,.36*w);light('Flare',.07);
+  swing(b,'warm right',-93+37*f);swing(b,'freed',-93-37*f);
+  swing(b,'warm left',-62+17*sin(4*t))
+ });
+ gag(3,'valve','head','valve','Pry the gear out of his jaws.','Play fetch with the brass gear.','gears',b=>{
+  const {t,w,meet,add,light}=b,chew=abs(sin(t*8));
+  set(b,'head',0,0,0,9*sin(5*t),9+8*chew,0);
+  set(b,'valve',0,0,0,0,-(80*t)%360);
+  meet('valve','head',1.57,1.35+.25*chew,-1.37,w);
+  add('ear3',0,0,0,0,w*30*chew);add('ear5',0,0,0,0,-w*30*chew);
+  swing(b,'beckon',-68+18*sin(6*t));light('valve',.32*w);light('eyes',.64*w)
+ });
+ gag(4,'mirror','king','mirror','Turn the glare away from the king.','Aim the mirror at the king.','glass',b=>{
+  const {t,w,add,light}=b,flash=abs(sin(4*t));
+  set(b,'mirror',-1.7,0,-.2,-52+3*sin(4*t));
+  set(b,'light ray',-1.7,0,-.2,-52+3*sin(4*t));
+  swing(b,'shield',-109+14*flash);swing(b,'royal greeting',-82-24*flash);
+  add('king',-.7*w,1.1*w*flash,-.9*w,0,-6*w,10*w);
+  add('plume',0,w*(2.4*flash+2.7),0,w*(190*t%360),w*31);
+  light('king gaze',flash*w);light('light ray',w*.96);light('gold sun',.08)
+ });
+ gag(5,'sweet5','lens','lens','Shake the sweets off the lens.','Put the end sweet against the lens.','pop',b=>{
+  const {t,w,meet,add,light}=b;
+  add('Inspector',0,0,0,0,4*w*sin(6*t));
+  swing(b,'deduction',-61+25*sin(9*t));
+  add('lens',0,4*w,0,0,-31*w);
+  for(let i=0;i<6;i++){
+   const a=PI*i/3+t*2;
+   meet('sweet'+i,'lens',1.31*cos(a),3.28*sin(a),-.7,w);
+   light('sweet'+i,w*(.3+.26*cos(a)))
+  }
+ });
+ gag(6,'dog','bike','dog','Pull the dog off the motorcycle.','Put the dog on the motorcycle.','tread',b=>{
+  const {t,w,add,meet}=b,bump=abs(sin(8*t));
+  add('bike',w*(1.4+2*sin(2.8*t)),w*(2.7+bump),0,0,w*(26+7*bump));
+  set(b,'dog',0,0,0,0,18+8*bump);
+  meet('dog','bike',-.3,8.2,-.74,w);
+  add('snout',0,0,0,0,13*w*sin(8*t));
+  swing(b,'reach',-61+27*sin(7*t))
+ });
+ gag(7,'singer','cowboy','hat','Return the hat to the cowboy.','Sing right in the cowboy’s ear.','puff',b=>{
+  const {t,w,add,meet}=b,note=abs(sin(7*t));
+  set(b,'singer',-8,1.5*note,-2.2,62,5*note);
+  swing(b,'belt',-83+28*note);
+  add('cowboy',0,2*w*note,0,-26*w,11*w);
+  add('hat',0,0,0,w*(t*220%360),-18*w);
+  meet('hat','singer',0,7+3*note,0,w);
+  add('keys',0,-.5*w*note);swing(b,'play',-52+20*note)
+ });
+ gag(8,'crane','One paper wing','One paper wing','Pull the keeper down to earth.','Let the crane take the keeper.','swish',b=>{
+  const {t,w,meet,add}=b,bob=sin(t*4);
+  set(b,'crane',3.8+1.25*sin(t*2),6.4+1.25*bob,-1.75,0,6*bob);
+  add('One paper wing',0,0,0,0,12*w*sin(4*t));
+  meet('One paper wing','crane',1.59,-5.2,-1.14,w,'One paper wing gaze');
+  swing(b,'release',-85+37*sin(13*t));add('chick',0,w*2*abs(sin(6*t)))
+ });
+ gag(9,'pilot','west','pilot','Pull the pilot off the radar.','Drop the pilot on the left beacon.','gears',b=>{
+  const {t,w,meet,light}=b;
+  set(b,'pilot',0,0,0,180*t%360,78,0);
+  meet('pilot','west',3.3+1.06*cos(PI*t),.75+sin(7*t),-5.11-.57*sin(PI*t),w);
+  swing(b,'salute',-101+25*sin(8*t));light('west',w*.8);light('east',w*abs(sin(9*t)))
+ });
+ gag(10,'port','starboard','operator','Haul the operator back down.','Touch the two power cells together.','bubble',b=>{
+  const {t,w,add,meet,light}=b,burst=abs(sin(4*t));
+  add('operator',0,w*(7.4+2.5*burst),-2.2*w,0,w*11*sin(4*t));
+  for(let j=0;j<2;j++){
+   const s=j?1:-1,n=j?'starboard':'port';
+   meet(n,'operator',s*.83,-7.2,-.16,w);light(n,.63*w);
+   light(j?'aqua':'red',w*(.5+s*.47*sin(11*t)))
+  }
+  swing(b,'signal',-79+34*sin(13*t));add('echo',0,0,0,0,33*w*sin(4*t))
+ });
+ gag(31,'s1','guest gaze','s1','Pull the stamp off the visitor.','Stamp the visitor instead.','stamp',b=>{
+  const {t,w,add,meet,light}=b,squash=hop((t-.3)*3);
+  add('guest',0,w*(2*abs(sin(4*t))),0,0,w*5*sin(7*t));
+  add('guest gaze',0,0,0,18*w*sin(t*5));
+  meet('s1','guest gaze',0,6.95+1.45*squash,0,w);
+  swing(b,'receive',-93+32*sin(13*t));swing(b,'push',-37+15*sin(t*5));
+  light('guest gaze',w*.47)
+ });
+ gag(32,'bag','rider','bag','Save the bag from the train.','Give the rider the red bag.','steam',b=>{
+  const {t,w,add,meet,light}=b,x=ease((t-.33)/.92),shake=sin(t*17);
+  // The unattended train leaves, taking the suitcase but not the passenger.
+  add('train',w*4.9*x);
+  for(let i=0;i<6;i++)add('rim'+i,0,0,0,0,-w*4.9*x*114);
+  set(b,'bag',-.8+4.9*x,3.5+.22*abs(shake),.9,0,4*shake);
+  add('rider',w*(4.2*x+.57*sin(t*4)),w*(1.12*abs(shake)),0,0,9*w);
+  swing(b,'sendoff',-112+25*shake);swing(b,'call out',-84-17*shake);
+  light('stop',w*abs(shake));light('go',w*.85)
+ });
+ gag(33,'p1','watchmaker','watchmaker','Pull the watchmaker off the axle.','Wind the watchmaker instead.','gears',b=>{
+  const {t,w,add,meet}=b,n=Math.floor(t*4),v=ease((t*4-n)*3),a=30*(n+v)%360;
+  // The hand jumps, rests, then takes the entire maker around with it.
+  for(let i=0;i<3;i++)add('p'+i,0,0,0,0,w*(i===1?-a:a));
+  set(b,'watchmaker',0,0,0,0,-a,0);
+  meet('watchmaker','p1',0,b.d.round===0?4.1:0,-2.4,w);
+  swing(b,'pendulum',-92+30*hop(v))
+ });
+ gag(34,'footlight','dancer gaze','dancer','Lift the dancer off the lamp.','Aim the lamp at the dancer’s face.','chop',b=>{
+  const {t,w,add,meet}=b,kick=sin(t*9);
+  // A two-footed bow goes all the way round to a headstand.
+  add('footlight',(b.d.round===1?-1:1)*4.9*w);
+  set(b,'dancer',0,0,0,0,180+7*kick,0);
+  set(b,'dancer gaze',0,0,0,8*kick,0,0);
+  meet('dancer','footlight',0,4.67+.44*abs(kick),0,w,'dancer gaze');
+  swing(b,'arabesque',34*kick);swing(b,'right',-83+23*kick);swing(b,'left',-83-23*kick)
+ });
+ gag(35,'case0','porter','case1','Catch the top suitcase.','Hand the left case to the porter.','rattle',b=>{
+  const {t,w,meet,add}=b,sway=sin(5*t);
+  set(b,'porter',2,.85*abs(sway),-10,0,6*sway);
+  for(const [i,n] of ['case0','case2','case1'].entries()){
+   add(n,0,0,0,0,w*4*sway);
+   meet(n,'porter gaze',-.15*sway*(i+1),5.2+5.25*i,.14,w)
+  }
+  swing(b,'directions',-102+12*sway)
+ });
+ gag(36,'p0','p2','bike','Pull the bike out of the scrum.','Put the two outside riders together.','tread',b=>{
+  const {t,w,add}=b,k=[1,2,0][b.d.round],bump=abs(sin(t*9));
+  const x=.82*sin(t*3.2);
+  set(b,'bike',x,.4+.58*bump,0,-12);
+  for(let i=0;i<3;i++){
+   const name='p'+i,side=i-1;
+   set(b,name,x+side*2.55-side*4,7.2+bump+.63*abs(sin(t*7+i)), -5,-90,4*sin(t*6+i));
+   add(name+' gaze',0,0,0,side*w*27);
+   if(i!==k)swing(b,'pick me'+i,-73+28*sin(11*t+i))
+  }
+  swing(b,'knees',-78);swing(b,'bars',-44);swing(b,'brake',-44)
+ });
+ gag(37,'cup0','prop','prop','Wring out the letter.','Spill the middle cup on the letter.','splash',b=>{
+  const {t,w,meet,add,light}=b,f=sin(t*6);
+  // Wet letter sticks to the horrified host's face.
+  add('middle diner',0,1.8*w*abs(f),0,0,6*w*f);
+  add('prop',0,0,0,0,7*w*f,90*w);
+  meet('prop','middle diner gaze',0,-.9,-1.25,w);
+  add('cup0',0,0,0,0,115*w);
+  meet('cup0','plate0',0,1.7,.05,w);
+  swing(b,'offer',-92+19*f);swing(b,'acknowledge',-64-28*f);light('prop',w*.33)
+ });
+ gag(38,'paper','prop','runner','Pull the runner down by the boots.','Put the paper on the umbrella.','swish',b=>{
+  const {t,w,add}=b,x=4+2.7*sin(t*2.7),lift=5.8+2.1*sin(4*t);
+  set(b,'runner',x-4,lift,0,0,9*sin(t*5),0);
+  set(b,'prop',x-4,lift,0,0,3*sin(t*5),0);
+  set(b,'paper',x-4,lift+11,1,0,3*sin(t*5),0);
+  swing(b,'stride',31*sin(t*14));swing(b,'step',-31*sin(t*14));
+  swing(b,'shade',-125)
+ });
+ gag(39,'prop','handler','handler','Pull the handler out of the cart.','Run the trolley into the handler.','tread',b=>{
+  const {t,w,add,meet}=b,run=2.6*sin(t*3),slip=abs(sin(10*t));
+  set(b,'prop',run,.52+slip*.55,0,0,0,0);
+  for(let j=2;j<=5;j++)set(b,'wheel'+j,0,0,0,0,-run*114);
+  set(b,'handler',0,0,0,0,83+5*slip,0);
+  meet('handler','prop',.32,4.4,-.18,w);
+  set(b,'load',-run*.72,.3,2.9,0,-6*slip);
+  swing(b,'halt',-83+21*sin(9*t));swing(b,'haul',-71-28*sin(t*9))
+ });
+ gag(40,'can','packer','can','Snatch the runaway can.','Hand the hanging can to the packer.','pop',b=>{
+  const {t,w,add,light}=b,flight=(t*1.06)%1,bounce=sin(PI*flight);
+  // A spring-loaded tray keeps firing the lid back into the gantry.
+  set(b,'prop',1.2,0,0,0,4*(1-bounce),0);
+  set(b,'can',1.2,-1.8+9.52*bounce,-1.25,0,360*flight);
+  for(const n of [2,4])add('roller'+n,0,0,0,0,180*w*sin(6*t));
+  add('packer',0,w*1.8*(1-bounce),0,0,7*w*(1-bounce));
+  add('packer gaze',0,0,0,0,0,-18*w*bounce);
+  swing(b,'lever',-105+54*bounce);light('carrier',w*bounce)
+ });
+})();
+
+;// Each prank edits the posed rig. A retrieved prop leaves the successful
+// handoffs intact, even when the accident interrupts a later beat.
+;(()=>{
+ const {sin,cos,PI,abs,max}=Math;
+ const jump=(t,p=9)=>max(0,sin(p*t));
+ const slip=w=>sin(PI*w);
+ gag(11,'ember','red keeper face','red keeper','Pull the keeper out of the fire.','Drop the ember on the red keeper.','embers',({t,w,add,meet,light})=>{
+  // The dragon sneezes the spark back. Keeper runs in place, hopping
+  // from foot to foot. The translucent flame follows the actual hood.
+  const run=sin(8*t),hop=abs(run);
+  add('red keeper',.94*w*run,3.5*w*hop,-1.03*w,w*(-60+run*24),w*run*6);
+  add('red keeper face',0,0,0,w*23*cos(9*t));
+  add('blue keeper',-.6*w,2.4*w*jump(t-.24),0,-25*w);
+  add('jaw1',0,0,0,0,w*(19+12*sin(16*t)));
+  meet('blaze','red keeper face',0,2.23+.29*sin(24*t),-.1,1);
+  add('blaze',0,0,0,w*18*sin(8*t),w*10*cos(18*t));
+  meet('ember','jaw1',-1.45,1.34+.7*hop+4*slip(w),-1.7);
+  light('blaze',w*(.81+.19*sin(27*t)));light('red keeper',w*(.36+.25*sin(18*t)));
+ });
+ gag(12,'fruit1','checker face','fruit1','Pick the tomato off the straw hat.','Bounce the middle tomato off the judge.','pop',({t,w,add,meet,light})=>{
+  const tip=sin(6*t);
+  add('checker',.68*w*tip,w*1.1*abs(tip),0,17*w*tip);
+  meet('fruit1','checker face',.55*tip,3.82+4*slip(w),0);add('fruit1',0,0,0,0,-18*tip*w);
+  add('balance',0,0,0,0,w*12*tip);
+  for(let j of [-1,1])add('farmer'+j,0,2.6*w*max(0,j*tip),0,-w*j*27);
+  light('fruit1',.38*w)
+ });
+ gag(13,'snips','reel1','snips','Pull the snips out of the reel.','Try the scissors on the teal reel.','snip',({t,w,add,meet})=>{
+  // A severed drive sends the two ribbons back over the stalled reels.
+  for(const j of [-1,1]){
+   add('reel'+j,0,0,0,0,w*j*220*sin(4*t));
+   add('trim'+j,-1.5*w,w*((j<0?11.5:17)+.65*sin(5*t+j)),.5*w,0,j*8*w);
+   add('tailor'+j,0,w*3.5*jump(t-.12*j,7),0,-j*54*w);
+  }
+  add('snips',0,0,0,0,w*(211*sin(4*t)+55));
+  meet('snips','reel1',0,0,-3.65)
+ });
+ gag(14,'parcel','pilot0 face','parcel','Peel the package off the visor.','Aim the parcel at the blue helmet.','thump',({t,w,add,meet})=>{
+  // One blind pilot. The other two countersteer in turn.
+  const rock=sin(5*t);
+  add('Hover platform',0,w*(.9+.75*rock),0,12*w*rock,8*w*rock);
+  add('support',0,0,0,12*w*rock);
+  for(let j=0;j<3;j++){
+   add('pilot'+j,0,w*(j===0?0:2.2*jump(t-j*.15,5)),0,w*(j===0?26*rock:-37));
+   add('pilot'+j+' face',0,0,0,w*(j===0?-33*rock:-23))
+  }
+  meet('parcel','pilot0 face',0,-.1,-1.54)
+ });
+ gag(15,'key0','maestro face','key0','Lift the key off the conductor.','Drop the high key on the conductor.','glass',({t,w,add,meet,light})=>{
+  // The maestro becomes a sixth pipe. Every cap repeats the missed note.
+  const bounce=jump(t,7);
+  add('maestro',0,w*3*bounce,0,-21*w);
+  for(let j=0;j<5;j++){
+   let h=jump(t-.16*j,7);
+   add('pipe cap'+j,0,w*5*h);light('pipe cap'+j,w*h)
+  }
+  meet('key0','maestro face',.22*sin(5*t),3.5+2*bounce+4*slip(w),0);
+  add('key0',0,0,0,0,w*19*cos(7*t));light('key0',w*bounce)
+ });
+ gag(16,'flame','second vent','Burning map','Pull the map down before it burns.','Light the quiet volcano.','steam',({t,w,add,meet,light})=>{
+  // Wrong vent turns the map into a kite, carried on a hot jet.
+  meet('flame','second vent',0,5.7,0);
+  add('other puff',0,9*w,0,0,24*w*sin(t*4));
+  add('Burning map',1.2*w*sin(3*t),w*(11.8+1.8*cos(5*t)),w*(-.8+.3*cos(t)),w*167*sin(2*t),13*w*sin(6*t));
+  for(let i=0;i<3;i++)light('magma'+i,w*(.58+.36*sin(9*t+i)));
+  light('flame',.95*w)
+ });
+ gag(17,'astronaut','signal','astronaut','Pull the astronaut back to earth.','Touch the astronaut to the red button.','steam',({t,w,add,meet,light})=>{
+  // A premature launch before the boots engage.
+  add('signal',0,0,0,0,w*158);light('signal',w*(.54+.45*sin(11*t)));
+  add('astronaut',0,0,0,-150*w,w*(178+18*sin(3*t)));
+  meet('astronaut','signal',-3.3+1.46*sin(3*t),2*cos(4*t),-2.8);
+  light('rails',w*jump(t))
+ });
+ gag(18,'lead','fan-1','lineman','Catch the dangling lineman.','Feed the cable to the left rotor.','gears',({t,w,add,meet,light})=>{
+  const sway=sin(4*t);
+  add('fan-1',0,0,0,0,w*154*sway);
+  add('lead',0,0,0,0,w*(64+15*sway));
+  meet('lead','fan-1',1+.33*sway,-1.6,-2.1);
+  add('lineman',0,0,0,w*31,w*10*sway);
+  meet('lineman','fan-1',1.3+1.08*sway,-7.8+abs(sway),-3.7);
+  add('Mechanical horse',0,w*2.4*jump(t),0,0,w*9*jump(t));
+  light('lead',w*(.57+.4*sin(14*t)))
+ });
+ gag(19,'foam','lamp','lamp','Fish the lantern out of the surf.','Throw a wave at the beacon.','splash',({t,w,add,meet,light})=>{
+  const swell=sin(t*4);
+  add('foam',3.5*w,6*w,10.5*w,0,0,w*85);
+  add('lamp',0,0,0,0,w*(92+17*swell));
+  meet('lamp','crest4',0,4+1.2*swell+7*slip(w),.65);
+  for(let j=0;j<6;j++)add('crest'+j,0,w*(1+sin(t*5-j)),0,0,0,w*27*cos(t*5-j));
+  light('lamp',w*jump(t,12))
+ });
+ gag(20,'Crystal and gear','maker face','Crystal and gear','Remove the clockmaker’s tall hat.','Crown the maker with the crystal.','coin',({t,w,add,meet,light})=>{
+  const tick=Math.tanh(4*sin(6*t));
+  add('maker',0,1.2*w*abs(tick),0,w*42*tick);
+  meet('Crystal and gear','maker face',0,7.14+2*slip(w),0);
+  add('Crystal and gear',0,0,0,w*42*tick);
+  for(const j of [-1,1]){
+   add('wheel'+j,0,0,0,0,j*108*w*tick);
+   add('pinion'+j,0,0,0,0,-j*162*w*tick)
+  }
+  add('clock door',0,5*w*max(0,tick));light('Crystal and gear',w*.47)
+ });
+ gag(41,'lens','lines','lines','Pull the message out of the camera.','Mail the lens to the message.','pop',({t,w,add,meet,light})=>{
+  // The phone spits the undelivered message back at its sender.
+  const flap=sin(9*t);
+  add('sender',0,2.1*w*jump(t),0,29*flap*w);
+  add('lines',0,0,0,0,11*w*flap);
+  meet('lines','sender face',0,.3+abs(flap)*.63+4*slip(w),-1.4);
+  meet('lens','beacon',0,-.3,-1.05);
+  light('lens',w*jump(t,13));light('sender face',w*jump(t,13))
+ });
+ gag(42,'prop','fitter1 face','prop','Lift the wrench off the crew.','Hand the spanner to the middle hat.','gears',({t,w,add,meet,light})=>{
+  // The wrench lands horizontally across the central fitter's hard hat.
+  // Both flanking heads duck in alternation, throwing the opposite gear.
+  const rock=sin(7*t);
+  add('fitter1',0,1.1*w*abs(rock));
+  add('prop',0,0,0,0,w*(11+22*rock));
+  meet('prop','fitter1 face',0,4.56+2*slip(w),0);
+  for(const j of [-1,1]){
+   const pop=max(0,j*rock);
+   add('fitter'+(1+j),0,w*(3.6*pop+.9),0,-45*j*w);
+   add('p'+(1-j),0,4.4*w*pop,-1.6*w,0,162*rock*w);light('p'+(1-j),pop*w)
+  }
+ });
+ gag(43,'prop','tailor face','prop','Pull the scissors out of the fringe.','Give the tailor a haircut.','snip',({d,t,w,add,meet,light})=>{
+  // The spool unravels into a spring around the tailor. Each panel is a
+  // rigid tile with its own stud, thrown clear of the cutting table first.
+  add('tailor',0,2.25*w*jump(t,6),0,49*w*sin(t*4));
+  add('prop',0,0,0,0,w*36*cos(t*10));
+  meet('prop','tailor face',0,4.37+abs(sin(t*4)),-.34);
+  for(let j=0;j<12;j++){
+   const u=2*PI*j/12+1.64*t,dx=3.5*cos(u),dz=2.27*sin(u);
+   const k='a'+j;
+   add(k,0,0,0,w*u*180/PI,w*74);
+   meet(k,'tailor face',dx,1.5*cos(u)-5.5+7*slip(w),dz);
+   if(j===[8,3,6][d.round])meet('button',k,0,1.58,0);
+   light(k,w*max(0,sin(u)))
+  }
+ });
+ gag(44,'guest','host1 face','guest','Fish the passenger out.','Knock the right greeter off the pier.','splash',({t,w,add,meet})=>{
+  // Wrong queue. Both passenger and greeter go overboard, heads above water.
+  const bob=sin(6*t);
+  add('guest',1.36*w,w*(-4.31+10*slip(w)+.83*bob),-5.16*w,-78*w,24*w);
+  add('host1',1.59*w,w*(-4.1+9*slip(w)+1.13*(1-bob)),-5.56*w,0,0,-16*w);
+  add('host-1',0,2.5*w*jump(t),0,46*w);
+  meet('prop','guest',-5.6,-2.41,0);add('prop',0,0,0,0,-w*11*bob)
+ });
+ gag(45,'lamp0','lamp2','lamp2','Pull the top bulb off the stack.','Stack the two outside lamps.','glass',({t,w,add,meet,light})=>{
+  // Three lights accidentally wired in series, balancing like circus balls.
+  const lean=sin(4*t);
+  add('lamp1',0,0,0,0,w*3*lean);
+  meet('lamp0','lamp1',.54*lean,6.65+3*slip(w),0);
+  meet('lamp2','lamp0',.93*lean,6.64+4*slip(w),0);
+  for(let j=0;j<3;j++)light('lamp'+[1,0,2][j],w*jump(t-.13*j,8));
+  add('technician',0,1.82*w*jump(t),0,37*w*lean)
+ });
+ gag(46,'freight','driver','freight','Unload the dispatcher.','Deliver the crate to the dispatcher.','thump',({t,w,add,meet,light})=>{
+  // The package is delivered directly to the marshal. The empty truck
+  // takes advantage of the confusion to do a wheelie.
+  const wobble=sin(t*6);
+  add('driver',w*(1.22+.55*wobble),w*abs(wobble),-2*w,24*w*wobble);
+  meet('freight','driver',0,11+6*slip(w),0);
+  add('prop',0,w*(2.35+abs(wobble)),0,0,w*(36+9*wobble));
+  for(let j=0;j<4;j++)add('tire'+j,0,0,0,0,w*(116*sin(7*t)));
+  light('signal',w*jump(t))
+ });
+ gag(47,'p0','p1','train','Pull the train out of the jam.','Put both red signals together.','rattle',({t,w,add,meet,light})=>{
+  // Twin stop lamps: all three window strips pop out toward the camera.
+  const shunt=sin(6*t);
+  meet('p0','p1',0,3.07,0);
+  add('train',1.53*w*shunt,w*(1.1+.95*abs(shunt)),0,0,w*2.7*shunt);
+  for(let j=0;j<3;j++){
+   const wave=sin(6*t-j*2);
+   add('windows'+j,0,w*(3.65+3*wave),-2.85*w,0,8*w*wave);
+   light('windows'+j,w*abs(wave))
+  }
+  light('p0',w*jump(t));light('p1',w*jump(t-.27))
+ });
+ gag(48,'operator','wheel-1','operator','Lower the star back to the stage.','Winch the star up to the left gear.','rattle',({t,w,add,meet,light})=>{
+  // The actor, rather than the light bar, is flown.
+  const swing=sin(5*t);
+  add('operator',0,0,0,0,w*(172+18*swing));
+  meet('operator','wheel-1',1.08*swing,-5.75,-4.48,w,'operator face');
+  add('wheel-1',0,0,0,0,101*w*swing);
+  add('prop',0,1.55*w*abs(swing),0,0,w*3*swing);light('prop',w*jump(t))
+ });
+ gag(49,'p1','p2','prop','Right the capsized launch.','Put two lanterns on the right buoy.','splash',({t,w,add,meet,light})=>{
+  const roll=sin(5*t);
+  meet('p1','p2',.87*roll,6.8+4*slip(w),0);
+  add('prop',0,w*(3.4+1.4*abs(roll)),0,0,w*(170+13*roll));
+  add('stand1',0,w*abs(roll)*4);light('p1',w*jump(t));light('p2',w*jump(t-.32))
+ });
+ gag(50,'saddle','shutter','shutter','Take the camera back from the horse.','Saddle the camera.','snip',({t,w,add,meet,light})=>{
+  // The horse gets the camera. The human races past the finish instead.
+  const trot=sin(5*t),flash=jump(t,9)**7;
+  add('photographer',w*(10.85+1.76*trot),w*(4.35*abs(trot)+9*slip(w)),1.2*w,62*w);
+  meet('saddle','photographer face',0,3.98,0);
+  meet('shutter','prop',.3,2.28+.32*sin(3*t),-.14);
+  light('shutter',w*flash);light('photographer',w*flash)
+ });
+})();
+
+;;(()=>{
+ const {sin,cos,abs,PI,max,min}=Math;
+ const ease=x=>(x=min(1,max(0,x)),x*x*(3-2*x));
+ const jump=(t,start,duration)=>sin(PI*min(1,max(0,(t-start)/duration)));
+ const approach=w=>sin(PI*w);
+ // A hooked boot turns the entire acrobat into a pendulum at the wire.
+ gag(21,'walker','House above clouds','gaze','Pull her out of the spin.','Drop the acrobat toward the house.','swish',({d,t,w,add,light})=>{
+  const x=d.poses.walker[0]+2;
+  add('walker',-x*w,0,0,0,w*(134+8*sin(5*t)),9*w);
+  add('boot1',0,0,0,0,0,-18*w);
+  add('gaze',0,0,0,27*w*sin(7*t));
+  light('beacon',w*(.5+.5*cos(16*t)));
+ });
+ // The unattended camera goes for a ride and films the empty saddle.
+ gag(22,'camera','camel','camera','Take the camera off the camel.','Put the camera on the camel.','tread',({d,t,w,add,meet,light})=>{
+  if(d.step)add('rider',-7.1*w,.15*w,2.15*w,17*w);
+  const trot=sin(t*6);
+  add('camel',-.85*w*sin(t*2),1.34*w*abs(trot),0,0,4*w*trot);
+  add('camera',0,0,0,(135+46*trot)*w,0,8*w*trot);
+  meet('camera','camel',.54,7.25+3*approach(w),0);
+  add('director',0,0,0,0,-10*w,9*w*cos(t*4));
+  light('camera',w*max(0,cos(t*9))**8);
+ });
+ gag(23,'lamp','gaze','lamp','Peel off the mushroom shade.','Lower the shade over the archivist.','pop',({t,w,add,meet,light})=>{
+  const hop=max(0,sin(t*6))**4;
+  add('archivist',0,0,0,0,8*w*sin(6*t));
+  add('lamp',0,0,0,0,5*w*cos(6*t));
+  meet('lamp','gaze',0,2.25+1.25*hop+7*approach(w),0);
+  for(let i=0;i<3;i++)add('cap'+i,0,w*2*max(0,sin(6*t-i))**4);
+  light('lamp',w*(.5+.5*hop));
+ });
+ gag(24,'phone','horn','phone','Break the feedback loop.','Let the receiver call its own horn.','rattle',({d,t,w,add,meet,light})=>{
+  const hum=sin(t*31),ring=.5+.5*sin(t*8);
+  add('horn',w*(-1.5-d.poses.horn[0]),.55*w*hum,2*w,0,6*w*hum);
+  add('phone',0,0,0,0,w*(-d.poses.phone[4]+8*hum));
+  meet('phone','horn',0,2.5+2.8*ring,-.62);
+  add('listener',0,0,0,0,-12*w,7*w*hum);
+  for(let j of [-1,1])for(let k=0;k<10;k++)light(k?'line'+j+'-'+k:'lights'+j,w*max(0,sin(15*t-k*.45*j)));
+ });
+ gag(25,'prize','east','prize','Unplug the golden lens.','Point the gold orb at the right camera.','glass',({t,w,add,meet,light})=>{
+  const flash=max(0,sin(8*t))**6;
+  add('east',0,0,0,147*w,0,5*flash*w);
+  meet('prize','east',-.36,.44+6*approach(w),-2.67);
+  add('west',0,0,0,65*w);
+  add('second witness',0,0,0,0,7*w,-16*flash*w);
+  add('west glance',0,0,0,38*w);add('east glance',0,0,0,-40*w);
+  light('prize',w*(.45+.55*flash));light('east',w*flash);
+ });
+ // The figurehead heckles the crew. The wave rolls down one side then up the other.
+ gag(26,'dragon','seat6','dragon','Send the stowaway back to the prow.','Introduce the dragon to the front right.','splash',({t,w,add,meet,light})=>{
+  for(let i=0;i<7;i++){
+   const order=i<4?i+3:6-i,duck=max(0,sin(5*t-order*.74))**3;
+   add('seat'+i,0,0,0,0,w*(i<4?1:-1)*21*duck);
+   add('head'+i,0,0,0,0,0,w*14*duck);
+  }
+  add('dragon',0,0,0,145*w,0,w*12*sin(t*10));
+  meet('dragon','head6',-2.5,1.6+sin(t*5)+7*approach(w),0);
+  light('dragon',w*(.55+.33*sin(5*t)));
+ });
+ gag(27,'fire1','gaze','fire1','Snatch the flame off his hat.','Bring the right flame to the hat.','embers',({d,t,w,add,meet,light})=>{
+  const flap=sin(t*13),spark=abs(sin(t*17));
+  add('glassworker',0,0,0,0,10*w*flap,0);
+  add('pipe',0,0,0,0,w*(27+20*flap));
+  add('fire1',0,0,0,0,9*flap*w,-72*w);
+  meet('fire1','gaze',0,2.5+.42*spark+3*approach(w),0);
+  if(d.groups.blaze){add('blaze',0,0,0,0,11*flap);meet('blaze','fire1',0,.62,0,1);light('blaze',.65+.34*spark)}
+  light('fire1',w*(.6+.4*spark));light('gaze',w*.39*spark);
+ });
+ gag(28,'drink','head1','drink','Take away the silver shower.','Tip the front bowl on the far guest.','splash',({t,w,add,meet,light})=>{
+  add('guest1',0,0,0,0,6*w*sin(10*t),5*w*cos(12*t));
+  add('drink',0,0,0,0,w*(171+8*sin(6*t)));
+  meet('drink','head1',0,2.75+5*approach(w),0);
+  add('head2',0,0,0,w*45);
+  add('head0',0,0,0,0,0,-10*abs(sin(t*9))*w);
+  light('drink',.57*w);
+ });
+ gag(29,'Imp','sell','Imp','Pull the imp out of the top hat.','Send the imp to the seller.','puff',({t,w,add,meet,light})=>{
+  const leap=max(0,sin(t*6));
+  add('seller',0,0,0,0,w*(-18+6*cos(6*t)));
+  add('Imp',0,0,0,w*55*sin(7*t),0,w*13*cos(t*6));
+  meet('Imp','sell',0,4.6+1.1*leap,0);
+  add('penny',0,w*4*leap,0,w*350*leap);
+  light('Fairground lamps',w*leap);
+ });
+ gag(30,'spider','cat','spider','Brush the spider off the cat.','Give the spider a ride on the cat.','swish',({d,t,w,add,meet,light})=>{
+  const run=sin(t*5);
+  add('cat',w*(3.3+2.6*run-d.poses.cat[0]),w*(4+5*abs(run)),0,78*w*cos(5*t),0,7*w*run);
+  add('spider',0,0,0,w*120*run);
+  meet('spider','cat',0,7.9+1.2*abs(run),0);
+  add('lid',0,0,0,0,0,-54*w*abs(run));light('lamp',w*abs(run));
+ });
+
+ // Send the spare crate across the fulcrum and launch the other load.
+ gag(51,'fixed','gaze','fixed','Unpack the porter.','Deliver the grey crate to the porter.','thump',({t,w,add,meet,light})=>{
+  const kick=jump(t,.27,.52),strain=abs(sin(6*t));
+  add('porter',0,0,0,0,w*(12*strain-9),11*w*kick);
+  add('fixed',0,0,0,0,w*6*sin(6*t));
+  meet('fixed','gaze',0,6.3+6*approach(w),0);
+  add('bar',0,0,0,0,-9*w);
+  add('prop',0,w*4*kick,0,0,-9*w);
+  light('fixed',w*strain);
+ });
+ gag(52,'runner','prop','runner','Get the star off the dolly.','Let the runner jump onto the camera.','tread',({t,w,add,meet})=>{
+  const dash=sin(4*t),roll=sin(9*t);
+  add('prop',2.45*w*dash,.34*w*abs(roll));
+  add('runner',0,0,0,0,9*w*dash,4*w*roll);
+  meet('runner','prop',0,13.9+4*approach(w),0);
+  add('crew',0,0,0,19*w*dash,7*w*roll);
+  add('leg1',0,0,0,0,24*w*roll);
+  add('leg2',0,0,0,0,-24*w*roll);
+ });
+ // Wrong pile, wrong orientation. One face of every proof now points out.
+ gag(53,'p1','p0','p1','Pull the upside-down proof free.','Stack the center proof on the left.','stamp',({t,w,add,meet,light})=>{
+  const tilt=sin(4*t);
+  add('p1',0,0,0,0,180*w);
+  meet('p1','p0',0,8+5*approach(w),0);
+  add('p2',0,w*2.25*abs(tilt),0,0,w*21*tilt);
+  add('p3',0,w*2.25*abs(tilt),0,0,-w*21*tilt);
+  add('printer',0,0,0,0,w*(24+6*tilt));
+  for(let j=0;j<4;j++)light('p'+j,w*max(0,sin(t*7-j)));
+ });
+ gag(54,'p1','p3','p3','Unstick the shorted plugs.','Touch the two loose plugs together.','latch',({t,w,add,meet,light})=>{
+  const short=sin(t*31),pop=abs(sin(7*t));
+  add('p3',w*(-3.55+.15*short),w*(5.5+.9*pop),0,0,w*11*short);
+  meet('p1','p3',-1.94+.1*short,0,0);
+  add('p0',0,0,-1.1*w*pop);add('p2',0,0,-1.1*w*(1-pop));
+  add('operator',0,0,0,0,9*w*short);
+  for(let i=0;i<4;i++)light('p'+i,w*(.5+.5*(i%2?short:-short)));
+ });
+ gag(55,'cue','lens','cue','Clear the cue card from the shot.','Hold the cue card in front of the lens.','brush',({t,w,add,meet,light})=>{
+  const blink=max(0,sin(9*t))**5;
+  add('lens',0,0,0,0,0,w*5*blink);
+  add('cue',0,0,0,0,w*9*sin(t*5));
+  meet('cue','lens',.62,1.8,-2.38);
+  for(let i=0;i<2;i++){
+   const j=2*i-1;
+   add('guest'+i,0,0,0,0,w*j*(15+6*sin(5*t)));
+   add('look'+i,0,0,0,w*j*32);
+  }
+  add('coach',0,0,0,0,-12*w,8*w*blink);
+  light('cue',w*blink);
+ });
+ gag(56,'voice0','voice2','prop','Pull the mic out of the argument.','Introduce the two outside guests.','rattle',({t,w,add,meet,light})=>{
+  const side=sin(7*t);
+  for(let i=0;i<3;i++){
+   const j=i-1;
+   add('p'+i,-1.07*j*w,0,0);
+   add('voice'+i,-1.07*j*w,0,0,0,w*(j?j*(12+7*j*side):9*side));
+   add('head'+i,0,0,0,w*(j?52*j:-49*side));
+  }
+  add('prop',0,0,0,0,w*34*side);
+  meet('prop','head1',1.1*side,2.35+1.8*abs(side),-2.42);
+  light('prop',w*abs(side));
+ });
+ gag(57,'prop','p1','p1','Put the tall vase upright.','Hit the tall vase with the mallet.','crunch',({d,t,w,add,light})=>{
+  const ring=sin(9*t),hit=jump(t,.18,.58);
+  add('prop',w*(3-d.poses.prop[0]),w*(-d.poses.prop[1]+1.8+2.6*abs(ring)-2*hit),0,0,w*11*ring);
+  add('p1',0,w*(2+abs(ring)),w*-1.8,0,0,w*(90+9*ring));
+  add('potter',0,0,0,0,-15*w,6*w*ring);
+  add('rim',0,4*w*hit);
+  light('p1',w*(.6+.26*ring));
+ });
+ gag(58,'w03','look1','w03','Pull the shower off the gardener.','Soak the right gardener with left water.','splash',({t,w,add,meet,light})=>{
+  const flow=sin(7*t);
+  add('gardener1',0,0,0,0,10*w*flow);
+  for(let i=0;i<4;i++){
+   const k='w0'+i,phase=sin(6*t-i);
+   add(k,0,0,0,w*85*phase,0,14*w*phase);
+   meet(k,'look1',-1.7*(3-i),5+4*sin(i*PI/3)+.65*phase,-.5, w*ease((t-.08*(3-i))/.28));
+   light(k,w*(.66+.32*phase));
+  }
+  add('lever',0,0,0,0,w*17*flow);
+ });
+ gag(59,'bottle','p2','bottle','Stop the bottle from rolling.','Bowl the bottle into the tallest stack.','coin',({d,t,w,add,light})=>{
+  const run=cos(4*t);
+  add('bottle',w*(1.92*run-d.poses.bottle[0]),w*(-5.66+6*approach(w)),w*(-2.4-d.poses.bottle[2]),w*(-d.poses.bottle[3]),90*w,0);
+  for(let i=0;i<3;i++){
+   const r=sin(t*5+i*.86);
+   add('p'+i,0,w*(7.8+2*r),0,w*120*r,w*39*r);
+   light('p'+i,w*(.55+.42*r));
+  }
+  add('merchant',0,0,0,0,w*7*run,-7*w);
+ });
+ gag(60,'prop','p2','prop','Pull the skipping tape clear.','Try the green end of the tape deck.','gears',({d,t,w,add,meet,light})=>{
+  const skip=sin(13*t),reverse=sin(5*t);
+  add('prop',0,0,0,0,w*(22+13*skip));
+  meet('prop','p2',-.7,3.9+1.51*abs(skip),-1.7);
+  add('p1',-w*d.poses.p1[0]+2*w*reverse,0,0,0,490*w*reverse);
+  add('librarian',0,0,0,w*12*skip,w*12*skip);
+  for(let i=0;i<3;i++)light('p'+i,w*max(0,sin(13*t+2*i)));
+ });
+})();
