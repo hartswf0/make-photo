@@ -39,9 +39,11 @@ with sync_playwright() as p:
   if i<2:ev('run(15)')
   print('miss',i,ev('[rush.turn.bad,A.finish,rush.events.slice(-2)]'))
  assert ev('A.finish===false&&rush.turn.bad===3')
- print('advance',ev('run(32);[A.i,rush.run]'))
+ # Speech uses the audio clock, which may lag the accelerated frame clock.
+ ev("()=>{for(let i=0;i<65&&A.i===1;i++)run(1)}")
+ print('advance',ev('[A.i,rush.run]'))
  assert ev('A.i===31')
- print('timeouts',ev('run(334);[A.i,rush.run,rush.events.slice(-9)]'))
+ print('timeouts',ev('run(400);[A.i,rush.run,rush.events.slice(-9)]'))
  assert ev('A.i===32&&!rush.run')
  ev("start(1);run(6)")
  count=0
@@ -56,7 +58,7 @@ with sync_playwright() as p:
   assert ev('rush.turn.won'),n
   ev('run(16)')
   if i%10==0:print(i,count,ev('[rush.turn.duration,rush.streak]'))
-  ev("()=>{for(let i=0,n=A.i;i<36&&A.i===n;i++)run(1)}")
+  ev("()=>{for(let i=0,n=A.i;i<60&&A.i===n;i++)run(1)}")
  print('All',count,ev('[A.i,rush.streak]'),errors)
  assert not errors and ev('A.i===1&&rush.streak===60')
  ev('rush.swap();run(160)')

@@ -50,7 +50,9 @@ with sync_playwright() as p:
   pull(True)
   if i<2:ev('run(11)')
  assert ev('A.finish===false&&rush.turn.bad===3')
- ev('run(53,true)')
+ ev("()=>{for(let i=0;i<65&&!party.waiting;i++)run(1)}")
+ touch('Start',[193,499]);touch('End')
+ assert ev('party.waiting')
  print('transfer',ev('[A.i,party.waiting,rush.run,party.score,party.record,party.seat]'))
  assert ev('party.waiting&&!rush.run')
  shot('pass')
@@ -63,7 +65,7 @@ with sync_playwright() as p:
  print('fresh turn',ev('[A.i,party.seat,party.score,party.record,rush.turn.left,rush.run]'))
  assert ev('A.i===2&&party.seat===2&&party.score===0&&party.record===1&&rush.turn.left>10&&rush.run')
  shot('next')
- ev('run(195,true)')
+ ev('run(210,true)')
  assert ev('party.waiting&&A.i===2&&party.seat===2&&!rush.run')
  shot('lost')
  touch('Start',[160,425]);touch('End');ev('run(4)')
@@ -83,4 +85,14 @@ with sync_playwright() as p:
   ev("()=>{for(let i=0,n=A.i;i<45&&A.i===n;i++)run(1)}")
  print('All',count,ev('[A.i,party.seat,party.score,party.record]'),errors)
  assert not errors and ev('A.i===32&&party.score===60&&party.seat===3&&party.record===60')
+ # Exercise each scene as the end of a turn, including the B30 to A01 wrap.
+ for i in range(60):
+  scene=ev("A.i")
+  ev('run(4);rush.begin();rush.turn.left=.16;run(68)')
+  assert ev("party.waiting&&!rush.run"),scene
+  touch('Start',[193,526]);touch('End')
+  assert ev("!party.waiting&&rush.run&&party.score===0&&party.record===60")
+  assert ev("A.i")== (scene+30 if scene<=30 else 1+scene%30)
+ assert ev("party.seat===63&&A.i===32") and not errors
+ print('All 60 timeout handoffs passed')
  b.close()
