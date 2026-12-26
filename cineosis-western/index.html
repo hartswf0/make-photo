@@ -1433,6 +1433,24 @@ shader.solidF=shader.solidF.replace('if(focus.y<0.)',`
  }
  if(focus.y<0.)`)
 
+// Muybridge study, sampled at every second exposure. Hoof targets are
+// horizontal offset from the shoulder/hip and height from the track.
+const plateRun=[
+ [[54,5],[-48,4],[-86,43],[-72,62],-12],
+ [[-5,0],[-74,32],[-44,47],[-23,59],-9],
+ [[-47,4],[-56,55],[6,58],[31,64],-8],
+ [[-70,23],[-9,57],[48,45],[70,46],0],
+ [[-36,50],[43,47],[69,33],[47,19],5],
+ [[14,48],[71,23],[45,10],[6,0],-6],
+ [[43,42],[82,32],[4,0],[-38,0],-10],
+ [[69,29],[49,4],[-46,2],[-72,15],-13],
+ [[76,17],[-14,0],[-82,30],[-86,39],-11]
+]
+function strideAt(s){
+ const step=(s*6)%9,j=Math.floor(step),w=step-j,A=plateRun[j],B=plateRun[(j+1)%9]
+ return A.map((p,i)=>i===4?p+(B[i]-p)*w:p.map((v,k)=>v+(B[i][k]-v)*w))
+}
+
 function frame(i,t,ratio=1.78,opt={}){
  if(opt.poster||opt.inspect)return legacyFrame(i,t,ratio,opt)
  const list=[],place=(n,m)=>{if(!assets[n])throw Error(n);list.push([n,m.elements])},at=(n,...a)=>place(n,tr(...a))
@@ -1448,6 +1466,8 @@ function frame(i,t,ratio=1.78,opt={}){
   let step=moving?cl(speed/40):0,flight=ease(air*2.7)
   let lift=((gal?5*cos(ph+.3):1.8*cos(ph*2))-6.5)*step*(1-flight)
   if(i===17)lift-=14*Math.exp(-(((s-7.08)/.17)**2))+11*Math.exp(-(((s-3.87)/.16)**2))
+  const measured=o.race?strideAt(s):null
+  if(measured)lift=measured[4]
   let lean=pitch+(gal?.04*sin(ph):.012*sin(2*ph))*step*(1-flight)
   let base=tr(xx,yy+lift+Math.max(0,pitch)*70,zz,dir).multiply(new M().makeScale(...Array(3).fill(o.size||1))).multiply(pivot([0,100,0],0,lean)),put=(name,m)=>place('h'+k+name,base.clone().multiply(m)),piv=DB.piv
   put('body',tr())
@@ -1455,16 +1475,17 @@ function frame(i,t,ratio=1.78,opt={}){
   if((i===6||i===20||i===14)&&!opt.inspect)nod-=.36*ease((s-1)/3)*(1-ease((s-6)/3))
   if(i===9)nod-=.67*ease((s-6)/2.7)
   let turn=i===6?.37*ease((s-2)/2)-.5*ease((s-5)/2):i===14?-.235*ease((s-1)/2)*(1-ease((s-4)/1.5)):0
-  nod+=o.nod||0;turn+=o.turn||0
+  if(o.race)nod=-.21+.08*sin(ph-1);nod+=o.nod||0;turn+=o.turn||0
   let hm=base.clone().multiply(pivot(piv.head,turn,nod-lean*.34))
   place('neck'+k,hm)
   place('ears'+k,hm.clone().multiply(pivot([90,232,0],0,(i===6?.81*Math.sin(PI*cl((s-4.3)/.72)):.14*cos(4*s+f)))))
-  put('tail',pivot(piv.tail,.27*sin(s*3+f),-.08-(gal?.48:.12)*step+.14*sin(ph+s)))
+  put('tail',pivot(piv.tail,.27*sin(s*3+f),o.race?-1.06+.06*sin(ph):-.08-(gal?.48:.12)*step+.14*sin(ph+s)))
   let offsets=gal?[0,.15,.53,.67]:[.25,.75,0,.50]
   ;['LF','RF','LH','RH'].forEach((g,j)=>{
    let cycle=fract(ph/TAU+offsets[j]),load=gal?.38:.58,planted=cycle<load,tau=planted?cycle/load:(cycle-load)/(1-load),am=gal?.365:.37
    let reach=step*(1-flight)*(planted?(1-2*tau):(2*ease(tau)-1))*(o.race?62:gal?35:36)+flight*(j<2?42+13*(j%2)-9*(s-3.1):-48+8*(j%2))
    let liftFoot=step*(1-flight)*(planted?0:sin(PI*tau)*(o.race?63:gal?39:19))+flight*(33+(j%2)*9)
+   if(measured)[reach,liftFoot]=measured[j]
    let d=100+lift-liftFoot+(j<2?70:-70)*Math.sin(lean)+Math.max(0,pitch)*70,phi=Math.atan2(reach,d)
    let fold=Math.acos(cl((reach*reach+d*d-52*52-48*48)/(2*52*48),-1,1))*(j<2?-1:1)
    let upper=phi-Math.atan2(48*sin(fold),52+48*cos(fold))
@@ -1473,7 +1494,7 @@ function frame(i,t,ratio=1.78,opt={}){
    put(g+'shoe',chain.clone().multiply(pivot(piv[g+'shoe'],0,fold)))
   })
   if(person&&!free){
-   let rm=base.clone().multiply(pivot(piv.rider,0,(i===8?-.56:o.race?-.65:gal?-.23:-.04)-sin(ph*2)*.04-lean*.37))
+   let rm=base.clone().multiply(tr(0,o.race?13:0,0)).multiply(pivot(piv.rider,0,(i===8?-.56:o.race?-.65:gal?-.23:-.04)-sin(ph*2)*.04-lean*.37))
    if(fall>0){
     let a=ease(fall),h=160+18*(1-a)+70*4*fall*(1-fall)-136*fall*fall
     rm=tr(-107-105*a,h,166*ease(fall*1.75),0,.26+a*1.31).multiply(tr(20,-160,0))
@@ -1904,9 +1925,9 @@ function frame(i,t,ratio=1.78,opt={}){
  }
  case 4:{
   mood='plate';ground=null
-  for(let k=-4;k<=4;k++)at('negative',k*160,-3,-55)
-  mount(2,0,0,0,{ride:true,speed:185/1.41667,phase:.39,race:true})
-  camAt(0,140,0,543,0,.01); break
+  for(let k=-4;k<=4;k++)at('negative',k*160,-4,0)
+  mount(2,0,0,0,{ride:true,y:[3,-1,4,4,-1,0,0,0,0,0,4,2,4,1,1,2,6,5][Math.round(s*12)%18],speed:185/1.5,phase:0,race:true})
+  camAt(0,128,0,1533,0,0); break
  }
  case 8:{
   ground=null;mood='atlas'
@@ -2272,7 +2293,7 @@ function frame(i,t,ratio=1.78,opt={}){
   let mid=Math.round(cx/480),back=Math.round(cz/480),span=radius>1600?7:4
   for(let j=-5;j<=4;j++)for(let n=mid-span;n<=mid+span;n++)at(ground,480*n,0,480*(j+back))
  }
- const target=new V(cx,cy,cz),cam=new THREE.PerspectiveCamera(34,ratio,3,8400)
+ const target=new V(cx,cy,cz),cam=new THREE.PerspectiveCamera(opt.archive&&i===3?11.64:34,ratio,3,8400)
  cam.position.set(cx+radius*sin(yaw)*cos(elev),cy+radius*sin(elev),cz+radius*cos(yaw)*cos(elev));cam.lookAt(target);cam.updateMatrixWorld()
  const z=Math.round(cz/240)*240,x=Math.round(cx/240)*240
  const lamp=new THREE.OrthographicCamera(-672,672,672,-672,5,3400)
