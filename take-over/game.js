@@ -232,25 +232,29 @@ key.position.set(-13,25,14);key.shadow.camera.far=90;key.shadow.camera.updatePro
 fill.intensity=1.35;key.intensity=2.20;rim.intensity=1.27;
 const rad=PI/180;
 let bounds,dim,center,units={},yaw=0,el=0;
+let slots,physics;
 function assembly(rows,parent,thaw,name){
  const instances=new Map(),box=new T.Box3();
  for(const line of rows){
+   if(!slots.has(line))slots.set(line,{line,name,id:line.original||10000+slots.size,pieces:[],box:new T.Box3()});
    const m=new T.Matrix4().makeScale(.05,-.05,-.05).multiply(matrix(line));
    for(const [c,g] of part(line[14])){
      const color=c=='16'?String(line[1]):c,k=g.id+'-'+color+(thaw?'-'+thaw[rows.indexOf(line)]:'');
-     if(!instances.has(k))instances.set(k,{g,color,ms:[],slots:[],melt:thaw?.[rows.indexOf(line)]});instances.get(k).ms.push(m);instances.get(k).slots.push(line.original);
+     if(!instances.has(k))instances.set(k,{g,color,ms:[],slots:[],items:[],melt:thaw?.[rows.indexOf(line)]});instances.get(k).ms.push(m);instances.get(k).slots.push(line.original);
      if(!g.boundingBox)g.computeBoundingBox();
+     slots.get(line).box.union(g.boundingBox);instances.get(k).items.push(slots.get(line));
      box.union(g.boundingBox.clone().applyMatrix4(m))
    }
  }
- for(const {g,color,ms,slots,melt} of instances.values()){
+ for(const {g,color,ms,slots,items,melt} of instances.values()){
    let b=new T.InstancedMesh(g,material(color),ms.length);
    if(melt!==undefined){
     b.material=b.material.clone();b.material.transparent=true;b.material.depthWrite=true;
     b.userData={own:true,tint:material(String(melt)).color,ice:b.material.color.clone()};
    }
    b.userData.slots=slots;b.userData.key=name;
-   ms.forEach((v,i)=>b.setMatrixAt(i,v));b.castShadow=b.receiveShadow=true;parent.add(b)
+   b.userData.items=items;
+   ms.forEach((v,i)=>{b.setMatrixAt(i,v);items[i].pieces.push({mesh:b,n:i,mat:v})});b.castShadow=b.receiveShadow=true;parent.add(b)
  }
  return box;
 }
@@ -262,8 +266,350 @@ function size(){
  renderer.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix();
 }
 function title(i){return i<=30?titles[i-1]:scripts[i-31][0]}
+// One Rapier world per take. World units are studs. A body owns the same
+// LDraw instances as the stage, including the inserts on multi-colour pieces.
+function stuntSet(a,slots){
+ const R=dynamics, M=T.Matrix4,Q=T.Quaternion;
+ const order=[...slots.values()].sort((u,v)=>u.id-v.id),byID=new Map(order.map(s=>[s.id,s]));
+ const recent=new Map(),actors=[],moving=new Set(),colliders=new Map(),displayed=new Set(),pins=[];
+ let sim,queue,hand,snag,lastSound=-1,lastYelp=-2,blows=0,bust=0,falls=0;
+ const vec=v=>new V(v.x,v.y,v.z),qof=v=>new Q(v.x,v.y,v.z,v.w);
+ const ref=(p,q)=>new M().makeRotationFromQuaternion(q).setPosition(p);
+ const axis=(m,n)=>new V().setFromMatrixColumn(m,n).normalize();
+ const orient=m=>new Q().setFromRotationMatrix(new M().extractRotation(m)).normalize();
+ const bodyMatrix=b=>ref(vec(b.translation()),qof(b.rotation()));
+ for(const item of order){
+  const {line,box,name}=item;
+  item.file=line[14];item.bone=/^(381[5-9]|3820|973\.|3626)/.test(item.file);
+  item.offset=box.getCenter(new V());
+  item.half=box.getSize(new V()).multiplyScalar(.025);
+  item.rest=units[name].c;
+  item.matrix=item.pieces[0].mat;
+  item.local=item.offset.clone().applyMatrix4(item.matrix);
+  item.hard=(!item.bone&&item.local.y<floor.position.y+.55&&Math.max(item.half.x,item.half.z)>1.9)||name==='Plinth'||item.half.length()>6.5;
+  item.group={parts:[item]};
+ }
+ // In the supplied library the uninterrupted build order starts at the hip.
+ // Keep helmets on heads, hands on arms and accessories in their hands.
+ for(const body of order.filter(s=>s.file==='973.dat')){
+  const get=k=>byID.get(body.id+k), groups=[[body,get(-3)],[get(-2)],[get(-1)]];
+  let ix=1;
+  if(get(ix)?.file==='3838.dat')groups[0].push(get(ix++));
+  const head=get(ix++),cap=[head];groups.push(cap);
+  if(!get(ix).file.startsWith('3818'))cap.push(get(ix++));
+  for(const k of [3818,3819]){
+   if(!get(ix)?.file.startsWith(k))break;
+   const arm=[get(ix++),get(ix++)];groups.push(arm);
+   if(k===3818&&/^(30152|87994)/.test(get(ix)?.file))arm.push(get(ix++))
+  }
+  if(a.i===1&&get(ix)?.file==='6090.dat')cap.push(get(ix));
+  const actor={parts:groups.flat(),groups,index:actors.length,head,body,
+   voice:a.cast.findIndex(f=>f.face===head.name)};
+  for(const item of actor.parts)item.group=actor;
+  actors.push(actor)
+ }
+ const at=(item,map)=>map.get(item.name).clone().multiply(item.matrix);
+ function poseMap(){
+  const map=new Map();
+  for(const s of order)if(!map.has(s.name))map.set(s.name,transform(s.name,a.poses));
+  return map
+ }
+ function shape(s){
+  let {x,y,z}=s.half;
+  // Remove stud overlap on the bearing face and the recess between a leg
+  // and the hip. Rounded items roll on a sphere instead of a square hull.
+  const round=/^(32474|30106|30238|54821|bb|22890|4073|98138|3062|3941|6141|3626|553|24866)/.test(s.file);
+  const r=Math.min(x,y,z);
+  if(round&&Math.max(x,y,z)<r*1.6)return R.ColliderDesc.ball(r*.96);
+  if(round&&Math.abs(x-z)<.09)return R.ColliderDesc.cylinder(y*.88,x*.94);
+  let shrink=s.group.groups ? .82 : .965;
+  if(s.file.startsWith('381'))shrink=.83;
+  return R.ColliderDesc.cuboid(Math.max(.065,x*shrink),Math.max(.065,y*(s.bone?shrink:.86)),Math.max(.065,z*shrink))
+ }
+ function add(s,desc,b){
+  const c=sim.createCollider(desc.setFriction(.59).setRestitution(s.group.groups?.17:.32),b);
+  s.collider=c;colliders.set(c.handle,s)
+ }
+ function startWorld(map){
+  sim=new R.World({x:0,y:-36,z:0});sim.timestep=STEP;
+  sim.numSolverIterations=6;sim.maxCcdSubsteps=2;
+  queue=new R.EventQueue(true);
+  const y=floor.position.y;
+  const wall=(x,h,z,u,v,w)=>sim.createCollider(R.ColliderDesc.cuboid(u,v,w).setTranslation(x,h,z).setRestitution(.39).setFriction(.69));
+  wall(0,y-1,0,100,1,100);
+  const dx=dim.x*.5+.48,dz=Math.max(dim.z*.5+.45,4.6);
+  for(const sign of [-1,1]){
+   wall(center.x+sign*(dx+1),y+10,center.z,1,35,60);
+   wall(center.x,y+10,center.z+sign*(dz+1),60,35,1)
+  }
+  for(const s of order){
+   const m=at(s,map),p=s.offset.clone().applyMatrix4(m);
+   s.previous=null;s.mount=sim.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(p.x,p.y,p.z).setRotation(orient(m)));
+   add(s,shape(s),s.mount)
+  }
+ }
+ function spawn(g,map){
+  if(g.live)return;
+  g.live=true;g.when=a.t;g.bodies=[];moving.add(g);
+  if(g.groups)falls++;else bust++;
+  const pairs=g.groups||[g.parts],mask=g.groups?2<<g.index:1;
+  for(const parts of pairs){
+   const root=parts[0],m=at(root,map),p=root.offset.clone().applyMatrix4(m);
+   const b=sim.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(p.x,p.y,p.z).setLinearDamping(.38).setAngularDamping(1.05).setCcdEnabled(true));
+   g.bodies.push(b);
+   for(const s of parts){
+    const mt=at(s,map),local=s.offset.clone().applyMatrix4(mt).sub(p);
+    s.relative=mt.clone();s.relative.elements[12]-=p.x;s.relative.elements[13]-=p.y;s.relative.elements[14]-=p.z;
+    s.body=b;
+    colliders.delete(s.collider.handle);sim.removeRigidBody(s.mount);s.mount=null;
+    const volume=8*s.half.x*s.half.y*s.half.z;
+    const mass=g.groups?(s===root?(s===g.body?1.55:s===g.head?.87:.62):.25):cl(.32+volume*.26,.35,4.5);
+    const desc=shape(s).setTranslation(local.x,local.y,local.z).setRotation(orient(mt)).setMass(mass)
+     .setActiveEvents(R.ActiveEvents.CONTACT_FORCE_EVENTS).setContactForceEventThreshold(6);
+    if(g.groups)desc.setCollisionGroups(((mask<<16)|(65535^mask))>>>0);
+    add(s,desc,b)
+   }
+   if(g.groups&&root!==g.body){
+    const point=new V().setFromMatrixPosition(m),neck=root===g.head,leg=/^381[67]/.test(root.file);
+    const hinge=axis(m,neck?1:0),limit=neck?.97:leg?1.49:2.51;
+    const base=g.bodies[0],u=point.clone().sub(vec(base.translation())),v=point.clone().sub(p);
+    const joint=sim.createImpulseJoint(R.JointData.revolute(u,v,hinge),base,b,true);
+    joint.setContactsEnabled(false);joint.setLimits(-limit,limit);
+    joint.configureMotorVelocity(0,neck?.15:.065);
+    pins.push({base,b,u,v,g})
+   }
+  }
+ }
+ function home(g,map){
+  if(!g?.live)return;
+  if(hand?.s.group===g)hand=null;
+  if(snag?.g===g)unhook();
+  for(let i=pins.length-1;i>=0;i--)if(pins[i].g===g)pins.splice(i,1);
+  for(const s of g.parts)colliders.delete(s.collider.handle);
+  for(const b of g.bodies)sim.removeRigidBody(b);
+  g.live=false;moving.delete(g);
+  for(const s of g.parts){
+   s.body=null;const m=at(s,map),p=s.offset.clone().applyMatrix4(m);
+   s.previous=null;s.mount=sim.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(p.x,p.y,p.z).setRotation(orient(m)));
+   add(s,shape(s),s.mount)
+  }
+ }
+ function reset(){
+  hand=null;snag=null;
+  if(sim){queue.free();sim.free();sim=queue=null}
+  for(const s of order){s.body=s.mount=s.collider=null;s.group.live=false}
+  recent.clear();pins.length=0;moving.clear();colliders.clear()
+ }
+ function pointOn(b,local){return local.clone().applyQuaternion(qof(b.rotation())).add(vec(b.translation()))}
+ function input([op,id,...args]){
+  if(op===0){reset();return}
+  if(op===4){
+   if(sim){const map=poseMap();for(const g of moving)if(g.parts.some(s=>descends(s.name,id)))home(g,map)}
+   return
+  }
+  if(op===5){
+   const g=actors.find(k=>k.voice===id);if(!g)return;
+   const map=poseMap();if(!sim)startWorld(map);spawn(g,map);
+   const kick=new V(...args);
+   for(const b of g.bodies)b.applyImpulse(kick.clone().multiplyScalar(b.mass()*.76),true);
+   g.head.body.applyImpulse(kick.multiplyScalar(.48),true);
+   return
+  }
+  if(op===1){
+   const s=byID.get(id);if(!s?.group||s.hard)return;
+   const map=poseMap();if(!sim)startWorld(map);
+   spawn(s.group,map);
+   const b=s.body,target=new V(...args);
+   const local=target.clone().sub(vec(b.translation())).applyQuaternion(qof(b.rotation()).invert());
+   hand={s,b,local,target};b.wakeUp()
+  }else if(op===2&&hand)hand.target.set(...args);
+  else if(op===3&&hand){
+   const {b,s,local}=hand;
+   const v=new V(...args).clampLength(0,27);
+   if(v.length()>1.25){
+    const boost=v.sub(vec(b.linvel()).multiplyScalar(.42)).clampLength(0,22);
+    for(const body of s.group.bodies)body.applyImpulse(boost.clone().multiplyScalar(body.mass()*.82),true);
+    b.applyImpulseAtPoint(boost.multiplyScalar(.16*b.mass()),pointOn(b,local),true)
+   }
+   hand=null
+  }
+ }
+ function drive(){
+  const {s,b,local,target}=hand;
+  const grip=pointOn(b,local),error=target.clone().sub(grip);
+  const v=vec(b.linvel()),omega=vec(b.angvel());
+  const speed=omega.cross(grip.clone().sub(vec(b.worldCom?b.worldCom():b.translation()))).add(v);
+  const mass=s.group.groups?4.7:b.mass();
+  const change=error.multiplyScalar(215).addScaledVector(v,-17).addScaledVector(speed,-5);
+  change.y+=36;
+  const impulse=change.clampLength(0,385).multiplyScalar(STEP*mass);
+  b.applyImpulseAtPoint(impulse,grip,true)
+ }
+
+ function unhook(){
+  if(!snag)return;
+  const {g,anchor}=snag;
+  sim.removeRigidBody(anchor);snag=null;
+  for(const b of g.bodies)b.applyImpulse({x:a.side*b.mass()*3.4,y:2.1*b.mass(),z:1.1*b.mass()},true)
+ }
+ // The claw guides one point on the helmet. All five pins are free while
+ // the diver hangs from it. The release leaves velocity in the rig.
+ function winch(map){
+  if(!a.trouble){unhook();return}
+  if(!snag){
+   const g=actors.find(g=>g.body.name==='diver'+a.side);
+   if(!g)return;
+   spawn(g,map);
+   const b=g.head.body,pos=vec(b.translation());
+   const anchor=sim.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(pos.x,pos.y,pos.z));
+   sim.createImpulseJoint(R.JointData.spherical(new V(),new V()),anchor,b,true);
+   snag={g,anchor}
+  }
+  const {g,anchor}=snag;
+  const target=g.head.local.clone().applyMatrix4(map.get(g.head.name));
+  target.z+=.73;target.y+=.15;
+  const pos=vec(anchor.translation());
+  anchor.setNextKinematicTranslation(pos.add(target.sub(pos).clampLength(0,.137)))
+ }
+ function step(){
+  if(a.i===1&&a.trouble&&!sim)startWorld(poseMap());
+  if(!sim||!moving.size&&!(a.i===1&&a.trouble))return;
+  const map=poseMap();
+  if(a.i===1)winch(map);
+  for(const s of order)if(s.mount){
+   const m=map.get(s.name);
+   if(s.previous?.equals(m))continue;
+   s.previous=m;
+   const p=s.local.clone().applyMatrix4(m);
+   s.mount.setNextKinematicTranslation(p);
+   s.mount.setNextKinematicRotation(orient(m.clone().multiply(s.matrix)))
+  }
+  if(hand)drive();
+  for(const g of moving)for(const b of g.bodies)b.prior=vec(b.linvel());
+  sim.step(queue);
+  const breakage=new Map();let accident=0;
+  let peak=0,struck,where,mass;
+  queue.drainContactForceEvents(e=>{
+   let s=colliders.get(e.collider1()),t=colliders.get(e.collider2());
+   if(!s?.body)[s,t]=[t,s];
+   if(!s?.body||t?.group===s.group)return;
+   const impulse=e.totalForceMagnitude()*STEP;
+   if(impulse<.42)return;
+   // A resting contact may carry a big load for several seconds. Only a
+   // new impact can make a noise, knock a piece off or start an accident.
+   const key=t?Math.min(s.id,t.id)*30000+Math.max(s.id,t.id):s.id;
+   const old=recent.get(key)??-1;recent.set(key,a.t);
+   if(a.t-old<.095)return;
+   const speed=s.body.prior?.clone().sub(t?.body?.prior||new V()).length()||0;
+   if(speed<1.15&&impulse<3.5)return;
+   if(impulse>peak){
+    peak=impulse;struck=t?.group.groups?t:s;where=s.body.translation().x;mass=s.body.mass()
+   }
+   if(!t||t.hard||a.t-s.group.when<.085)return;
+   if(!a.trouble&&!hand&&!a.held&&!a.finish&&impulse>1.3&&a.step<a.steps.length){
+    for(const side of a.i===1?[1,-1]:[1]){
+     const [left,right]=a.pair(side);
+     const is=(p,k)=>p.group.parts.some(r=>descends(r.name,[k]));
+     if(is(s,left)&&is(t,right)||is(s,right)&&is(t,left))accident=side
+    }
+   }
+   if(t.body||moving.size>=25||s.group===snag?.g||a.trouble&&descends(t.name,a.pair(a.side)))return;
+   const amount=Math.max(speed,vec(s.body.linvel()).length());
+   if(amount<3.3&&impulse<9)return;
+   if(!s.group.groups&&amount<4.3&&!t.group.groups)return;
+   if(s.group===hand?.s.group&&!t.group.groups&&amount<8.5)return;
+   if(a.i===1&&/^inside|^outside|^arm/.test(t.name)&&s.group.groups)return;
+   const threshold=t.group.groups?1.4:(s.group.groups?6.8:9.5)+Math.min(7,t.half.length()*1.9);
+   if(impulse<threshold||breakage.has(t.group))return;
+   const n=vec(e.maxForceDirection());
+   if(s.collider.handle!==e.collider1())n.negate();
+   breakage.set(t.group,{t,delta:n.multiplyScalar(Math.min(13,impulse*.78))})
+  });
+  if(accident){
+   const pair=a.pair(accident);
+   for(const g of moving)if(g.parts.some(s=>descends(s.name,pair))&&!(a.i===1&&g.groups))home(g,map);
+   a.misplay([2,null,accident])
+  }
+  if(peak>.84&&a.t-lastSound>.142){
+   lastSound=a.t;blows++;
+   const person=struck.group.groups;
+   if(person&&peak>2.7&&a.t-lastYelp>1.15&&struck.group.voice>=0){
+    lastYelp=a.t;
+    a.respond(struck.group.voice,where>0?-1:1,cl(peak/9,.48,1.1),2)
+   }else a.hit(where,cl(peak*.31,.3,2.5),cl(mass,.46,2),peak>3?3:2,person?'thump':mass>1.3?'latch':'pin')
+  }
+  for(const [g,{t,delta}] of breakage){
+   if(moving.size>=25||a.trouble&&g.parts.some(s=>descends(s.name,a.pair(a.side))))continue;
+   spawn(g,map);
+   for(const b of g.bodies)b.applyImpulse(delta.clone().multiplyScalar(b.mass()*(g.groups?.44:.79)),true);
+   t.body.applyImpulse(delta.clone().multiplyScalar(.28),true)
+  }
+  for(const g of moving)for(const b of g.bodies){
+   if(b.isSleeping())continue;
+   const v=vec(b.linvel()),w=vec(b.angvel()),p=b.translation();
+   if(!Number.isFinite(v.x+p.y+w.z)||p.y<floor.position.y-2||p.y>bounds.max.y+22){home(g,map);break}
+   if(v.lengthSq()>1600)b.setLinvel(v.setLength(40),true);
+   if(w.lengthSq()>784)b.setAngvel(w.setLength(28),true)
+  }
+ }
+ function snapshot(){
+  if(!moving.size)return null;
+  const out=[];
+  for(const g of moving)for(const s of g.parts){
+   const m=bodyMatrix(s.body).multiply(s.relative);
+   out.push([s.id,m])
+  }
+  return out
+ }
+ function paint(frame){
+  if(!displayed.size&&!frame)return;
+  model.updateMatrixWorld(true);
+  const dirty=new Set(),inverse=new Map();
+  function put(s,m){
+   for(const {mesh,n,mat} of s.pieces){
+    mesh.setMatrixAt(n,m||mat);dirty.add(mesh)
+   }
+  }
+  for(const s of displayed)put(s);
+  displayed.clear();
+  for(const [id,m] of frame||[]){
+   const s=byID.get(id);
+   if(!inverse.has(s.name))inverse.set(s.name,s.rest.matrixWorld.clone().invert());
+   put(s,inverse.get(s.name).clone().multiply(m));displayed.add(s)
+  }
+  for(const mesh of dirty){mesh.instanceMatrix.needsUpdate=true;mesh.boundingSphere=null;mesh.frustumCulled=false}
+ }
+ function pick(x,y){
+  ray.setFromCamera({x:x*2/W-1,y:1-y*2/H},cam);
+  const h=ray.intersectObject(model,true).find(hit=>hit.object.isInstancedMesh&&hit.object.parent.parent.visible);
+  if(!h)return;
+  const s=h.object.userData.items[h.instanceId];
+  if(!s?.group||s.hard)return;
+  return {id:s.id,person:!!s.group.groups,loose:!!s.body,name:s.name,at:h.point,x,y,slot:s}
+ }
+ function target(p,x,y){
+  const m=onPlane(p.at,x,y).add(p.at),d=Math.hypot(p.x-x,p.y-y);
+  m.addScaledVector(cam.getWorldDirection(new V()),-Math.min(1.45,d/42));
+  m.y=cl(m.y,floor.position.y+.14,bounds.max.y+5);
+  m.x=cl(m.x,bounds.min.x,bounds.max.x);
+  m.z=cl(m.z,center.z-Math.max(4,dim.z*.5),center.z+Math.max(4,dim.z*.5));
+  return m
+ }
+ function socket(item,roots){
+  return item.group.parts.some(s=>descends(s.name,roots))
+ }
+ function stats(){
+  let gap=0,sleep=0;
+  for(const p of pins)gap=Math.max(gap,pointOn(p.base,p.u).distanceTo(pointOn(p.b,p.v)));
+  for(const g of moving)if(g.bodies.every(b=>b.isSleeping()))sleep++;
+  return {hung:!!snag,actors:actors.length,loose:moving.size,sleep,falls,bust,blows,gap,joints:pins.length,grab:hand?.s.id}
+ }
+ return {input,paint,step,reset,snapshot,pick,target,stats,socket,byID,actors,slots,get active(){return !!moving.size}}
+}
+
+
 function mount(a){
- liftPart(null);removeGhost();clear(model);units={};bounds=new T.Box3();
+ physics?.reset();slots=new Map();liftPart(null);removeGhost();clear(model);units={};bounds=new T.Box3();
  for(const [name,{rows,pivot}] of Object.entries(a.groups)){
    if(!rows.length&&!Object.values(a.groups).some(g=>g.parent===name))continue;
    const p=new T.Group(),c=new T.Group(),v=new V(pivot[0],pivot[1]*.4,-pivot[2]);
@@ -281,6 +627,7 @@ function mount(a){
  scene.background=sky;scene.fog=new T.Fog(sky,30,80);
  floor.material.color.copy(hue).lerp(new T.Color(0xffcc8c),a.i>30?.26:.07);
  floor.position.y=bounds.min.y-.018;
+ physics=a.hands&&dynamics?stuntSet(a,new Map([...slots].filter(([r,s])=>!a.groups[s.name].transient))):null;
  if(a.i===1){
   floor.material.color.set('#096472');sky.set('#178e9e');rim.color.set('#79f8ff');
  }else rim.color.set('#b0dbff');
@@ -386,6 +733,12 @@ function collide(g,x,y,stamp=A.t*1000){
   if(!g.inside?.has(index)){
    const dir=Math.sign(dx)||1;
    registerContact(index,dir,power,2);
+   // Guided shots stay on the rail. A hard crosswise blow transfers the
+   // momentum of the handle to an unprotected bystander.
+   if(physics&&power>1&&!target&&!g.toy&&A.cast[index].person&&g.free&&
+       !descends(block.face,[A.steps[A.step][3]])&&!descends(block.body,g.roots)){
+    stunt([5,index,dir*power*6.8,3.1,cl(dy/elapsed,-2,2)])
+   }
    if(g.sender!==undefined)registerContact(g.sender,-dir,power*.65,2)
   }
   near.add(index);
@@ -625,6 +978,7 @@ function show(a,dt,kick=0){
  scene.fog.near=dist+3;scene.fog.far=dist+32;
  reach=W/2*w/viewWidth;
  liftPart(a.toy);
+ if(physics)physics.paint(a===A?physics.snapshot():a.debris);
  if(guide)shadowInk.opacity=.24+.12*(1+sin(6*a.t));
  renderer.render(scene,cam)
 }
@@ -661,9 +1015,19 @@ function snapshot(name,[x,y,z]){
  const v=new V(x,y,z).applyMatrix4(m),e=m.elements;
  return [v.x,v.y,v.z,e[0],e[4],e[8],e[1],e[5],e[9],e[2],e[6],e[10]].map(v=>+v.toFixed(8))
 }
-return {mount,show,title,size,pixel,prank,misdirect,pick,greet,collide,silhouettes,plan,move,removeGhost,renderer,reach:()=>reach,aim,cursor,point,snapshot};
+function displaced(row){
+ const s=slots.get(row);if(!s)return;
+ const {mesh,n,mat}=s.pieces[0],m=new T.Matrix4();
+ mesh.getMatrixAt(n,m);
+ if(!s.body&&m.elements.every((v,i)=>Math.abs(v-mat.elements[i])<.00001))return;
+ const e=m.premultiply(new T.Matrix4().makeScale(20,-20,-20)).elements;
+ return [e[12],e[13],e[14],e[0],e[4],e[8],e[1],e[5],e[9],e[2],e[6],e[10]].map(v=>+v.toFixed(7))
+}
+snapshot.displaced=displaced;
+return {get physics(){return physics},mount,show,title,size,pixel,prank,misdirect,pick,greet,collide,silhouettes,plan,move,echo,removeGhost,renderer,reach:()=>reach,aim,cursor,point,snapshot};
 }
 
+let dynamics;
 const code=i=>String((i-1)%30+1).padStart(2,'0')+(i>30?'B':'A');
 const nextId=(i,step=1)=>{const n=mod(((i-1)%30)*2+(i>30?1:0)+step,60);return floor(n/2)+1+(n%2)*30};
 const slug=s=>s.replace(/[^a-z0-9]+/gi,'-').replace(/-$/,'');
@@ -675,7 +1039,49 @@ let drop=null,returning=null,driver=0;
 function pxOf(e){
  const rect=canvas.getBoundingClientRect();return [e.clientX-rect.left,e.clientY-rect.top]
 }
-let contacts=[],outtakes=[];
+let contacts=[],outtakes=[],stunts=[],lastBlank=-1;
+function stunt(op){
+ if(stage.physics){stage.physics.input(op);stunts.push(op)}
+}
+function catchPart(p){
+  p.active=true;stage.removeGhost();drop=returning=null;A.toy=null;
+  if(finger.alt?.moving)playTrick([5]);
+  stunt([1,p.id,...p.at.toArray()]);
+  p.last=p.at;p.time=p.since;p.speed=new THREE.Vector3()
+  p.end=[p.x,p.y]
+}
+function tug(e){
+ const p=finger.physical;
+ if(!p)return false;
+ const [x,y]=pxOf(e),d=Math.hypot(x-p.x,y-p.y),elapsed=(e.timeStamp-p.since)||0;
+ if(!p.active){
+  if(d<6)return false;
+  if(!p.open&&elapsed<260){finger.physical=null;return false}
+  if(!p.open&&d>38&&elapsed<340){finger.physical=null;return false}
+  catchPart(p)
+ }
+ p.end=[x,y];
+ if(finger.alt&&!finger.alt.undo)stage.misdirect(finger.alt,x,y,finger.grab);
+ const target=stage.physics.target(p,x,y);
+ if(target.distanceToSquared(p.last)>.00001){
+  const dt=cl(e.timeStamp-p.time,10,130);
+  p.speed.lerp(target.clone().sub(p.last).multiplyScalar(1000/dt),.64);
+  p.time=e.timeStamp;p.last=target;stunt([2,p.id,...target.toArray()])
+ }else if(e.timeStamp-p.time>90)p.speed.setScalar(0);
+ return true
+}
+function toss(p){
+ const alt=p.alt,h=p.physical;stage.removeGhost();
+ stunt([3,h.id,...h.speed.clampLength(0,27).toArray()]);
+ if(alt?.hit){
+  stunt([4,A.i===1&&h.person?[alt.b]:[...A.pair(alt.side),h.name]]);
+  playTrick([2,alt.name,alt.side,...alt.delta])
+ }else if(!A.trouble&&h.goal&&Math.hypot(h.end[0]-h.goal.to[0],h.end[1]-h.goal.to[1])<25){
+  stunt([4,h.goal.roots]);
+  drop={index:h.goal.j,value:1,extra:[0,0,0]}
+ }
+}
+
 function playTrick(event){
  A.misplay(event);outtakes.push(event)
 }
@@ -683,6 +1089,7 @@ function registerContact(...args){
  A.respond(...args);contacts.push(args)
 }
 function clearGrip(){
+ if(finger?.physical?.active)stunt([3,0,0,0,0]);
  contacts=[];outtakes=[];
  if(finger?.alt){A.misplay([5]);outtakes.push([5])}
  stage.removeGhost();finger=null;drop=returning=null;driver=0;
@@ -692,7 +1099,24 @@ function lift(e){
  const [x,y]=pxOf(e);
  const g=finger.grab=A.trouble?null:stage.pick(x,y);
  const alt=finger.alt=stage.prank(x,y,g);
- if(A.trouble){if(alt)clicks.play('pin',0,.21,1.04);return}
+ const ph=stage.physics?.pick(x,y);
+ if(A.trouble){
+  const rescue=ph?.slot.group.parts.some(s=>s.name===A.rescue);
+  if(rescue&&!alt)finger.alt={undo:true,x,y};
+  if(finger.alt){clicks.play('pin',0,.21,1.04);return}
+  if(ph)finger.physical={...ph,since:e.timeStamp,press:A.t,open:true};
+  return
+ }
+ if(ph){
+  const open=!!(ph.loose||!g||g.toy);
+  finger.physical={...ph,since:e.timeStamp,press:A.t,open};
+  const roots=A.handles[A.step];
+  if(roots&&stage.physics.socket(ph.slot,roots)){
+   const goal=stage.plan(roots[0],A.step);
+   if(goal.free){finger.physical.goal=goal;if(ph.loose)stage.echo(goal)}
+  }
+ }
+ if(g&&!g.toy&&stage.physics?.active&&!ph?.loose)stunt([4,g.roots]);
  finger.greeted=stage.greet(g,x,y);
  if(!g)return;
  const prev=A.toy;
@@ -706,6 +1130,7 @@ function lift(e){
  doing=armed=true;manual=performance.now()+1200;nod=false
 }
 function drag(e){
+ if(tug(e))return;
  const {grab:g,alt}=finger;
  if(alt){
   stage.misdirect(alt,...pxOf(e),g);
@@ -734,6 +1159,7 @@ function drag(e){
  }else if(g.value<.75)g.magnet=false
 }
 function release(p){
+ if(p.physical?.active){toss(p);return}
  const {grab:g,alt}=p;
  if(alt?.undo){
   playTrick(alt.pull>.52?[4,alt.pull]:[3,0]);return
@@ -744,7 +1170,7 @@ function release(p){
   else playTrick([5]);
   return
  }
- if(!g)return;
+ if(!g){stage.removeGhost();return}
  stage.removeGhost();
  if(g.toy){
   if(A.toy)returning={from:A.toy,t:A.t,flight:g.flight,power:Math.min(1,Math.hypot(...g.flight)/1.7)};
@@ -765,11 +1191,17 @@ function partReturn(){
 }
 function handFrame(){
  partReturn();
+ const ph=finger?.physical;
+ if(ph&&!ph.active&&A.t-ph.press>=.32){
+  catchPart(ph);
+  stunt([2,ph.id,ph.at.x,ph.at.y+.52,ph.at.z+.22]);
+  touchSound((ph.x/W-.5)*10,.6,1,1,'pin')
+ }
  if(A.trouble){
   if(nod&&!finger){playTrick([4,1]);driver=0}
   return [0,false,false]
  }
- if(finger?.alt?.moving)return [0,false,false];
+ if(finger?.physical?.active||finger?.alt?.moving)return [0,false,false];
  const g=finger?.grab;
  if(g&&!g.toy&&g.j===A.step)return [g.value,false,true,g.extra];
  if(drop&&A.available){
@@ -789,11 +1221,15 @@ function toyFrame(r){
  if(r){
   A.toy=r[4]||null;
   if(r[5])for(const args of r[5])A.respond(...args);
-  if(r[6])for(const op of r[6])A.misplay(op)
+  if(r[6])for(const op of r[6])A.misplay(op);
+  if(r[7])for(const op of r[7])stage.physics?.input(op);
  }
 }
 function grabTip(){
- if(finger?.grab?.toy)return 'Let go to snap it back';
+ if(finger?.physical?.active)return 'Flick to throw · Hold still to drop';
+ if(stage.physics?.active)return 'Grab again · Double-tap the sky to rebuild';
+ if(finger?.grab?.toy)return 'Drag and flick to throw';
+ if(stage.physics&&A.t%10>1.8&&A.t%10<3.6)return 'Hold any piece, then fling it';
  if(A.step>=A.steps.length)return '';
  const spin=A.steps[A.step][4]==='spin';
  if(A.held)return A.grip>=.76&&(!finger?.grab||Math.hypot(finger.grab.extra[0],finger.grab.extra[1]*.4,finger.grab.extra[2])<1.32)?'Release to set it':spin?'Turn the wheel':'Follow the outline';
@@ -825,7 +1261,7 @@ function touchSound(x,f,m,k,cue){
 }
 function printFrame(){
  if(++stepNo%4!==0&&A.finish===null)return;
- reel.push({poses:{...A.poses},lights:{...A.lights},t:A.t,thaw:A.thaw,fireVisible:A.fireVisible,toy:A.toy,hits:pending});
+ reel.push({debris:stage.physics?.snapshot(),poses:{...A.poses},lights:{...A.lights},t:A.t,thaw:A.thaw,fireVisible:A.fireVisible,toy:A.toy,hits:pending});
  pending=[];
  if(reel.length>300)reel.shift()
 }
@@ -865,7 +1301,7 @@ function shove(){
 function start(i,r){
  if(r===undefined)r=watch?Math.max(0,(wins[i]||1)-1):(wins[i]||0)%3;
  reel=[];pending=[];stepNo=0;playhead=null;impact=0;clicks.enter(i);
- clearGrip();A=buildMachine(i,r,touchSound,classic);stage.mount(A);
+ clearGrip();stunts=[];lastBlank=-1;A=buildMachine(i,r,touchSound,classic);stage.mount(A);
  bank=winTime=until=manual=raw=0;lastFire=-1;doing=armed=nod=false;finger=null;keys.clear();active=[];replay=null;
  if(watch)try{const frames=JSON.parse(localStorage.getItem(savePrefix+i+'-'+r));if(frames?.length>0)replay=frames}catch{}
  $('job').textContent=code(i)+'  '+stage.title(i)+'  ⌄';
@@ -918,12 +1354,16 @@ canvas.onpointermove=e=>{
 };
 canvas.onpointerup=e=>{
  if(finger?.id!==e.pointerId)return;
- if(finger.after)wind(e);else if(A.hands&&(finger.grab||finger.alt))drag(e);
+ if(finger.after)wind(e);else if(A.hands&&(finger.grab||finger.alt||finger.physical))drag(e);
  const p=finger;finger=null;
  const dx=e.clientX-p.x,dy=e.clientY-p.y;
- if(p.grab||p.alt){release(p);return}
+ if(p.grab||p.alt||p.physical?.active){release(p);return}
+ if(stage.physics?.active&&!p.after&&Math.hypot(dx,dy)<14){
+  if(e.timeStamp-lastBlank<370&&lastBlank>=0){if(A.trouble)playTrick([4,1]);stunt([0]);clicks.play('latch',0,.4,1);lastBlank=-1;return}
+  lastBlank=e.timeStamp
+ }
  if(A.hands&&!p.after&&abs(dy)<=max(70,abs(dx)*1.6)){
-  if(!p.greeted&&!p.take&&Math.hypot(dx,dy)<16)clicks.air(p.x/W,p.y/H);
+  if(!p.greeted&&!p.take&&!stage.physics?.active&&Math.hypot(dx,dy)<16)clicks.air(p.x/W,p.y/H);
   return
  }
  if(abs(dy)>max(70,abs(dx)*1.6)){start(nextId(A.i,dy<0?1:-1));return}
@@ -974,7 +1414,7 @@ function draw(dt){
  let msg=typeof A.hint==='function'?A.hint():A.hint;
  let tip=watch?'Touch to take over':A.input==='tap'?(A.lanes?'Tap a piece':'Tap to act'):(A.tip||'Drag left or right');
  if(A.hands&&!watch){
-  tip=A.trouble?(finger?.alt?.pull>.52?'Let go':'Pull the lit piece free'):finger?.alt?.hit?'Let go!':!finger&&!A.held&&A.accident&&A.t%10>3.5?A.accident.tease:grabTip();
+  tip=A.trouble?(finger?.alt?.pull>.52?'Let go':'Pull the lit piece free'):finger?.alt?.hit?'Let go!':!finger&&!A.held&&A.accident&&A.t%10>3.5&&A.t%10<7.5?A.accident.tease:grabTip();
  }
  if(A.finish!==null){
   msg=A.result;tip=watch?'':A.finish?'Tap for next · Pull left to replay':'Tap to retry · Pull left to replay';
@@ -1033,10 +1473,12 @@ function frame(ms){
       else if(replay&&watch&&replay[active.length]?.[5])row[5]=replay[active.length][5];
       if(outtakes.length){row[6]=outtakes;outtakes=[]}
       else if(replay&&watch&&replay[active.length]?.[6])row[6]=replay[active.length][6];
+      if(stunts.length){row[7]=stunts;stunts=[]}
+      else if(replay&&watch&&replay[active.length]?.[7])row[7]=replay[active.length][7];
       active.push(row)
      }
      if(fire)lastFire=sceneT;
-     advance(A,u,fire,on,extra);
+     advance(A,u,fire,on,extra);stage.physics?.step();
      if(fire)driver=0;
      nod=false;bank-=STEP;
      const grain=clicks.travel(A);if(grain)pending.push(grain);printFrame();
@@ -1081,7 +1523,8 @@ async function loadSet(url){
  return z[0]===31?new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).json():JSON.parse(new TextDecoder().decode(buf))
 }
 async function boot(){
- const [packed,parts]=await Promise.all([loadSet('./stage.gz'),loadSet('./parts.gz?v=world3')]);
+ const engine=import('../highland-exposure/motion-lab/vendor/rapier.es.js').then(async({default:R})=>{await R.init();dynamics=R}).catch(e=>console.warn('Rigid bodies unavailable',e));
+ const [packed,parts]=await Promise.all([loadSet('./stage.gz'),loadSet('./parts.gz?v=world3'),engine]);
  if(packed[0].length!==30||packed[1].length!==30||catalog.size!==60||partsPlay.size!==60)throw Error('Incomplete scenes');
  install(packed);stage=createStage(packed,parts);setup()
 }

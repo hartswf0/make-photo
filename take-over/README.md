@@ -2,7 +2,9 @@
 
 [Play](https://hartswf0.github.io/make-photo/take-over/) · [Watch and take over](https://hartswf0.github.io/make-photo/take-over/?film) · [Classic timing games](https://hartswf0.github.io/make-photo/take-over/?classic) · [All 60 editable scenes](./Take-Over-60.zip)
 
-Drag the glowing piece. A pale copy shows where it will fit. Release close to the copy and the cast responds. Leave it short and it springs back. Wheels turn under a circular stroke or a slide. Carts, shutters and other constrained objects follow their tracks. Pick up other small bricks, flick them and catch them on their way home. The base stays put.
+Drag the glowing piece. A pale copy shows where it will fit. Release close to the copy and the cast responds. Leave it short and it springs back. Wheels turn under a circular stroke or a slide. Carts, shutters and other constrained objects follow their tracks. For free play, hold a brick or minifig for a third of a second until it lifts. Drag by the head, a boot or an arm. Flick to throw, stop before releasing to drop, or grab it again in midair. The base stays put.
+
+Double-tap empty sky to put loose pieces back without losing completed moves. Use ↻ to restart a round. Try throwing the middle guest across the interview desk in [26B](./#26B), swinging a diver from the crab in [01A](./#01A), or knocking the ice into the other keeper in [11A](./#11A).
 
 Every stage has at least two linked moves. Seven have three. Try these first.
 
@@ -27,7 +29,15 @@ A tap in empty space plays one short sound. Horizontal position selects the reco
 
 Head, arm and leg turns use the installed pin axes. Split lower bodies follow their torsos. These constraints reduce joint separation. The actors can still overlap each other and parts of a set. A loose flame appears only during a fire in 02A, 11A or 27A. Export a burning pose to include it in the MPD.
 
-The game projects head and torso contacts into the plane of the shot. It checks the full path between touch samples. Free pieces can glance off or slide around a character. A piece entering its own final socket gets priority. Guided mechanisms stay on their rails. An impact triggers movement in the rig, a sound and sometimes a vocal reaction. A saved take includes the contact cues. These are screen-space contacts with the cast. They do not simulate rigid collisions between every pair of physical elements.
+## Free play
+
+The default game uses Rapier 3D 0.14.0 from the existing [Make Photo motion lab](../highland-exposure/motion-lab/vendor/rapier.es.js). Serve the repository root so this module is accessible. With WebAssembly unavailable the earlier guided play remains available. Classic mode keeps its timing rules.
+
+The 97 minifigs use a torso and hip body with independent neck, shoulder and hip pins for the installed limbs. Hats move with heads and hands with arms. A damped grip applies impulses at the picked point. The crab can hold one point on the helmet while gravity acts on the rest of the diver. Body rotation, loose brick impacts and joint motion are solved at 120 Hz. A release preserves momentum. Resetting loose parts, knocking them free, and clamping the diver are game rules.
+
+Collision shapes use LDraw part bounds with an inset for stud clearance, plus round proxies for selected parts. Density, friction, break thresholds and gravity are tuned for play. The plinth and large supports stay anchored. Attached pieces follow their animated transforms until detached. Breakage propagation stops at 25 loose groups to limit work on phones. You can still pull more off by hand. Contacts within one figure are disabled. Slopes, tiny details and fast strikes can overlap. This is not a stud fit or clutch strength simulation.
+
+Normal puzzle moves keep their rails, projected contact checks and socket priority. The 60 special mishaps include authored poses. Hand moves and release impulses go into the take alongside the normal controls. The last ten seconds of scrub store actual loose part poses. MPD export includes the displayed loose parts.
 
 ## Controls
 
@@ -52,6 +62,8 @@ machines.js contains the motion rules, camera framing, director inputs and MPD w
 The title menu pauses the action. Choose **↓ MPD** to save the displayed pose, including the transformations inherited from other parts. Lighting effects and changes in ice transparency are renderer effects. The archive contains the 60 first-round models at their source placements, grouped for editing, plus links, the gesture list, parts inventories and test results. Use an LDraw editor with the official parts library.
 
 Serve this folder over HTTP with WebGL and DecompressionStream support. Run `node take-over/check.cjs` from the repository root. Each of the 180 trials runs the director, an independent player receiving the same input and idle and tap-only controls. The checker verifies source instance retention by row ID and part file, finite poses, live motion of original parts, replay agreement, initial duplicate placements and outcomes. Use `node take-over/check.cjs --export` to write the first round of each MPD and verification.csv into take-over-export.
+
+With Playwright installed, run `node take-over/physics-check.cjs` against a server on port 8000. Set GAME_URL for a different address. The test throws every minifig and one prop per scene and checks finite MPDs and sampled joint drift.
 
 These are digital play scenes. The game supplies hand movement, timing, buoyancy, gravity, stops and couplings. Motion is scripted or constrained by each scene's rules. The checks do not establish physical connections, clearance throughout every movement, color availability or operation with real bricks.
 

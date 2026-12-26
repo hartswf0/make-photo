@@ -92,7 +92,7 @@ function mpd(a,placement=null){
   sub.push(...header(file,k));
   let last=-Infinity;
   for(const v of g.rows){
-   const row=v.slice();
+   const row=v.slice(),matrix=placement?.displaced?.(v);if(matrix)row.splice(2,12,...matrix);
    if(-row[3]>last+7.9&&last!==-Infinity&&g.rows.length>5)sub.push('0 STEP');
    last=Math.max(last,-row[3]);
    for(let j=0;j<3;j++)row[2+j]=+(row[2+j]-o[j]).toFixed(7);
@@ -3716,7 +3716,7 @@ function pinConstraints(d){
   const [x,h,z]=g.pivot;
   for(const [other,part] of Object.entries(d.groups)){
    const j=part.rows.findIndex(r=>/^3815/.test(r[14])&&Math.hypot(r[2]-20*x,r[3]+8*h,r[4]-20*z)<1);
-   if(j<0)continue;
+   if(j<0||g.parent===other)continue;
    const cluster=part.rows.slice(j,j+3);
    if(cluster.length!==3||!cluster.every(r=>/^381[567]/.test(r[14])))continue;
    const feet=part.rows.length===3?other:name+' boots';
