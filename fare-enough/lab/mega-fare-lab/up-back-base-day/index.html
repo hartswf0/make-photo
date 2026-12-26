@@ -1044,7 +1044,7 @@ window.makeMachine=function(kind){
 
 <script>
 // Wet November. A stand is seeded independently of traffic, animals and the weather.
-const yardSections={trees:[],buildings:[]};
+const yardSections={trees:[],edge:[],bluff:[],buildings:[]};
 window.makeWoods=function(api){
   let stand=null;
   const T=THREE,V=(...a)=>new T.Vector3(...a),{scene,ground,block,clear}=api,TAU=2*Math.PI;
@@ -1249,6 +1249,7 @@ window.makeWoods=function(api){
     let c=color(pick(pine?conifer:deciduous)),rot=r()*TAU,y=ground(x,z);
     const B=V(x,y-.22,z);
     if(!near){
+      yardSections.edge.push({x,z,h,pine,offset:back.p.length/3});
       const tile=pine?11:8+Math.floor(r()*3);
       for(let j=0;j<3;j++)card(back,B,rot+j*Math.PI/3,Math.PI/2,h,h*(pine?.62:.92),tile,c,.76+r()*.3,.18);
       return;
@@ -1296,7 +1297,7 @@ window.makeWoods=function(api){
           }
         }
       }
-      spots.push([x,y,z,h]);
+      spots.push([x,y,z,h,stand]);
     }
     stand.last=trunks.i.length;stand=null;
   }
@@ -1389,12 +1390,12 @@ window.makeWoods=function(api){
       const original=mat.onBeforeCompile;
       mat.onBeforeCompile=function(shader,r){
         original.call(mat,shader,r);
-        shader.uniforms.sight=api.sight||{value:0};
+        shader.uniforms.sight=api.sight;shader.uniforms.cutaway=api.cutaway;
         shader.vertexShader='varying vec3 sightVec;\n'+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
             sightVec=mvPosition.xyz;`);
-        shader.fragmentShader='varying vec3 sightVec;uniform float sight;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+        shader.fragmentShader='varying vec3 sightVec;uniform float sight,cutaway;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
           if(-sightVec.z<sight*.95){
-            float halfSize=clamp(sight*.36,.06,6.1);
+            float halfSize=clamp(sight*.36,.06,cutaway);
             float f=smoothstep(.62,1.,length(sightVec.xy)/halfSize);
             if(f<fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453))discard;
           }`);
@@ -1402,7 +1403,7 @@ window.makeWoods=function(api){
       mat.customProgramCacheKey=()=>leaves?'leafGate':'woodGate'
     }
     if(bin===litter){mat.polygonOffset=true;mat.polygonOffsetFactor=mat.polygonOffsetUnits=-2}
-    const m=new T.Mesh(geo,mat);m.name=name;m.receiveShadow=bin!==back;m.castShadow=shadow;wood.add(m);if(bin===trunks)yardSections.trunks=m;for(const a in bin)bin[a].length=0
+    const m=new T.Mesh(geo,mat);m.name=name;m.receiveShadow=bin!==back;m.castShadow=shadow;wood.add(m);if(bin===trunks)yardSections.trunks=m;if(bin===back)yardSections.horizon=m;for(const a in bin)bin[a].length=0
   }
   draw(trunks,'Fluted trunks',true,false,0);
   draw(crown,'Oak, hickory, hemlock',true,true,.36);
@@ -1412,12 +1413,12 @@ window.makeWoods=function(api){
   // Individual leaves tumble at different velocities. The gust field also bends the herb layer.
   const absMat=new T.MeshPhongMaterial({shininess:38,specular:0x373639});
   absMat.onBeforeCompile=shader=>{
-    shader.uniforms.sight=api.sight||{value:0};
+    shader.uniforms.sight=api.sight;shader.uniforms.cutaway=api.cutaway;
     shader.vertexShader='varying vec3 panelSight;\n'+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
         panelSight=mvPosition.xyz;`);
-    shader.fragmentShader='varying vec3 panelSight;uniform float sight;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+    shader.fragmentShader='varying vec3 panelSight;uniform float sight,cutaway;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
       if(-panelSight.z<sight*.95){
-        float f=smoothstep(.62,1.,length(panelSight.xy)/clamp(sight*.36,.06,6.1));
+        float f=smoothstep(.62,1.,length(panelSight.xy)/clamp(sight*.36,.06,cutaway));
         if(f<fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453))discard;
       }`);
   };
@@ -1442,10 +1443,11 @@ window.makeWoods=function(api){
   }
   runs.clear();
   const seeds=[];
-  for(const [x,y,z,h] of spots){
+  for(const [x,y,z,h,tree] of spots){
+    tree.fall=[];
     for(let i=0;i<6;i++){
       const X=x+(r()-.5)*h*.55,Z=z+(r()-.5)*h*.51;
-      if(!clear(X,Z,0))seeds.push([X,ground(X,Z),Z,h*(.45+.35*r()),r()*TAU,.65+r()*.86,.045+r()*.06])
+      if(!clear(X,Z,0)){const l=[X,ground(X,Z),Z,h*(.45+.35*r()),r()*TAU,.65+r()*.86,.045+r()*.06];seeds.push(l);tree.fall.push(l)}
     }
   }
   const wing=new T.BoxGeometry(1.7,2.9,1.63),leafMat=new T.MeshLambertMaterial(),fall=new T.InstancedMesh(wing,leafMat,seeds.length),obj=new T.Object3D();
@@ -1457,7 +1459,7 @@ window.makeWoods=function(api){
       const [x,y,z,h,phase,speed,len]=seeds[i],q=t*speed+phase*3,f=(1-(q*.11)%1);
       obj.position.set(x+(1-f)*2.35+sin(q*1.85)*.66,y+f*h+.12*cos(q*3.7),z+.62*cos(q*2.07));
       obj.rotation.set(q*.84,phase+q*1.79,1.45*sin(q*1.58));
-      obj.scale.set(len,.009,len*.53);obj.updateMatrix();fall.setMatrixAt(i,obj.matrix)
+      obj.scale.set(len,.009,len*.53);if(seeds[i].hidden)obj.scale.setScalar(0);obj.updateMatrix();fall.setMatrixAt(i,obj.matrix)
     }
     fall.instanceMatrix.needsUpdate=true;
   }
@@ -8669,8 +8671,9 @@ addEventListener('resize',()=>resize());resize();
 function photo(){
  camera.updateMatrixWorld();cone.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
  for(const o of batches)o.visible=cone.intersectsBox(o.userData.region)&&o.userData.region.distanceToPoint(camera.position)<(api.all?.whole?999:handheld&&api.all?.dio?Math.max(60,camera.position.distanceTo(focus)+42):api.all?.dio?172:132);
- for(const a of api.animals)a.root.visible=!a.root.userData.apart&&cone.intersectsSphere(new T.Sphere(a.root.position,3))&&a.root.position.distanceTo(camera.position)<(handheld?Math.max(60,camera.position.distanceTo(focus)+35):88);
+ for(const a of api.animals)a.root.visible=!a.root.userData.apart&&!a.hibernating&&cone.intersectsSphere(new T.Sphere(a.root.position,3))&&a.root.position.distanceTo(camera.position)<(handheld?Math.max(60,camera.position.distanceTo(focus)+35):88);
  api.sight.value=camera.position.distanceTo(focus);
+ api.cutaway.value=api.all?.soul?.p?.you?1.78:api.grove?.mounted?3.1:6.1;
  const reuse=handheld&&!studio.on&&!api.all?.whole&&!api.all?.film&&!still;
  const redraw=!reuse||clock<shadowAt||clock-shadowAt>=(handheld?.16:.076)||shadowFocus.distanceToSquared(focus)>1.44;
  renderer.shadowMap.autoUpdate=!reuse;
@@ -8737,7 +8740,7 @@ const obstacles=[],block=(x,z,r)=>obstacles.push({x,z,r}),clear=(x,z,p=0)=>{
  if(z>90+3*sin(x*.3)&&abs(x)<70||abs(x)<6.8+p||pond(x,z)<1.15+p*.09||abs(z+123)<4+p||window.LINE(x,z)<(p>1?9.5:2.2+p)||abs(z+42)<3+p&&x>0&&x<36||x> -44-p&&x<1&&abs(z+53)<3.6+p||abs(x+35)<4+p&&z< -48&&z> -91||x> -34&&x<6&&abs(z-9)<5+p)return true;
  return pads.some(([a,b,c,d])=>abs(x-a)<c+p+1.5&&abs(z-b)<d+p+1.5)
 };
-const api={sight:{value:0},scene,camera,ground,waterY,block,clear,animals:[]};
+const api={cutaway:{value:6.1},sight:{value:0},scene,camera,ground,waterY,block,clear,animals:[]};
 function sheet(n){let w=document.createElement('canvas');w.width=w.height=n;return w.getContext('2d')}
 const soilN=handheld?768:2048, ppm=soilN/320;
 const dirt=sheet(soilN),map=new T.CanvasTexture(dirt.canvas),ruts=sheet(1024),marks=new T.CanvasTexture(ruts.canvas);
@@ -10261,7 +10264,7 @@ const herd=(()=>{
        s.heat=clamp(s.heat+dt*((api.fire?.heatAt(p.x,p.z)||0)*.45-.085-.4*s.cooling));
        if(s.heat>.25)a.fear=Math.max(1,a.fear);
      }
-     if(a.apart||a.seat)continue;if(q.held){api.hurt?.dangle(q);continue}
+     if(a.apart||a.seat||a.rooted)continue;if(q.held){api.hurt?.dangle(q);continue}
      if(a.airborne){
        if(q.donkey&&api.donkey.ridden)resume(q);
        else flight(q,dt);
@@ -10447,7 +10450,7 @@ const salvage=(()=>{
  }
  src.trees.forEach(({x,y,z,h,pine,first,last,instances},i)=>{
    const t=section(pine?'Pine':'Hardwood',new V(x,y+1.32,z),.76+.069*h,9+.58*h,1,'tree');
-   t.instances=instances;t.shadow=i*54;t.bones=src.trees[i].bones;t.h=h;t.components=new Map([[src.trunks,src.trees[i].logs]]);
+   t.instances=instances;t.shadow=i*54;t.fall=src.trees[i].fall;t.bones=src.trees[i].bones;t.h=h;t.components=new Map([[src.trunks,src.trees[i].logs]]);
    addRange(t,src.trunks,first,last);disc(t,x,z)
  });
  // Each garage wing, timber bay, and roof plane has its own fasteners.
@@ -10564,14 +10567,9 @@ const salvage=(()=>{
    restore.push(()=>{idx.array.set(orig,a);idx.needsUpdate=true});
    return orig
  }
- function releasePart(t,force){
-   const root=t.root;if(!t.anchored)return root;
-   t.anchored=false;t.cooldown=.38;broken.push(t);scene.add(root);root.updateMatrixWorld(true);
+ function unbatch(t){
+   const root=t.root;scene.add(root);root.updateMatrixWorld(true);
    const rel=root.matrixWorld.clone().invert(),bound=new T.Box3();
-   for(const d of t.discs){
-     const i=obstacles.indexOf(d);if(i<0)continue;
-     obstacles.splice(i,1);restore.push(()=>obstacles.splice(i,0,d))
-   }
    if(t.shadow!=null)erase(src.shadows.geometry,t.shadow,t.shadow+54);
    for(const [mesh,cuts] of t.ranges){
      mesh.updateWorldMatrix(true,false);
@@ -10625,6 +10623,16 @@ const salvage=(()=>{
    t.offset=t.bottom=clamp(-bound.min.y,.13,2.5);
    t.hitAfter=clock+.15;
    t.half=bound.getSize(new V()).multiplyScalar(.5);t.mid=bound.getCenter(new V());
+ }
+ function releasePart(t,force){
+   const root=t.root;if(!t.anchored||t.seedHidden)return root;
+   t.anchored=false;t.cooldown=.38;broken.push(t);
+   for(const d of t.discs){
+     const i=obstacles.indexOf(d);if(i<0)continue;
+     obstacles.splice(i,1);restore.push(()=>obstacles.splice(i,0,d))
+   }
+   if(!t.graft)unbatch(t);
+   else for(const m of root.children)if(m.userData.solid)m.material=m.userData.solid;
    const dir=force?.isVector3?force.clone().normalize():new V(sin(driver.yaw),0,cos(driver.yaw));
    t.spin.set(-dir.z,dir.x*.57+.3,dir.x).multiplyScalar(t.kind==='tree'?1.5:2);
    t.velocity.copy(dir).multiplyScalar(2.2/t.mass);t.velocity.y+=1.62;
@@ -10873,7 +10881,7 @@ const salvage=(()=>{
    const d=vector(m.yaw,axle*(m.l*.5-1.03));
    const xx=m.x+d.x,zz=m.z+d.z;
    let best=null,bound=Infinity;
-   for(const t of all)if(t.anchored)for(const b of t.discs){
+   for(const t of all)if(t.anchored&&!t.seedHidden)for(const b of t.discs){
      if(abs(b.x-xx)>b.r+1.41||abs(b.z-zz)>b.r+1.41)continue;
      const gap=length(xx-b.x,zz-b.z)-b.r;
      if(gap<1.41&&gap<bound){best=t;bound=gap}
@@ -10883,7 +10891,41 @@ const salvage=(()=>{
    releasePart(best,dir);best.velocity.addScaledVector(dir,Math.min(speed*.66,14)/best.mass);
    best.velocity.y+=speed*.21;hit(best,speed*.69,best.point);
  }
- return {releasePart,split,targets:()=>all,ram,strike,hit,reclaim,step(dt){traceTree();for(const t of broken){
+ // A graft stays anchored, including its normal felling and vehicle contacts.
+ function transplant(t,x,z,amount){
+   if(!t.anchored)return;
+   if(!t.graft){
+    const origin=t.point.clone(),lift=origin.y-ground(origin.x,origin.z);
+    const discs=t.discs.map(d=>[d,d.x-origin.x,d.z-origin.z]);
+    const fall=(t.fall||[]).map(l=>[l,l[0]-origin.x,l[2]-origin.z,l[1]-origin.y]);
+    const before=t.root.children.slice(),offset=t.offset;
+    unbatch(t);
+    const wood=src.trunks.material,foliage=t.instances[0]?.[0]?.material;
+    for(const m of t.root.children)if(!before.includes(m)&&t.name!=='Fig tree'){
+     m.userData.solid=m.material;m.material=m.isInstancedMesh?foliage||solidLeaves:wood
+    }
+    t.graft={lift,discs,fall};
+    restore.push(()=>{
+     scene.remove(t.root);t.root.position.copy(origin);t.point.copy(origin);
+     t.root.scale.setScalar(1);t.root.visible=true;t.offset=offset;
+     for(const [d,dx,dz] of discs){d.x=origin.x+dx;d.z=origin.z+dz;if(!obstacles.includes(d))obstacles.push(d)}
+     for(const [l,dx,dz,dy] of fall){l[0]=origin.x+dx;l[1]=origin.y+dy;l[2]=origin.z+dz;l.hidden=false}
+     t.graft=null;t.seedHidden=false;t.removed=t.disabled=false
+    })
+   }
+   const {lift,discs,fall}=t.graft,base=ground(x,z),hidden=amount<1;
+   t.point.set(x,base+lift,z);t.root.position.set(x,base+lift*amount,z);
+   t.root.scale.setScalar(Math.max(.001,amount));t.root.visible=amount>0;
+   t.seedHidden=t.removed=t.disabled=hidden;
+   obsG.n=-1;
+   for(const [d,dx,dz] of discs){
+    const i=obstacles.indexOf(d);d.x=x+dx;d.z=z+dz;
+    if(hidden&&i>=0)obstacles.splice(i,1);
+    if(!hidden&&i<0)obstacles.push(d)
+   }
+   for(const [l,dx,dz,dy] of fall){l[0]=x+dx;l[1]=base+lift+dy;l[2]=z+dz;l.hidden=hidden}
+ }
+ return {releasePart,transplant,split,targets:()=>all,ram,strike,hit,reclaim,step(dt){traceTree();for(const t of broken){
      if(t.removed)continue;
      bounce(t,dt);if(t.removed)continue;
      t.root.visible=t.held||camera.position.distanceToSquared(t.root.position)<12544
@@ -10895,6 +10937,7 @@ const salvage=(()=>{
        t.removed=t.disabled=t.collapseLoad=false;t.hitAfter=t.damage=0;
        t.held=t.wasHeld=t.sleep=false;t.anchored=t.root.visible=true;t.offset=t.bottom=.5;t.velocity.set(0,0,0)
      }
+     api.pasture?.resetTrees();
      broken.length=0;all.length=sectionCount;traced=null;trace.visible=false
    }
  };
@@ -20266,7 +20309,7 @@ const hurt=api.hurt=(()=>{
   if(!G.up0||G.t<G.upAt+.8)return true;
   a.ragSkin(G);q.root.updateWorldMatrix(true,false);a.ragKeep?.();const e=G.body().elements;a.yaw=Math.atan2(e[8],e[10]);p.set(c.x,(api.foot?api.foot(c.x,c.z,c.y):ground(c.x,c.z))+q.offset,c.z);q.root.rotation.set(0,a.yaw,0,q.order);q.rag=null;a.ragEnd();q.velocity.set(0,-1,0);q.spin=0;q.hops=99;return true};
  const dangle=q=>{const a=q.a;if(!a.ragStart)return;const G=q.rag||begin(q);q.dangling=true;G.pin=G.pin||new V();G.pin.copy(q.root.position);G.up=0;run(G)};
- const strike=(q,V_,spin=1,foe)=>{api.all?.unride?.(q);api.all?.together?.claim(q);herd.suspend(q);q.velocity.copy(V_);q.rag=null;q.spin=spin;if(foe&&(q.name==='Dog'||q.name==='Raccoon')&&!q.a.drive)q.foe=foe;if(q.donkey)api.donkey.bray();animalCall(q);if(q.wings||q.mutant.wing)q.gliding=true};
+ const strike=(q,V_,spin=1,foe)=>{if(q.a.rooted)return;api.all?.unride?.(q);api.all?.together?.claim(q);herd.suspend(q);q.velocity.copy(V_);q.rag=null;q.spin=spin;if(foe&&(q.name==='Dog'||q.name==='Raccoon')&&!q.a.drive)q.foe=foe;if(q.donkey)api.donkey.bray();animalCall(q);if(q.wings||q.mutant.wing)q.gliding=true};
  const shift=(q,dx,dz)=>{const p=q.root.position;if(q.donkey){const S=api.donkey.state;S.x+=dx;S.z+=dz}else{p.x+=dx;p.z+=dz}};
  const inside=(B,x,z,r)=>{const dx=x-B.x,dz=z-B.z,rx=B.c*dx-B.s*dz,fz=B.s*dx+B.c*dz,px=B.w+r-abs(rx),pz=B.l+r-abs(fz);if(px<=0||pz<=0)return 0;if(px<pz){const s=Math.sign(rx)||1;n.set(B.c*s,0,-B.s*s);return px}const s=Math.sign(fz)||1;n.set(B.s*s,0,B.c*s);return pz};
  const own=q=>{const a=q.a,s=a.speed||(q.donkey?api.donkey.state.speed||0:0);return v.set(sin(a.yaw)*s,0,cos(a.yaw)*s)};
@@ -20279,7 +20322,7 @@ const hurt=api.hurt=(()=>{
    const me=own(q),into=-(me.x*dx+me.z*dz)/d,light=(t.mass||1)<.35+q.mass*1.6;if(a.drive&&into>.6&&light&&!t.held&&!t.anchored){const f=into*(a.leap?1.7:1.05);tether.launch(t,new V(-dx/d*f,a.leap?1.6:.12,-dz/d*f));t.velocity.set(-dx/d*f,a.leap?1.6:.12,-dz/d*f)}
    shift(q,dx/d*(R-d),dz/d*(R-d))}};
  const at=x=>x.q?x.q.root.position:v.set(x.p.pos.x,x.p.pos.y+Y0+.4,x.p.pos.z+OZ);
- const pairs=()=>{live.length=0;for(const q of herd.targets())if(!q.a.apart&&!q.a.seat&&!q.held&&!api.all?.together?.far(q))live.push({q,r:q.donkey?.42:q.radius*.8,m:q.mass,down:!!q.rag});for(const p of D.people)if(!p.seat&&!p.cab&&!api.all?.together?.far(p))live.push({p,r:p.br?p.br*.85:.27,m:2,down:!!p.rag});for(const x of live){const p=at(x);x.x=p.x;x.y=p.y;x.z=p.z}
+ const pairs=()=>{live.length=0;for(const q of herd.targets())if(!q.a.apart&&!q.a.rooted&&!q.a.seat&&!q.held&&!api.all?.together?.far(q))live.push({q,r:q.donkey?.42:q.radius*.8,m:q.mass,down:!!q.rag});for(const p of D.people)if(!p.seat&&!p.cab&&!api.all?.together?.far(p))live.push({p,r:p.br?p.br*.85:.27,m:2,down:!!p.rag});for(const x of live){const p=at(x);x.x=p.x;x.y=p.y;x.z=p.z}
   for(let i=0;i<live.length;i++)for(let j=i+1;j<live.length;j++){const a=live[i],b=live[j],dx=b.x-a.x,dz=b.z-a.z,R=a.r+b.r;if(abs(dx)>R||abs(dz)>R||abs(a.y-b.y)>.9||a.p&&b.p&&!a.p.br&&!b.p.br&&!a.down&&!b.down)continue;const d=length(dx,dz);if(d>=R||d<1e-4)continue;
    if(a.down||b.down){if(a.down&&b.down)continue;const f=a.down?a:b,s=a.down?b:a,G=(f.q||f.p).rag;G.vel(c0);const sp=c0.length();if(sp>2.6&&(s.p||!(s.q.cool>.3))){const V_=c0.clone().multiplyScalar(.75*Math.min(1.2,f.m/s.m+.35)).setY(1.1+sp*.12);s.q?strike(s.q,V_):fell(s.p,V_)}continue}
    const k=(R-d)/d,w=b.m/(a.m+b.m),mv=(o,x,z)=>{if(o.q)shift(o.q,x,z);else{o.p.pos.x+=x;o.p.pos.z+=z}};mv(a,-dx*k*w,-dz*k*w);mv(b,dx*k*(1-w),dz*k*(1-w));
@@ -20563,7 +20606,7 @@ const all=api.all=(()=>{
  let soul=null,limpAt=0;const soulAt=()=>soul.q?soul.q.root.position:(soul.at??=new V()).set(soul.p.pos.x,soul.p.pos.y+shore.Y0+.5,soul.p.pos.z+shore.OZ),ragOf=()=>soul&&(soul.q||soul.p).rag;
  const unsoul=()=>{if(!soul)return;api.field?.cancel(soul.q?.a);rollOff('hop',true);letGo(0);if(soul.q){const a=soul.q.a;a.limp=false;a.drive=null;a.leap=null;a.wait=1;if(soul.q.donkey)api.donkey.dismount()}else{soul.p.limp=false;if(D.active===soul.p)D.active=null;D.ctl.steer=D.ctl.throttle=0}soul=null;camPt=null};
  const fresh=()=>{if(tether.held)tether.setDown();foot=null;watch=null;tour=false;resetOrbit();boatPt=null};
- const up_1=h=>{while(h.on)h=h.on;return h},beTop=h=>isM(h)?be(()=>pick(h.i))():isP(h)?beP(h):beA(h);const busy_=P=>tell(HUE[P.col]+' has that one.',2.6);const beA=q=>{if(mp.taken(q))return busy_(mp.taken(q));if(soul?.q===q)return;/* you asked for this one, so this one it is, and it gets down first */const off_=q.on;if(off_){const h=off_,p=posOf(h),a=yawOf(h);unride_(q);const X=p.x+cos(a)*1.5,Z=p.z-sin(a)*1.5;q.rag=null;q.a.airborne=false;if(q.velocity)q.velocity.set(0,0,0);if(q.donkey)api.donkey.place(X,Z,a);else{q.root.position.set(X,ground(X,Z)+(q.offset||0),Z);q.a.gy=undefined;q.a.yaw=a}}q.a.auto=null;leave();fresh();const C=clouds.find(c=>c.tg.q===q);if(C)shut(C);soul={q,cy:q.a.yaw};q.foe=null;q.a.charging=false;q.a.drive={h:q.a.yaw,s:0};if(q.donkey)api.donkey.ride(0,0);animalCall(q);if(!beA.said){beA.said=1;tell('Hold an arrow to run. Or touch the ground to go there.',6)}sync()};
+ const up_1=h=>{while(h.on)h=h.on;return h},beTop=h=>isM(h)?be(()=>pick(h.i))():isP(h)?beP(h):beA(h);const busy_=P=>tell(HUE[P.col]+' has that one.',2.6);const beA=q=>{if(q.a.rooted)return tell('Swipe a tree to wake it',2);if(mp.taken(q))return busy_(mp.taken(q));if(soul?.q===q)return;/* you asked for this one, so this one it is, and it gets down first */const off_=q.on;if(off_){const h=off_,p=posOf(h),a=yawOf(h);unride_(q);const X=p.x+cos(a)*1.5,Z=p.z-sin(a)*1.5;q.rag=null;q.a.airborne=false;if(q.velocity)q.velocity.set(0,0,0);if(q.donkey)api.donkey.place(X,Z,a);else{q.root.position.set(X,ground(X,Z)+(q.offset||0),Z);q.a.gy=undefined;q.a.yaw=a}}q.a.auto=null;leave();fresh();const C=clouds.find(c=>c.tg.q===q);if(C)shut(C);soul={q,cy:q.a.yaw};q.foe=null;q.a.charging=false;q.a.drive={h:q.a.yaw,s:0};if(q.donkey)api.donkey.ride(0,0);animalCall(q);if(!beA.said){beA.said=1;tell('Hold an arrow to run. Or touch the ground to go there.',6)}sync()};
  const beP=p=>{if(p.peer)return;if(mp.taken(p))return busy_(mp.taken(p));if(soul?.p===p)return;if(p.on){const h=p.on,o=posOf(h),a=yawOf(h),X=o.x+cos(a)*1.8,Z=o.z-sin(a)*1.8;unride_(p);p.rag=null;p.pos.x=X;p.pos.z=Z-shore.OZ;p.pos.y=ground(X,Z)-shore.Y0;p.last.x=p.pos.x;p.last.y=p.pos.y;p.last.z=p.pos.z}leave();fresh();soul={p,cy:p.yaw};D.select?D.select(p):D.active=p;D.active=p;p.task=p.job=null;if(!beP.said){beP.said=1;tell('Hold an arrow to walk. Or touch the ground to go there.',6)}sync()};
  const onFoot=()=>{const d=vector(driver.yaw+pi/2,2.4),x=driver.x+d.x,z=driver.z+d.z;let p=D.people.find(p=>p.you);if(p&&!p.on&&!soul&&!p.cab&&dist(driver,{x:p.pos.x,z:p.pos.z+shore.OZ})>12){p.pos.x=x;p.pos.z=z-shore.OZ;p.pos.y=ground(x,z)-shore.Y0}if(!p)p=TOYS.chipUp();beP(p)};
  const letGo=power=>{const s=soul,t=s?.load;if(!t)return;s.load=null;free(t);const h=s.q?s.q.a.yaw:s.p.yaw;tether.launch(t,new V(sin(h)*power,power*.5+.1,cos(h)*power));t.velocity.set(sin(h)*power,power*.5+.1,cos(h)*power);federal.move(t,'world')};
@@ -21052,13 +21095,13 @@ const all=api.all=(()=>{
   let sentAt=0,turn=0;const pack=()=>{const {live,held}=tellAll();watchSecs();turn++;tellBoats();const a=avatar(),S={w:a?eid(a):'',m:[],a:[],p:[],i:[],b:[]};
     for(const c of D.crafts){if(far(c))continue;const b=c.body,v_=b.vel;if(c!==a&&Math.hypot(v_.x,v_.z)<.25&&turn%6)continue;S.b.push([c.nid,...PA(b.pos),...QA(b.quat),q2(v_.x),q2(v_.z),c.rampGoal>0?1:0])}
     for(const m of machines)if(!far(m)&&(m===a||m.auto||m.sv||turn%12===m.i))S.m.push([m.i,q2(m.x),q2(m.z),q3(norm(m.yaw)),q2(m.alt),q2(m.v),q2(m.steer||0),q3(m.lift),q3(m.stick),q3(m.curl),q3(m.turn),q2(m.hop?.y||0),m.ride?1:0]);
-    beasts.forEach((q,i)=>{if(far(q)||q.on&&eid(q.on))return;const p=q.root.position,s=q.donkey?q.a.S.speed||0:q.a.speed||0;if(q!==a&&!q.rag&&!q.held&&s<.05&&(turn+i)%14)return;if(q!==a&&hostId===uid&&(turn+i)%2)return;S.a.push([i,...PA(p),q2(norm(q.a.yaw)),q2(s),(q.rag?1:0)|(q.a.leap?2:0)|(q.held||q.on||q.roll?4:0)|(q.a.rooted?8:0)])});
+    beasts.forEach((q,i)=>{if(far(q)||q.on&&eid(q.on))return;const p=q.root.position,s=q.donkey?q.a.S.speed||0:q.a.speed||0;if(q!==a&&!q.rag&&!q.held&&s<.05&&(turn+i)%14)return;if(q!==a&&hostId===uid&&(turn+i)%2)return;S.a.push([i,...PA(p),q2(norm(q.a.yaw)),q2(s),(q.rag?1:0)|(q.a.leap?2:0)|(q.held||q.on||q.roll?4:0)|(q.a.rooted?8:0),q.a.epoch||0])});
     for(const p of D.people){const e=eid(p);if(!e||p.on||far(p)||p.peer)continue;const mv=abs(p.rv.x)+abs(p.rv.z)>.1;if(soul?.p!==p&&!p.rag&&!mv&&turn%14)continue;S.p.push([e,q2(p.pos.x),q2(p.pos.y+(p.roll?p.lift||0:0)),q2(p.pos.z),q2(norm(p.yaw)),(p.rag?1:0)|(p.pos.z>-6||p.roll?2:0)])}
     const L=live;if(L.length>26){for(let n=0;n<26;n++)S.i.push(desc(L[(turn*26+n)%L.length]))}else for(const it of L)S.i.push(desc(it));if(held)S.h=[held.nid,...PA(held.root.position),...QA(held.root.quaternion)];return S};
   /* ---------- hearing ---------- */
   const hearState=(u,S)=>{const P=peers.get(u);if(!P||!S)return;P.seen=performance.now();P.who=typeof S.w==='string'?S.w:'';const now=clock;
     for(const a of S.m||[]){const m=machines[a[0]];if(!m||ownerOf(m)!==u&&P.who!==eid(m))continue;if(m===driver&&!soul&&!helm)continue;m.far={u,at:now,x:num(a[1],-120,120),z:num(a[2],-150,320),yaw:+a[3]||0,alt:num(a[4],-60,90),v:num(a[5],-40,40),steer:+a[6]||0,arm:[a[7],a[8],a[9],a[10]].map(x=>+x||0),hop:num(a[11],0,12),ride:!!a[12]}}
-    for(const a of S.a||[]){const q=beasts[a[0]];if(!q||ownerOf(q)!==u||q===soul?.q)continue;if(q.a.grove)api.pasture.form(q.a,!!(a[6]&8));q.far={u,at:now,x:num(a[1],-150,150),y:num(a[2],-60,90),z:num(a[3],-160,320),yaw:+a[4]||0,s:num(a[5],0,30),f:a[6]|0}}
+    for(const a of S.a||[]){const q=beasts[a[0]];if(!q||ownerOf(q)!==u||q===soul?.q)continue;if(q.a.grove&&(q.a.rooted||q.a.epoch!==a[7]))continue;q.far={u,at:now,x:num(a[1],-150,150),y:num(a[2],-60,90),z:num(a[3],-160,320),yaw:+a[4]||0,s:num(a[5],0,30),f:a[6]|0}}
     for(const a of S.p||[]){const p=ent(a[0]);if(!p||p.you||ownerOf(p)!==u)continue;p.far={u,at:now,x:num(a[1],-150,150),y:num(a[2],-60,90),z:num(a[3],-320,200),yaw:+a[4]||0,rag:!!(a[5]&1),deck:!!(a[5]&2)}}
     for(const a of S.b||[]){const c=ent('b'+a[0]);if(!c||c===helm||ownerOf(c)!==u)continue;c.far={u,at:now,x:num(a[1],-200,200),y:num(a[2],-30,30),z:num(a[3],-60,400),q:new T.Quaternion(+a[4]||0,+a[5]||0,+a[6]||0,+a[7]||0),vx:num(a[8],-20,20),vz:num(a[9],-20,20),r:a[10]?1:0};if(c.far.q.lengthSq()<.5)c.far.q.identity();else c.far.q.normalize()}
     for(const a of S.i||[]){if(!Array.isArray(a)||typeof a[0]!=='string')continue;const k=known.get(a[0]);if(k&&!k.dead&&!newer(k,a[1],u))continue;const it=quiet(()=>thing(a[0],u));if(!it)continue;if(!it.remote||it.body||it.on||it===hold?.it)netFree(it);it.own=u;it.cl=a[1];const r=it.remote||(it.remote={});r.u=u;r.at=now;(r.p??=new V()).copy(it.p);(r.q??=new T.Quaternion()).copy(it.q);const p=it.p.clone(),q=it.q.clone(),k0=it.k;setPose(it,a);r.p.copy(it.p);r.q.copy(it.q);r.k=it.k;if(p.distanceTo(it.p)<9){it.p.copy(p);it.q.copy(q);it.k=k0}}
@@ -21068,7 +21111,10 @@ const all=api.all=(()=>{
   /* ---------- WHERE WE ARE WITH EACH OTHER, always in words, always at the top of the left edge ---------- */
   const lob={st:'off',t:0,flash:0,c:'#fff'};let pad_=null,ways=null,why='',retry=0,wake=null;const stay=async()=>{try{if(on&&!document.hidden&&!wake)wake=await navigator.wakeLock?.request('screen');wake?.addEventListener('release',()=>{wake=null})}catch{}};
   const go2=P=>{SIGN.doors(TINT[P.col],'To '+HUE[P.col],'');setTimeout(()=>{if(peers.has(P.id))goTo(P)},200)};
-  const HEAR={bite:(u,i,k)=>{if(Number.isInteger(i)&&Number.isInteger(k)&&api.bonsai[k]&&ownerOf(api.bonsai[k].actor)===u)api.grove.sharedMeal(i,k)},sprout:(u,i,v)=>{const a=api.bonsai[i];if(Number.isInteger(i)&&a?.actor&&ownerOf(a.actor)===u)api.pasture.form(a,!!v)},call:(u,w)=>{if(w!==uid)return;const P=peers.get(u);if(!P)return;lob.call={u,t:clock+14};tellF(HUE[P.col]+' is calling. Touch Go to '+HUE[P.col]+'.',8);tones(784,988,784,988)},
+  const HEAR={bite:(u,i,k)=>{if(Number.isInteger(i)&&Number.isInteger(k)&&api.bonsai[k]&&ownerOf(api.bonsai[k].actor)===u)api.grove.sharedMeal(i,k)},seedAsk:(u,...e)=>{if(uid===hostId&&peers.has(u))api.pasture.authorize(u,...e)},
+   seed:(u,...e)=>{if(u===hostId)api.pasture.applySeed(...e.slice(0,8))},
+   forest:(u,...e)=>{if(u===hostId)api.pasture.loadTrees(...e)},
+   call:(u,w)=>{if(w!==uid)return;const P=peers.get(u);if(!P)return;lob.call={u,t:clock+14};tellF(HUE[P.col]+' is calling. Touch Go to '+HUE[P.col]+'.',8);tones(784,988,784,988)},
    '#':(u,id,i,n,s)=>{if(!(n<400))return;const P=parts_[id]??={n:0,s:[]};if(P.s[i]===undefined){P.s[i]=s;P.n++}if(P.n===n){delete parts_[id];try{hear(u,JSON.parse(P.s.join('')))}catch{}}},
    to:(u,w,e)=>{if(w===uid)hear(u,e)},
    own:(u,e,n,w)=>{const o=own.get(e);if(o&&(n<o.n||n===o.n&&w>o.u))return;const h=ent(e),was=o?.u===uid;own.set(e,{u:w,n,until:1e12});if(h){if(w===uid)calm(h);else if(was&&soul&&(soul.q===h||soul.p===h))leave()}},
@@ -21101,7 +21147,7 @@ const all=api.all=(()=>{
   const lost=(u,left)=>{const P=peers.get(u);if(!P)return;peers.delete(u);if(P.said)tellF(left?HUE[P.col]+' left.':HUE[P.col]+' dropped out. The yard stays open.',4);if(!peers.size&&on)lob.st='waiting';for(const it of items)if(it.remote?.u===u)it.remote.at=-99;for(const [e,o] of own)if(o.u===u){own.delete(e);const h=ent(e);if(h)h.far=null}const p=D.people.find(p=>p.peer===u);if(p){unride_(p);p.alive=false;p.pos.y=-200;p.last.y=-200;const i=D.people.indexOf(p);if(i>=0)D.people.splice(i,1)}
     if(u===hostId){const L=[...peers.values()].map(p=>[p.t,p.id]);L.push([t0,uid]);L.sort((a,b)=>a[0]-b[0]||(a[1]<b[1]?-1:1));hostId=N?.hub?uid:L[0][1];if(N?.hub){const c=code;close_();if(left)tellF('The other phone closed the yard. You keep it.',5);else rejoin(c)}else if(hostId===uid)for(const h of[...beasts,...D.people,...machines])if(!far(h))calm(h)}};
   /* everything a newcomer has to know, as the same events */
-  const snapshot=u=>{tellAll();watchSecs();tellBoats();const to=(...e)=>raw(['to',u,e]);warSnap(to);railSnap(to);for(const c of D.crafts)to(...sail(c));for(const p of D.people)if(p.cid)to(...man(p));for(const [e,o] of own)to('own',e,o.n,o.u);for(const t of secs)if(!t.anchored)to('rel',t.nid,0,0,1);for(const s of splits)to('split',...s);for(const id of gone_)to('gone',id);for(const s of spills)if(clouds.some(C=>C.nid===s[0]))to('spill',...s);
+  const snapshot=u=>{tellAll();watchSecs();tellBoats();const to=(...e)=>raw(['to',u,e]);warSnap(to);railSnap(to);api.pasture.syncTrees(to);for(const c of D.crafts)to(...sail(c));for(const p of D.people)if(p.cid)to(...man(p));for(const [e,o] of own)to('own',e,o.n,o.u);for(const t of secs)if(!t.anchored)to('rel',t.nid,0,0,1);for(const s of splits)to('split',...s);for(const id of gone_)to('gone',id);for(const s of spills)if(clouds.some(C=>C.nid===s[0]))to('spill',...s);
     for(const h of[...machines,...beasts,...D.people]){const w=h.wv,e=eid(h);if(!w||!e)continue;for(const k of['feet','head','tail','wings'])if(w[k]?.src)to('give',e,w[k].set,w[k].src,1)}
     const R=new Map();for(const r of[...beasts,...D.people]){const e=eid(r);if(!e)continue;if(r.on&&eid(r.on))to('ride',e,eid(r.on));else to('off',e)}
     const B=new Set();for(const it of items){if(!it.nid)continue;if(it.on){const e=eid(it.on.h);if(e)to('j',it.nid,it.cl||0,e,it.on.bone,it.on.direct?1:0,...PJ(it.L.p),...QA(it.L.q),PJ1(it.k*(it.sc||1)))}else if(it.body){if(B.has(it.body))continue;B.add(it.body);if(it.kind==='cargo'&&it.body.user.length===1&&!it.cl)continue;to('r',it.body.user.map(desc))}else if(it.P||it.kind==='brick'||it.kind==='limb'||it.kind==='ring'||it.kind==='junk')to('r',[desc(it)]);if(it.dye!==undefined)to('dye',it.nid,it.dye)}
@@ -23339,7 +23385,7 @@ return{limb,partsOf,viewOf:viewOf_,sizeFor,onBody,cancel(){grabs.clear();gr=pinc
   /* pines and boulders on the bluffs, where there was only colour */
   const spots=[];for(let i=0;i<900&&spots.length<84;i++){const s=pr()<.5?-1:1,x=s*(61+pr()*50),z=118+pr()*66,y=ground(x,z);if(y<1.2||window.LINE(x,z)<7||spots.some(p=>length(p[0]-x,p[2]-z)<5.2)||z<128&&obstacles.some(o=>length(o.x-x,o.z-z)<3.4))continue;spots.push([x,y,z,pr()])}
   const cone=new T.ConeGeometry(1,1,8),P=new T.InstancedMesh(cone,mat,spots.length*4),K=new T.InstancedMesh(new T.CylinderGeometry(.8,1,1,7),mat,spots.length),B=new T.InstancedMesh(new T.DodecahedronGeometry(1,0),mat,spots.length);let a=0,k=0,b=0;const GR=[0x2f5d3a,0x3b6b3c,0x4d7a3a,0x274f3a],E_=new T.Euler();
-  spots.forEach(([x,y,z,r],i)=>{if(i%3===2){const s=.7+r*1.5;q.setFromEuler(E_.set(r*3,r*9,r*5));put(B,b++,x,y+s*.25,z,s,s*.75,s*1.1,q,[0x9a9184,0x847c74,0xaaa08c][i%3===2?(i>>2)%3:0]);if(s>1.1)obstacles.push({x,z,r:s*.8});return}const h=4.2+r*3.6;q.setFromEuler(E_.set(0,r*6,0));put(K,k++,x,y+.5,z,.24,1.6,.24,q,0x5d4030);for(let j=0;j<4;j++){const u=j/4;put(P,a++,x,y+1+h*(u*.78+.17),z,h*.3*(1-u*.72),h*.36,h*.3*(1-u*.72),q,GR[(i+j)%4])}obstacles.push({x,z,r:.45})});
+  spots.forEach(([x,y,z,r],i)=>{if(i%3===2){const s=.7+r*1.5;q.setFromEuler(E_.set(r*3,r*9,r*5));put(B,b++,x,y+s*.25,z,s,s*.75,s*1.1,q,[0x9a9184,0x847c74,0xaaa08c][i%3===2?(i>>2)%3:0]);if(s>1.1)obstacles.push({x,z,r:s*.8});return}const h=4.2+r*3.6;q.setFromEuler(E_.set(0,r*6,0));put(K,k++,x,y+.5,z,.24,1.6,.24,q,0x5d4030);for(let j=0;j<4;j++){const u=j/4;put(P,a++,x,y+1+h*(u*.78+.17),z,h*.3*(1-u*.72),h*.36,h*.3*(1-u*.72),q,GR[(i+j)%4])}const disc={x,z,r:.45};obstacles.push(disc);yardSections.bluff.push({x,y,z,h,K,P,k:k-1,a:a-4,disc})});
   P.count=a;K.count=k;B.count=b;for(const I of[P,K,B]){I.castShadow=I.receiveShadow=true;I.frustumCulled=false;eg.add(I)}}
  /* ================= EASY HANDS. One stick that is always there: press an arrow and keep the thumb down, no dragging. Or touch the ground and whoever you are goes there.
     One JUMP button. Nothing happens because a thumb rested on the glass. ================= */
@@ -23532,7 +23578,7 @@ return{limb,partsOf,viewOf:viewOf_,sizeFor,onBody,cancel(){grabs.clear();gr=pinc
   for(const s of sticks_.values()){if(!s.moved||s.auto||s.fixed)continue;const l=Math.hypot(s.dx,s.dy),k=l>58?58/l:1;g.globalAlpha=.5;g.lineWidth=1.5;g.strokeStyle='#fff';g.beginPath();g.arc(s.x,s.y,58,0,7);g.stroke();g.globalAlpha=.75;g.fillStyle='#fff';g.beginPath();g.arc(s.x+s.dx*k,s.y+s.dy*k,15,0,7);g.fill();g.globalAlpha=1}
   for(const R of routes){const a=Math.max(clamp(2.2-(clock-R.born)),namesA*.8);if(a>.02)lineOn(R.pts,'#ffe2a8',a*.9,2)}
   if(drag)lineOn(drag.pts,'#ffe2a8',.95);
-  paintParts(w,h,dt);word_();rings(w,h);mp.draw(w,h);lens(w);benchPaint(w,h);if(!film)mp.mark(w);SPACE.paint();WIDE.paint(w,h);warPaint(w,h);TOYS.castPaint(w,h,dt);swimPaint(w,h,dt);PAINT.paint(w,h);CRANE.paint(w,h);GAMES.paint(w,h);EASE.paint(w,h,dt);if(!TEASER.on)mp.tag(w,h);safe_(()=>LEARN.paint(w,h));safe_(()=>SIGN.paint(w,h,dt));breakPaint(w,h);if(!part&&!hand)for(const C of clouds)if(!C.kept&&!C.shut&&C.t>1.4){const by={};for(const P of C.L)if(P.set&&P.mode===0)(by[P.set]??=[]).push(P);const at_=[];for(const k in by){v2.set(0,0,0);let hi=-1e9;for(const P of by[k]){v2.add(P.p);hi=Math.max(hi,P.p.y+P.d*.4)}v2.multiplyScalar(1/by[k].length).setY(hi+.05);const q=px(v2);if(q.on){let y=Math.max(24,q.y);for(let n=0;n<4;n++)for(const [a,b] of at_)if(abs(a-q.x)<58&&abs(b-y)<21)y=b+22;at_.push([q.x,y]);word(cap1(k),clamp(q.x,40,w-40),y,clamp((C.t-1.4)*2),true,17)}}}if(hand?.over)word(isM(hand.over)?'Drive':'Ride',hand.x-ink.getBoundingClientRect().left,Math.max(30,hand.y-52-ink.getBoundingClientRect().top),1,true,20);if(aim&&tether.held){tether.forecast(aim.power,aimDir,aimO,aimV);const L=[];for(let i=0;i<44;i++){const s=i*.09,p=new V(aimO.x+aimV.x*s,aimO.y+aimV.y*s-4.9*s*s,aimO.z+aimV.z*s);p.flat=false;L.push(p);if(p.y<ground(p.x,p.z))break}lineOn(L,'#fff3d6',.9)}
+  paintParts(w,h,dt);word_();rings(w,h);mp.draw(w,h);lens(w);benchPaint(w,h);if(!film)mp.mark(w);SPACE.paint();WIDE.paint(w,h);warPaint(w,h);TOYS.castPaint(w,h,dt);swimPaint(w,h,dt);PAINT.paint(w,h);CRANE.paint(w,h);GAMES.paint(w,h);EASE.paint(w,h,dt);api.pasture?.preview(w,h);if(!TEASER.on)mp.tag(w,h);safe_(()=>LEARN.paint(w,h));safe_(()=>SIGN.paint(w,h,dt));breakPaint(w,h);if(!part&&!hand)for(const C of clouds)if(!C.kept&&!C.shut&&C.t>1.4){const by={};for(const P of C.L)if(P.set&&P.mode===0)(by[P.set]??=[]).push(P);const at_=[];for(const k in by){v2.set(0,0,0);let hi=-1e9;for(const P of by[k]){v2.add(P.p);hi=Math.max(hi,P.p.y+P.d*.4)}v2.multiplyScalar(1/by[k].length).setY(hi+.05);const q=px(v2);if(q.on){let y=Math.max(24,q.y);for(let n=0;n<4;n++)for(const [a,b] of at_)if(abs(a-q.x)<58&&abs(b-y)<21)y=b+22;at_.push([q.x,y]);word(cap1(k),clamp(q.x,40,w-40),y,clamp((C.t-1.4)*2),true,17)}}}if(hand?.over)word(isM(hand.over)?'Drive':'Ride',hand.x-ink.getBoundingClientRect().left,Math.max(30,hand.y-52-ink.getBoundingClientRect().top),1,true,20);if(aim&&tether.held){tether.forecast(aim.power,aimDir,aimO,aimV);const L=[];for(let i=0;i<44;i++){const s=i*.09,p=new V(aimO.x+aimV.x*s,aimO.y+aimV.y*s-4.9*s*s,aimO.z+aimV.z*s);p.flat=false;L.push(p);if(p.y<ground(p.x,p.z))break}lineOn(L,'#fff3d6',.9)}
   if(namesA<.02)return;
   const put=(s,p,run,hot)=>{const q=px(p);if(!q.front||q.x<-30||q.x>w+30||q.y<0||q.y>h)return;g.font="500 16px Georgia,serif";const tw=g.measureText(s).width;let x=clamp(q.x,tw/2+8,w-tw/2-8),y=clamp(q.y,26,h-(w>h?56:100));for(let n=0;n<6&&labels.some(L=>abs(L.x-x)<(L.w+tw)/2+6&&abs(L.y-y)<23);n++)y-=23;if(y<20)return;word(s,x,y,namesA,hot);labels.push({x,y,w:tw,run})};
   const up=(p,d)=>new V(p.x,p.y+d,p.z),mU_=m=>up(m.root.position,2.7);
@@ -24220,7 +24266,7 @@ return{limb,partsOf,viewOf:viewOf_,sizeFor,onBody,cancel(){grabs.clear();gr=pinc
    if(!o.visible||!o.parent)continue;
    let hide=group==='Under water'&&focus.z<82&&Math.hypot(focus.x-35,focus.z+59)>34;
    if(group==='Railroad'&&o.isInstancedMesh&&focus.z>22&&Math.abs(focus.x)<22)hide=true;
-   if(group==='Fluted trunks'&&Math.abs(focus.x)<8&&focus.z>23&&focus.z<49)hide=true;
+   
    let d=0;
    if(!hide&&b){
     worldBox.copy(b).applyMatrix4(o.matrixWorld);
@@ -24254,13 +24300,9 @@ return{limb,partsOf,viewOf:viewOf_,sizeFor,onBody,cancel(){grabs.clear();gr=pinc
    function creature(x,y,food=false){
     let best=null,d=1;
     for(const a of herd3){
-     if(a.actor.removed||a.apart||a.actor.held||!a.root.visible)continue;
+     if(a.rooted||a.growth<1||a.actor.removed||a.apart||a.actor.held||!a.root.visible)continue;
      const k=a.species,w=scale(place(a));
      const test=(q,r,id)=>{const cost=gap(x,y,q)/Math.max(food?41:24,r*w);if(cost<d){d=cost;best={a,id}}};
-     if(a.growth<1){
-      if(!food){test(local(a,0,2.52,0),1.43,'crown');test(local(a,0,1.14,0),.79,'stem')}
-      continue
-     }
      test(mouth(a),food?1.5:.67,'face');
      if(k!==2){test(trunk(a),food?1.2:.58,'trunk');test(mouth(a).lerp(trunk(a),.48),.58,'trunk')}
      test(back(a),k===2?.8:.92,'back');
@@ -24278,25 +24320,209 @@ return{limb,partsOf,viewOf:viewOf_,sizeFor,onBody,cancel(){grabs.clear();gr=pinc
     }
     return q
    }
-   // The trees own no separate world state. The same actor, ride link and
-   // LDraw geometry remain at the same world coordinates through both forms.
+   // One shared petal pool for all three animal rigs.
    const leaves=new T.InstancedMesh(new T.BoxGeometry(.072,.055,.13),new T.MeshBasicMaterial(),72);
    const petal=new T.Object3D();leaves.frustumCulled=false;scene.add(leaves);
    for(let i=0;i<72;i++)leaves.setColorAt(i,new T.Color([0xffed88,0x9fffaa,0xff9dcc,0xfff9da][i%4]));
+   // The grove has one travelling spirit per species. Trees retain their own
+   // geometry and a stable address even after moving across the map.
+   const trees=[],changed=new Set(),names=['Elephant','Mammoth','Toad'];
+   const standing=t=>t&&!t.live&&(!t.wood||t.wood.anchored&&!t.wood.removed);
+   function initTrees(){
+    const add=(x,z,h,fields)=>{
+     const p=new V(x,ground(x,z),z);
+     trees.push({id:trees.length,p,origin:p.clone(),h,amount:1,rev:0,preferred:0,...fields})
+    };
+    for(const a of herd3)add(place(a).x,place(a).z,3.44,{mini:a,preferred:a.species,yaw:a.yaw});
+    for(const w of api.salvage.targets())if(w.kind==='tree')add(w.point.x,w.point.z,w.h||3.36,{wood:w,preferred:w.name==='Pine'?1:w.name==='Fig tree'?2:0});
+    for(const b of yardSections.bluff)add(b.x,b.z,b.h+1,{bluff:b,preferred:1});
+    for(const e of yardSections.edge)add(e.x,e.z,e.h,{edge:e,preferred:e.pine?1:0})
+   }
+   // Snapshot only when a bonsai first lends its rig to another tree.
+   function splitBonsai(a){
+    const t=trees[a.species];if(t.copy)return;
+    const group=t.copy=new T.Group();
+    group.position.copy(t.p);scene.add(group);a.root.updateWorldMatrix(true,true);
+    const rel=new T.Matrix4().makeTranslation(-t.p.x,-t.p.y,-t.p.z);
+    a.root.traverse(m=>{
+     if(!m.isMesh||!m.name.includes(' / '))return;
+     const geo=new T.BufferGeometry();
+     for(const [key,attr] of Object.entries(m.geometry.attributes))geo.setAttribute(key,key==='position'?attr.clone():attr);
+     geo.setIndex(m.geometry.index);geo.computeBoundingSphere();
+     const copy=new T.Mesh(geo,m.material);
+     copy.matrix.multiplyMatrices(rel,m.matrixWorld);copy.matrixAutoUpdate=false;
+     copy.castShadow=copy.receiveShadow=true;group.add(copy)
+    });
+    a.hibernating=true
+   }
+   function plant(t,x,z,u){
+    if(t.amount===u&&t.p.x===x&&t.p.z===z)return;
+    changed.add(t);t.amount=u;
+    const p=t.p.set(x,ground(x,z),z);
+    if(t.wood)api.salvage.transplant(t.wood,x,z,u);
+    else if(t.mini){
+     t.copy.position.copy(p);t.copy.visible=u>0;t.copy.scale.setScalar(Math.max(u,.001))
+    }else if(t.bluff){
+     const b=t.bluff;
+     if(!b.parts)b.parts=[[b.K,b.k],...[0,1,2,3].map(j=>[b.P,b.a+j])].map(([m,i])=>{
+      const mat=new T.Matrix4();m.getMatrixAt(i,mat);return [m,i,mat]
+     });
+     const shift=new T.Matrix4().makeScale(u,u,u);
+     shift.setPosition(x-b.x*u,p.y-b.y*u,z-b.z*u);
+     for(const [m,i,mat] of b.parts){m.setMatrixAt(i,inst.multiplyMatrices(shift,mat));m.instanceMatrix.needsUpdate=true}
+     Object.assign(b.disc,{x,z,r:u===1?.45:0});
+     const i=obstacles.indexOf(b.disc);
+     if(u<1&&i>=0)obstacles.splice(i,1);
+     if(u===1&&i<0)obstacles.push(b.disc)
+    }else{
+     const e=t.edge,g=yardSections.horizon.geometry,pos=g.attributes.position;
+     if(!e.local)e.local=Array.from({length:12},(_,i)=>new V().fromBufferAttribute(pos,e.offset+i).sub(t.origin));
+     e.local.forEach((v,i)=>pos.setXYZ(e.offset+i,x+u*v.x,p.y+u*v.y,z+u*v.z));pos.needsUpdate=true
+    }
+   }
+   function moveSpirit(a,x,z,yaw){
+    a.yaw=yaw;a.root.rotation.set(0,yaw,0);a.gy=ground(x,z);place(a).set(x,a.gy,z);
+    a.actor.far=null;a.speed=0;a.way=a.intent=a.strike=a.leap=null;a.bigHop=false;
+    a.homeX=a.tx=x;a.homeZ=a.tz=z;a.pause=clock+6;a.rest=6
+   }
+   function grow(a){
+    const t=a.seed;if(!t)return;
+    const u=t.mini===a?+(a.growth>0):sm(0,.34,a.growth);
+    a.root.scale.setScalar(Math.max(.001,u));
+    plant(t,t.p.x,t.p.z,1-u);
+    if(a.rooted&&!a.growth){
+     a.seed=t.live=null;a.hibernating=true;a.root.visible=false;a.root.scale.setScalar(1)
+    }
+   }
+   function settle(a,x,z){
+    const t=a.seed;if(!t)return;
+    plant(t,x,z,1);t.live=a.seed=null;
+    a.hibernating=true;a.root.visible=false;a.root.scale.setScalar(1);
+    a.rooted=true;a.growth=0;a.bloom(0)
+   }
+   function resetTrees(){
+    for(const a of herd3){
+     if(a.seed){
+      const t=a.seed;
+      if(t.wood&&!t.wood.graft){
+       a.seed=t.live=null;a.rooted=true;a.growth=0;a.bloom(0);a.root.scale.setScalar(1)
+      }else settle(a,t.origin.x,t.origin.z)
+     }
+     const t=trees[a.species];if(!t)continue;
+     moveSpirit(a,t.origin.x,t.origin.z,t.yaw);a.epoch=0;a.hibernating=!!t.copy
+    }
+    for(const t of changed){
+     if(t.wood&&!t.wood.graft){t.amount=1;t.p.copy(t.origin)}
+     else plant(t,t.origin.x,t.origin.z,1);
+     t.rev=0;t.live=null
+    }
+    changed.clear()
+   }
+   // Host serialises each exchange. Per-tree and per-spirit revisions allow
+   // simultaneous casts elsewhere without a stale drag taking someone's ride.
+   function applySeed(k,id,root,x,z,yaw,epoch,rev,quiet=false){
+    const a=herd3[k],t=trees[id];
+    if(!a||!t||epoch<=(a.epoch||0)||![x,z,yaw].every(Number.isFinite))return;
+    splitBonsai(a);if(t.mini)splitBonsai(t.mini);
+    a.epoch=epoch;t.rev=rev;changed.add(t);
+    if(root){
+     if(a.seed!==t)return;
+     moveSpirit(a,x,z,yaw);plant(t,x,z,0);
+     form(a,true,quiet);grow(a)
+    }else{
+     if(a.seed){a.seed.rev++;settle(a,x,z)}
+     a.seed=t;t.live=a;a.hibernating=false;
+     moveSpirit(a,t.p.x,t.p.z,yaw);
+     form(a,false,quiet);grow(a)
+    }
+   }
+   function authorize(u,k,id,root,epoch,rev,x,z,yaw){
+    if(!Number.isInteger(k)||!Number.isInteger(id)||![x,z,yaw].every(Number.isFinite)||abs(x)>165||abs(z)>315)return;
+    const a=herd3[k],t=trees[id];
+    if(!a||!t||(a.epoch||0)!==epoch||t.rev!==rev||a.apart||a.actor.removed||a.actor.held||a.actor.rag||a.actor.rider||a.work)return;
+    if(root?a.seed!==t||a.rooted:!standing(t)||a.seed&&a.rooted)return;
+    const other=mp.taken(a.actor);if(other&&other.id!==u)return;
+    if(root&&Math.hypot(x-place(a).x,z-place(a).z)>8)return;
+    if(!root){x=place(a).x;z=place(a).z}
+    const event=[k,id,!!root,x,z,yaw,epoch+1,rev+1];
+    applySeed(...event);mp.ev('seed',...event);return true
+   }
+   function request(a,t,root,yaw=a.yaw){
+    if(!t||a.actor.held||a.actor.rider||a.airborne||a.actor.rag||a.work||a.leap||a.apart||a.actor.removed||mp.taken(a.actor)||a.seed&&a.growth!==1)return false;
+    const args=[a.species,t.id,root,a.epoch||0,t.rev,place(a).x,place(a).z,yaw];
+    if(mp.on&&!mp.host){mp.ev('seedAsk',...args);return true}
+    return authorize(mp.uid,...args)
+   }
+   function syncTrees(to){
+    const map=Array.from(changed,t=>[t.id,t.p.x,t.p.z,t.rev]);
+    to('forest',map,herd3.map(a=>[a.epoch||0,a.rooted?-1:a.seed?.id??-1,place(a).x,place(a).z,a.yaw]))
+   }
+   function loadTrees(map,actors){
+    if(!Array.isArray(map)||map.length>trees.length||!Array.isArray(actors)||actors.length!==3)return;
+    resetTrees();
+    for(const [id,x,z,r] of map){
+     const t=trees[id];if(!t||![x,z,r].every(Number.isFinite))continue;
+     if(t.mini)splitBonsai(t.mini);plant(t,x,z,1);t.rev=r;changed.add(t)
+    }
+    actors.forEach(([epoch,id,x,z,yaw],k)=>{
+     const a=herd3[k],t=trees[id];
+     if(!t){a.epoch=epoch;return}
+     applySeed(k,id,false,x,z,yaw,epoch,t.rev,true);moveSpirit(a,x,z,yaw)
+    })
+   }
+   const guide='← Elephant    ↑ Mammoth    Toad →';
+   function treeAt(x,y,driving){
+    const o=me();let best=null,score=1;
+    for(const t of trees){
+     const p=t.p;
+     if(driving&&!t.mini||abs(o.x-p.x)>29||abs(o.z-p.z)>29||!standing(t)||dist(o,p)>29)continue;
+     const h=t.h,b=screen(p),c=screen(p.clone().addScaledVector(unit,h*.87));
+     if(!b.visible||!c.visible)continue;
+     const dx=c.x-b.x,dy=c.y-b.y;
+     const f=clamp(((x-b.x)*dx+(y-b.y)*dy)/(dx*dx+dy*dy+.01),.08,1);
+     const d=Math.hypot(x-b.x-f*dx,y-b.y-f*dy);
+     const width=t.mini?.65+.74*f:t.wood?.name==='Fig tree'?.52+f*1.32:h*(.052+.169*sm(.25,.7,f));
+     const cost=d/Math.max(17,scale(p)*width)+.003*dist(o,p);
+     if(cost<score){score=cost;best=t}
+    }
+    return best
+   }
+   function choice(d){
+    if(Math.hypot(d.dx,d.dy)<24)return d.tree.preferred;
+    if(abs(d.dx)>abs(d.dy))return d.dx<0?0:2;
+    return d.dy<0?1:-1
+   }
+   function preview(w,h){
+    const d=dragging;if(!d?.tree)return;
+    const rect=view.getBoundingClientRect(),X=x=>(x-rect.left)*w/rect.width,Y=y=>(y-rect.top)*h/rect.height;
+    const k=choice(d),moved=Math.hypot(d.dx,d.dy)>=24;
+    const col=k<0?'#ffc4ab':['#ffe58c','#ffd2af','#baffbc'][k];
+    g.save();g.strokeStyle=col;g.lineWidth=2;g.shadowColor='#13231a';g.shadowBlur=4;
+    g.beginPath();g.arc(X(d.x0),Y(d.y0),19+2*sin(clock*7),0,pi*2);g.stroke();
+    if(moved){
+     g.beginPath();g.moveTo(X(d.x0),Y(d.y0));g.lineTo(X(d.x),Y(d.y));g.stroke()
+    }
+    const label=moved?(k<0?'Cancel':names[k]):guide;
+    const x=moved?clamp(X(d.x),64,w-64):w/2,y=clamp(Y(Math.min(d.y,d.y0))-61,55,h-48);
+    g.font='bold '+(moved?19:Math.min(16,w/20))+'px system-ui';g.textAlign='center';g.textBaseline='middle';
+    g.strokeStyle='#13231a';g.lineJoin='round';g.lineWidth=5;g.strokeText(label,x,y);g.fillStyle=col;g.fillText(label,x,y);g.restore()
+   }
    function form(a,asTree,quiet=false){
-    if(!a||a.apart||a.rooted===asTree||a.actor.rider&&asTree)return;
+    if(!a||a.apart||a.rooted===asTree)return;
     a.rooted=asTree;a.speed=0;a.intent=null;a.strike=null;a.pulse=a.brace=0;a.leap=null;
     if(quiet){a.growth=asTree?0:1;a.bloom(a.growth);return}
     a.cast=clock;a.homeX=place(a).x;a.homeZ=place(a).z;a.pause=clock+6;
     api.field.sound(a,asTree?'toss':'reach');
     pulse_()
    }
-   function cast(a,tree){
-    if(!soul?.p?.you||a.actor.held||mp.taken(a.actor)||a.actor.rider||a.airborne||a.actor.rag||a.work||a.leap)return;
-    mp.claim(a.actor,9);form(a,tree);mp.ev('sprout',a.species,tree?1:0);
+   function cast(a,root,t=a.seed){
+    if(!soul?.p?.you)return;
+    const yaw=root?a.yaw:t.mini?t.yaw:Math.atan2(person().x-t.p.x,person().z-t.p.z);
+    if(!request(a,t,root,yaw)){hint('That spirit is busy',2);return}
+    mp.claim(a.actor,9);
     const p=soul.p;p.yaw=Math.atan2(place(a).x-person().x,place(a).z-person().z);
     p.tt.arm=1.4;p.tt.ex='grin';p.tt.hold=clock+1.4;
-    caster={p,a,time:clock};hint(tree?'Tap the crown to wake it again':'Drag fruit to its mouth',4.5)
+    caster={p,a,time:clock};hint(root?'Swipe on a tree to wake it':'Drag fruit to its mouth',3.3)
    }
    let caster=null;
    function seasons(dt){
@@ -24304,11 +24530,12 @@ return{limb,partsOf,viewOf:viewOf_,sizeFor,onBody,cancel(){grabs.clear();gr=pinc
     let n=0;
     for(const a of herd3){
      if(a.apart||a.actor.removed)continue;
-     if(a.rooted&&!mp.far(a.actor)&&(a.drive||a.actor.rider||a.actor.rag||a.actor.held||a.airborne))form(a,false);
+     if(a.hibernating){a.shadow.position.y=-100;continue}
      const target=a.rooted?0:1;
      if(a.growth!==target){
       a.growth=clamp(a.growth+(target?1:-1)*Math.min(dt,.07)/1.42);
       a.bloom(a.growth);
+      grow(a);
       if(a.growth===target){
        a.pause=clock+5.5;a.warm=0;
        if(dist(place(a),me())<20){api.field.sound(a,'land');if(target)VOX.animal(a.actor,'idle')}
@@ -24335,7 +24562,7 @@ return{limb,partsOf,viewOf:viewOf_,sizeFor,onBody,cancel(){grabs.clear();gr=pinc
      if(d<nearest){nearest=d;driver.exitSide=Math.sign((o.x-driver.x)*cos(driver.yaw)-(o.z-driver.z)*sin(driver.yaw))}
     }
     beP.said=1;onFoot();
-    hint('Druid power · Tap a flowering bonsai',3.5)
+    hint(guide,5)
    }
    function door(m){
     if(mp.taken(m))return busy_(mp.taken(m));
@@ -24390,20 +24617,20 @@ return{limb,partsOf,viewOf:viewOf_,sizeFor,onBody,cancel(){grabs.clear();gr=pinc
     let goal=p,r=G.current?.63:.33;
     if(a){
      const k=a.species;
-     if(kind==='awaken'||kind==='root'){goal=p;r=2.78}
+     if(kind==='root'){goal=p;r=3.65}
      else if(kind==='ride'){
       if(!task.side){const delta=o.clone().sub(p).applyQuaternion(a.root.quaternion.clone().invert());task.side=delta.x<0?-1:1}
       goal=local(a,task.side*(k===2?1.22:1.56),0,.12);r=.69;
      }else{goal=local(a,0,0,k===2?1.74:2.39);r=.7}
-    }else if(kind==='strike')r=[3.04,5.4,5.3][G.current?.species??0];
+    }else if(kind==='awaken')r=extra.tree.mini?2.78:4.3;else if(kind==='strike')r=[3.04,5.4,5.3][G.current?.species??0];
     const dx=goal.x-o.x,dz=goal.z-o.z,d=Math.hypot(dx,dz);
     if(clock>task.end||a&&(a.airborne||a.actor.rag||a.actor.rider)){
      resetInput();hint('Come a little closer',1.4);return [0,0]
     }
-    if(kind==='strike'&&d<r&&G.current?.leap)return [0,0];
+    if(kind==='strike'&&d<r&&G.current?.leap||kind==='root'&&a.leap)return [0,0];
     if(d<r||a&&kind!=='ride'&&dist(p,o)<(a===toad?2.1:2.86)||a&&kind==='ride'&&dist(p,o)<(a===toad?1.55:2.06)){
      task=null;
-     if(kind==='awaken'||kind==='root')cast(a,kind==='root');
+     if(kind==='awaken'){if(standing(extra.tree))cast(herd3[extra.k],false,extra.tree)}else if(kind==='root')cast(a,true);
      else if(a){G.invite(a,kind);if(!G.active&&meal)resetInput()}
      if(kind==='strike'&&G.current)attack(G.current,p,extra);
      return [0,0]
@@ -24478,22 +24705,24 @@ return{limb,partsOf,viewOf:viewOf_,sizeFor,onBody,cancel(){grabs.clear();gr=pinc
      const hit=creature(x,y),self=!driving&&atPerson(x,y);
      const t=!driving&&!G.current&&!G.active&&!meal&&!soul.load&&fruit(x,y);
      const car=!G.current&&vehicle(x,y);
+     const tree=!hit&&!car&&!t&&!self&&!G.current&&!G.active&&treeAt(x,y,driving);
      const strike=G.current&&!hit&&!self&&(WORKS.pick(rayAt(x,y).clone(),80)||vehicle(x,y)||pullAt(x,y));
      if(driving){
       const o=driver.root.position.clone().addScaledVector(unit,1.68),range=Math.max(22,scale(o)*1.27);
       const cab=o.clone().addScaledVector(new V(sin(driver.yaw),.4,cos(driver.yaw)),driver.l*.31);
-      if(!hit&&(abs(driver.v)>2.4||Math.min(gap(x,y,cab),gap(x,y,o),gap(x,y,cab.addScaledVector(unit,.92)))>range))return false
-     }else if(!hit&&!t&&!strike&&!car&&!(self&&G.current))return false;
+      if(!hit&&!tree&&(abs(driver.v)>2.4||Math.min(gap(x,y,cab),gap(x,y,o),gap(x,y,cab.addScaledVector(unit,.92)))>range))return false
+     }else if(!tree&&!hit&&!t&&!strike&&!car&&!(self&&G.current))return false;
      if(hit&&dist(place(hit.a),me())>20&&!car)return false;
      EASE.halt();task=null;
      try{view.setPointerCapture(id)}catch{}
      if(t){const it=cargoIt.get(t);if(it?.body)unbody(it);seize(t);api.field.sound(elephant,'grasp')}
-     dragging={id,x,y,x0:x,y0:y,dx:0,dy:0,self,fruit:t,from:t?place(t).clone():null,hit,car,driving,at:e.timeStamp};
+     dragging={id,x,y,x0:x,y0:y,dx:0,dy:0,tree,self,fruit:t,from:t?place(t).clone():null,hit,car,driving,at:e.timeStamp};
      return true
     }
     const d=dragging;if(!d||id!==d.id)return false;
     if(e.type==='pointermove'){
      d.x=x;d.y=y;d.dx=x-d.x0;d.dy=y-d.y0;
+     if(d.tree)return true;
      if(d.fruit)directDrag(d);
      else if(Math.hypot(d.dx,d.dy)>12){
       // A drag on a vehicle goes back to the regular parts / camera handler.
@@ -24509,20 +24738,32 @@ return{limb,partsOf,viewOf:viewOf_,sizeFor,onBody,cancel(){grabs.clear();gr=pinc
     }
     dragging=null;
     if(e.type!=='pointerup'||!valid()){if(d.fruit)drop(d.fruit,d.from);return true}
+    if(d.tree){
+     d.dx=x-d.x0;d.dy=y-d.y0;const k=choice(d);
+     if(k<0)return true;
+     if(d.driving)stepOut();
+     if(soul?.p?.you&&standing(d.tree))aim(d.tree.p.clone(),null,'awaken',{tree:d.tree,k});
+     return true
+    }
+    const down=y-d.y0>39&&y-d.y0>abs(x-d.x0);
+    if(!d.driving&&!d.fruit&&!G.active&&(down||!d.move&&e.timeStamp-d.at>620)){
+     const a=d.hit?.a||(d.self&&G.mounted);
+     if(a&&a.seed&&(!G.current||G.mounted===a)){
+      if(G.mounted===a)G.off(a);
+      if(a.growth===1){a.pause=clock+7;aim(place(a),a,'root')}
+      return true
+     }
+    }
     if(d.fruit){
      const match=creature(x,y,true)?.a;
      if(match&&!match.actor.rider&&match.growth===1&&!mp.taken(match.actor)){
       mp.claim(match.actor,10);feed(match,d.fruit);pulse_()
      }else{const p=floorAt(x,y,0);drop(d.fruit,p&&dist(p,d.from)<12?p:d.from)}
     }else if(!d.move){
-     if(d.driving){stepOut();if(d.hit?.a.rooted&&soul?.p?.you)aim(place(d.hit.a),d.hit.a,'awaken');return true}
+     if(d.driving){stepOut();return true}
      if(d.hit&&!G.current&&!G.active){
       const a=d.hit.a;
       if(mp.taken(a.actor)){busy_(mp.taken(a.actor));return true}
-      if(a.rooted||e.timeStamp-d.at>620){
-       if(a.growth===0||a.growth===1)aim(place(a),a,a.rooted?'awaken':'root');
-       return true
-      }
       if(a.growth<1)return true;
       mp.claim(a.actor,10);
      }
@@ -24609,12 +24850,12 @@ return{limb,partsOf,viewOf:viewOf_,sizeFor,onBody,cancel(){grabs.clear();gr=pinc
    let hadMount=false,queued=null;
    function frame(dt){
     seasons(dt);
-    if(!active()){if(meal||task||dragging||queued)resetInput();hadMount=false;return}
+    if(!active()){if(meal||task||dragging&&!dragging.driving||queued)resetInput();hadMount=false;return}
     if(queued&&!G.active){
      const {a,id}=queued;queued=null;if(!G.current)approach(a,a===elephant&&id==='trunk'?'lift':'ride')
     }
     const mounted=!!G.mounted;
-    if(mounted&&!hadMount)hint('Tap a build to break it · Tap Chip to get off',3.7);
+    if(mounted&&!hadMount)hint('Tap a build to smash · Swipe down on your ride to plant',3.7);
     
     hadMount=mounted;
     
@@ -24627,7 +24868,7 @@ return{limb,partsOf,viewOf:viewOf_,sizeFor,onBody,cancel(){grabs.clear();gr=pinc
    }
    addEventListener('blur',resetInput);
    document.addEventListener('visibilitychange',()=>{if(document.hidden)resetInput()});
-   return {mask,restore,form,frame,prepare,tick,contact,input,pointer,
+   return {mask,restore,form,initTrees,trees,resetTrees,request,applySeed,authorize,syncTrees,loadTrees,preview,frame,prepare,tick,contact,input,pointer,
     waiting:a=>active()&&(task?.a===a||!!dragging?.fruit||dist(place(a),me())<3&&!G.current&&!a.warm),
     holdFruit:()=>!!meal&&meal.t===soul?.load,
     delivery:a=>meal?.a===a?meal.spot.clone():null,
@@ -24640,9 +24881,10 @@ return{limb,partsOf,viewOf:viewOf_,sizeFor,onBody,cancel(){grabs.clear();gr=pinc
     a.actor.empty=a.actor.mass;
     pasture.form(a,true,true)
    }
+   pasture.initTrees();
    if((q0.has('bonsai')||q0.has('druid'))&&!['room','join','with','coop','make','rig','garage','walk'].some(k=>q0.has(k))){
     pick(0);place_(-4.45,35.58,pi)();coach=9;powerPaint.said=1;
-    tell('Tap the cab to step out · Touch a bonsai to wake it',7)
+    tell('Tap the cab to step out · Swipe on any tree',7)
    }
    $('orchardNote').dataset.ready='yes';
   };
