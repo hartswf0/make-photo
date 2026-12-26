@@ -2,12 +2,59 @@
     A piece is a run of triangles that share corners; studs stay with the brick they stand on. Each has its own place and turn in a float texture,
     so a thousand of them are one draw per material. ---------- */
  const clouds=[],scars=new Map();
+ // A synchronous GPU read here used to stall input during every terrain
+ // survey and portrait. Queue the copy and return the finished pixels on
+ // a later frame. Keep the immediate path for legacy contexts and exports.
+ const readQueue=(()=>{
+  const gl=renderer.getContext(),jobs=[];
+  function read(rt,n,buf,done){
+   if(!handheld||!gl.fenceSync||studio.live){
+    renderer.readRenderTargetPixels(rt,0,0,n,n,buf);done(buf);return
+   }
+   const p=gl.createBuffer(),target=gl.PIXEL_PACK_BUFFER;
+   try{
+    gl.bindBuffer(target,p);gl.bufferData(target,buf.byteLength,gl.STREAM_READ);
+    gl.readPixels(0,0,n,n,gl.RGBA,gl.UNSIGNED_BYTE,0);
+    jobs.push({p,f:gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0),buf,done})
+   }finally{gl.bindBuffer(target,null)}
+  }
+  function poll(){
+   if(!jobs.length||gl.isContextLost())return;
+   const j=jobs[0],status=gl.clientWaitSync(j.f,0,0);
+   if(status===gl.TIMEOUT_EXPIRED)return;
+   jobs.shift();gl.deleteSync(j.f);
+   try{
+    if(status!==gl.WAIT_FAILED){
+     gl.bindBuffer(gl.PIXEL_PACK_BUFFER,j.p);
+     gl.getBufferSubData(gl.PIXEL_PACK_BUFFER,0,j.buf);
+     j.done(j.buf)
+    }
+   }finally{gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);gl.deleteBuffer(j.p)}
+  }
+  view.addEventListener('webglcontextlost',()=>jobs.length=0);
+  return {read,poll,get pending(){return jobs.length}}
+ })();
  const snapRT=new T.WebGLRenderTarget(160,160,{encoding:T.sRGBEncoding}),snapCam=new T.PerspectiveCamera(24,1,.01,200),snapSun=new T.DirectionalLight(0xfff0d8,.8),snapSky=new T.HemisphereLight(0xdfeaff,0x9a7a58,.55);snapSun.layers.set(9);snapSky.layers.set(9);snapSun.visible=snapSky.visible=false;scene.add(snapSun,snapSky,snapSun.target);
  /* a small picture of a real thing, taken in the yard with everything else out of shot */
  const snap=(o,ax=.62,ay=.42)=>{const cv=document.createElement('canvas');cv.width=cv.height=160;const was=[];try{o.updateWorldMatrix(true,true);const b=new T.Box3(),bb=new T.Box3();o.traverse(m=>{if(!m.isMesh||!m.visible||m.material.transparent&&m.material.opacity<.6||m.material.transparent&&m.renderOrder===6)return;const G=m.geometry;if(!G.boundingBox)G.computeBoundingBox();b.union(bb.copy(G.boundingBox).applyMatrix4(m.matrixWorld));was.push(m);m.layers.enable(9)});if(b.isEmpty())return cv;
    const c=b.getCenter(new V()),R=b.getSize(new V()).length()*.5,q=o.getWorldQuaternion(new T.Quaternion()),d=new V(sin(ax)*cos(ay),sin(ay),cos(ax)*cos(ay)).applyQuaternion(q);d.y=Math.max(.25,d.y);d.normalize();snapCam.position.copy(c).addScaledVector(d,R/Math.sin(12*pi/180)*.93);snapCam.lookAt(c);snapCam.layers.set(9);snapCam.near=R*.5;snapCam.far=R*12;snapCam.updateProjectionMatrix();snapSun.position.copy(snapCam.position).add(new V(-R*2,R*4,0));snapSun.target.position.copy(c);snapSun.target.updateMatrixWorld();
-   const f=scene.fog,bg=scene.background,sh=renderer.shadowMap.autoUpdate,rt=renderer.getRenderTarget(),cc=renderer.getClearColor(new T.Color()),ca=renderer.getClearAlpha();scene.fog=null;scene.background=null;renderer.shadowMap.autoUpdate=false;snapSun.visible=snapSky.visible=true;renderer.setRenderTarget(snapRT);renderer.setClearColor(0,0);renderer.clear();renderer.render(scene,snapCam);const px_=new Uint8Array(160*160*4);renderer.readRenderTargetPixels(snapRT,0,0,160,160,px_);renderer.setRenderTarget(rt);renderer.setClearColor(cc,ca);snapSun.visible=snapSky.visible=false;scene.fog=f;scene.background=bg;renderer.shadowMap.autoUpdate=sh;
-   const x=cv.getContext('2d'),im=x.createImageData(160,160);for(let j=0;j<160;j++)im.data.set(px_.subarray((159-j)*640,(160-j)*640),j*640);x.putImageData(im,0,0)}catch(e){console.warn('snap',e)}finally{for(const m of was)m.layers.disable(9)}return cv};
+   const f=scene.fog,bg=scene.background,sh=renderer.shadowMap.autoUpdate,rt=renderer.getRenderTarget(),cc=renderer.getClearColor(new T.Color()),ca=renderer.getClearAlpha();scene.fog=null;scene.background=null;renderer.shadowMap.autoUpdate=false;snapSun.visible=snapSky.visible=true;renderer.setRenderTarget(snapRT);renderer.setClearColor(0,0);renderer.clear();renderer.render(scene,snapCam);const px_=new Uint8Array(160*160*4);readQueue.read(snapRT,160,px_,pixels=>{
+    const x=cv.getContext('2d'),im=x.createImageData(160,160);
+    for(let j=0;j<160;j++)im.data.set(pixels.subarray((159-j)*640,(160-j)*640),j*640);
+    x.putImageData(im,0,0)
+   });renderer.setRenderTarget(rt);renderer.setClearColor(cc,ca);snapSun.visible=snapSky.visible=false;scene.fog=f;scene.background=bg;renderer.shadowMap.autoUpdate=sh;
+   }catch(e){console.warn('snap',e)}finally{for(const m of was)m.layers.disable(9)}return cv};
+ const nextProp=()=>{
+  const k=PARTS.find(k=>!prop[k]);if(!k)return;
+  const O=studs.props,g=new T.Group();
+  if(k.startsWith('brick')){
+   const s=SHAPES[+k.slice(5)],m=new T.Mesh(s?s.geo:O.geometry,s?abs1.clone():new T.MeshPhongMaterial({color:0xffc916,shininess:60}));
+   if(s&&!s.white)m.material.color.setHex([0xffc916,0xe93123,0x15bfb7,0x1666eb,0xff8021][+k.slice(5)%5]);g.add(m)
+  }else if(k==='tool')g.add(new T.Mesh(TOOL(),abs1));
+  else if(k==='spring')g.add(new T.Mesh(O.coilShape,O.springMat));
+  else for(const geo of O.wings){const m=new T.Mesh(geo,O.wingMat);m.rotation.z=.42;g.add(m)}
+  g.position.y=-300;scene.add(g);try{prop[k]=snap(g,.51,.43)}finally{scene.remove(g)}
+ };
  const cloudMat=(src,tex,H,keep)=>{const m=src.clone(),ob=src.onBeforeCompile;m.side=T.DoubleSide;m.skinning=m.morphTargets=m.morphNormals=false;if(keep.color)m.vertexColors=true;m.onBeforeCompile=(s,r)=>{ob&&ob.call(m,s,r);s.uniforms.pcs={value:tex};s.uniforms.pcH={value:H};
    s.vertexShader='attribute float pid;uniform sampler2D pcs;uniform float pcH;vec4 pA(float n){return texture2D(pcs,vec2((mod(n,256.)+.5)/256.,(floor(n/256.)+.5)/pcH));}vec3 qr(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}\n'+s.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nobjectNormal=qr(pA(pid*2.+1.),objectNormal);');/* some coats write their own vertex step: ours goes in after it, whatever it is */
    const step_='{vec4 a_=pA(pid*2.);transformed=a_.xyz+qr(pA(pid*2.+1.),position*a_.w);}\n',at_=['#include <project_vertex>','#include <morphtarget_vertex>','mvPosition','gl_Position'].find(k=>s.vertexShader.includes(k));if(s.vertexShader.includes('#include <begin_vertex>'))s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+step_);else{const i=s.vertexShader.lastIndexOf(at_),j=at_.startsWith('#')?i:s.vertexShader.lastIndexOf('\n',i);s.vertexShader=s.vertexShader.slice(0,j)+'\n'+step_+s.vertexShader.slice(j)}};

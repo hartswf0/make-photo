@@ -118,5 +118,97 @@
 [
 "     pos.needsUpdate=true;geo.computeVertexNormals()\n",
 "     pos.needsUpdate=true; // flat shading derives normals in the fragment shader\n"
+],
+[
+" let acc=0,awake=true,seen=0;const step=dt=>{carry(dt);acc+=dt;let n=0;while(acc>=D.DT&&n<3){if(awake)D.step();acc-=D.DT;n++}if(n===3)acc=0};\n const frame=dt=>{const near=camera.position.z>38||api.hurt?.wake||api.all?.crewSoul||api.all?.whole||D.crafts.some(c=>c.order&&c.phase!=='wait'||Math.hypot(c.body.vel.x,c.body.vel.z)>.4);awake=near;G.visible=sand.visible=near||camera.position.z>-10;if(!near)return;\n",
+" let acc=0,awake=true,seen=0;const step=dt=>{carry(dt);acc+=dt;let n=0;while(acc>=D.DT&&n<3){if(api.pasture?.inland){\n    const h=D.DT,m=D.mods.find(q=>q.name==='bodies');\n    for(const p of D.people)if(p.alive!==false){if(p===D.active)p.control?.(D.ctl,h);else p.auto?.(h)}\n    m.step(h);m.post(h);D.tick++;D.time+=h\n   }else if(awake)D.step();acc-=D.DT;n++}if(n===3)acc=0};\n const frame=dt=>{if(api.pasture?.inland){\n   G.visible=true;sand.visible=false;api.hurt?.frame();D.mods.find(q=>q.name==='bodies').frame(dt,D.time);return\n  }const near=camera.position.z>38||api.hurt?.wake||api.all?.crewSoul||api.all?.whole||D.crafts.some(c=>c.order&&c.phase!=='wait'||Math.hypot(c.body.vel.x,c.body.vel.z)>.4);awake=near;G.visible=sand.visible=near||camera.position.z>-10;if(!near)return;\n"
+],
+[
+"function advance(dt){carry+=dt;while(carry>=1/90-1e-10){carry-=1/90;simulate(1/90)}}\nfunction loop(t){\n",
+"function advance(dt){\n const h=handheld&&!api.coop?.linked&&!api.all?.together?.on?1/60:1/90;\n carry+=dt;\n while(carry>=h-1e-10){carry-=h;simulate(h)}\n}\nfunction loop(t){\n if(handheld&&!document.getElementById(\"orchardNote\")?.dataset.ready){requestAnimationFrame(loop);return}\n"
+],
+[
+"const trees=window.makeWoods?.(api),home=window.makeHome?.(api),mill=window.makeRuins?.(api),wild=window.makeWild?.(api),junk=makeJunk(api);\n",
+"if(handheld)await showStage('Planting the orchard…');\nconst trees=window.makeWoods?.(api),home=window.makeHome?.(api),mill=window.makeRuins?.(api);\nif(handheld)await showStage('Assembling the animals…');\nconst wild=window.makeWild?.(api),junk=makeJunk(api);\n"
+],
+[
+"  data[i]=mix(78+bare*50,144+13*a,m)*shade;data[i+1]=mix(89+bare*9,111+8*a,m)*shade;data[i+2]=mix(50+bare*11,79+7*a,m)*shade;data[i+3]=255\n }\n}\ndirt.putImageData(gcol,0,0);\n",
+"  data[i]=mix(78+bare*50,144+13*a,m)*shade;data[i+1]=mix(89+bare*9,111+8*a,m)*shade;data[i+2]=mix(50+bare*11,79+7*a,m)*shade;data[i+3]=255\n }\n}\n// Maintain the same procedural placements in both texture resolutions.\nfor(let i=soilN*soilN;i<2048*2048;i++)rand();\ndirt.putImageData(gcol,0,0);\ndirt.setTransform(soilN/2048,0,0,soilN/2048,0,0);\n"
+],
+[
+"const gcol=dirt.createImageData(2048,2048),data=gcol.data;\nfor(let j=0,i=0;j<2048;j++){\n const z=j/6.4-190;\n for(let u=0;u<2048;u++,i+=4){\n  let x=u/6.4-H,a=sin(.46*x+.28*z)*cos(.31*z-.08*x),b=sin(1.24*x-.73*z)*sin(1.19*z+.38*x),s=rand()-.5,w=(a*.46+b*.31+s*.52);\n",
+"const gcol=dirt.createImageData(soilN,soilN),data=gcol.data;\nfor(let j=0,i=0;j<soilN;j++){\n const z=j/ppm-190;\n for(let u=0;u<soilN;u++,i+=4){\n  let x=u/ppm-H,a=sin(.46*x+.28*z)*cos(.31*z-.08*x),b=sin(1.24*x-.73*z)*sin(1.19*z+.38*x),s=rand()-.5,w=(a*.46+b*.31+s*.52);\n"
+],
+[
+"const dirt=sheet(2048),map=new T.CanvasTexture(dirt.canvas),ruts=sheet(1024),marks=new T.CanvasTexture(ruts.canvas);\n",
+"const soilN=handheld?768:2048, ppm=soilN/320;\nconst dirt=sheet(soilN),map=new T.CanvasTexture(dirt.canvas),ruts=sheet(1024),marks=new T.CanvasTexture(ruts.canvas);\n"
+],
+[
+" renderer.setRenderTarget(gate);renderer.render(scene,camera);renderer.setRenderTarget(null);renderer.render(lensScene,lensCam);\n",
+" const close=handheld&&api.pasture&&api.all?.dio&&!api.all?.whole&&!api.all?.film&&!studio.on&&api.sight.value<62;\n const update=scene.autoUpdate;\n if(close){api.pasture.mask();scene.autoUpdate=false}\n try{\n  renderer.setRenderTarget(gate);renderer.render(scene,camera)\n }finally{if(close){scene.autoUpdate=update;api.pasture.restore()}renderer.setRenderTarget(null)}\n renderer.render(lensScene,lensCam);\n if(document.getElementById('yardLoading'))document.getElementById('yardLoading').remove();\n"
+],
+[
+" {const d_=api.all?.dio;optics.tune.value.set(d_?0:-.07,d_?.72:.16,d_?.2:.16)}optics.iris.value=(api.all?.dio?1.35:1)*(api.studs?.active||api.all?.whole?0:aperture*(api.all?.wet?.22:1))*Math.min(view.height,view.width*1.25)*.010;\n",
+" {const d_=api.all?.dio;optics.tune.value.set(d_?0:-.07,d_?.72:.16,d_?.2:.16)}optics.iris.value=(handheld?.57:1)*(api.all?.dio?1.35:1)*(api.studs?.active||api.all?.whole?0:aperture*(api.all?.wet?.22:1))*Math.min(view.height,view.width*1.25)*.010;\n"
+],
+[
+" const redraw=!reuse||clock<shadowAt||clock-shadowAt>=.076||shadowFocus.distanceToSquared(focus)>1.44;\n",
+" const redraw=!reuse||clock<shadowAt||clock-shadowAt>=(handheld?.16:.076)||shadowFocus.distanceToSquared(focus)>1.44;\n"
+],
+[
+" for(const o of batches)o.visible=cone.intersectsBox(o.userData.region)&&o.userData.region.distanceToPoint(camera.position)<(api.all?.whole?999:api.all?.dio?172:132);\n for(const a of api.animals)a.root.visible=!a.root.userData.apart&&cone.intersectsSphere(new T.Sphere(a.root.position,3))&&a.root.position.distanceTo(camera.position)<88;\n",
+" for(const o of batches)o.visible=cone.intersectsBox(o.userData.region)&&o.userData.region.distanceToPoint(camera.position)<(api.all?.whole?999:handheld&&api.all?.dio?Math.max(60,camera.position.distanceTo(focus)+42):api.all?.dio?172:132);\n for(const a of api.animals)a.root.visible=!a.root.userData.apart&&cone.intersectsSphere(new T.Sphere(a.root.position,3))&&a.root.position.distanceTo(camera.position)<(handheld?Math.max(60,camera.position.distanceTo(focus)+35):88);\n"
+],
+[
+"function resize(w=view.clientWidth||innerWidth,h=view.clientHeight||innerHeight){if(!arguments.length&&document.body.classList.contains('recording')){w=960;h=480}renderer.setPixelRatio(Math.min(dpr,Math.sqrt(1800000/(w*h))));renderer.setSize(w,h,false);gate.setSize(view.width,view.height);camera.aspect=w/h;camera.updateProjectionMatrix()}\n",
+"function resize(w=view.clientWidth||innerWidth,h=view.clientHeight||innerHeight){if(!arguments.length&&document.body.classList.contains('recording')){w=960;h=480}if(!w||!h)return;\n const ratio=Math.min(dpr,Math.sqrt((handheld?630000:1800000)/(w*h)));\n if(view.width!==Math.floor(w*ratio)||view.height!==Math.floor(h*ratio)||renderer.getPixelRatio()!==ratio){\n  renderer.setDrawingBufferSize(w,h,ratio);\n }\n gate.setSize(view.width,view.height);camera.aspect=w/h;camera.updateProjectionMatrix()}\n"
+],
+[
+"const spanSun=handheld?19:31;sun.shadow.mapSize.setScalar(handheld?768:1024);Object.assign(sun.shadow.camera,{left:-spanSun,right:spanSun,bottom:-spanSun,top:spanSun,near:2,far:159});sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00021;sun.shadow.normalBias=.029;\n",
+"const spanSun=handheld?17:31;sun.shadow.mapSize.setScalar(handheld?512:1024);Object.assign(sun.shadow.camera,{left:-spanSun,right:spanSun,bottom:-spanSun,top:spanSun,near:2,far:159});sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00021;sun.shadow.normalBias=.029;\n"
+],
+[
+"const view=$('view'),renderer=new T.WebGLRenderer({canvas:view,powerPreference:'high-performance',antialias:false,preserveDrawingBuffer:true}),scene=new T.Scene(),camera=new T.PerspectiveCamera(39,1,.12,460);\n",
+"const showStage=async text=>{\n const label=document.getElementById('yardStage');\n if(label){label.textContent=text;await new Promise(resolve=>setTimeout(resolve,20))}\n};\nif(handheld)await showStage('Laying the ground…');\nconst view=$('view'),renderer=new T.WebGLRenderer({canvas:view,powerPreference:'high-performance',antialias:false,preserveDrawingBuffer:!handheld}),scene=new T.Scene(),camera=new T.PerspectiveCamera(39,1,.12,460);\n"
+],
+[
+"      const g=a.root,p=g.position,off=a.phase;if(a.caughtBy||a.hush&&!a.bird)continue;if(a.apart){g.visible=false;continue}if(a.seat&&a.name!=='Donkey'){a.fear=a.speed=0;if(a.shadow)a.shadow.position.y=-50;if(a.bird){a.trip=0;a.wait=3;a.pose(t,0,0,0,0,0)}else a.pose(t);continue}\n",
+"      const g=a.root,p=g.position,off=a.phase;if(a.caughtBy||a.hush&&!a.bird)continue;if(a.apart){g.visible=false;continue}if(a.seat&&a.name!=='Donkey'){a.fear=a.speed=0;if(a.shadow)a.shadow.position.y=-50;if(a.bird){a.trip=0;a.wait=3;a.pose(t,0,0,0,0,0)}else a.pose(t);continue}\n      if(api.pasture?.inland&&!a.grove&&!a.drive&&!a.airborne&&p.distanceToSquared(api.camera.position)>3600)continue;\n"
+],
+[
+"     api.field?.tick(a,t,dt);api.grove?.react(a,t);a.pose(t)\n",
+"     api.pasture?.contact(a,dt);api.field?.tick(a,t,dt);api.grove?.react(a,t);a.pose(t)\n"
+],
+[
+"    a.go=(t,dt,alert)=>{\n",
+"    a.go=(t,dt,alert)=>{\n     if(a.growth<1){a.speed=0;return}\n     api.pasture?.prepare(a,dt);\n"
+],
+[
+"    if(!anuran)proboscis(a,nodes.trunk,heavy);else tongue(a,g);\n    Object.assign(a,{pulse:0,brace:0,dip:0,reach:0,wrap:0,aimTip:new V(),jaw:0,nod:0,step:0,show:()=>{},rest:34+i*4});\n    a.pose=t=>{\n",
+"    const banks=Object.entries(groups).map(([name,v])=>{\n     const m=nodes[name],position=m.geometry.attributes.position,src=position.array.slice();\n     const pivot=m.position.clone();if(m.parent===head)pivot.add(head.position);\n     const parts=v.ranges;\n     for(let i=0;i<parts.length;i++){\n      const b=parts[i],end=parts[i+1]?.first??src.length;\n      let x=0,y=0,z=0;\n      for(let j=b.first;j<end;j+=3){x+=src[j];y+=src[j+1];z+=src[j+2]}\n      const f=3/(end-b.first);\n      Object.assign(b,{end,x:x*f,y:y*f,z:z*f,dx:b.to[0]-pivot.x-x*f,dy:b.to[1]-pivot.y-y*f,dz:b.to[2]-pivot.z-z*f})\n     }\n     m.geometry.boundingSphere=new T.Sphere(new V(),5);\n     return {m,position,src,parts}\n    });\n    let previous=-1;\n    a.bloom=u=>{\n     if(u===previous)return;previous=u;\n     for(const {m,position,src,parts} of banks){\n      const out=position.array;\n      if(u===1)out.set(src);\n      else{\n       m.rotation.set(0,0,0);body.position.set(0,0,0);body.rotation.set(0,0,0);head.rotation.set(0,0,0);\n       for(const b of parts){\n        const t=ease((u-b.to[3]*.31)/.69),k=1-t,arc=Math.sin(t*Math.PI);\n        const angle=arc*(b.to[3]-.5)*4.9,sz=1-(b.to[1]<.36?.44:.17)*k;\n        const C=Math.cos(angle)*sz,S=Math.sin(angle)*sz;\n        const X=b.x+k*b.dx+arc*Math.cos(b.first)*.64,Y=b.y+k*b.dy+arc*(.45+1.13*b.to[3]),Z=b.z+k*b.dz+arc*Math.sin(b.first)*.64;\n        for(let j=b.first;j<b.end;j+=3){\n         const x=src[j]-b.x,z=src[j+2]-b.z;\n         out[j]=X+C*x+S*z;out[j+1]=Y+(src[j+1]-b.y)*sz;out[j+2]=Z+C*z-S*x\n        }\n       }\n      }\n      position.needsUpdate=true\n     }\n     for(const l of limbs)l.m.position.copy(l.at)\n    };\n    a.muzzle=head;if(!anuran)proboscis(a,nodes.trunk,heavy);else tongue(a,g);\n    Object.assign(a,{pulse:0,brace:0,dip:0,reach:0,wrap:0,aimTip:new V(),jaw:0,nod:0,step:0,show:()=>{},rest:34+i*4});\n    a.pose=t=>{\n     if(a.growth<1)return;\n"
+],
+[
+"     const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v.pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(v.col,3));geo.computeVertexNormals();geo.computeBoundingBox();\n",
+"     const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v.pos,3));geo.setAttribute('color',new T.Uint8BufferAttribute(v.col.map(x=>Math.min(255,Math.round(x*255))),3,true));geo.computeVertexNormals();geo.computeBoundingBox();\n"
+],
+[
+"     const group=groups[name]??={pos:[],col:[]};\n",
+"     const group=groups[name]??={pos:[],col:[],ranges:[]};\n     group.ranges.push({first:group.pos.length,to:branch(ix,c)});\n"
+],
+[
+"    const groups={};let idx=-1;\n",
+"    const groups={};let idx=-1;    // Store ranges, not individual scene nodes. Each range is one whole\n    // LDraw piece. Its vertices travel together from the tree to the rig.\n    const cultivar=i, seed=j=>{const n=Math.sin(j*41.657+idx*23.411+5.94)*15784;return n-Math.floor(n)};\n    const buds=[\n     [[-.1,2.97,.12,.78],[-.88,2.58,.06,.72],[.92,2.21,.24,.82],[-.46,1.89,-.63,.58],[.15,2.42,.78,.52]],\n     [[.42,3.62,0,.75],[-.31,3.08,.16,.64],[-1.1,2.42,-.1,.87],[.72,2.54,-.34,.7],[.06,1.94,.58,.47]],\n     [[.22,2.16,.2,.82],[-.57,1.84,-.2,.75],[-1.14,1.54,.18,.61],[.78,1.69,-.3,.83],[1.35,1.3,.1,.53]]\n    ][cultivar];\n    function branch(ix,c){\n     let x,y,z;\n     const angle=idx*2.399963,r=Math.sqrt(seed(1)),s=Math.sin(angle),u=Math.cos(angle);\n     if([0xff9ecd,0xd3359d,0xf1f3f5,0x58ab41,0x1c864a].includes(c)){\n      const [X,Y,Z,R]=buds[idx%5],green=c===0x1c864a||c===0x58ab41;\n      x=X+u*R*r;y=Y+(green?-.12:.125)+.16*(1-r*r)+seed(3)*.14;z=Z+s*R*r*.81\n     }else if(ix===3){\n      x=(seed(3)-.5)*1.96;y=.37+seed(7)*.055;z=(r*r-.5)*1.3\n     }else if(c===0x282a30||c===0xa8adb1||c===0x60666d){\n      x=(seed(3)-.5)*1.6;y=.14+seed(4)*.10;z=(seed(5)-.5)*.96\n     }else{\n      const h=seed(2),[X,Y,Z]=buds[idx%5],f=Math.min(1,Math.max(0,(h-.43)/.55)),w=(1-h)*.22+.028;\n      y=.38+h*(Y-.38);x=(cultivar===2?-.33:.38)*Math.sin(h*6.6)*(1-f)+X*f+u*w*r;z=Z*f+s*r*w\n     }\n     // Keep the long axis of the crown facing the yard.\n     let q=-a.yaw+.4+(cultivar-1)*.24;\n     return [x*Math.cos(q)+z*Math.sin(q),y,z*Math.cos(q)-x*Math.sin(q),seed(12)]\n    }\n\n"
+],
+[
+"    const a=specimen(['Elephant','Mammoth','Toad'][i],[.15,-3.8,4.4][i],[34,29.4,41][i],[3.65,4.2,2.35][i]),g=a.root,P=g.position;\n",
+"    const a=specimen(['Elephant','Mammoth','Toad'][i],[.15,-3.8,1.23][i],[34,29.4,39.85][i],[3.65,4.2,2.35][i]),g=a.root,P=g.position;\n"
+],
+[
+"       F[j].lerp(point,reach)\n      }\n     }\n",
+"       F[j].lerp(point,reach)\n      }\n     }\n     a.tipPoint=F[N];\n"
+],
+[
+"</style><meta name=\"description\" content=\"Three Bonsai Tree alternates in Chip’s yard. LDraw.org Parts Library. Geometry simplified and recolored. https://creativecommons.org/licenses/by/4.0/ and https://creativecommons.org/licenses/by/2.0/  Alex Taylor [anathema], Andy Westrate [westrate], Brent Jackson [bjackson], Chris Dee [cwdee], Donald Sutter [technog], Franklin W. Cain [fwcain], Gerald Lasser [GeraldLasser], Guy Vivan [guyvivan], J.C. Tchang [tchang], James Jessiman, Magnus Forsberg [MagFors], Marc Klein [marckl], Mark Kennedy [mkennedy], Massimo Maso [Sirio], Max Martin Richter [MMR1988], Michael Heidemann [mikeheide], N. W. Perry [Plastikean], Niels Karsdorp [nielsk], Orion Pobursky [OrionP], Owen Burgoyne [C3POwen], Paul Easter [pneaster], Philippe Hurbain [Philo], R. M. Rodinsky [dublar], Ronald Scott Moody [rmoody], Santeri Piippo [arezey], Steffen [Steffen], Steve Bliss [sbliss], Takeshi Takahashi [RainbowDolphin], Thomas Burger [grapeape], Tim Gould [timgould], Tore Eriksson [Tore_Eriksson], Ulrich Röder [UR], Vincent Messenet [Cheenzo], Willy Tschager [Holly-Wood], [PTadmin]\"></head><body>\n",
+"</style><meta name=\"description\" content=\"Three Bonsai Tree alternates in Chip’s yard. LDraw.org Parts Library. Geometry simplified and recolored. https://creativecommons.org/licenses/by/4.0/ and https://creativecommons.org/licenses/by/2.0/  Alex Taylor [anathema], Andy Westrate [westrate], Brent Jackson [bjackson], Chris Dee [cwdee], Donald Sutter [technog], Franklin W. Cain [fwcain], Gerald Lasser [GeraldLasser], Guy Vivan [guyvivan], J.C. Tchang [tchang], James Jessiman, Magnus Forsberg [MagFors], Marc Klein [marckl], Mark Kennedy [mkennedy], Massimo Maso [Sirio], Max Martin Richter [MMR1988], Michael Heidemann [mikeheide], N. W. Perry [Plastikean], Niels Karsdorp [nielsk], Orion Pobursky [OrionP], Owen Burgoyne [C3POwen], Paul Easter [pneaster], Philippe Hurbain [Philo], R. M. Rodinsky [dublar], Ronald Scott Moody [rmoody], Santeri Piippo [arezey], Steffen [Steffen], Steve Bliss [sbliss], Takeshi Takahashi [RainbowDolphin], Thomas Burger [grapeape], Tim Gould [timgould], Tore Eriksson [Tore_Eriksson], Ulrich Röder [UR], Vincent Messenet [Cheenzo], Willy Tschager [Holly-Wood], [PTadmin]\"></head><body><script>\nif(matchMedia('(pointer:coarse)').matches){\n const splash=document.createElement('div');\n splash.id='yardLoading';\n splash.style.cssText='position:fixed;inset:0;display:grid;place-content:center;background:#17251f;color:#fff5d9;z-index:99999;text-align:center;font:600 17px system-ui;pointer-events:none';\n splash.innerHTML='<style>@keyframes sprout{to{transform:translateY(-7px) rotate(7deg)}}#yardLoading i{display:inline-block;animation:sprout .6s ease-in-out infinite alternate;position:relative;background:#ec593e;box-shadow:inset 0 -5px #b63d2e;border-radius:4px;width:23px;height:19px;margin:0 3px}#yardLoading i:after{content:\"\";position:absolute;top:-4px;left:6px;width:11px;height:4px;border-radius:2px 2px 0 0;background:inherit}</style><div><i></i><i style=\"background:#f5c152;box-shadow:inset 0 -5px #ba7c33;animation-delay:-.2s\"></i><i style=\"background:#87bb53;box-shadow:inset 0 -5px #51834b;animation-delay:-.4s\"></i></div><strong style=\"margin:17px auto 9px;letter-spacing:.14em\">UP BACK</strong><div style=\"font:14px system-ui;color:#ffefd4bd\" id=\"yardStage\">Opening the yard…</div>';\n document.body.appendChild(splash)\n}\n</script>\n\n"
 ]
 ]
