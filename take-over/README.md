@@ -2,9 +2,19 @@
 
 [Play](https://hartswf0.github.io/make-photo/take-over/) · [Watch and take over](https://hartswf0.github.io/make-photo/take-over/?film) · [Classic timing games](https://hartswf0.github.io/make-photo/take-over/?classic) · [All 60 editable scenes](./Take-Over-60.zip)
 
-## Rush
+## Pass the phone
 
-[Start a run](./?v=relay14#01A) · [Untimed free play](./?free) · [Race with written hints](./?captions)
+[Play together](./?party#01A) · [Solo Rush](./?solo#01A) · [Free play](./?free#01A)
+
+Share one phone with any number of people. Group play is the default. Win to keep the phone and face a faster scene. Three misses in one scene or an empty clock end your turn. The cast calls the handoff and the game waits. Pass the phone. The next person taps anywhere to start the next scene at full time. A swipe or a tap during the first 0.72 seconds of the handoff will not start the clock.
+
+The brick counts scenes cleared this turn. The trophy marks the longest turn in the group. No sign-in or player list. Reload to start a new competition. Open the scene title to switch to Solo. Space or Enter accepts a handoff on a keyboard.
+
+Serve the repository root on port 8000 and run `python take-over/party-check.py` with Playwright and Chromium. It checks a win, three misses, a long pause, a stray swipe, a fresh turn, a timeout and all 127 moves over 60 scenes.
+
+## Solo Rush
+
+[Start a run](./?solo#01A) · [Untimed free play](./?free) · [Race with written hints](./?solo&captions)
 
 Watch the hand, then drag the circled piece along the dots. Your first touch enables sound and starts the clock. Ten studs count down. Complete the move before the last one disappears. A flick can still send a character flying. Pull a trapped character away from the accident to resume.
 
