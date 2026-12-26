@@ -6,11 +6,15 @@
 
 [Play together](./?party#01A) · [Solo Rush](./?solo#01A) · [Free play](./?free#01A)
 
+Add a name and press +, or enter a comma-separated list in turn order. Tap a name to remove it. Play also accepts the last name in the field. Leaving the list empty keeps turns anonymous. The crab gives a [short demonstration](./intro.mp4). Tap to skip it, or go straight to [quick play](./?quick).
+
+In a named game the player under the brick hands off to the name beneath the phone. Names, personal bests and repeat offenses stay in memory in this tab. The game asks for an installed, local speech voice to say names. Without one the names still appear and the cast gives recorded directions. The voices for the host, cast and heckles are prerecorded. Reduced motion skips the movie and camera push.
+
 Share one phone with any number of people. Group play is the default. Win to keep the phone and face a faster scene. Three misses in one scene or an empty clock end your turn. The cast calls the handoff and the game waits. Pass the phone. The next person taps anywhere to start the next scene at full time. A swipe or a tap during the first 0.72 seconds of the handoff will not start the clock.
 
-The brick counts scenes cleared this turn. The trophy marks the longest turn in the group. No sign-in or player list. Reload to start a new competition. Open the scene title to switch to Solo. Space or Enter accepts a handoff on a keyboard.
+The brick counts scenes cleared this turn. The trophy marks the longest turn in the group. A tie keeps the first record holder on the trophy. Reload to start a new competition. Open the scene title to switch to Solo. Space or Enter accepts a handoff on a keyboard.
 
-Serve the repository root on port 8000 and run `python take-over/party-check.py` with Playwright and Chromium. It checks a win, three misses, a long pause, a stray swipe, a fresh turn, a timeout and all 127 moves over 60 scenes.
+Serve the repository root on port 8000 and run `python take-over/party-check.py` with Playwright and Chromium. It checks a win, three misses, a long pause, a stray swipe, a fresh turn, a timeout and all 127 moves over 60 scenes. Run `python take-over/cast-check.py` to test the movie, name order and roast escalation. The latter uses a simulated local voice to check the call order. See the [performance script](./CAST.md).
 
 ## Solo Rush
 

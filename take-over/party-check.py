@@ -1,6 +1,6 @@
 from playwright.sync_api import sync_playwright
 import os
-url=os.getenv('GAME_URL','http://127.0.0.1:8000/take-over/?party')
+url=os.getenv('GAME_URL','http://127.0.0.1:8000/take-over/?party&quick')
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path=os.getenv('CHROME_PATH'),args=['--enable-unsafe-swiftshader','--use-angle=swiftshader'])
  t=b.new_page(viewport={'width':393,'height':812},has_touch=True,is_mobile=True)
