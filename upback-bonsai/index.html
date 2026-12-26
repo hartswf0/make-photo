@@ -19,18 +19,30 @@ dialog{overscroll-behavior-y:contain;overflow-y:auto;background:#faf3de;color:in
 @media(max-width:410px){#acts button{padding:0 8px;font-size:14px}#acts{width:100%;gap:5px}header{padding-inline:11px}#book{padding:0 10px}#name{font-size:25px}}
 @media(max-width:365px){.mark{display:none}#acts button{font-size:13px;padding-inline:6px}}
 @media(max-height:540px){#acts{width:auto;margin:0}#acts button{font-size:14px;padding-inline:10px}#who{max-width:44vw}#meta{letter-spacing:1px}}
+#pin{position:fixed;top:0;left:0;min-height:34px;font:700 14px Arial;background:#102d29e8;color:white;border:1px solid #fff7d894;pointer-events:auto;padding:0 13px}
+#pin:after{content:"";position:absolute;bottom:-7px;border:7px solid transparent;border-top-color:#102d29;border-bottom:0}
+footer{display:block;padding:48px 14px calc(17px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#112d27a3)}
+#name{font:700 22px Georgia;color:white;margin:0 0 10px;text-shadow:0 1px 5px #000}
+#acts{margin:auto;width:min(96%,425px);gap:9px}#acts button{font-size:16px;min-height:52px;min-width:0;flex:1 1 auto;box-shadow:0 3px 1px #0f261faa}
+#acts #ride{order:3;background:#ffdb70}#acts #act{order:3}#acts #feed,#acts #meet{background:#163f32;color:white}#acts #find{background:#fff6df}
+#hint{top:auto;bottom:calc(env(safe-area-inset-bottom) + 120px);max-width:92vw}
+@media(max-height:540px){#acts{margin-left:auto;margin-right:0;width:min(60vw,395px)}footer{display:flex;align-items:center;padding:22px 15px 9px}#hint{bottom:75px}#name{margin:0}}
+@media(max-width:370px){#acts button{font-size:14px;padding:0 7px}}
 </style></head><body>
 <canvas id="yard" aria-label="The walking garden"></canvas>
 <header><button id="brand" aria-label="How to play"><svg class="mark" viewBox="-24 -24 48 48"><g id="petal" fill="currentColor" stroke="none"><path d="M0 -3 Q-12 -13 -4 -22 L0 -19 L4 -22 Q12 -13 0 -3"/></g><use href="#petal" transform="rotate(72)"/><use href="#petal" transform="rotate(144)"/><use href="#petal" transform="rotate(216)"/><use href="#petal" transform="rotate(288)"/><circle r="2" fill="currentColor"/></svg><div><span class="small">UPBACK</span><b>BONSAI</b></div></button>
 <button id="parade" class="icon" aria-label="Call parade" title="Call parade"><svg viewBox="0 0 24 24"><path d="M5 21V3M5 4C11 0 12 9 20 4V15C12 20 11 11 5 15"/></svg></button><button id="sound" class="icon" aria-label="Sound"></button><button id="book" class="dark" aria-label="Open field guide"><svg viewBox="0 0 24 24"><path d="M12 6Q7 2 2 5V20Q7 17 12 21Q17 17 22 20V5Q17 2 12 6V21"/></svg><b id="count">3</b><span>/ 23</span></button></header>
 <div id="hint" role="status"></div><div id="stick"><i></i></div>
-<footer><div id="who" class="row"><button id="prev" class="icon" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><div aria-live="polite"><div class="small" id="meta"></div><div id="name"></div></div><button id="next" class="icon" aria-label="Next"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div>
-<div class="row" id="acts"><button id="ride" aria-label="Ride with Chip">Ride</button><button id="meet">Meet</button><button id="act" class="red"></button><button id="find">Next tree <svg viewBox="0 0 24 24"><path d="m13 6 6 6-6 6M19 12H4"/></svg></button></div></footer>
+<button id="pin" hidden></button>
+<footer><div id="name" hidden></div><div class="row" id="acts">
+<button id="feed">Feed</button><button id="find">Find next</button><button id="ride">Ride</button><button id="meet">Meet</button><button id="act" class="red"></button>
+</div></footer>
 <dialog id="album"><div class="bar"><h2>Field guide</h2><button class="icon dark" onclick="this.closest('dialog').close()" aria-label="Close">✕</button></div><div class="small" id="progress"></div><button id="replay" style="width:100%;margin:12px 0 2px" class="red"></button><div id="grid"></div><div class="row"><button onclick="openHelp()">How to play</button><a id="build" class="dark" target="_blank" rel="noopener">Build it ↗</a></div></dialog>
-<dialog id="info"><div class="bar"><h2>The walking garden</h2><button class="icon dark" onclick="this.closest('dialog').close()" aria-label="Close">✕</button></div><p>Three friends from Boxing Day found twenty living builds made from the same Bonsai Tree set. Each one moves as soon as you visit.</p>
-<p><b>Ride with Chip.</b> Tap Ride to climb on, drag to steer, then tap Hop off to walk as Chip. Tap a different friend to bring Chip over. Press R on a keyboard.</p>
-<p><b>Meet.</b> Friends greet each other as they roam. Tap Meet or press M to invite a partner for a game of catch, a dance, or a round of mimicry. Drag to leave the encounter.</p>
-<p><b>Invite a friend.</b> Pick Next tree or tap one in the garden. Swipe up or press Wake. It will grow and join the garden.</p><p><b>Go exploring.</b> Hold and drag anywhere to walk. Tap the ground to go there. Drag with two fingers to orbit and pinch to zoom. Tap a friend to take over.</p><p><b>Make a parade.</b> Tap the flag to call everyone awake. Tap again to let them wander. Tap the book to visit any build.</p><p>Keyboard: WASD or arrow keys to move, Space for a trick, N for the next tree, P for parade. Right-drag to orbit. Scroll to zoom.</p>
+<dialog id="info"><div class="bar"><h2>The walking garden</h2><button class="icon dark" onclick="this.closest('dialog').close()" aria-label="Close">✕</button></div><p><b>Walk as Chip.</b> Drag on the left to move. Drag on the right to look around. Pinch to zoom. Tap a spot to go there.</p>
+<p><b>Meet the garden.</b> Tap a creature. Chip walks to it, wakes it if asleep or climbs aboard. The book and Find next lead you to friends across the bridges.</p>
+<p><b>Feed.</b> Give a friend fruit and it will follow you. The flag calls the whole herd.</p>
+<p><b>Ride.</b> Drag on the left to steer. Tap another friend to play together. Tap your mount for a trick. The ripple wakes nearby sleepers and gets others to join in. Hop off to continue on foot.</p>
+<p>Use WASD or arrows to move, R to ride, F to feed, M to meet, N to find, P for parade and Space for a trick.</p>
 <p id="saveState">Your discoveries are saved in this browser.</p><details><summary>Models and credits</summary>Upback Bonsai combines the 20 alternate builds in the Leonidas viewer with the three residents of Boxing Day. Part geometry has been simplified, transformed and animated. <br>Three Bonsai Tree alternates in Chip’s yard. LDraw.org Parts Library. Geometry simplified and recolored. https://creativecommons.org/licenses/by/4.0/ and https://creativecommons.org/licenses/by/2.0/  Alex Taylor [anathema], Andy Westrate [westrate], Brent Jackson [bjackson], Chris Dee [cwdee], Donald Sutter [technog], Franklin W. Cain [fwcain], Gerald Lasser [GeraldLasser], Guy Vivan [guyvivan], J.C. Tchang [tchang], James Jessiman, Magnus Forsberg [MagFors], Marc Klein [marckl], Mark Kennedy [mkennedy], Massimo Maso [Sirio], Max Martin Richter [MMR1988], Michael Heidemann [mikeheide], N. W. Perry [Plastikean], Niels Karsdorp [nielsk], Orion Pobursky [OrionP], Owen Burgoyne [C3POwen], Paul Easter [pneaster], Philippe Hurbain [Philo], R. M. Rodinsky [dublar], Ronald Scott Moody [rmoody], Santeri Piippo [arezey], Steffen [Steffen], Steve Bliss [sbliss], Takeshi Takahashi [RainbowDolphin], Thomas Burger [grapeape], Tim Gould [timgould], Tore Eriksson [Tore_Eriksson], Ulrich Röder [UR], Vincent Messenet [Cheenzo], Willy Tschager [Holly-Wood], [PTadmin]<br>Three.js © 2010–2021 Three.js authors, MIT. Full license included in this file.</details></dialog>
 <div id="loading">Upback Bonsai<small>Planting the garden…</small></div>
 <script>/*
@@ -79,8 +91,8 @@ fit[12][5]=[0,0,.07,.035];
 let renderer;
 try{renderer=new T.WebGLRenderer({canvas:$('yard'),antialias:true,alpha:false,powerPreference:'high-performance'})}catch(e){$('loading').textContent='This garden needs WebGL. Open it in a browser with hardware acceleration.';throw e}
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(42,1,.08,170),focus=new V(),aim=new V(),fog=0xffe7c2;
-scene.background=new T.Color(fog);scene.fog=new T.FogExp2(fog,.027);
-let time=0,selected=0,parading=false,zoom=1,yaw=-.65,pitch=.32,frameDist=10,camMove=0,orbit=false;
+scene.background=new T.Color(fog);scene.fog=new T.FogExp2(fog,.019);
+let time=0,selected=0,parading=false,zoom=1,yaw=-.65,pitch=.32,frameDist=10,orbit=false;
 const storeKey='upback.bonsai.garden.1',unlocked=new Set([0,1,2]);
 function noSave(){$('saveState').textContent='Storage is unavailable. Discoveries last for this session.'}
 try{for(let i of JSON.parse(localStorage.getItem(storeKey)||'[]'))if(Number.isInteger(i)&&i>=0&&i<23)unlocked.add(i)}catch{noSave()}
@@ -223,13 +235,15 @@ void main(){
  vWorld=(modelMatrix*vec4(p,1.)).xyz;
  gl_Position=projectionMatrix*viewMatrix*vec4(vWorld,1.);
 }`,fs=`
+uniform float fade;
 varying vec3 vWorld,vCol;
 void main(){
+ if(fade<1.&&fract(dot(floor(gl_FragCoord.xy),vec2(.37,.59)))>fade)discard;
  vec3 n=normalize(cross(dFdx(vWorld),dFdy(vWorld))),l=normalize(vec3(-.61,.88,.54)),v=normalize(cameraPosition-vWorld);
  float d=length(cameraPosition-vWorld);
  vec3 c=vCol*(.79+.19*n.y+.35*max(0.,dot(n,l)))+vec3(.044,.035,.034);
  c+=vec3(.36,.30,.21)*pow(max(0.,dot(n,normalize(l+v))),20.)+.09*pow(1.-max(0.,dot(n,v)),3.);
- gl_FragColor=vec4(mix(c,vec3(1.,.905,.76),1.-exp(-.00067*d*d)),1.);
+ gl_FragColor=vec4(mix(c,vec3(1.,.905,.76),1.-exp(-.00039*d*d)),1.);
 }`;
 const shapeLib=parts.map(levels=>levels.map(([n,b64])=>{
  const bytes=Uint8Array.from(atob(b64),s=>s.charCodeAt(0)),verts=new Int16Array(bytes.buffer,0,n*3),idx=new Uint16Array(bytes.buffer,n*6);
@@ -258,11 +272,11 @@ const shadowTex=new T.CanvasTexture(shade),plane=new T.PlaneGeometry(1,1),ring=n
 ring.rotation.x=-pi/2;scene.add(ring);
 const creatures=models.map(([id,size,h,p],i)=>{
  const bone=Array.from({length:12},()=>new M()),age=unlocked.has(i)?1:0;
- const material=new T.ShaderMaterial({uniforms:{age:{value:age},bone:{value:bone}},vertexShader:vs,fragmentShader:fs,side:T.DoubleSide});
+ const material=new T.ShaderMaterial({uniforms:{fade:{value:1},age:{value:age},bone:{value:bone}},vertexShader:vs,fragmentShader:fs,side:T.DoubleSide});
  const low=makeGeometry(i,0),mesh=new T.Mesh(low,material),shadow=new T.Mesh(plane,new T.MeshBasicMaterial({map:shadowTex,transparent:true,opacity:.68,depthWrite:false}));
  shadow.rotation.x=-pi/2;scene.add(shadow,mesh);
  let a=Math.floor((i-3)/4)*tau/5,b=(i-3)%4*pi/2+.58;
- const home=i===3?[5.3,-3.72]:i<3?[[0,2],[-5.5,-2],[3.6,.2]][i]:[21*sin(a)+3.55*sin(b),-21*cos(a)+3.55*cos(b)];
+ const home=i===3?[1.45,-4.6]:i<3?[[0,2],[-3.65,-3.5],[3.35,-.2]][i]:[21*sin(a)+3.55*sin(b),-21*cos(a)+3.55*cos(b)];
  let [x,z]=home;
  return {friends:new Set(),nextMeet:0,beat:0,bow:0,id,i,h,age,mesh,bone,shadow,low,home,x,z,dir:side[i],phase:rand(0,tau),step:0,pace:0,wait:rand(2,6),act:-6,target:null}
 });
@@ -428,7 +442,7 @@ function pose(a){
    joint(1,-.02,.18,.034,0,t*1.31+2*tau*smooth(q),.047*s);
    bone[1].premultiply(bone[2]);break
  }
- const scale=sizes[i]*(.86+.14*smooth(age)+.074*sin(pi*age)),ground=floor(a.x,a.z),base=a.base=mix(a.base??ground,ground,.29);
+ const scale=sizes[i]*(.73+.27*smooth(age)+.074*sin(pi*age)),ground=floor(a.x,a.z),base=a.base=mix(a.base??ground,ground,.29);
  const [cx,cy,cz,bottom,top,seat,support]=fit[i];
  if(i===10){bone[3].elements[12]+=.034*walk;bone[1].elements[12]-=.057*walk}
  if([9,15,18,22].includes(i)){jump+=lift*(i===22?.155:.09);roll+=.17*walk;tilt+=.15*walk}
@@ -447,7 +461,7 @@ function pose(a){
  mesh.position.set(a.x-scale*tmp.x,base+.045+scale*(jump+.068*sin(age*pi)-floorPoint)+a.beat,a.z-scale*tmp.z);
  mesh.updateMatrix()
  a.shadow.scale.set(scale*(1.08-.25*jump),scale*(.81-.23*jump),1);a.shadow.position.set(a.x+.09,base+.075,a.z);
- if(i===selected){ring.material.color.set(age===0?0xffb4b1:0xfff4b3);ring.position.set(a.x,base+.083,a.z);ring.scale.setScalar(scale*(.52+.014*s))}
+ if(i===selected){ring.visible=false;ring.material.color.set(age===0?0xffb4b1:0xfff4b3);ring.position.set(a.x,base+.083,a.z);ring.scale.setScalar(scale*(.52+.014*s))}
 }
 function floor(x,z){
  const r=hypot(x,z),a=Math.round(atan2(x,-z)*5/tau)*tau/5;
@@ -545,8 +559,8 @@ const chip=(()=>{
   B.put(rbox(.102,.208,.108,.031),SK,B.at(0,-.274,.038,.03,-.34));B.put(new T.TorusGeometry(.062,.029,6,12,5.1),SK,B.at(0,-.413,.093,pi/2,.61));B.mesh(arm)
  }
  const shadow=new T.Mesh(plane,new T.MeshBasicMaterial({map:shadowTex,transparent:true,opacity:.59,depthWrite:false}));shadow.rotation.x=-pi/2;shadow.scale.set(.86,.71,1);scene.add(shadow);
- root.scale.setScalar(.79);
- return {root,shadow,arms,legs,knees,x:0,z:0,angle:0,walk:0,step:0,mode:'guide',target:null,start:new V(),seat:new V(),u:0}
+ root.scale.setScalar(.91);
+ return {root,shadow,arms,legs,knees,x:0,z:0,angle:0,walk:0,step:0,mode:'foot',target:null,start:new V(),seat:new V(),u:0}
 })();
 function station(a){
  const [k,x,y,z]=fit[a.i][5];
@@ -562,42 +576,125 @@ function beside(a){
  }
  return [a.x+.77,a.z+.22]
 }
-function callChip(a){
- const c=chip;
- c.mode='guide';c.u=0;c.walk=0;c.target=null;
- [c.x,c.z]=beside(a);c.angle=yaw+.33;c.root.position.set(c.x,floor(c.x,c.z)+.5,c.z)
+// Chip owns the camera on foot. Selecting a resident starts a real trip.
+let trip=null, pending=null, follower=null, attention=0, headingUntil=0, feedFlight=null, footLock=0, nearStamp='', lookUntil=0;
+const hero=()=>isRiding()?current():chip;
+const nearest=(p,filter=()=>true)=>creatures.filter(filter).sort((a,b)=>gap(a,p)-gap(b,p))[0];
+const settling=()=>chip.mode==='up'||chip.mode==='down';
+function selectResident(a){
+ if(current()===a)return;
+ selected=a.i;detail(a);focusVisit=null;stats()
+}
+function cancelTrip(){
+ trip=null;pending=null;chip.target=null;
+ if(isRiding())current().target=null
+}
+function seek(a,kind='visit'){
+ if(!a)return;
+ if(settling()){pending={a,kind};return}
+ leave(focusVisit);cancelTrip();
+ if(isRiding()){
+  if(a===current()){if(kind==='replay'){pending={a,kind};ride()}else if(kind==='ride')ride();else action();return}
+  if(kind==='meet'&&a.age===1){if(parading)parade();pair(current(),a,true);return}
+  if(kind==='ride'){pending={a,kind};ride();return}
+ }else selectResident(a);
+ cancelTrip();trip={a,kind,since:time};headingUntil=0;attention=0;
+ if(gap(hero(),a)>4.6)notice('To '+title[a.i]+'  ·  Drag to take over',1.9);
+ if(a.age===1){leave(a.visit);a.target=null}
+ travel();stats()
+}
+function travel(){
+ if(!trip||settling())return;
+ const {a,kind}=trip,p=hero(),d=gap(p,a);
+ if(d>(isRiding()?3.32:1.92)){
+  const dest=route(p,a.x,a.z);
+  p.target=dest;
+  if(time-trip.since>2.6&&d>4&&hypot(p.x-trip.x,p.z-trip.z)<.21)trip.direct=true;
+  if(trip.direct)p.target=[a.x,a.z]
+  if(trip.x===undefined||time-trip.since>2.6){trip.x=p.x;trip.z=p.z;trip.since=time}
+  return
+ }
+ trip=null;p.target=null;attention=time+4.2;footLock=time+4.2;
+ if(isRiding()){
+  if(a.age===1&&kind!=='replay')pair(current(),a,true);
+  else {pending={a,kind};ride()}
+  return
+ }
+ selectResident(a);a.wait=3.5;a.target=null;a.nextMeet=time+4.4;
+ if(!a.age){wake(a);return}
+ if(kind==='ride')ride();else if(kind==='feed')feed();else if(kind==='replay')wake(a,true);
+ else if(kind==='meet')meet();
+ else {notice(title[a.i]+'  ·  Tap to ride',1.8);chirp(572,.2,1.54)}
+}
+function wake(a,replay=false){
+ if(a.age&&!replay)return;
+ unlocked.add(a.i);leave(a.visit);a.age=.001;a.act=-6;a.wait=4;a.target=null;a.pace=0;
+ a.dir=atan2(chip.x-a.x,chip.z-a.z);a.nextMeet=time+6;attention=time+5;
+ try{localStorage.setItem(storeKey,JSON.stringify([...unlocked]))}catch{noSave()}
+ burst(a,45,0xffc953,.4);voice(a.i,365);ripple(a,0xffdc87);
+ notice(title[a.i]+' wakes up',1.65);stats()
+}
+function navigate(dt){
+ const input=hypot(...stickVector());
+ if(input>.02&&!settling()){
+  cancelTrip();attention=0;footLock=0;headingUntil=time+1.1;
+  if(focusVisit)leave(focusVisit)
+ }
+ if(!settling()&&pending){let req=pending;pending=null;seek(req.a,req.kind)}
+ if(trip)travel();
+ if(chip.mode==='foot'&&!trip&&!pending){
+  let b=nearest(chip);
+  if(b!==current()&&gap(chip,b)<4.7&&gap(chip,b)+.47<gap(chip,current())&&!focusVisit&&time>footLock){
+   selectResident(b);attention=time+1.35
+  }
+ }
+ let state=[selected,chip.mode,!!trip,!!feedFlight,current().age===1,gap(chip,current())<4.6,unlocked.size].join('/');
+ if(nearStamp!==state){nearStamp=state;stats()}
 }
 const isRiding=()=>chip.mode==='ride'||chip.mode==='up';
 function ride(){
- const a=current(),c=chip;if(a.age<1||c.mode==='up'||c.mode==='down')return;
- c.start.copy(c.root.position);c.u=0;c.target=null;a.target=null;a.wait=2;release();
+ let a=current(),c=chip;
+ if(settling()||feedFlight||a.age>0&&a.age<1)return;
+ if(!isRiding()&&(!a.age||gap(c,a)>2.04||a.visit)){seek(a,'ride');return}
+ if(a.age!==1)return;
+ leave(a.visit);trip=null;c.start.copy(c.root.position);c.u=0;c.target=null;a.target=null;a.wait=3;release();
  if(isRiding()){
-  c.mode='down';[c.x,c.z]=beside(a);notice('On foot · Drag to walk as Chip',2.4);chirp(420,.27,.45)
+  c.mode='down';[c.x,c.z]=beside(a);attention=time+1.7;footLock=time+1;
+  chirp(420,.27,.45)
  }else{
-  if(hypot(c.x-a.x,c.z-a.z)>4.8){callChip(a);c.start.copy(c.root.position)}
-  c.mode='up';notice('Chip rides '+title[a.i]+' · Drag to steer',2.3);chirp(286,.23,2.4)
+  follower=null;c.mode='up';a.act=time;chirp(286,.23,2.4);
+  notice('Riding '+title[a.i]+'  ·  Drag left side to steer',2.3)
  }
  stats()
 }
 function stepChip(dt){
- const c=chip,a=current(),foot=c.mode==='foot',riding=isRiding(),mounting=c.mode==='up'||c.mode==='down';
+ const c=chip,a=current(),foot=c.mode==='foot',riding=isRiding(),mounting=settling();
  let vx=0,vz=0,rate=0;
  const on=station(a),pos=c.root.position;
- if(!mounting&&!riding){
-  if(foot){[vx,vz]=stickVector();if(hypot(vx,vz)>.02)c.target=null;else if(c.target){vx=c.target[0]-c.x;vz=c.target[1]-c.z;if(hypot(vx,vz)<.13)c.target=null}}
-  else {
-   let d=hypot(c.x-a.x,c.z-a.z);
-   if(d>2.55||d<1.12)c.target=beside(a);
-   if(c.target){vx=c.target[0]-c.x;vz=c.target[1]-c.z;if(hypot(vx,vz)<.18)c.target=null}
+ if(foot){
+  [vx,vz]=stickVector();
+  if(c.target){
+   vx=c.target[0]-c.x;vz=c.target[1]-c.z;
+   if(hypot(vx,vz)<.16)c.target=null
   }
-  let d=hypot(vx,vz);rate=d>.065?min(1,d*(foot?1:2)):0;
+  const d=hypot(vx,vz);rate=d>.065?min(1,d*(c.target?2:1)):0;
   if(rate){
-   let speed=(foot?3.7:5.8)*rate*dt;
-   c.x+=vx/d*speed;c.z+=vz/d*speed;limitWorld(c);c.step+=speed*6.8;
+   let speed=(trip?6.45:4.75)*rate*dt;
+   if(c.target)speed=min(speed,d);
+   c.x+=vx/d*speed;c.z+=vz/d*speed;limitWorld(c);c.step+=speed*5.4;
+   if(Math.floor(c.step/pi)!==c.footfall){
+    c.footfall=Math.floor(c.step/pi);printStep(c,c.angle,.16);chirp(floor(c.x,c.z)<-.2?368:158,.066,.31,0,.023,'triangle')
+   }
   }
-  c.angle=turnTo(c.angle,rate?atan2(vx,vz):yaw+.39,dt*8);
+  for(let b of creatures){
+   let g=gap(c,b),r=b.age?1.05:.66;
+   if(g<r&&g>.001){let push=(r-g)*min(1,dt*12)/g;c.x+=(c.x-b.x)*push;c.z+=(c.z-b.z)*push}
+  }
+  let facing=rate?atan2(vx,vz):gap(c,a)<4.6?atan2(a.x-c.x,a.z-c.z):c.angle;
+  c.angle=turnTo(c.angle,facing,dt*10);
   pos.set(c.x,floor(c.x,c.z)+.494+.045*rate*abs(sin(c.step)),c.z)
  }
+
  if(mounting){
   c.u=clamp(c.u+dt/.69);
   pos.copy(c.start).lerp(riding?on:tmp.set(c.x,floor(c.x,c.z)+.494,c.z),smooth(c.u));
@@ -622,17 +719,24 @@ function stepChip(dt){
 }
 
 function stats(){
- const a=current(),i=a.i,awake=unlocked.has(i);
- $('count').textContent=unlocked.size;$('meta').textContent=(!awake?'Preview':isRiding()?'Chip riding':chip.mode==='foot'?'Chip on foot':a.friends.size?a.friends.size+' met':'Roaming')+'  ·  '+models[i][3].length+' bricks';
- $('name').textContent=title[i];$('act').textContent=awake?tricks[i]:'Wake ↑';$('act').disabled=a.age>0&&a.age<1;
- $('ride').hidden=$('meet').hidden=a.age!==1;
- $('ride').textContent=isRiding()?'Hop off':'Ride';
- $('ride').classList.toggle('on',isRiding());
- $('ride').setAttribute('aria-label',isRiding()?'Hop off':'Ride with Chip');
- $('ride').disabled=chip.mode==='up'||chip.mode==='down';
- $('find').textContent=unlocked.size===23?'Guide':awake?'Next →':'Next tree →';
- $('parade').style.background=parading?'#ca3827':'';$('parade').setAttribute('aria-pressed',parading)
+ const a=current(),near=gap(chip,a)<4.6,aboard=isRiding(),busy=settling();
+ $('count').textContent=unlocked.size;
+ $('ride').hidden=!aboard&&(!near||!a.age||!!trip);
+ $('ride').textContent=aboard?'Hop off':'Ride';
+ $('ride').disabled=busy||a.age!==1||!!feedFlight;
+ $('meet').hidden=!aboard;
+ $('feed').hidden=aboard||!near||a.age!==1||!!trip;
+ $('feed').disabled=!!feedFlight||busy;
+ $('act').hidden=!aboard&&(!near||a.age>0||!!trip);
+ $('act').textContent=aboard?tricks[a.i]:'Wake '+title[a.i];
+ $('act').disabled=busy;
+ $('find').hidden=aboard;
+ $('find').textContent=trip?'Stop':unlocked.size<23?'Find next':'Explore';
+ $('parade').style.background=parading?'#ffb64e':'';$('parade').setAttribute('aria-pressed',parading);
+ $('name').textContent=title[a.i];
+ $('name').hidden=!aboard;
 }
+
 function voice(i,hz){
  if(i===0||i===1||i===16){
   for(let k=1;k<=4;k++){
@@ -651,12 +755,8 @@ function voice(i,hz){
 }
 function action(){
  let a=current(),i=a.i;
- if(!unlocked.has(i)){
-  unlocked.add(i);a.age=.001;a.act=-6;a.wait=5;a.dir=yaw-angleFor(i)+side[i];
-  try{localStorage.setItem(storeKey,JSON.stringify([...unlocked]))}catch{noSave()}
-  burst(a,78);for(let j=0;j<16;j++)chirp(rand(460,1480),.07,.42,j*.07,.048,'triangle');
-  notice(unlocked.size===23?'All 23 awake! Tap the flag for a parade.':title[i]+' is waking up',1.55);stats();return
- }
+ if(!isRiding()){if(a.age===0)seek(a,'wake');else ride();return}
+ effect(a);
  if(a.age<1)return;
  a.act=time;a.showAt=time+5.2;
  const pitch=[164,85,246,128,475,512,310,862,187,335,672,580,745,683,337,927,147,99,1120,214,557,734,425][i];
@@ -664,28 +764,22 @@ function action(){
  if(i===1||i===3||i===19)for(let j=0;j<3;j++)chirp(130,.22,.29,.37*j,.12);
  burst(a,29,[2,14,15,18].includes(i)?0x9fe7fc:0,i===18?1.35:sizes[i]*a.h*.76,[0,16,18].includes(i)?1.64:0)
 }
-function angleFor(i){return ({0:-.51,3:-.18,4:-.22,5:1.17,6:-.49,7:-.65,8:.38,9:-.25,10:.33,11:-1.07,12:1.29,13:-1.16,14:-.25,15:.86,16:-1.02,17:-.43,18:-.63,19:-.83,20:-.52,21:-1.4,22:-.22})[i]??-.62}
-function choose(i,immediate=false){
- let old=current();leave(old.visit);old.wait=.45;old.target=null;selected=(i+23)%23;
- let a=current();leave(a.visit);a.target=null;a.wait=1.6;a.nextMeet=time+5;a.manualUntil=0;zoom=1;pitch=.226;orbit=false;
- yaw=a.dir-side[selected]+angleFor(selected);camMove=immediate?0:1;detail(a);callChip(a);a.showAt=time+(immediate?.15:.72);stats();
- if(immediate){focus.set(a.x,centerHeight(a),a.z);frameDist=distance(a)}
- if(!immediate){chirp(428,.107,.47);if(!a.age)notice('Swipe up to wake '+title[selected],2.6);else $('hint').style.opacity=0}
-}
 function nextTree(){
- for(let k=1;k<=23;k++)if(!unlocked.has((selected+k)%23)){choose(selected+k);return}
- guide()
+ if(trip){cancelTrip();stats();return}
+ const a=nearest(hero(),b=>!b.age);
+ if(a)seek(a,'wake');else guide()
 }
 function parade(){
- if(!parading&&!unlocked.has(selected)){notice('Wake this tree to lead the parade.');return}
- for(let e of [...visits])leave(e);parading=!parading;stats();for(const a of creatures){a.target=null;a.wait=rand(1,4)}
- notice(parading?'Parade called! Drag to lead the way.':'Everyone is free to roam.');chirp(710,.3,parading?2:.5)
+ for(let e of [...visits])leave(e);parading=!parading;stats();
+ for(let a of creatures){a.target=null;a.wait=rand(1,3)}
+ notice(parading?'Follow Chip!':'Everyone is free to roam.');chirp(710,.3,parading?2:.5)
 }
+
 function guide(){
  $('grid').replaceChildren();
  for(let a of creatures){
   let i=a.i,b=document.createElement('button');b.className=(unlocked.has(i)?'':'new ')+(selected===i?'current':'');b.dataset.n=String(i+1).padStart(2,'0');
-  b.innerHTML='<img alt="" src="'+thumbs[i]+'">'+title[i]+'<small>'+(unlocked.has(i)?'Awake':'Go wake')+'</small>';b.onclick=()=>{$('album').close();choose(i)};$('grid').append(b)
+  b.innerHTML='<img alt="" src="'+thumbs[i]+'">'+title[i]+'<small>'+(unlocked.has(i)?'Walk to':'Go wake')+'</small>';b.onclick=()=>{$('album').close();seek(a,a.age?'visit':'wake')};$('grid').append(b)
  }
  $('progress').textContent=unlocked.size+' awake  ·  '+(23-unlocked.size)+' to wake';
  $('build').textContent=selected<3?'Boxing Day ↗':'Build '+title[selected]+' ↗';
@@ -694,60 +788,67 @@ function guide(){
  $('replay').textContent='Watch '+title[selected]+' wake again';
  $('album').showModal();$('album').scrollTop=0
 }
-$('replay').onclick=()=>{
- $('album').close();let a=current();leave(a.visit);callChip(a);a.age=.001;a.target=null;a.pace=0;a.act=-6;
- burst(a,62);chirp(263,.8,2.4);stats();
-};
+$('replay').onclick=()=>{$('album').close();seek(current(),'replay')};
 function openHelp(){$('album').close();$('info').showModal()}
-$('ride').onclick=ride;$('meet').onclick=meet;$('brand').onclick=openHelp;$('book').onclick=guide;$('parade').onclick=parade;$('find').onclick=nextTree;$('act').onclick=action;$('prev').onclick=()=>choose(selected-1);$('next').onclick=()=>choose(selected+1);
+$('ride').onclick=ride;$('meet').onclick=meet;$('brand').onclick=openHelp;$('book').onclick=guide;$('parade').onclick=parade;$('find').onclick=nextTree;$('act').onclick=action;
 const keys={},pointers=new Map(),stick=$('stick'),canvas=$('yard'),ray=new T.Raycaster(),floorPlane=new T.Plane(new V(0,1,0),0);
 let dx=0,dz=0,twist=null;
 function touchFloor(x,y){
+ if(settling())return;
  ray.setFromCamera(new T.Vector2(2*x/innerWidth-1,1-2*y/innerHeight),cam);
  let closest=Infinity,pick=null;
  for(let a of creatures){
   if(!a.mesh.visible)continue;
-  let r=(sizes[a.i]*(a.age?1:.86))*.39;
-  const sp=new T.Sphere(new V(a.x,centerHeight(a),a.z),r);
-  const hit=ray.ray.intersectSphere(sp,tmp);
-  if(hit&&tmp.distanceTo(cam.position)<closest){pick=a;closest=tmp.distanceTo(cam.position)}
+  let h=(fit[a.i][4]-fit[a.i][3])*sizes[a.i]*(a.age?1:.73);
+  for(let f of [-.25,0,.25]){
+   let center=tmp.set(a.x,centerHeight(a)+h*f,a.z);
+   let t=ray.ray.distanceSqToPoint(center),range=cam.position.distanceTo(center);
+   if(t<Math.pow(max(.68,min(h*.41,1.12),range*.041),2)&&range<closest){pick=a;closest=range}
+  }
  }
- if(pick){if(pick===current()){if(chip.mode==='foot')ride();else action()}else choose(pick.i);return}
- if(!current().age){notice('Swipe up or tap Wake');return}
+ if(pick){
+  if(isRiding()&&pick===current()){action();return}
+  seek(pick,!pick.age?'wake':isRiding()?'meet':'ride');return
+ }
  if(ray.ray.intersectPlane(floorPlane,tmp)){
-  let f=min(1,26/max(.001,hypot(tmp.x,tmp.z)));leave(current().visit);current().manualUntil=time+10;
-  (chip.mode==='foot'?chip:current()).target=[tmp.x*f,tmp.z*f]
+  let f=min(1,26/max(.001,hypot(tmp.x,tmp.z)));
+  cancelTrip();leave(focusVisit);attention=0;hero().target=[tmp.x*f,tmp.z*f];ripple({x:tmp.x*f,z:tmp.z*f},0xffedac)
  }
 }
+
 function pinch(){let [a,b]=pointers.values();return {span:hypot(a.x-b.x,a.y-b.y)||1,x:(a.x+b.x)/2,y:(a.y+b.y)/2}}
 canvas.oncontextmenu=e=>e.preventDefault();
 canvas.onpointerdown=e=>{
- canvas.setPointerCapture(e.pointerId);let x=e.clientX,y=e.clientY;pointers.set(e.pointerId,{x,y,x0:x,y0:y,cam:e.button===2||e.shiftKey,done:false});
- if(pointers.size>1){twist=pinch();for(let p of pointers.values())p.done=true;release()}
+ canvas.setPointerCapture(e.pointerId);let x=e.clientX,y=e.clientY;pointers.set(e.pointerId,{x,y,x0:x,y0:y,cam:e.button===2||e.shiftKey||x>innerWidth*.57,done:false});
+ if(pointers.size===2){
+  let [a,b]=pointers.values();
+  if(a.cam===b.cam||(!dx&&!dz&&!a.done)){twist=pinch();for(let p of pointers.values())p.done=true;release()}
+ }
 };
-function turn(x,y){yaw-=.008*x;pitch=clamp(pitch+.006*y,.08,1.21);orbit=true}
+function turn(x,y){lookUntil=time+4;yaw-=.008*x;pitch=clamp(pitch+.006*y,.08,1.21);orbit=true}
 canvas.onpointermove=e=>{
  let p=pointers.get(e.pointerId);if(!p)return;
  const mx=e.clientX-p.x,my=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
- if(pointers.size>=2){let t=pinch();turn(t.x-twist.x,t.y-twist.y);zoom=clamp(zoom*twist.span/t.span,.45,2.24);twist=t;return}
- if(p.done)return;
+ if(pointers.size>=2&&twist){let t=pinch();turn(t.x-twist.x,t.y-twist.y);zoom=clamp(zoom*twist.span/t.span,.45,2.24);twist=t;return}
+ if(p.done&&!p.cam)return;
  let x=p.x-p.x0,y=p.y-p.y0,d=hypot(x,y);
- if(p.cam){turn(mx,my);return}
- if(!current().age){if(y< -38&&abs(y)>abs(x)){p.done=true;action()}return}
+ if(p.cam){if(hypot(p.x-p.x0,p.y-p.y0)>7){p.done=true;turn(mx,my)}return}
+
+ if(d<=7){release();return}
  if(d>7){
-  dx=x/max(d,44);dz=y/max(d,44);current().target=null;
+  p.moved=true;dx=x/max(d,44);dz=y/max(d,44);if(isRiding())current().target=null;
   stick.style.cssText='display:block;left:'+(p.x0-48)+'px;top:'+(p.y0-48)+'px';stick.firstElementChild.style.transform='translate('+34*dx+'px,'+34*dz+'px)'
  }
 };
 function release(){dx=dz=0;stick.style.display='none'}
-function end(e){let p=pointers.get(e.pointerId);pointers.delete(e.pointerId);release();if(p&&!p.cam&&!p.done&&e.type==='pointerup'&&hypot(e.clientX-p.x0,e.clientY-p.y0)<9)touchFloor(p.x,p.y)}
+function end(e){let p=pointers.get(e.pointerId);pointers.delete(e.pointerId);if(!p)return;if(!p.cam||twist)release();if(pointers.size<2)twist=null;if(!p.done&&!p.moved&&e.type==='pointerup'&&hypot(e.clientX-p.x0,e.clientY-p.y0)<9)touchFloor(p.x,p.y)}
 canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=end;
 canvas.onwheel=e=>{zoom=clamp(zoom*Math.exp(e.deltaY*.001),.45,2.24);e.preventDefault()};
 addEventListener('blur',()=>{release();pointers.clear();for(let k in keys)keys[k]=false});
 addEventListener('keydown',e=>{
  if(document.querySelector('dialog[open]'))return;
  let k=e.key.toLowerCase();keys[k]=true;if(e.repeat)return;audioStart();
- if(k===' '){e.preventDefault();action()}else if(k==='n')nextTree();else if(k==='p')parade();else if(k==='r')ride();else if(k==='m')meet()
+ if(k===' '){e.preventDefault();action()}else if(k==='n')nextTree();else if(k==='p')parade();else if(k==='r')ride();else if(k==='m')meet();else if(k==='f')feed()
 });
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 // The paths through the five bridges are shared by wanderers, visitors and the parade.
@@ -802,23 +903,23 @@ function pair(a,b,manual){
  let type=manual?meetNumber++%3:Math.floor(rnd()*3);
  let e={a,b,manual,type,at:time,started:null,beat:0,toy:toys.find(t=>!visits.some(v=>v.toy===t))};
  a.visit=b.visit=e;a.target=b.target=null;a.last=b.i;b.last=a.i;visits.push(e);
- if(a===current()||b===current()){focusVisit=e;notice(title[a.i]+' calls '+title[b.i],2);chirp(680,.32,1.5)}
+ if(manual){focusVisit=e;notice(title[a.i]+' calls '+title[b.i],2);chirp(680,.32,1.5)}
  return e
 }
 function meet(){
- let a=current();if(a.age<1)return;
+ let a=current();if(a.age<1||settling())return;cancelTrip();
  if(parading)parade();
  let candidates=creatures.filter(b=>b!==a&&b.age===1).sort((b,c)=>gap(a,b)-gap(a,c));
  let b=candidates.find(b=>!b.visit&&b.i!==a.last&&gap(a,b)<12)||candidates.find(b=>b.i!==a.last)||candidates[0];
  if(!b)return;
- if(chip.mode==='foot')callChip(a);
+ if(chip.mode==='foot'&&gap(chip,a)>4.6){seek(a,'meet');return}
  if(a.visit)leave(a.visit);
  pair(a,b,true);stats()
 }
 function greeting(dt){
  if(!parading&&time>=autoAt){
   autoAt=time+1.65;
-  let free=creatures.filter(a=>a.age===1&&!a.visit&&time>=(a.nextMeet||0)&&!(a===current()&&(isRiding()||chip.mode==='foot'||time<(a.manualUntil||0))));
+  let free=creatures.filter(a=>a.age===1&&!a.visit&&a!==trip?.a&&a!==feedFlight?.a&&a!==follower&&time>=(a.nextMeet||0)&&!(a===current()&&(isRiding()||chip.mode==='foot'||time<(a.manualUntil||0))));
   for(let a of free){
    let b=free.filter(b=>a!==b&&gap(a,b)<7.3).sort((u,v)=>gap(a,u)-gap(a,v))[0];
    if(b){pair(a,b,false);break}
@@ -864,13 +965,29 @@ function move(dt){
  greeting(dt);
  for(let a of creatures){
   const primary=a===leader,onFoot=primary&&chip.mode==='foot',direct=primary&&!onFoot;
-  if(a.i>=3&&primary&&time>=a.showAt&&(a.age===1||a.age===0)&&!a.visit){
+  if(a.i>=3&&primary&&onFoot&&time>=a.showAt&&a.age===1&&!a.visit&&!trip){
    a.act=time;a.showAt=time+5.9
   }
-  if(a.age===0)continue;
+  if(a.echo&&time>a.echo){
+   a.act=time;burst(a,12);a.echo=0;
+   ripple(a,0xffe595,1.9);a.respondUntil=time+1.24
+  }
+  if(a.age===0){
+   // Before waking, each little build wanders in a small patch near home.
+   let d=gap(a,hero()),paused=a===trip?.a||d<3.35;
+   if(!paused){
+    let t=.54*time+a.phase,x=a.home[0]+1.26*sin(t),z=a.home[1]+.89*sin(t*2),dist=hypot(x-a.x,z-a.z);
+    a.dir=turnTo(a.dir,atan2(x-a.x,z-a.z),dt*3.4);
+    let step=min(dist,.83*dt);a.x+=step*sin(a.dir);a.z+=step*cos(a.dir);a.step+=step*4.72;
+    a.pace=mix(a.pace,min(1,dist*5),clamp(dt*7))
+   }else{
+    a.pace*=Math.exp(-dt*9);a.dir=turnTo(a.dir,atan2(hero().x-a.x,hero().z-a.z),dt*2)
+   }
+   continue
+  }
   if(a.age<1){
    a.age=min(1,a.age+dt/1.12);
-   if(a.age===1){a.act=time;a.showAt=time+5.2;a.wait=.25;chirp(660,.55,1.6);burst(a,32);if(primary)stats()}
+   if(a.age===1){a.act=time;a.showAt=time+5.2;a.wait=4;flower(a);chirp(660,.55,1.6);burst(a,32);if(primary)stats()}
    continue
   }
   let vx=0,vz=0,run=0,speed=4.75,stop=.13,goal=null,path=true,face=null;
@@ -880,16 +997,23 @@ function move(dt){
    face=atan2(b.x-a.x,b.z-a.z);
    if(e.started===null){
     stop=3.28;speed=e.manual?4.35:1.7;
-    if(!primary||!isRiding())goal=[b.x,b.z];else speed=0
+    if(!primary||!e.manual)goal=[b.x,b.z];else speed=0
    }else if(e.type===1)face+=.63*sin(5*(time-e.started));
   }else if(direct&&manual>.02){
-   [vx,vz]=input;run=min(1,manual);if(a.i===19&&time-a.act<1.9)speed=8.2
-  }else if(parading&&!primary){
-   let prev=order[order.indexOf(a)-1];goal=[prev.x,prev.z];stop=3.14;speed=6.65
-  }else if(onFoot){
-   goal=[chip.x,chip.z];stop=2.1;speed=4.5
-  }else if(direct&&(isRiding()||time<(a.manualUntil||0))){
-   goal=a.target;path=false;
+   [vx,vz]=input;run=min(1,manual);if(time<a.dash)speed=a.i===19?9.7:7.4
+  }else if(direct&&isRiding()){
+   speed=trip?6.85:5.25;goal=a.target;path=false;
+  }else if(a===trip?.a||a===feedFlight?.a){
+   if(gap(hero(),a)<5)face=atan2(hero().x-a.x,hero().z-a.z)
+  }else if(a.source&&time<a.respondUntil){
+   face=atan2(a.source.x-a.x,a.source.z-a.z)
+  }else if(parading){
+   let prev=onFoot?chip:order[order.indexOf(a)-1];goal=[prev.x,prev.z];stop=onFoot?2.2:3.14;speed=6.65
+  }else if(a===follower){
+   goal=[chip.x,chip.z];stop=2.16;speed=5.15;
+   if(gap(chip,a)<2.5)face=atan2(chip.x-a.x,chip.z-a.z)
+  }else if(onFoot&&gap(chip,a)<3.65&&chip.walk<.2&&time<attention){
+   face=atan2(chip.x-a.x,chip.z-a.z)
   }else{
    speed=a.i===10?.92:a.i===19?2.73:1.57;
    a.wait-=dt;
@@ -913,14 +1037,18 @@ function move(dt){
    const gait=a.i===2||a.i===20?.34+.96*abs(sin(a.step)) : 1;
    travelled=amount*gait;a.x+=sin(a.dir)*travelled;a.z+=cos(a.dir)*travelled;
    a.step+=travelled*(a.i===19?2.7:a.i===2?2.1:3.74);
-   if(primary&&isRiding()&&Math.floor(a.step/pi)!==a.footfall){
-    a.footfall=Math.floor(a.step/pi);chirp(floor(a.x,a.z)<-.2?393:142,.092,.32,0,.026,'triangle')
+   if((primary&&isRiding()||gap(a,hero())<8)&&Math.floor(a.step/pi)!==a.footfall){
+    a.footfall=Math.floor(a.step/pi);printStep(a,a.dir,.39);if(primary&&isRiding())chirp(floor(a.x,a.z)<-.2?393:142,.092,.32,0,.026,'triangle')
    }
   }else if(face!=null)a.dir=turnTo(a.dir,face,dt*6.6);
   a.pace=mix(a.pace,travelled>.001?min(1,run*1.38):0,1-Math.exp(-dt*12));
-  for(let b of creatures)if(a!==b&&(!primary||!b.age||a.visit)){
+  for(let b of creatures)if(a!==b&&(!direct||!b.age||a.visit)){
    let x=a.x-b.x,z=a.z-b.z,d=hypot(x,z),sep=a.visit&&a.visit===b.visit?3.05:2.47;
+   if(trip&&a===hero())sep=1.4;
    if(d<sep&&d>.001){let w=(sep-d)*min(1,dt*6)/d;a.x+=x*w;a.z+=z*w}
+  }
+  if(chip.mode==='foot'&&a!==trip?.a&&gap(chip,a)<1.38&&gap(a,chip)>.01){
+   let r=(1.38-gap(chip,a))*clamp(dt*9)/gap(chip,a);a.x+=(a.x-chip.x)*r;a.z+=(a.z-chip.z)*r
   }
   limitWorld(a)
  }
@@ -928,62 +1056,182 @@ function move(dt){
 
 function centerHeight(a){
  const h=fit[a.i],top=h[4]-h[3];
- return (a.base??floor(a.x,a.z))+sizes[a.i]*top*.48*mix(.86,1,a.age)+.09+(a===current()&&isRiding()?.39:0)
+ return (a.base??floor(a.x,a.z))+sizes[a.i]*top*.48*mix(.73,1,a.age)+.09+(a===current()&&isRiding()?.39:0)
 }
-function distance(a){
- let w=sizes[a.i]*mix(.90,1,a.age),h=w*(fit[a.i][4]-fit[a.i][3])+(isRiding()?1.24:0);
- return max(5.25,(w*([3,4,7,9,11,21].includes(a.i)?.436:([5,6,8,14,17,18].includes(a.i)?.62:.55))/cam.aspect+.09*w)/.384,(h*.8+.52)/.384)*zoom*(isRiding()?1.08:1)
+// Physical traces, treats and flowers share the same surface as the actors.
+const prints=new T.InstancedMesh(disk,new T.MeshBasicMaterial({color:0x527341,transparent:true,opacity:.64,depthWrite:false}),104);
+prints.frustumCulled=false;prints.count=0;scene.add(prints);
+const steps=[],waves=Array.from({length:14},()=>{
+ const m=new T.Mesh(new T.RingGeometry(.94,1,36),new T.MeshBasicMaterial({transparent:true,depthWrite:false,side:T.DoubleSide}));
+ m.rotation.x=-pi/2;m.visible=false;scene.add(m);return m
+});
+let wi=0;
+function ripple(p,tint=0xd5ffff,radius=1.32){
+ const m=waves[wi++%waves.length];
+ m.position.set(p.x,floor(p.x,p.z)+.094,p.z);m.userData={start:time,radius};m.visible=true;m.material.color.setHex(tint)
 }
+function printStep(p,angle,r){
+ if(floor(p.x,p.z)<-.2){ripple(p);return}
+ let w=r*(p.footfall%2?1:-1),x=p.x+cos(angle)*w,z=p.z-sin(angle)*w;
+ if(floor(x,z)!==0)return;
+ steps.push({x,z,angle,r,t:time});if(steps.length>104)steps.shift()
+}
+function fruitMesh(){
+ let g=new T.Group();
+ for(let [x,y,d,h,c,z] of [[0,0,.4,.38,0xff4214,0],[.04,.2,.055,.16,0x683624,-.12],[-.062,.238,.18,.08,0x8acf4c,-.38],[.1,.077,.096,.105,0xffce63,.12]]){
+  let b=new T.Mesh(cube,new T.MeshLambertMaterial({color:c}));b.position.set(x,y,c===0xffce63?.17:0);b.rotation.z=z;b.scale.set(d,h,d*.9);g.add(b)
+ }
+ g.visible=false;scene.add(g);return g
+}
+const apple=fruitMesh(),fruitStart=new V(),mouth=new V();
+function feed(){
+ const a=current();
+ if(feedFlight||isRiding()||settling()||a.age!==1)return;
+ if(gap(chip,a)>3.7){seek(a,'feed');return}
+ leave(a.visit);a.target=null;a.wait=3;a.nextMeet=time+6;attention=time+3.2;footLock=time+1.6;
+ fruitStart.copy(chip.root.position);fruitStart.y+=.41;feedFlight={a,start:time};apple.visible=true;
+ chirp(467,.32,1.81);stats()
+}
+const blooms=Array.from({length:23},blossom);
+function flower(a){
+ const m=blooms[a.i],ang=a.dir+1.27;
+ m.position.set(a.x+1.18*sin(ang),.24,a.z+1.18*cos(ang));
+ m.position.y=floor(m.position.x,m.position.z)+.265;
+ m.visible=true;m.userData.start=time
+}
+function nature(dt){
+ for(let m of waves)if(m.visible){
+  let t=(time-m.userData.start)/.93;m.visible=t<1;m.material.opacity=.79*(1-t);m.scale.setScalar(.18+t*m.userData.radius)
+ }
+ while(steps.length&&steps[0].t<time-5.4)steps.shift();
+ prints.count=steps.length;
+ steps.forEach(({x,z,angle,r,t},i)=>{
+  let k=r*clamp(5.4-time+t);
+  obj.position.set(x,.044,z);obj.rotation.set(0,angle,0);obj.scale.set(k,.012,k*1.56);obj.updateMatrix();prints.setMatrixAt(i,obj.matrix)
+ });prints.instanceMatrix.needsUpdate=true;
+ for(let m of blooms)if(m.visible){
+  m.rotation.set(-.53,yaw,.1*sin(time*1.3),'YXZ');m.scale.setScalar(.86*smooth((time-m.userData.start)*2))
+ }
+ if(feedFlight){
+  const {a,start}=feedFlight,u=clamp((time-start)/1.03);
+  let theta=atan2(chip.x-a.x,chip.z-a.z);a.dir=turnTo(a.dir,theta,dt*7);
+  mouth.set(a.x+sin(theta)*.86,centerHeight(a)+.15,a.z+cos(theta)*.86);
+  apple.position.lerpVectors(fruitStart,mouth,u);apple.position.y+=1.26*sin(u*pi);
+  apple.rotation.set(3*u,5*u,0);chip.arms[1].rotation.x=-1.6*sin(pi*u);
+  if(u===1){
+   apple.visible=false;feedFlight=null;a.act=time;follower=a;a.fed=time;flower(a);burst(a,14,0xff725a,mouth.y);
+   chirp(218,.13,.36);voice(a.i,433);notice(title[a.i]+' follows Chip',2.2);stats()
+  }
+ }
+}
+function effect(a){
+ const wet=[2,14,15,18].includes(a.i),fast=[3,5,19,20].includes(a.i);
+ if(fast)a.dash=time+1.92;
+ ripple(a,wet?0xa2efff:0xffdc72,6.2);
+ for(let b of creatures){
+  if(b===a||gap(a,b)>6.5)continue;
+  if(!b.age){wake(b);continue}
+  if(b.age===1&&!b.visit){
+   b.echo=time+.14*gap(a,b);b.source=a;
+   b.target=null;b.wait=2
+  }
+ }
+ if(wet)flower(a)
+}
+
 function resize(){
  cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();
- renderer.setPixelRatio(min(devicePixelRatio,1.8,Math.sqrt(1600000/innerWidth/innerHeight)));renderer.setSize(innerWidth,innerHeight,false)
+ renderer.setPixelRatio(min(devicePixelRatio,1.6,Math.sqrt(1120000/innerWidth/innerHeight)));renderer.setSize(innerWidth,innerHeight,false)
 }
 function camera(dt){
- let a=current(),f=1-Math.exp(-dt*7);
- aim.set(a.x,centerHeight(a),a.z);
- let dist=distance(a),partner=null;
- if(focusVisit){
-  partner=focusVisit.a===a?focusVisit.b:focusVisit.a;
-  let sep=gap(a,partner);
-  if(sep<12){
-   let u=1-smooth((sep-6)/6);
-   aim.lerp(tmp.set(partner.x,centerHeight(partner),partner.z),.5*u);
-   let theta=atan2(partner.z-a.z,partner.x-a.x);
-   if(!orbit){let want=-theta;if(!(a.i===3&&isRiding())&&cos(want-yaw)<0)want+=pi;yaw=turnTo(yaw,want,dt*3*u)}
-   dist=mix(dist,max(dist,(sep+4.32)/(.70*min(1.45,cam.aspect))),u)
-  }
- }else if(chip.mode==='foot'){
-  aim.lerp(tmp.set(chip.x,floor(chip.x,chip.z)+.91,chip.z),.56);dist=max(dist,(min(5,gap(chip,a))+3.45)/(.72*cam.aspect))
+ const a=current(),p=hero(),riding=isRiding(),d=gap(chip,a),v=focusVisit;
+ let partner=null,wide=min(1.3,cam.aspect),h=fit[a.i],tall=sizes[a.i]*(h[4]-h[3]);
+ let length=max(5.65,3.73/wide),y=floor(p.x,p.z)+1.16,look=.64;
+ if(trip&&time>lookUntil){
+  const [x,z]=p.target||[trip.a.x,trip.a.z];
+  if(hypot(x-p.x,z-p.z)>.35)yaw=turnTo(yaw,atan2(p.x-x,p.z-z),dt*3.9)
  }
- focus.lerp(aim,f);frameDist=mix(frameDist,dist,f);
- camMove=max(0,camMove-dt*1.35);
- const d=frameDist+sin(pi*camMove)*4;
- cam.position.set(focus.x+d*cos(pitch)*sin(yaw),focus.y+d*sin(pitch)+sin(pi*camMove)*4,focus.z+d*cos(pitch)*cos(yaw));
- cam.lookAt(focus);cam.setViewOffset(innerWidth,innerHeight,0,innerHeight*(innerHeight<540?.012:.045),innerWidth,innerHeight);
- sky.position.copy(cam.position);
+ aim.set(p.x-look*sin(yaw),y,p.z-look*cos(yaw));
+ if(riding){
+  length=max((tall+1)*1.94,4.25/wide,6.5);aim.set(a.x-.34*sin(yaw),centerHeight(a)+.11,a.z-.34*cos(yaw));
+ }else if(!trip&&d<4.8&&time>headingUntil){
+  let u=(1-smooth((d-2.55)/2.25))*(time<attention?1:.65);
+  aim.lerp(tmp.set(a.x,centerHeight(a),a.z),u*.49);
+  length=mix(length,max(length,(d+2.4)/(.72*wide),tall*1.94),u*.84)
+ }
+ if(v){
+  partner=v.a===a?v.b:v.a;
+  let sep=gap(a,partner);
+  if(sep<10){
+   let u=1-smooth((sep-5)/5);
+   aim.lerp(tmp.set((a.x+partner.x)*.5,(centerHeight(a)+centerHeight(partner))*.5,(a.z+partner.z)*.5),u);
+   let theta=atan2(partner.z-a.z,partner.x-a.x);
+   if(time>lookUntil){let want=-theta;if(!(a.i===3&&riding)&&cos(want-yaw)<0)want+=pi;yaw=turnTo(yaw,want,dt*3*u)}
+   length=mix(length,max(length,(sep+3.42)/(.72*wide)),u)
+  }
+ }
+ let f=1-Math.exp(-dt*9);
+ focus.lerp(aim,f);frameDist=mix(frameDist,length*zoom,f);
+ const camD=frameDist;
+ cam.position.set(focus.x+camD*cos(pitch)*sin(yaw),focus.y+camD*sin(pitch),focus.z+camD*cos(pitch)*cos(yaw));
+ cam.lookAt(focus);cam.updateMatrixWorld();sky.position.copy(cam.position);
  for(let o of scenery){
-   let x=o.x-focus.x,z=o.z-focus.z,across=abs(x*cos(yaw)-z*sin(yaw)),along=x*sin(yaw)+z*cos(yaw);
-   o.mesh.visible=!(along>-(o.r+1.55)&&along<d*cos(pitch)+o.r&&across<o.r+1.84)&&hypot(x,z)>o.r+2.14
+  let x=o.x-focus.x,z=o.z-focus.z,across=abs(x*cos(yaw)-z*sin(yaw)),along=x*sin(yaw)+z*cos(yaw);
+  o.mesh.visible=!(along>.6&&along<camD*cos(pitch)+o.r&&across<o.r*.91+(v?3.45:.76))
  }
  for(let b of creatures){
   if(b!==a)b.mesh.geometry=b.mid||b.low;
-  let x=b.x-focus.x,z=b.z-focus.z,along=x*sin(yaw)+z*cos(yaw),near=along>-9.5&&abs(x*cos(yaw)-z*sin(yaw))<2.38&&along<d+1;
-  b.mesh.visible=b===a||b===partner||(!near&&hypot(x,z)<29);b.shadow.visible=b.mesh.visible
+  let x=b.x-focus.x,z=b.z-focus.z,along=x*sin(yaw)+z*cos(yaw),cross=abs(x*cos(yaw)-z*sin(yaw));
+  b.mesh.visible=b===a||b===partner||b===trip?.a||b===follower||hypot(x,z)<31&&along<camD+2;
+  b.shadow.visible=b.mesh.visible;
+  let occludes=along>.76&&along<camD&&cross<1.12&&b!==partner&&!(b===a&&riding);
+  b.mesh.material.uniforms.fade.value=occludes?clamp((cross-.4)*1.1+.29,.29,1):1;
  }
- if(!camMove)companions(a);
+ companions(a);
 }
-addEventListener('resize',resize);resize();
-const entry=creatures.find(a=>a.id===new URLSearchParams(location.search).get('build'));
-choose(entry?.i??0,true);
+
+addEventListener('resize',resize);const trail=new T.InstancedMesh(stone,new T.MeshBasicMaterial({color:0xffcc40}),20);
+trail.frustumCulled=false;trail.count=0;scene.add(trail);
+function signs(){
+ let p=hero(),a=trip?.a||current(),d=gap(p,a),pin=$('pin');
+ trail.count=0;
+ if(trip&&p.target){
+  let [x,z]=p.target,l=hypot(x-p.x,z-p.z);
+  for(let i=0;i<20;i++){
+   let s=(i+time*1.72%1)*.74+.6;if(s>=l)break;
+   let r=s/l,X=mix(p.x,x,r),Z=mix(p.z,z,r);
+   obj.position.set(X,floor(X,Z)+.17+.074*sin(time*3+i),Z);obj.scale.setScalar(.19);obj.rotation.set(time,i*3,0);obj.updateMatrix();trail.setMatrixAt(trail.count++,obj.matrix)
+  }
+  trail.instanceMatrix.needsUpdate=true
+ }
+ pin.hidden=!(trip||(!isRiding()&&!focusVisit&&!settling()&&!feedFlight&&d<4.6&&chip.walk<.53));
+ if(pin.hidden)return;
+ let y=(a.base||0)+(fit[a.i][4]-fit[a.i][3])*sizes[a.i]*mix(.73,1,a.age)+.46;
+ tmp.set(a.x,y,a.z).project(cam);
+ if(tmp.z>1||tmp.z<0||abs(tmp.x)>1.05||tmp.y<-.7){pin.hidden=true;return}
+ let px=clamp((tmp.x+1)*.5*innerWidth,90,innerWidth-90),py=clamp((1-tmp.y)*.5*innerHeight,innerHeight<540?93:124,innerHeight-127);
+ pin.style.transform='translate('+Math.round(px)+'px,'+Math.round(py)+'px) translate(-50%,-100%)';
+ let label=title[a.i]+(trip?'  ·  '+Math.ceil(d)+' m':a.age===0?'  ·  Wake':a.age<1?' …':'');
+ if(pin.textContent!==label)pin.textContent=label
+}
+$('pin').onclick=()=>{if(!trip)seek(current(),current().age?'ride':'wake')};
+$('feed').onclick=feed;
+const entry=creatures.find(a=>a.id===new URLSearchParams(location.search).get('build'))||creatures[0];
+selectResident(entry);detail(entry);
+chip.mode='foot';chip.x=entry.x+1.32;chip.z=entry.z+1.57;chip.angle=-2.4;
+chip.root.position.set(chip.x,.494,chip.z);
+entry.dir=.48;entry.wait=5;entry.nextMeet=5;attention=5;
+yaw=.05;pitch=.30;resize();stats();camera(1);
+
 let last=0;
 function loop(stamp){
  requestAnimationFrame(loop);let dt=min(.065,(stamp-last)*.001);last=stamp;
  if(document.hidden||document.querySelector('dialog[open]'))return;
  time+=dt;if(time>noticeEnd)$('hint').style.opacity=0;
- move(dt);camera(dt);
+ navigate(dt);move(dt);camera(dt);
  for(let a of creatures)if(a.mesh.visible)pose(a);
- stepChip(dt);wind();sparks();renderer.render(scene,cam)
+ stepChip(dt);nature(dt);signs();wind();sparks();renderer.render(scene,cam)
 }
-notice(!current().age?'Swipe up to wake '+title[selected]:unlocked.size===23?'All 23 awake  ·  Tap the flag for a parade':'Tap Ride to steer with Chip  ·  Meet a friend',6);
+notice('Drag left to walk  ·  Drag right to look',4);
 loop(0);$('loading').hidden=true;
 </script></body></html>
