@@ -2673,7 +2673,7 @@ function newPrint(j){
  v.controls=false;v.disablePictureInPicture=true;v.disableRemotePlayback=true
  v.className='filmPrint';v.setAttribute('playsinline','');v.setAttribute('muted','')
  v.preload='auto';v.setAttribute('aria-label','LEGO '+archiveTitles[j])
- v.dataset.cue=j;v.src='./prints/'+pad(j+1)+'.mp4'
+ v.dataset.cue=j;v.src='./prints/'+pad(j+1)+'.mp4?v=tide2'
  return v
 }
 function clearPrint(){
