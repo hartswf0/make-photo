@@ -2008,8 +2008,185 @@ const flair=(()=>{
   get leader(){return leader},get record(){return record},get total(){return total}}
 })();
 
-// The fourth wall is a two-way gesture. No microphone, speech recognition,
-// identity inference or camera recording. Each named seat owns its own history.
+// One utterance belongs to a single possession. Only a topic and a short,
+// whitelisted phrase survive recognition. Never put speech in a replay.
+const backchat=(()=>{
+ const button=$('mic'),bar=$('comeback'),input=$('retort'),label=$('hear');
+ let session=null,story=null,history=new WeakMap(),bubbleTimer;
+ const rules=[
+  [3,/\b(?:sorry|my bad|apologies|i apologize|forgive me|my fault|i take it back)\b/],
+  [12,/\b(?:shut (?:the (?:hell|fuck) )?up|be quiet|zip it|shush|shut it)\b/],
+  [9,/\b(?:lagging|laggy|lag|bad controls|the (?:phone|screen|controller|mic)|my (?:phone|screen|controller))\b/],
+  [5,/\b(?:rigged|you cheat(?:ed|ing)?|cheater|cheating|unfair|not fair|bullshit|fixed game|game is broken)\b/],
+  [6,/\b(?:help(?: me)?|a hint|what do i do|what now|how do i|show me|i'm stuck|i am stuck|too hard|not (?:that |so )?easy)\b/],
+  [8,/\b(?:i (?:give up|quit|surrender)|i'm (?:out|done)|we quit|i am done)\b/],
+  [4,/\b(?:love you|love this|thank you|thanks|good job|you rock|you're (?:cute|great|amazing)|best friend|well done|nice one)\b/],
+  [14,/\b(?:i (?:promise|swear)|i won't (?:drop|throw) you|trust me|i got you)\b/],
+  [2,/\b(?:too easy|so easy|piece of cake|easy|can't lose|i never lose|i got this|i'm the best|i am the best|i'm a god|i'm better|i'm winning|i win|watch this|no problem|i'll win|i will win|i can do (?:this|it))\b/],
+  [10,/\b(?:ugly|hideous|funny looking|look like trash)\b/],
+  [11,/\b(?:you scared|chicken|coward|scared|afraid|you afraid)\b/],
+  [7,/\b(?:i dare you|try me|bring it(?: on)?|fight me|make me|let's go|bet|you wish|come at me|do it|prove it|i'll (?:beat|destroy|wreck|throw) you|you're going down|i'll kick your ass)\b/],
+  [0,/\b(?:you (?:really )?suck|sucks|suck|you stink|you lose|loser|losers|trash|garbage|dumb|idiot|stupid|pathetic|moron|clown|terrible|useless|lame|the worst|hate you|shut your mouth|a joke)\b/],
+  [13,/\b(?:crab|crabby|crabs|lobster|shellfish)\b/],
+  [1,/\b(?:fuck(?:ing|er|ed)?(?: you| off)?|motherfucker|shit(?:ty|head)?|piss off|bitch|damn|asshole|ass|hell|screw you|bite me|kiss my ass|bastard|crap|dick|wanker|suck it)\b/],
+  [15,/\b(?:hello|hi|hey|yo|testing|can you hear me|what's up|good morning)\b/]
+ ];
+ function parse(text){
+  const line=text.toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z'*]+/g,' ').trim();
+  for(const [id,pattern] of rules){
+   const match=line.match(pattern);
+   if(match)return {id,phrase:match[0],coarse:/fuck|ass\b|shit|hell|bitch|damn|bastard|dick|crap|piss|wanker|asshole/.test(match[0])}
+  }
+  // Some speech services mask profanity. Do not try to reconstruct it.
+  return {id:/\*{2,}/.test(line)?1:17,phrase:'',coarse:false}
+ }
+ const canPlay=()=>!!(A?.hands&&!watch&&!nav&&!director.open&&!party.waiting&&!document.hidden&&!flair.replaying&&A.finish===null&&!rush.turn?.done);
+ function quote(record){
+  return record?.phrase&&(!record.coarse||audience.spicy)?'“'+record.phrase+'”':''
+ }
+ function clearBubble(){
+  clearTimeout(bubbleTimer);$('heard').hidden=true;$('heard').textContent=''
+ }
+ function bubble(text){
+  clearBubble();
+  if(!text)return;
+  $('heard').textContent=text;$('heard').hidden=false;
+  bubbleTimer=setTimeout(clearBubble,2250)
+ }
+ function recall(){
+  const who=director.who();
+  if(!who||!party.active())return;
+  const prev=history.get(who);
+  if(!prev||prev.seat===party.seat)return;
+  const id=prev.id;
+  if(id===2)return ['reply',25];
+  if(id===9)return ['relay',24];
+  if(id===5)return ['relay',25];
+  if(id===4)return ['relay',26];
+  if(id===6)return ['reply',27];
+  if(prev.phrase==='loser')return ['reply',24];
+  if([0,1,7].includes(id)&&audience.spicy)return ['reply',23];
+  return ['relay',27]
+ }
+ function receive(text){
+  if(!text.trim()||!canPlay())return;
+  clicks.wake();
+  const record=parse(text),id=record.id;
+  const who=party.active()?director.who():null;
+  const old=story||history.get(who);
+  const repeats=old?.id===id&&record.phrase===old.phrase?(old.repeats||1)+1:1;
+  const spice=audience.spicy;
+  story={...record,repeats,seat:party.seat,scene:A.i};
+  if(who)history.set(who,story);
+  let n=id;
+  if(id===17)n=[17,18,19,28,29][(repeats-1)%5];
+  else if(repeats%3===2)n=16;
+  else if(repeats%3===0)n=29;
+  else if(spice){
+   if(id===1)n=/fuck|off|ass|bitch/.test(record.phrase)?20:19;
+   if(id===2)n=21;
+   if(id===3&&audience.state.m.throws)n=22
+  }
+  const row=id===4&&repeats===2?['relay',28]:['reply',n];
+  audience.retort(row,id);
+  bubble(quote(story)|| (id===1?'#!@%':'…?!'))
+ }
+ function passLine(){
+  if(!story||story.seat!==party.seat)return;
+  let id=story.id;
+  if(id===13&&(A.i!==1||story.scene!==1))id=7;
+  if(id===0&&!story.phrase.includes('loser'))id=7;
+  if(id===17)id=18;
+  if(audience.spicy){
+   if([0,1,7,10,11,12].includes(id))id=20;
+   else if(id===2)id=21;
+   else if(id===3&&audience.state.m.throws)id=22
+  }
+  if(story.repeats>1&&id<20&&id!==2)id=16;
+  return ['relay',id]
+ }
+ function close(){
+  const s=session;if(!s)return;
+  session=null;clearTimeout(s.timer);
+  if(s.rec)try{s.rec.abort()}catch{}
+  bar.hidden=true;input.blur();input.value='';label.textContent='';
+  button.setAttribute('aria-pressed','false');last=0;armed=nod=doing=false;keys.clear()
+ }
+ function cancel(){close();clearBubble()}
+ function reset(){cancel();history=new WeakMap();story=null}
+ function change(){cancel();story=null}
+ function sync(){
+  const hide=!canPlay();
+  if(button.hidden!==hide)button.hidden=hide;
+  if(hide&&!$('heard').hidden)clearBubble();
+  if(session&&(hide||A!==session.scene||session.seat!==party.seat))close()
+ }
+ function start(){
+  if(session){close();return}
+  if(!canPlay()||finger)return;
+  director.quiet();clicks.stop();clicks.prepareTalk();clearBubble();keys.clear();armed=nod=doing=false;
+  const s=session={scene:A,seat:party.seat};
+  button.setAttribute('aria-pressed','true');bar.hidden=false;
+  const live=()=>s===session&&s.scene===A&&s.seat===party.seat&&canPlay();
+  function fallback(message){
+   if(!live())return;
+   clearTimeout(s.timer);
+   const rec=s.rec;s.rec=null;if(rec)try{rec.abort()}catch{}
+   s.typing=true;label.textContent=message;
+   input.hidden=$('say').hidden=false;$('keyboard').hidden=true;
+   input.focus({preventScroll:true})
+  }
+  s.type=()=>fallback('Type it or use keyboard dictation');
+  const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!Speech){fallback('Use your keyboard mic or type');return}
+  input.hidden=$('say').hidden=true;$('keyboard').hidden=false;
+  label.textContent='Allow speech · Browser may process audio online';
+  try{
+   const rec=s.rec=new Speech();
+   rec.lang='en-US';rec.continuous=false;rec.interimResults=true;rec.maxAlternatives=1;
+   const active=()=>live()&&s.rec===rec;
+   function timeout(ms){
+    clearTimeout(s.timer);
+    s.timer=setTimeout(()=>{if(active())fallback('No speech detected · Try dictation')},ms)
+   }
+   rec.onstart=()=>{if(active()){label.textContent='Listening…';timeout(8500)}};
+   rec.onspeechstart=()=>{if(active())label.textContent='Go on…'};
+   rec.onresult=e=>{
+    if(!active())return;
+    for(let j=e.resultIndex||0;j<e.results.length;j++){
+     const hit=e.results[j];
+     if(!hit.isFinal){label.textContent='Got you…';continue}
+     const words=hit[0]?.transcript?.trim();
+     if(!words){fallback('Missed that · Say it with your keyboard');return}
+     close();receive(words);return
+    }
+   };
+   rec.onerror=e=>{
+    if(!active())return;
+    if(e.error==='aborted'){fallback('Listening stopped');return}
+    fallback(({'not-allowed':'Mic blocked','service-not-allowed':'Speech unavailable','audio-capture':'No mic','no-speech':'Missed that',network:'Speech offline'})[e.error]||'Speech unavailable')
+   };
+   rec.onend=()=>{if(active())fallback('Missed that · Use keyboard dictation')};
+   timeout(15000);rec.start()
+  }catch{fallback('Use your keyboard mic or type')}
+ }
+ function init(){
+  button.onclick=start;
+  $('endMic').onclick=close;
+  $('keyboard').onclick=()=>session?.type();
+  bar.onsubmit=e=>{
+   e.preventDefault();const words=input.value.trim();
+   if(words&&session?.typing){close();receive(words)}
+  };
+  addEventListener('pagehide',cancel);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel()})
+ }
+ return {init,reset,cancel,change,sync,passLine,recall,parse,
+   get active(){return !!session},get caption(){return quote(story)}}
+})();
+
+
+// The fourth wall is a two-way gesture. Each named seat owns its own history.
 const audience=(()=>{
  let spicy=false,book=new WeakMap(),solo={},seat=null,s;
  const voices={
@@ -2028,7 +2205,7 @@ const audience=(()=>{
   if(solo.seat!==party.seat)solo={seat:party.seat};return solo
  }
  function reset(){
-  book=new WeakMap();solo={};seat=null
+  backchat.reset();book=new WeakMap();solo={};seat=null
  }
  function mount(){
   if(!A.hands||watch){s=null;return}
@@ -2049,7 +2226,7 @@ const audience=(()=>{
   })
  }
  function mode(on){
-  spicy=on;
+  backchat.cancel();spicy=on;
   for(const id of ['pepper','heatBtn']){
    const b=$(id);if(!b)continue;
    b.setAttribute('aria-pressed',String(on));
@@ -2085,6 +2262,27 @@ const audience=(()=>{
   if(!s||!valid())return;
   s.alert={kind,focus,start:A.t,end:A.t+duration};mark(kind,focus)
  }
+ function retort(row,id,returning=false){
+  if(!s||!valid())return;
+  const gentle=id===3||id===4||id===6||id===14;
+  const ally=row[0]==='relay';
+  const j=ally?s.helper:s.lead,t=A.t;
+  s.queue=null;s.ready=true;s.at=t;s.last=t;s.focus=null;
+  const kind=returning?'remembered':gentle?'peace':id===12?'hush':id===2||id===7?'challenge':'insult';
+  if(!returning){
+   if(id===2||id===7){s.offered=true;s.challenge=t;s.hinted=false}
+   if(id===6&&rush.run){rush.turn.hint=0}
+  }
+  const span=clicks.booth(...row,.065,1.13,.97)+.07;
+  s.talk={kind,ally,j,bank:row[0],id:row[1],start:t,end:t+span};
+  s.after=t+span+.25;
+  if(rush.run)rush.turn.call=t+span+.14;
+  Object.assign(A.cast[j],{talk:t,end:t+span});
+  react(kind,j,span);
+  s.talk.mood=returning?'smirk':gentle?'smile':id===12?'dry':id===2||id===7?'smirk':[0,1,10,11,13].includes(id)?'rage':'wow';
+  mark('say '+row[0]+' '+row[1],j)
+ }
+
  function offer(why){
   if(!s||!valid()||s.offered||A.trouble||A.step>=A.steps.length)return false;
   s.offered=true;s.challenge=A.t;react('dare',s.lead,1.65);
@@ -2202,9 +2400,11 @@ const audience=(()=>{
   if(!s)mount();
   const t=A.t;
   if(A.step===A.steps.length)return;
-  if(!s.ready&&t>.26){
+  if(!s.ready&&t>(s.returning ? .005 : .26)){
    s.ready=true;
    if(s.returning){
+    const prior=backchat.recall();
+    if(prior){retort(prior,-1,true);return}
     const m=s.m;
     const greet=m.throws>m.kindness?'rough':m.kindness?'remember':m.greetings?'known':'back';
     react(greet==='rough'?'wary':'welcome');
@@ -2269,7 +2469,12 @@ const audience=(()=>{
     action==='gentle'?involved?'smile':'smirk':action==='bluff'?foil?'wow':'laugh':
     action==='win'||action==='catch'||action==='welcome'?'win':
     action==='poke'||action==='wary'||action==='miss'||action==='dare'?nice?'wow':foil||involved?'rage':'dry':
-    onAir?nice?'smile':'smirk':target?rough?'dry':nice?'smile':foil?'smirk':'wow':null
+    onAir?nice?'smile':'smirk':target?rough?'dry':nice?'smile':foil?'smirk':'wow':null;
+   if(talk?.mood&&!hold&&!danger&&!recoil){
+    r.mood=onAir?talk.mood:talk.kind==='peace'?'smile':talk.kind==='insult'?'wow':nice?'laugh':'dry';
+    if(!onAir)r.look=round(cl(((A.cast[talk.j]?.screenX??.5)-x)*4,-1,1));
+    if(onAir)r.pose=talk.kind==='hush'?-.46:talk.kind==='peace'?.35:1
+   }
   })
  }
  // One catch attempt in a close call is a matter of trust. A wildly fast
@@ -2289,7 +2494,7 @@ const audience=(()=>{
   if(reason==='time'&&heat===1)return ['hot',8];
   return candidate
  }
- return {mode,willing,reset,mount,tick,look,down,track,lift,release,poke,incident,rescue,event,miss,step,verdict,row,
+ return {retort,mode,willing,reset,mount,tick,look,down,track,lift,release,poke,incident,rescue,event,miss,step,verdict,row,
   get state(){return s},get spicy(){return spicy},get talking(){return !!s&&A.t<s.talk?.end&&valid()}}
 })();
 
@@ -2455,7 +2660,7 @@ const party=(()=>{
  }
  function next(){
   if(!waitingNow()||sceneT-at<.72)return;
-  director.quiet();release();flair.reset();seat++;score=0;turnTarget=record;
+  backchat.change();director.quiet();release();flair.reset();seat++;score=0;turnTarget=record;
   start(nextId(A.i));rush.begin()
  }
  function down(e){
@@ -2518,6 +2723,7 @@ const party=(()=>{
   director.tag(director.who()?.name,-51,-142,95,15,key());
   director.tag(flair.leader?.name,51,-142,95,15,gold);
   director.tag(director.who(1)?.name,0,150,275,26,director.color(seat+1));
+  if(backchat.caption)director.tag(backchat.caption,0,-81,270,15,key());
   badge(-56,-111,flair.total,key(),false,1.14);badge(56,-111,flair.record,gold,true,1.14);
   // Two minifigure grips and a travelling handset.
   for(const dir of [-1,1]){
@@ -2564,7 +2770,7 @@ const rush=(()=>{
   if(f){f.talk=A.t+lag;f.end=f.talk+d}
  };
  function voice(row,lag=0){
-  const [name,id]=row,aside=name==='judge'||name==='witness'||name==='hot'||name==='hotAlly',judge=aside||name==='burn'||name==='roast';
+  const [name,id]=row,aside=name==='relay'||name==='judge'||name==='witness'||name==='hot'||name==='hotAlly',judge=aside||name==='burn'||name==='roast';
   const speed=judge?1.035:name==='pace'?1.12:1.08;
   // Let the live line land when a quick move outruns it. Drop stale
   // instructions on the way into a new action.
@@ -2621,7 +2827,7 @@ const rush=(()=>{
  function begin(){
   if(!on()||turn.done)return;
   director.quiet();if(!turn.input)cold=0;turn.input=true;turn.wakeTap=false;
-  if(!run){turn.first=A.t;run=true;turn.call=A.t+.02;turn.at=A.t;log('start',level)}
+  if(!run){turn.first=A.t;run=true;turn.call=audience.talking?audience.state.talk.end+.12:A.t+.02;turn.at=A.t;log('start',level)}
  }
  function reset(){
   if(!on()){run=false}
@@ -2656,7 +2862,10 @@ const rush=(()=>{
     crowd(heat>=4?1:2,.27);
     let line=party.active()?director.roast(turn):taunt(true);
     const explicit=audience.verdict(turn.sceneJoke?.reason??(turn.thrown?'toss':!turn.bad?'time':'miss'),turn.sceneJoke?.heat??min(3,turn.bad));
-    if(explicit){line=explicit;if(turn.sceneJoke)turn.sceneJoke.line=explicit.join('/')}turn.cut=!!turn.bad;
+    if(explicit){line=explicit;if(turn.sceneJoke)turn.sceneJoke.line=explicit.join('/')}
+    const retelling=party.active()&&backchat.passLine();
+    if(retelling){line=retelling;turn.sceneJoke.line=line.join('/')}
+    turn.cut=!!turn.bad;
     if(party.active()){
      director.quiet();
      if(director.who()){
@@ -3117,6 +3326,7 @@ function shove(){
 
 function start(i,r){
  if(party.waiting||party.active()&&A?.finish===false&&$('wrap').classList.contains('passing'))return;
+ backchat.cancel();
  if(r===undefined)r=watch?Math.max(0,(wins[i]||1)-1):(wins[i]||0)%3;
  reel=[];pending=[];stepNo=0;playhead=null;impact=0;clicks.enter(i);
  clearGrip();stunts=[];lastBlank=-1;A=buildMachine(i,r,touchSound,classic);stage.mount(A);rush.reset();flair.mount();audience.mount();
@@ -3156,6 +3366,7 @@ function setHand(e){
  manual=performance.now()+1200;armed=doing=true
 }
 canvas.onpointerdown=e=>{
+ if(backchat.active){backchat.cancel();return}
  if(flair.replaying){flair.skip();return}
  if(finger||nav||!A||party.down(e))return;
  if(party.active()&&A.finish===false)return;
@@ -3171,7 +3382,7 @@ canvas.onpointerdown=e=>{
  }
 };
 canvas.onpointermove=e=>{
- if(!finger&&e.pointerType==='mouse'&&A?.hands)audience.track(...pxOf(e),'mouse');
+ if(!backchat.active&&!finger&&e.pointerType==='mouse'&&A?.hands)audience.track(...pxOf(e),'mouse');
  if(party.waiting){party.move(e);return}
  if(finger?.id===e.pointerId)finger.after?wind(e):A.hands?drag(e):setHand(e)
 };
@@ -3205,6 +3416,7 @@ function side(which){
  for(const b of $('tray').querySelectorAll('[data-i]'))b.hidden=(+b.dataset.i>30?1:0)!==which
 }
 function toggleTray(force=!nav){
+ if(force)backchat.cancel();
  nav=force;$('tray').style.display=nav?'grid':'none';clearGrip();nod=false;
  if(nav){side(A.i>30?1:0);clicks.stop()}
  if(nav)for(const b of $('tray').querySelectorAll('[data-i]')){
@@ -3213,6 +3425,8 @@ function toggleTray(force=!nav){
 }
 function rig(){lens=(lens+1)%3;$('rig').textContent=['Cerebro','Overhead','Dolly'][lens]}
 function keydown(e){
+ if(backchat.active){if(e.key==='Escape')backchat.cancel();return}
+ if(e.target===$('mic')&&(e.key==='Enter'||e.key===' '))return;
  if(flair.replaying){flair.skip();e.preventDefault();return}
  const k=e.key.toLowerCase();
  if(e.repeat||director.open)return;
@@ -3274,6 +3488,8 @@ function draw(dt){
  if($('action').textContent!==tip)$('action').textContent=tip;
 }
 function frame(ms){
+ backchat.sync();
+ if(backchat.active){last=0;requestAnimationFrame(frame);return}
  const dt=last?min(.09,max(0,(ms-last)/1000)):0;last=ms;
  if(!nav&&!document.hidden&&!director.open){
   sceneT+=dt;
@@ -3364,6 +3580,7 @@ function setup(){
  for(const [id,title,fn] of [['groupBtn',party.enabled?'Solo':'Group',party.swap],['speedBtn',rush.free?'Race':'Free play',rush.swap],['tiltBtn','Tilt',tilt],['center','Center',neutral],['audioBtn',clicks.label(),()=>{director.quiet();clicks.toggle()}],['heatBtn','18+',()=>audience.mode(!audience.spicy)],['mpd','↓ MPD',download],['close','Close',()=>{}]]){
   const b=document.createElement('button');b.id=id;b.textContent=title;b.className='utility';b.onclick=()=>{toggleTray(false);fn()};$('utility').append(b)
  }
+ backchat.init();
  $('pepper').onclick=()=>audience.mode(!audience.spicy);audience.mode(false);
  $('job').onclick=()=>toggleTray();$('mode').onclick=()=>startCam('head');$('hand').onclick=()=>startCam('hand');$('rig').onclick=rig;
  $('go').onclick=()=>{if(profile!=='touch')neutral();start(A.i,A.round)};

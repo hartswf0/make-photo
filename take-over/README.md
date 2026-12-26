@@ -16,11 +16,17 @@ The brick counts points in the current turn. The trophy marks the highest turn s
 
 ## Talking back
 
+Tap **Talk** at the bottom of the scene and speak one short line in English. The action pauses until the browser returns a line. Tap × to cancel. Tap **Type** to use your keyboard or its dictation button. If microphone access is blocked or speech recognition is unavailable the text field opens automatically.
+
+Try “Too easy” or “Bring it on.” The speaker calls your bluff. Shake a brick to answer. Try “This is rigged,” “I love you,” “Help me,” or “My bad.” The cast uses phrase matching and recorded performances. It has a general comeback for words it misses.
+
+When you lose, a witness brings up your latest line, even if you said it several scenes ago. A short matched phrase can appear under the scores. Give each player a name so the cast can recognize a returning seat. Anonymous turns start fresh. The game remembers the topic, a short phrase from a fixed list, its repetition count, scene and seat in this tab only. Reload to clear it. The game does not record audio or save full transcripts. Your browser or keyboard may process speech online. The game requests one line only when you tap Talk. Switching apps, entering a new scene or cancelling discards pending input.
+
 Choose **Spicy 18+** beside Play for uncensored language and adult jokes. In a game, open the scene title and use the 18+ switch. The setting applies to the group. Switching it off stops the voice and clears its next line. A reload starts clean. The separate adult recording loads only after opt-in.
 
 Hold the pearl and wait for the dare. Shake it left, right, left while holding it. With Head tracking, shake your head sideways. With Hand tracking, sweep an open hand. A timed round gives you 75 points and two seconds the first time you answer. A normal clear still works. Fast moves, lost time and failed catches can interrupt a conversation.
 
-Watch the bystanders. They follow a moving touch, camera aim or mouse pointer, then turn to the person in trouble. A different actor can help you call the bluff. The cast keeps a separate tally of throws and gentle releases or rescues for each named player. More rescues make a catch attempt more likely. Rough play can make a witness dodge a marginal throw. A high-speed throw still sends everyone ducking. These memories end with the session. Anonymous handoffs start fresh. The game uses the existing tracking signals and does not listen through a microphone.
+Watch the bystanders. They follow a moving touch, camera aim or mouse pointer, then turn to the person in trouble. A different actor can help you call the bluff. The cast keeps a separate tally of throws and gentle releases or rescues for each named player. More rescues make a catch attempt more likely. Rough play can make a witness dodge a marginal throw. A high-speed throw still sends everyone ducking. These memories end with the session. Anonymous handoffs start fresh. The game uses the existing tracking signals for head and hand gestures.
 
 For the scripted mobile test, serve the repository root on port 8000 and run `python take-over/awareness-check.py` with Playwright and Chromium. It uses touch input for the dare, simulated face positions for a head shake and direct mishap cues to check all 60 ensembles.
 
@@ -154,3 +160,5 @@ The cast uses original generated performances in troupe.mp3. Each scene has a cl
 stage.gz carries the LDraw part sources, authors, original stage models, palette, directions, license texts and Three.js MIT license. parts.gz adds official LDraw data for the mechanisms with the part headers retained. See [LDraw](https://library.ldraw.org/) and the [parts library agreement](https://www.ldraw.org/article/349.html).
 
 Tracking uses local MediaPipe Tasks Vision 0.10.14 assets on demand. See [license](engine/LICENSE.txt). Numbered chunks concatenate in numeric order and decompress with gzip. Model sources are [BlazeFace short range](https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite) and [Hand Landmarker](https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task).
+
+Run `python take-over/talk-check.py` with Playwright and the repository served on port 8000. This sends synthetic final and interim speech results through the Talk control, checks replies and handoffs in all 60 scenes, and exercises permission errors and the text fallback. Test actual recognition on a mic-equipped phone separately. The original generated voices return as the heckler and witness in talk20.mp3 and heat20.mp3, trimmed and mixed into clean and adult tracks.
