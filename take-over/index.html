@@ -89,6 +89,8 @@ footer{background:linear-gradient(transparent,#04132050);padding-bottom:max(7px,
 @media(max-height:530px){#casting:has(#nick:focus) #names{max-height:28dvh}}
 
 .signing header,.signing footer,.signing #goal,.signing #action{visibility:hidden}
+.rush #mode,.rush #hand{position:relative}
+.rush #mode::after,.rush #hand::after{content:"＋50";position:absolute;left:50%;transform:translateX(-50%);bottom:-4px;color:#ffdb4a;font:900 10px system-ui;text-shadow:0 1px 3px black}
 </style></head><body><main id="wrap"><canvas id="world" aria-hidden="true"></canvas><canvas id="set" aria-label="Drag the lit bricks into place or hold an arrow and press Space"></canvas><header><button id="job" aria-label="Choose one of sixty scenes"></button><span><button id="mode" aria-label="Start or stop local head tracking">Head</button><button id="hand" aria-label="Start or stop hand tracking">Hand</button><button id="film" aria-label="Watch film or take over">▶</button></span></header><div id="action"></div><div id="goal" role="status">Building the first set…</div><footer><div><button id="back" aria-label="Previous game">◀</button><button id="rig" aria-label="Change viewing angle">Cerebro</button></div><div id="pin"><b></b><b></b></div><div><button id="go" aria-label="Retry">↻</button><button id="next" aria-label="Next game">▶</button></div></footer><nav id="tray"><button class="tab">A · Worlds</button><button class="tab">B · Working life</button><div id="utility"></div></nav><section id="casting" hidden aria-label="Pass the Phone">
  <div id="cover"></div>
  <div id="call">
@@ -102,4 +104,4 @@ footer{background:linear-gradient(transparent,#04132050);padding-bottom:max(7px,
  <video id="intro" playsinline preload="none" aria-label="The crab explains the game"></video>
  <button id="skip" aria-label="Skip intro">▶▶</button>
 </section>
-</main><script src="three.min.js"></script><script src="contact.js?v=cast17"></script><script src="machines.js?v=relay14"></script><script src="game.js?v=cast17"></script></body></html>
+</main><script src="three.min.js"></script><script src="contact.js?v=stunts18"></script><script src="machines.js?v=relay14"></script><script src="game.js?v=stunts18"></script></body></html>

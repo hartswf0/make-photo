@@ -12,7 +12,31 @@ In a named game the player under the brick hands off to the name beneath the pho
 
 Share one phone with any number of people. Group play is the default. Win to keep the phone and face a faster scene. Three misses in one scene or an empty clock end your turn. The cast calls the handoff and the game waits. Pass the phone. The next person taps anywhere to start the next scene at full time. A swipe or a tap during the first 0.72 seconds of the handoff will not start the clock.
 
-The brick counts scenes cleared this turn. The trophy marks the longest turn in the group. A tie keeps the first record holder on the trophy. Reload to start a new competition. Open the scene title to switch to Solo. Space or Enter accepts a handoff on a keyboard.
+The brick counts points in the current turn. The trophy marks the highest turn score in the group, including points earned on a failed scene. A tie keeps the first record holder on the trophy. Reload to start a new competition. Open the scene title to switch to Solo. Space or Enter accepts a handoff on a keyboard.
+
+## Style and discoveries
+
+Take a risk before the clock runs out. In the first scene, drag a diver to a claw, then pull the diver free by the boots. That earns 125 even if the pearl gets away. You still have to win to keep the phone.
+
+| Move | Points |
+| --- | ---: |
+| Clear the scene | 100 |
+| Lock a move with a tracked nod or pinch | 50 per step |
+| Finish in the last second | 100 |
+| Throw a person or sling a loose brick hard | 25 each |
+| Make someone duck or take a hit | 50 each |
+| Steal a pass or provoke a return throw | 75 each |
+| Get someone caught in midair | 100 |
+| Knock two groups loose in a throw | 75 |
+| Reach four in the same throw | 125 more |
+| Discover the scene’s accident | 75 |
+| Rescue the victim or undo the damage | 50 |
+
+Style awards pay once per kind per scene until a clear or handoff. Film, Free Play and replay earn nothing. A successful two-move scene played by camera earns 200. A three-move one earns 250. Tracking alone earns zero.
+
+After the verdict, the strongest stunt gets one short replay. Tap to skip. Reduced motion skips it automatically. The clip uses the existing pose buffer with expressions, sound cues and physics transforms. No camera frames go into the clip. The 140 minifigure faces and the crab’s eyes animate in the game. Model downloads keep the original LDraw parts and printed variants.
+
+Run `python take-over/stunt-check.py` against the same local server to compare touch with simulated tracking samples and check scoring, the replay clock and the handoff.
 
 Serve the repository root on port 8000 and run `python take-over/party-check.py` with Playwright and Chromium. It checks a win, three misses, a long pause, a stray swipe, a fresh turn, a timeout and all 127 moves over 60 scenes. Run `python take-over/cast-check.py` to test the movie, name order and roast escalation. The latter uses a simulated local voice to check the call order. See the [performance script](./CAST.md).
 
