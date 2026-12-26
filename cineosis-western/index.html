@@ -2621,6 +2621,8 @@ function rollPrint(){
 function projectPrint(){
  if(!filmPrint||printIndex!==ci)return false
  const v=filmPrint,now=performance.now()
+ // An incomplete first download must not starve the rest of the cut.
+ if(paired&&!nextPrint&&ci<20&&elapsed>.6&&(elapsed>=2||v.readyState===4||v.error))nextPrint=newPrint(ci+1)
  const focus=desk.open&&!scrubbing&&I===ci&&take==='arc'&&!v.error&&zoom===1&&!spin&&!tilt&&!buck
  let show=false
  if(focus){
@@ -2629,9 +2631,9 @@ function projectPrint(){
   if(v.readyState>=1&&!v.seeking&&Math.abs(diff)>(paired?.29:.046)&&now-printSeek>(paired?940:190)){
    printSeek=now;v.currentTime=elapsed
   }
-  if(paired&&!priming&&!finished){
+  if(paired&&!priming&&!stalledAt&&!finished){
    rollPrint()
-   if(!nextPrint&&ci<20&&elapsed>.5&&v.readyState>=3&&v.buffered.length&&v.buffered.end(v.buffered.length-1)>span-.2)nextPrint=newPrint(ci+1)
+
    if(!v.seeking&&now-printRate>370){
     const speed=Math.abs(diff)<.065?1:cl(1+diff*.65,.91,1.09)
     if(Math.abs(v.playbackRate-speed)>.025){v.playbackRate=speed;printRate=now}
@@ -2712,7 +2714,7 @@ let ci=0,span=0,elapsed=0,paired=false,finished=false,baseWall=0,deadline=0,prim
 let arc=null,spare=null,cue=0,arcDuration=0,arcPick=[],arcIssue='',arcSeek=0,heldArc=false
 let yt=null,ytReady=false,ytCue=0,ytProblem='',ytId='',sentId='',apiReady=null,ytSeek=0,ytRetry=0
 let ySeen=0,yAt=-1,pendingYT=false,heldYT=false,arcAt=-1,arcSeen=0,firstPlay=true
-let coldUntil=0,slowYT=false,slowArc=false
+let coldUntil=0,slowYT=false,slowArc=false,waitLeft=0,stalledAt=0
 const wantYT=()=>desk.dataset.view!=='arc',wantArc=()=>desk.dataset.view!=='yt'
 const totalTime=228,here=()=>C.p[ci][0]+elapsed
 const atScene=t=>Math.max(0,C.p.findLastIndex(r=>r[0]<=t))
@@ -2788,7 +2790,7 @@ function makeVideo(o,offset){
  const v=document.createElement('video')
  v.muted=v.defaultMuted=v.playsInline=true
  v.setAttribute('playsinline','');v.setAttribute('muted','')
- v.preload='metadata';v.controls=true;v.title=o.name
+ v.preload=paired&&!navigator.connection?.saveData?'auto':'metadata';v.controls=true;v.title=o.name
  v.dataset.source=o.url;v.setAttribute('aria-label',o.name)
  v.src=o.url+'#t='+offset.toFixed(3)
  return v
@@ -2935,7 +2937,8 @@ function loadYT(){
 }
 function gate(first=false){
  const now=performance.now()
- priming=true;deadline=now+(first?9500:4600)
+ priming=true;deadline=now+(first?9500:5500)
+ waitLeft=9500;stalledAt=0
  coldUntil=first?now+30000:0
  baseWall=now-elapsed*1000
  ySeen=arcSeen=now;arcAt=yAt=-1;ytRetry=0
@@ -2962,6 +2965,7 @@ function compareTick(){
  const now=performance.now()
  if(!desk.open||!paired)return
  const a=wantArc(),y=wantYT()
+ if(a)primeNext()
  let aOK=a&&arc&&!arc.error&&arc.readyState>=2&&!arc.seeking
  const matching=y&&isCurrent(),state=matching?yt.getPlayerState():-1
  let yOK=matching&&state===1
@@ -2988,6 +2992,24 @@ function compareTick(){
   if(heldYT){heldYT=false;yt.playVideo()}
   priming=false;arcSeen=ySeen=now;baseWall=now-elapsed*1000
  }
+ // When an advancing archive runs out of frames, hold the other two
+ // panes at that instant. Repeated seeks to an unbuffered cue otherwise
+ // discard each arriving chunk before the viewer sees it.
+ const empty=a&&arc&&!arc.error&&!arc.paused&&!arc.ended&&!arcIssue&&
+  !slowArc&&arcAt>=0&&arc.readyState<3&&now-arcSeen>95&&elapsed<span-.18
+ if(stalledAt){
+  waitLeft-=now-stalledAt
+  stalledAt=0
+ }
+ if(empty&&waitLeft>0){
+  stalledAt=now;baseWall=now-elapsed*1000
+  if(yOK&&!heldYT){heldYT=true;yt.pauseVideo()}
+  if(filmPrint&&!filmPrint.paused)filmPrint.pause()
+  flags('loading',heldYT?'idle':'loading')
+  hint('Buffering archive · '+code(ci))
+  return
+ }
+ if(heldYT){heldYT=false;if(y&&ytReady)cueYT()}
  let next=Math.max(0,(now-baseWall)/1000)
  // Phase lock to a moving YouTube clock. Reject jumps, stale samples and ad time.
  const delta=aOK&&now-arcSeen<210?arc.currentTime-arcTime()-(next-elapsed):NaN
@@ -3000,7 +3022,6 @@ function compareTick(){
  }
  if(next>=span){advanceScene();return}
  showElapsed(next)
- if(a)primeNext()
  let aFlag='loading',yFlag='loading'
  if(aOK&&!arcIssue){
   const drift=arcTime()-arc.currentTime
