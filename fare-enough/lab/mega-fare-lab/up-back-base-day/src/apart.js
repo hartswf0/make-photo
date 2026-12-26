@@ -45,7 +45,7 @@
    });renderer.setRenderTarget(rt);renderer.setClearColor(cc,ca);snapSun.visible=snapSky.visible=false;scene.fog=f;scene.background=bg;renderer.shadowMap.autoUpdate=sh;
    }catch(e){console.warn('snap',e)}finally{for(const m of was)m.layers.disable(9)}return cv};
  const nextProp=()=>{
-  const k=PARTS.find(k=>!prop[k]);if(!k)return;
+  const k=!prop.tool?'tool':PARTS.find(k=>!prop[k]);if(!k)return;
   const O=studs.props,g=new T.Group();
   if(k.startsWith('brick')){
    const s=SHAPES[+k.slice(5)],m=new T.Mesh(s?s.geo:O.geometry,s?abs1.clone():new T.MeshPhongMaterial({color:0xffc916,shininess:60}));

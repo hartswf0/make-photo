@@ -81,3 +81,7 @@ Software rendering still showed slow frames. These tests cannot predict frame ti
 The mobile renderer loads the initial heights from `surfaceSeed`. Changes during play still use `HI.mark()`.
 If a future release moves buildings, regenerate the height data for the new layout.
 To use the live survey instead, set `surfaceSeed` to `null`.
+
+## The wild animals
+
+The deer, armadillos and possums come from Base-Day: `python3 up-back-base-day/src/wild/fit.py boxing-day/index.html` puts them into a finished page. What was studied, and who made the LDraw parts, is in the [Base-Day README](../up-back-base-day/README.md).

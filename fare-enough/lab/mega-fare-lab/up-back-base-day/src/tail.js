@@ -69,7 +69,7 @@
   for(const s of sticks_.values()){if(!s.moved||s.auto||s.fixed)continue;const l=Math.hypot(s.dx,s.dy),k=l>58?58/l:1;g.globalAlpha=.5;g.lineWidth=1.5;g.strokeStyle='#fff';g.beginPath();g.arc(s.x,s.y,58,0,7);g.stroke();g.globalAlpha=.75;g.fillStyle='#fff';g.beginPath();g.arc(s.x+s.dx*k,s.y+s.dy*k,15,0,7);g.fill();g.globalAlpha=1}
   for(const R of routes){const a=Math.max(clamp(2.2-(clock-R.born)),namesA*.8);if(a>.02)lineOn(R.pts,'#ffe2a8',a*.9,2)}
   if(drag)lineOn(drag.pts,'#ffe2a8',.95);
-  paintParts(w,h,dt);word_();rings(w,h);mp.draw(w,h);lens(w);benchPaint(w,h);if(!film)mp.mark(w);SPACE.paint();WIDE.paint(w,h);warPaint(w,h);TOYS.castPaint(w,h,dt);swimPaint(w,h,dt);PAINT.paint(w,h);CRANE.paint(w,h);GAMES.paint(w,h);EASE.paint(w,h,dt);if(!TEASER.on)mp.tag(w,h);safe_(()=>LEARN.paint(w,h));safe_(()=>SIGN.paint(w,h,dt));breakPaint(w,h);if(!part&&!hand)for(const C of clouds)if(!C.kept&&!C.shut&&C.t>1.4){const by={};for(const P of C.L)if(P.set&&P.mode===0)(by[P.set]??=[]).push(P);const at_=[];for(const k in by){v2.set(0,0,0);let hi=-1e9;for(const P of by[k]){v2.add(P.p);hi=Math.max(hi,P.p.y+P.d*.4)}v2.multiplyScalar(1/by[k].length).setY(hi+.05);const q=px(v2);if(q.on){let y=Math.max(24,q.y);for(let n=0;n<4;n++)for(const [a,b] of at_)if(abs(a-q.x)<58&&abs(b-y)<21)y=b+22;at_.push([q.x,y]);word(cap1(k),clamp(q.x,40,w-40),y,clamp((C.t-1.4)*2),true,17)}}}if(hand?.over)word(isM(hand.over)?'Drive':'Ride',hand.x-ink.getBoundingClientRect().left,Math.max(30,hand.y-52-ink.getBoundingClientRect().top),1,true,20);if(aim&&tether.held){tether.forecast(aim.power,aimDir,aimO,aimV);const L=[];for(let i=0;i<44;i++){const s=i*.09,p=new V(aimO.x+aimV.x*s,aimO.y+aimV.y*s-4.9*s*s,aimO.z+aimV.z*s);p.flat=false;L.push(p);if(p.y<ground(p.x,p.z))break}lineOn(L,'#fff3d6',.9)}
+  paintParts(w,h,dt);word_();rings(w,h);mp.draw(w,h);lens(w);benchPaint(w,h);if(!film)mp.mark(w);SPACE.paint();WIDE.paint(w,h);warPaint(w,h);TOYS.castPaint(w,h,dt);swimPaint(w,h,dt);PAINT.paint(w,h);CRANE.paint(w,h);GAMES.paint(w,h);EASE.paint(w,h,dt);api.pasture?.preview(w,h);if(!TEASER.on)mp.tag(w,h);safe_(()=>LEARN.paint(w,h));safe_(()=>SIGN.paint(w,h,dt));breakPaint(w,h);if(!part&&!hand)for(const C of clouds)if(!C.kept&&!C.shut&&C.t>1.4){const by={};for(const P of C.L)if(P.set&&P.mode===0)(by[P.set]??=[]).push(P);const at_=[];for(const k in by){v2.set(0,0,0);let hi=-1e9;for(const P of by[k]){v2.add(P.p);hi=Math.max(hi,P.p.y+P.d*.4)}v2.multiplyScalar(1/by[k].length).setY(hi+.05);const q=px(v2);if(q.on){let y=Math.max(24,q.y);for(let n=0;n<4;n++)for(const [a,b] of at_)if(abs(a-q.x)<58&&abs(b-y)<21)y=b+22;at_.push([q.x,y]);word(cap1(k),clamp(q.x,40,w-40),y,clamp((C.t-1.4)*2),true,17)}}}if(hand?.over)word(isM(hand.over)?'Drive':'Ride',hand.x-ink.getBoundingClientRect().left,Math.max(30,hand.y-52-ink.getBoundingClientRect().top),1,true,20);if(aim&&tether.held){tether.forecast(aim.power,aimDir,aimO,aimV);const L=[];for(let i=0;i<44;i++){const s=i*.09,p=new V(aimO.x+aimV.x*s,aimO.y+aimV.y*s-4.9*s*s,aimO.z+aimV.z*s);p.flat=false;L.push(p);if(p.y<ground(p.x,p.z))break}lineOn(L,'#fff3d6',.9)}
   if(namesA<.02)return;
   const put=(s,p,run,hot)=>{const q=px(p);if(!q.front||q.x<-30||q.x>w+30||q.y<0||q.y>h)return;g.font="500 16px Georgia,serif";const tw=g.measureText(s).width;let x=clamp(q.x,tw/2+8,w-tw/2-8),y=clamp(q.y,26,h-(w>h?56:100));for(let n=0;n<6&&labels.some(L=>abs(L.x-x)<(L.w+tw)/2+6&&abs(L.y-y)<23);n++)y-=23;if(y<20)return;word(s,x,y,namesA,hot);labels.push({x,y,w:tw,run})};
   const up=(p,d)=>new V(p.x,p.y+d,p.z),mU_=m=>up(m.root.position,2.7);
@@ -166,7 +166,9 @@
  let tick=0,wasBusy=false,noteWas='';const frame=dt=>{tick++;readQueue.poll();api.pasture?.frame(dt);
    SHOP.frame();if(handheld&&dt>0){
    if(readQueue.pending<2){
-    if(!prop.tool&&(bench||part||shelf||tick%5===0))nextProp();else if(bench||part||shelf)stockPics();
+    const shopVisible=bench||part||shelf||partsA>.02;
+    if(shopVisible&&(!prop.tool||tick%3===0&&PARTS.some(k=>!prop[k])))nextProp();
+    else if(bench||part||shelf)stockPics();
     else if(tick%6===2&&clock>1.35)HI.step(dt);
     else if(tick%9===1&&partsA>.1)stockPics();
    }
@@ -727,6 +729,90 @@
  // Limit the close camera to geometry around Chip. Undo the visibility mask
  // after each render so distant actors can still move, collide and be ridden.
  const cutList=[],hidden=[],noShade=[],worldBox=new T.Box3(),inst=new T.Matrix4();
+ // Clip large batches per camera. Socket addresses, destruction,
+ // physics and multiplayer continue to use the unmodified arrays.
+ const cuts=[],packs=[],clipped=[],packed=[],clipMatrix=new T.Matrix4(),localView=new T.Frustum();
+ const ball=new T.Sphere();
+ function indexView(o){
+  const src=o.geometry,geo=new T.BufferGeometry(),ix=src.index;
+  for(const [k,v] of Object.entries(src.attributes))geo.setAttribute(k,v);
+  geo.boundingSphere=src.boundingSphere;geo.boundingBox=src.boundingBox;
+  geo.setIndex(new T.BufferAttribute(new ix.array.constructor(ix.count),1).setUsage(T.DynamicDrawUsage));
+  const ranges=[],p=src.attributes.position;
+  // Local runs keep the original triangle order and share all vertex data.
+  for(let i=0;i<ix.count;i+=384){
+   const end=Math.min(i+384,ix.count),box=new T.Box3(),v=new V();
+   for(let j=i;j<end;j++)box.expandByPoint(v.fromBufferAttribute(p,ix.array[j]));
+   ranges.push({i,end,box,on:false})
+  }
+  cuts.push({o,src,geo,ranges,version:-1})
+ }
+ function clipIndex(c){
+  const {o,src,geo,ranges}=c;
+  if(!o.visible||o.geometry!==src||!o.parent)return;
+  localView.setFromProjectionMatrix(clipMatrix.multiplyMatrices(pm,o.matrixWorld));
+  const ix=src.index;let dirty=c.version!==ix.version;
+  for(const r of ranges){
+   const on=localView.intersectsBox(r.box);
+   if(on!==r.on){r.on=on;dirty=true}
+  }
+  if(dirty){
+   let n=0;const dst=geo.index;
+   for(const r of ranges)if(r.on){
+    dst.array.set(ix.array.subarray(r.i,r.end),n);n+=r.end-r.i
+   }
+   geo.setDrawRange(0,n);c.version=ix.version;
+   if(n){dst.updateRange.count=n;dst.needsUpdate=true}
+  }
+  if(!geo.drawRange.count){o.visible=false;hidden.push(o);return}
+  o.geometry=geo;clipped.push(c)
+ }
+ function clipInstances(c,projection=pm){
+  const {o}=c;
+  if(!o.visible||!o.parent||!o.count||o.instanceMatrix!==c.src)return;
+  const {src,col}=c,mat=src.array,sphere=o.geometry.boundingSphere;
+  const n=o.count;
+  if(n>src.count||o.instanceColor!==col)return;
+  localView.setFromProjectionMatrix(clipMatrix.multiplyMatrices(projection,o.matrixWorld));
+  let count=0,diff=c.version!==src.version||c.tint!==col?.version;
+  for(let i=0;i<n;i++){
+   inst.fromArray(mat,i*16);
+   ball.copy(sphere).applyMatrix4(inst);
+   if(!ball.radius||!localView.intersectsSphere(ball))continue;
+   if(c.ids[count]!==i){diff=true;c.ids[count]=i}
+   count++
+  }
+  if(!count){o.visible=false;hidden.push(o);c.version=-1;return}
+  if(count===n){c.version=-1;return}
+  if(diff||c.count!==count){
+   for(let j=0;j<count;j++){
+    const i=c.ids[j];
+    for(let k=0;k<16;k++)c.m.array[16*j+k]=mat[16*i+k];
+    if(col)for(let k=0;k<3;k++)c.rgb.array[3*j+k]=col.array[3*i+k]
+   }
+   c.version=src.version;c.tint=col?.version;c.count=count;
+   c.m.updateRange.count=16*count;c.m.needsUpdate=true;
+   if(col){c.rgb.updateRange.count=3*count;c.rgb.needsUpdate=true}
+  }
+  c.n=n;o.count=count;o.instanceMatrix=c.m;o.instanceColor=c.rgb;packed.push(c)
+ }
+ function packView(o){
+  const src=o.instanceMatrix,col=o.instanceColor;
+  if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();
+  const buffer=k=>new T.InstancedBufferAttribute(new Float32Array(src.count*k),k).setUsage(T.DynamicDrawUsage);
+  packs.push({o,src,col,m:buffer(16),rgb:col?buffer(3):null,ids:new Uint32Array(src.count),version:-1})
+ }
+
+ const surveyMatrix=new T.Matrix4();
+ function survey(cam,roots){
+  if(!handheld||!scanned)return;
+  surveyMatrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
+  for(const c of packs){
+   let root=c.o;
+   while(root.parent&&root.parent!==scene)root=root.parent;
+   if(roots.includes(root))clipInstances(c,surveyMatrix)
+  }
+ }
  let scanned=false;
  function mask(){
   if(!scanned){
@@ -735,6 +821,11 @@
     const g=o.geometry;
     if(!g||o.userData.cell||o===land||!o.isMesh)return;
     let n=o.name||o.parent?.name||'';
+    if(o.isInstancedMesh&&o.count>=14&&(o.count*(g.index||g.attributes.position).count>9000)&&
+       !Object.values(g.attributes).some(a=>a.isInstancedBufferAttribute)&&!o.material.isShaderMaterial&&
+       !/The cast|Loose bricks/.test(n))packView(o);
+    if(!o.isInstancedMesh&&g.index&&(n==='Creek Salvage'||n==='Fluted trunks'||n==='Pasture snags'))indexView(o);
+
     if(o.isInstancedMesh){
      if(o.count>=100&&/Meadow|Mill|Lost railway|Windfall|crown-|The edge/.test(n)){
       if(!g.boundingBox)g.computeBoundingBox();
@@ -748,7 +839,11 @@
     if(!g.boundingBox)g.computeBoundingBox();
     if(!g.boundingBox||g.boundingBox.isEmpty())return;
     if(!o.frustumCulled&&!o.name&&!o.parent?.name&&g.boundingBox.getSize(new V()).length()<.01)return;
-    if(n==='Loose bricks'||n==='The cast'||o.isSkinnedMesh)return;
+    if(n==='Loose bricks'||n==='The cast')return;
+    if(o.isSkinnedMesh){
+     if(n==='Water animal'||o.parent?.name==='Under water')cutList.push({o,group:'Under water'});
+     return
+    }
     cutList.push({o,b:g.boundingBox,group:n})
    });scanned=true
   }
@@ -757,7 +852,7 @@
    if(!o.visible||!o.parent)continue;
    let hide=group==='Under water'&&focus.z<82&&Math.hypot(focus.x-35,focus.z+59)>34;
    if(group==='Railroad'&&o.isInstancedMesh&&focus.z>22&&Math.abs(focus.x)<22)hide=true;
-   if(group==='Fluted trunks'&&Math.abs(focus.x)<8&&focus.z>23&&focus.z<49)hide=true;
+   
    let d=0;
    if(!hide&&b){
     worldBox.copy(b).applyMatrix4(o.matrixWorld);
@@ -765,10 +860,16 @@
     hide=d>Math.max(26,api.sight.value*1.12)||d>8&&!cone.intersectsBox(worldBox)
    }
    if(hide){o.visible=false;hidden.push(o)}
-   else if(o.castShadow&&(d>7||o.isInstancedMesh&&o.count>100)){o.castShadow=false;noShade.push(o)}
+   else if(o.castShadow&&(d>6||o.isInstancedMesh&&o.count>100||group==='Fluted trunks')){o.castShadow=false;noShade.push(o)}
   }
+  for(const c of cuts)clipIndex(c);
+  for(const c of packs)clipInstances(c);
  }
- function restore(){for(const o of hidden)o.visible=true;for(const o of noShade)o.castShadow=true;hidden.length=noShade.length=0}
+ function restore(){
+  for(const c of clipped)c.o.geometry=c.src;
+  for(const c of packed){c.o.count=c.n;c.o.instanceMatrix=c.src;c.o.instanceColor=c.col}
+  clipped.length=packed.length=0;
+  for(const o of hidden)o.visible=true;for(const o of noShade)o.castShadow=true;hidden.length=noShade.length=0}
    const [elephant,mammoth,toad]=api.bonsai, herd3=api.bonsai;
    const G=api.grove,place=a=>a.root.position;
    let task=null,dragging=null,meal=null;
@@ -791,13 +892,9 @@
    function creature(x,y,food=false){
     let best=null,d=1;
     for(const a of herd3){
-     if(a.actor.removed||a.apart||a.actor.held||!a.root.visible)continue;
+     if(a.rooted||a.growth<1||a.actor.removed||a.apart||a.actor.held||!a.root.visible)continue;
      const k=a.species,w=scale(place(a));
      const test=(q,r,id)=>{const cost=gap(x,y,q)/Math.max(food?41:24,r*w);if(cost<d){d=cost;best={a,id}}};
-     if(a.growth<1){
-      if(!food){test(local(a,0,2.52,0),1.43,'crown');test(local(a,0,1.14,0),.79,'stem')}
-      continue
-     }
      test(mouth(a),food?1.5:.67,'face');
      if(k!==2){test(trunk(a),food?1.2:.58,'trunk');test(mouth(a).lerp(trunk(a),.48),.58,'trunk')}
      test(back(a),k===2?.8:.92,'back');
@@ -815,25 +912,209 @@
     }
     return q
    }
-   // The trees own no separate world state. The same actor, ride link and
-   // LDraw geometry remain at the same world coordinates through both forms.
+   // One shared petal pool for all three animal rigs.
    const leaves=new T.InstancedMesh(new T.BoxGeometry(.072,.055,.13),new T.MeshBasicMaterial(),72);
    const petal=new T.Object3D();leaves.frustumCulled=false;scene.add(leaves);
    for(let i=0;i<72;i++)leaves.setColorAt(i,new T.Color([0xffed88,0x9fffaa,0xff9dcc,0xfff9da][i%4]));
+   // The grove has one travelling spirit per species. Trees retain their own
+   // geometry and a stable address even after moving across the map.
+   const trees=[],changed=new Set(),names=['Elephant','Mammoth','Toad'];
+   const standing=t=>t&&!t.live&&(!t.wood||t.wood.anchored&&!t.wood.removed);
+   function initTrees(){
+    const add=(x,z,h,fields)=>{
+     const p=new V(x,ground(x,z),z);
+     trees.push({id:trees.length,p,origin:p.clone(),h,amount:1,rev:0,preferred:0,...fields})
+    };
+    for(const a of herd3)add(place(a).x,place(a).z,3.44,{mini:a,preferred:a.species,yaw:a.yaw});
+    for(const w of api.salvage.targets())if(w.kind==='tree')add(w.point.x,w.point.z,w.h||3.36,{wood:w,preferred:w.name==='Pine'?1:w.name==='Fig tree'?2:0});
+    for(const b of yardSections.bluff)add(b.x,b.z,b.h+1,{bluff:b,preferred:1});
+    for(const e of yardSections.edge)add(e.x,e.z,e.h,{edge:e,preferred:e.pine?1:0})
+   }
+   // Snapshot only when a bonsai first lends its rig to another tree.
+   function splitBonsai(a){
+    const t=trees[a.species];if(t.copy)return;
+    const group=t.copy=new T.Group();
+    group.position.copy(t.p);scene.add(group);a.root.updateWorldMatrix(true,true);
+    const rel=new T.Matrix4().makeTranslation(-t.p.x,-t.p.y,-t.p.z);
+    a.root.traverse(m=>{
+     if(!m.isMesh||!m.name.includes(' / '))return;
+     const geo=new T.BufferGeometry();
+     for(const [key,attr] of Object.entries(m.geometry.attributes))geo.setAttribute(key,key==='position'?attr.clone():attr);
+     geo.setIndex(m.geometry.index);geo.computeBoundingSphere();
+     const copy=new T.Mesh(geo,m.material);
+     copy.matrix.multiplyMatrices(rel,m.matrixWorld);copy.matrixAutoUpdate=false;
+     copy.castShadow=copy.receiveShadow=true;group.add(copy)
+    });
+    a.hibernating=true
+   }
+   function plant(t,x,z,u){
+    if(t.amount===u&&t.p.x===x&&t.p.z===z)return;
+    changed.add(t);t.amount=u;
+    const p=t.p.set(x,ground(x,z),z);
+    if(t.wood)api.salvage.transplant(t.wood,x,z,u);
+    else if(t.mini){
+     t.copy.position.copy(p);t.copy.visible=u>0;t.copy.scale.setScalar(Math.max(u,.001))
+    }else if(t.bluff){
+     const b=t.bluff;
+     if(!b.parts)b.parts=[[b.K,b.k],...[0,1,2,3].map(j=>[b.P,b.a+j])].map(([m,i])=>{
+      const mat=new T.Matrix4();m.getMatrixAt(i,mat);return [m,i,mat]
+     });
+     const shift=new T.Matrix4().makeScale(u,u,u);
+     shift.setPosition(x-b.x*u,p.y-b.y*u,z-b.z*u);
+     for(const [m,i,mat] of b.parts){m.setMatrixAt(i,inst.multiplyMatrices(shift,mat));m.instanceMatrix.needsUpdate=true}
+     Object.assign(b.disc,{x,z,r:u===1?.45:0});
+     const i=obstacles.indexOf(b.disc);
+     if(u<1&&i>=0)obstacles.splice(i,1);
+     if(u===1&&i<0)obstacles.push(b.disc)
+    }else{
+     const e=t.edge,g=yardSections.horizon.geometry,pos=g.attributes.position;
+     if(!e.local)e.local=Array.from({length:12},(_,i)=>new V().fromBufferAttribute(pos,e.offset+i).sub(t.origin));
+     e.local.forEach((v,i)=>pos.setXYZ(e.offset+i,x+u*v.x,p.y+u*v.y,z+u*v.z));pos.needsUpdate=true
+    }
+   }
+   function moveSpirit(a,x,z,yaw){
+    a.yaw=yaw;a.root.rotation.set(0,yaw,0);a.gy=ground(x,z);place(a).set(x,a.gy,z);
+    a.actor.far=null;a.speed=0;a.way=a.intent=a.strike=a.leap=null;a.bigHop=false;
+    a.homeX=a.tx=x;a.homeZ=a.tz=z;a.pause=clock+6;a.rest=6
+   }
+   function grow(a){
+    const t=a.seed;if(!t)return;
+    const u=t.mini===a?+(a.growth>0):sm(0,.34,a.growth);
+    a.root.scale.setScalar(Math.max(.001,u));
+    plant(t,t.p.x,t.p.z,1-u);
+    if(a.rooted&&!a.growth){
+     a.seed=t.live=null;a.hibernating=true;a.root.visible=false;a.root.scale.setScalar(1)
+    }
+   }
+   function settle(a,x,z){
+    const t=a.seed;if(!t)return;
+    plant(t,x,z,1);t.live=a.seed=null;
+    a.hibernating=true;a.root.visible=false;a.root.scale.setScalar(1);
+    a.rooted=true;a.growth=0;a.bloom(0)
+   }
+   function resetTrees(){
+    for(const a of herd3){
+     if(a.seed){
+      const t=a.seed;
+      if(t.wood&&!t.wood.graft){
+       a.seed=t.live=null;a.rooted=true;a.growth=0;a.bloom(0);a.root.scale.setScalar(1)
+      }else settle(a,t.origin.x,t.origin.z)
+     }
+     const t=trees[a.species];if(!t)continue;
+     moveSpirit(a,t.origin.x,t.origin.z,t.yaw);a.epoch=0;a.hibernating=!!t.copy
+    }
+    for(const t of changed){
+     if(t.wood&&!t.wood.graft){t.amount=1;t.p.copy(t.origin)}
+     else plant(t,t.origin.x,t.origin.z,1);
+     t.rev=0;t.live=null
+    }
+    changed.clear()
+   }
+   // Host serialises each exchange. Per-tree and per-spirit revisions allow
+   // simultaneous casts elsewhere without a stale drag taking someone's ride.
+   function applySeed(k,id,root,x,z,yaw,epoch,rev,quiet=false){
+    const a=herd3[k],t=trees[id];
+    if(!a||!t||epoch<=(a.epoch||0)||![x,z,yaw].every(Number.isFinite))return;
+    splitBonsai(a);if(t.mini)splitBonsai(t.mini);
+    a.epoch=epoch;t.rev=rev;changed.add(t);
+    if(root){
+     if(a.seed!==t)return;
+     moveSpirit(a,x,z,yaw);plant(t,x,z,0);
+     form(a,true,quiet);grow(a)
+    }else{
+     if(a.seed){a.seed.rev++;settle(a,x,z)}
+     a.seed=t;t.live=a;a.hibernating=false;
+     moveSpirit(a,t.p.x,t.p.z,yaw);
+     form(a,false,quiet);grow(a)
+    }
+   }
+   function authorize(u,k,id,root,epoch,rev,x,z,yaw){
+    if(!Number.isInteger(k)||!Number.isInteger(id)||![x,z,yaw].every(Number.isFinite)||abs(x)>165||abs(z)>315)return;
+    const a=herd3[k],t=trees[id];
+    if(!a||!t||(a.epoch||0)!==epoch||t.rev!==rev||a.apart||a.actor.removed||a.actor.held||a.actor.rag||a.actor.rider||a.work)return;
+    if(root?a.seed!==t||a.rooted:!standing(t)||a.seed&&a.rooted)return;
+    const other=mp.taken(a.actor);if(other&&other.id!==u)return;
+    if(root&&Math.hypot(x-place(a).x,z-place(a).z)>8)return;
+    if(!root){x=place(a).x;z=place(a).z}
+    const event=[k,id,!!root,x,z,yaw,epoch+1,rev+1];
+    applySeed(...event);mp.ev('seed',...event);return true
+   }
+   function request(a,t,root,yaw=a.yaw){
+    if(!t||a.actor.held||a.actor.rider||a.airborne||a.actor.rag||a.work||a.leap||a.apart||a.actor.removed||mp.taken(a.actor)||a.seed&&a.growth!==1)return false;
+    const args=[a.species,t.id,root,a.epoch||0,t.rev,place(a).x,place(a).z,yaw];
+    if(mp.on&&!mp.host){mp.ev('seedAsk',...args);return true}
+    return authorize(mp.uid,...args)
+   }
+   function syncTrees(to){
+    const map=Array.from(changed,t=>[t.id,t.p.x,t.p.z,t.rev]);
+    to('forest',map,herd3.map(a=>[a.epoch||0,a.rooted?-1:a.seed?.id??-1,place(a).x,place(a).z,a.yaw]))
+   }
+   function loadTrees(map,actors){
+    if(!Array.isArray(map)||map.length>trees.length||!Array.isArray(actors)||actors.length!==3)return;
+    resetTrees();
+    for(const [id,x,z,r] of map){
+     const t=trees[id];if(!t||![x,z,r].every(Number.isFinite))continue;
+     if(t.mini)splitBonsai(t.mini);plant(t,x,z,1);t.rev=r;changed.add(t)
+    }
+    actors.forEach(([epoch,id,x,z,yaw],k)=>{
+     const a=herd3[k],t=trees[id];
+     if(!t){a.epoch=epoch;return}
+     applySeed(k,id,false,x,z,yaw,epoch,t.rev,true);moveSpirit(a,x,z,yaw)
+    })
+   }
+   const guide='← Elephant    ↑ Mammoth    Toad →';
+   function treeAt(x,y,driving){
+    const o=me();let best=null,score=1;
+    for(const t of trees){
+     const p=t.p;
+     if(driving&&!t.mini||abs(o.x-p.x)>29||abs(o.z-p.z)>29||!standing(t)||dist(o,p)>29)continue;
+     const h=t.h,b=screen(p),c=screen(p.clone().addScaledVector(unit,h*.87));
+     if(!b.visible||!c.visible)continue;
+     const dx=c.x-b.x,dy=c.y-b.y;
+     const f=clamp(((x-b.x)*dx+(y-b.y)*dy)/(dx*dx+dy*dy+.01),.08,1);
+     const d=Math.hypot(x-b.x-f*dx,y-b.y-f*dy);
+     const width=t.mini?.65+.74*f:t.wood?.name==='Fig tree'?.52+f*1.32:h*(.052+.169*sm(.25,.7,f));
+     const cost=d/Math.max(17,scale(p)*width)+.003*dist(o,p);
+     if(cost<score){score=cost;best=t}
+    }
+    return best
+   }
+   function choice(d){
+    if(Math.hypot(d.dx,d.dy)<24)return d.tree.preferred;
+    if(abs(d.dx)>abs(d.dy))return d.dx<0?0:2;
+    return d.dy<0?1:-1
+   }
+   function preview(w,h){
+    const d=dragging;if(!d?.tree)return;
+    const rect=view.getBoundingClientRect(),X=x=>(x-rect.left)*w/rect.width,Y=y=>(y-rect.top)*h/rect.height;
+    const k=choice(d),moved=Math.hypot(d.dx,d.dy)>=24;
+    const col=k<0?'#ffc4ab':['#ffe58c','#ffd2af','#baffbc'][k];
+    g.save();g.strokeStyle=col;g.lineWidth=2;g.shadowColor='#13231a';g.shadowBlur=4;
+    g.beginPath();g.arc(X(d.x0),Y(d.y0),19+2*sin(clock*7),0,pi*2);g.stroke();
+    if(moved){
+     g.beginPath();g.moveTo(X(d.x0),Y(d.y0));g.lineTo(X(d.x),Y(d.y));g.stroke()
+    }
+    const label=moved?(k<0?'Cancel':names[k]):guide;
+    const x=moved?clamp(X(d.x),64,w-64):w/2,y=clamp(Y(Math.min(d.y,d.y0))-61,55,h-48);
+    g.font='bold '+(moved?19:Math.min(16,w/20))+'px system-ui';g.textAlign='center';g.textBaseline='middle';
+    g.strokeStyle='#13231a';g.lineJoin='round';g.lineWidth=5;g.strokeText(label,x,y);g.fillStyle=col;g.fillText(label,x,y);g.restore()
+   }
    function form(a,asTree,quiet=false){
-    if(!a||a.apart||a.rooted===asTree||a.actor.rider&&asTree)return;
+    if(!a||a.apart||a.rooted===asTree)return;
     a.rooted=asTree;a.speed=0;a.intent=null;a.strike=null;a.pulse=a.brace=0;a.leap=null;
     if(quiet){a.growth=asTree?0:1;a.bloom(a.growth);return}
     a.cast=clock;a.homeX=place(a).x;a.homeZ=place(a).z;a.pause=clock+6;
     api.field.sound(a,asTree?'toss':'reach');
     pulse_()
    }
-   function cast(a,tree){
-    if(!soul?.p?.you||a.actor.held||mp.taken(a.actor)||a.actor.rider||a.airborne||a.actor.rag||a.work||a.leap)return;
-    mp.claim(a.actor,9);form(a,tree);mp.ev('sprout',a.species,tree?1:0);
+   function cast(a,root,t=a.seed){
+    if(!soul?.p?.you)return;
+    const yaw=root?a.yaw:t.mini?t.yaw:Math.atan2(person().x-t.p.x,person().z-t.p.z);
+    if(!request(a,t,root,yaw)){hint('That spirit is busy',2);return}
+    mp.claim(a.actor,9);
     const p=soul.p;p.yaw=Math.atan2(place(a).x-person().x,place(a).z-person().z);
     p.tt.arm=1.4;p.tt.ex='grin';p.tt.hold=clock+1.4;
-    caster={p,a,time:clock};hint(tree?'Tap the crown to wake it again':'Drag fruit to its mouth',4.5)
+    caster={p,a,time:clock};hint(root?'Swipe on a tree to wake it':'Drag fruit to its mouth',3.3)
    }
    let caster=null;
    function seasons(dt){
@@ -841,11 +1122,12 @@
     let n=0;
     for(const a of herd3){
      if(a.apart||a.actor.removed)continue;
-     if(a.rooted&&!mp.far(a.actor)&&(a.drive||a.actor.rider||a.actor.rag||a.actor.held||a.airborne))form(a,false);
+     if(a.hibernating){a.shadow.position.y=-100;continue}
      const target=a.rooted?0:1;
      if(a.growth!==target){
       a.growth=clamp(a.growth+(target?1:-1)*Math.min(dt,.07)/1.42);
       a.bloom(a.growth);
+      grow(a);
       if(a.growth===target){
        a.pause=clock+5.5;a.warm=0;
        if(dist(place(a),me())<20){api.field.sound(a,'land');if(target)VOX.animal(a.actor,'idle')}
@@ -872,7 +1154,7 @@
      if(d<nearest){nearest=d;driver.exitSide=Math.sign((o.x-driver.x)*cos(driver.yaw)-(o.z-driver.z)*sin(driver.yaw))}
     }
     beP.said=1;onFoot();
-    hint('Druid power · Tap a flowering bonsai',3.5)
+    hint(guide,5)
    }
    function door(m){
     if(mp.taken(m))return busy_(mp.taken(m));
@@ -927,20 +1209,20 @@
     let goal=p,r=G.current?.63:.33;
     if(a){
      const k=a.species;
-     if(kind==='awaken'||kind==='root'){goal=p;r=2.78}
+     if(kind==='root'){goal=p;r=3.65}
      else if(kind==='ride'){
       if(!task.side){const delta=o.clone().sub(p).applyQuaternion(a.root.quaternion.clone().invert());task.side=delta.x<0?-1:1}
       goal=local(a,task.side*(k===2?1.22:1.56),0,.12);r=.69;
      }else{goal=local(a,0,0,k===2?1.74:2.39);r=.7}
-    }else if(kind==='strike')r=[3.04,5.4,5.3][G.current?.species??0];
+    }else if(kind==='awaken')r=extra.tree.mini?2.78:4.3;else if(kind==='strike')r=[3.04,5.4,5.3][G.current?.species??0];
     const dx=goal.x-o.x,dz=goal.z-o.z,d=Math.hypot(dx,dz);
     if(clock>task.end||a&&(a.airborne||a.actor.rag||a.actor.rider)){
      resetInput();hint('Come a little closer',1.4);return [0,0]
     }
-    if(kind==='strike'&&d<r&&G.current?.leap)return [0,0];
+    if(kind==='strike'&&d<r&&G.current?.leap||kind==='root'&&a.leap)return [0,0];
     if(d<r||a&&kind!=='ride'&&dist(p,o)<(a===toad?2.1:2.86)||a&&kind==='ride'&&dist(p,o)<(a===toad?1.55:2.06)){
      task=null;
-     if(kind==='awaken'||kind==='root')cast(a,kind==='root');
+     if(kind==='awaken'){if(standing(extra.tree))cast(herd3[extra.k],false,extra.tree)}else if(kind==='root')cast(a,true);
      else if(a){G.invite(a,kind);if(!G.active&&meal)resetInput()}
      if(kind==='strike'&&G.current)attack(G.current,p,extra);
      return [0,0]
@@ -1015,22 +1297,24 @@
      const hit=creature(x,y),self=!driving&&atPerson(x,y);
      const t=!driving&&!G.current&&!G.active&&!meal&&!soul.load&&fruit(x,y);
      const car=!G.current&&vehicle(x,y);
+     const tree=!hit&&!car&&!t&&!self&&!G.current&&!G.active&&treeAt(x,y,driving);
      const strike=G.current&&!hit&&!self&&(WORKS.pick(rayAt(x,y).clone(),80)||vehicle(x,y)||pullAt(x,y));
      if(driving){
       const o=driver.root.position.clone().addScaledVector(unit,1.68),range=Math.max(22,scale(o)*1.27);
       const cab=o.clone().addScaledVector(new V(sin(driver.yaw),.4,cos(driver.yaw)),driver.l*.31);
-      if(!hit&&(abs(driver.v)>2.4||Math.min(gap(x,y,cab),gap(x,y,o),gap(x,y,cab.addScaledVector(unit,.92)))>range))return false
-     }else if(!hit&&!t&&!strike&&!car&&!(self&&G.current))return false;
+      if(!hit&&!tree&&(abs(driver.v)>2.4||Math.min(gap(x,y,cab),gap(x,y,o),gap(x,y,cab.addScaledVector(unit,.92)))>range))return false
+     }else if(!tree&&!hit&&!t&&!strike&&!car&&!(self&&G.current))return false;
      if(hit&&dist(place(hit.a),me())>20&&!car)return false;
      EASE.halt();task=null;
      try{view.setPointerCapture(id)}catch{}
      if(t){const it=cargoIt.get(t);if(it?.body)unbody(it);seize(t);api.field.sound(elephant,'grasp')}
-     dragging={id,x,y,x0:x,y0:y,dx:0,dy:0,self,fruit:t,from:t?place(t).clone():null,hit,car,driving,at:e.timeStamp};
+     dragging={id,x,y,x0:x,y0:y,dx:0,dy:0,tree,self,fruit:t,from:t?place(t).clone():null,hit,car,driving,at:e.timeStamp};
      return true
     }
     const d=dragging;if(!d||id!==d.id)return false;
     if(e.type==='pointermove'){
      d.x=x;d.y=y;d.dx=x-d.x0;d.dy=y-d.y0;
+     if(d.tree)return true;
      if(d.fruit)directDrag(d);
      else if(Math.hypot(d.dx,d.dy)>12){
       // A drag on a vehicle goes back to the regular parts / camera handler.
@@ -1046,20 +1330,32 @@
     }
     dragging=null;
     if(e.type!=='pointerup'||!valid()){if(d.fruit)drop(d.fruit,d.from);return true}
+    if(d.tree){
+     d.dx=x-d.x0;d.dy=y-d.y0;const k=choice(d);
+     if(k<0)return true;
+     if(d.driving)stepOut();
+     if(soul?.p?.you&&standing(d.tree))aim(d.tree.p.clone(),null,'awaken',{tree:d.tree,k});
+     return true
+    }
+    const down=y-d.y0>39&&y-d.y0>abs(x-d.x0);
+    if(!d.driving&&!d.fruit&&!G.active&&(down||!d.move&&e.timeStamp-d.at>620)){
+     const a=d.hit?.a||(d.self&&G.mounted);
+     if(a&&a.seed&&(!G.current||G.mounted===a)){
+      if(G.mounted===a)G.off(a);
+      if(a.growth===1){a.pause=clock+7;aim(place(a),a,'root')}
+      return true
+     }
+    }
     if(d.fruit){
      const match=creature(x,y,true)?.a;
      if(match&&!match.actor.rider&&match.growth===1&&!mp.taken(match.actor)){
       mp.claim(match.actor,10);feed(match,d.fruit);pulse_()
      }else{const p=floorAt(x,y,0);drop(d.fruit,p&&dist(p,d.from)<12?p:d.from)}
     }else if(!d.move){
-     if(d.driving){stepOut();if(d.hit?.a.rooted&&soul?.p?.you)aim(place(d.hit.a),d.hit.a,'awaken');return true}
+     if(d.driving){stepOut();return true}
      if(d.hit&&!G.current&&!G.active){
       const a=d.hit.a;
       if(mp.taken(a.actor)){busy_(mp.taken(a.actor));return true}
-      if(a.rooted||e.timeStamp-d.at>620){
-       if(a.growth===0||a.growth===1)aim(place(a),a,a.rooted?'awaken':'root');
-       return true
-      }
       if(a.growth<1)return true;
       mp.claim(a.actor,10);
      }
@@ -1146,12 +1442,12 @@
    let hadMount=false,queued=null;
    function frame(dt){
     seasons(dt);
-    if(!active()){if(meal||task||dragging||queued)resetInput();hadMount=false;return}
+    if(!active()){if(meal||task||dragging&&!dragging.driving||queued)resetInput();hadMount=false;return}
     if(queued&&!G.active){
      const {a,id}=queued;queued=null;if(!G.current)approach(a,a===elephant&&id==='trunk'?'lift':'ride')
     }
     const mounted=!!G.mounted;
-    if(mounted&&!hadMount)hint('Tap a build to break it · Tap Chip to get off',3.7);
+    if(mounted&&!hadMount)hint('Tap a build to smash · Swipe down on your ride to plant',3.7);
     
     hadMount=mounted;
     
@@ -1164,7 +1460,7 @@
    }
    addEventListener('blur',resetInput);
    document.addEventListener('visibilitychange',()=>{if(document.hidden)resetInput()});
-   return {mask,restore,form,frame,prepare,tick,contact,input,pointer,
+   return {mask,survey,restore,form,initTrees,trees,resetTrees,request,applySeed,authorize,syncTrees,loadTrees,preview,frame,prepare,tick,contact,input,pointer,
     waiting:a=>active()&&(task?.a===a||!!dragging?.fruit||dist(place(a),me())<3&&!G.current&&!a.warm),
     holdFruit:()=>!!meal&&meal.t===soul?.load,
     delivery:a=>meal?.a===a?meal.spot.clone():null,
@@ -1177,9 +1473,10 @@
     a.actor.empty=a.actor.mass;
     pasture.form(a,true,true)
    }
+   pasture.initTrees();
    if((q0.has('bonsai')||q0.has('druid'))&&!['room','join','with','coop','make','rig','garage','walk'].some(k=>q0.has(k))){
     pick(0);place_(-4.45,35.58,pi)();coach=9;powerPaint.said=1;
-    tell('Tap the cab to step out · Touch a bonsai to wake it',7)
+    tell('Tap the cab to step out · Swipe on any tree',7)
    }
    $('orchardNote').dataset.ready='yes';
   };

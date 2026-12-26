@@ -18,6 +18,22 @@ Play: https://hartswf0.github.io/make-photo/fare-enough/lab/mega-fare-lab/up-bac
 - **Who you are** changes only at the left edge.
 - **Together:** touch Play together. One phone starts a yard, the other scans the code or joins with its four digit number. The tag at the top left shows the yard number and who is in it; the same number on both phones means the same yard. A dropped line reconnects by itself. There is no relay of our own, so some networks may still refuse; the same Wi-Fi is the safest.
 
+## The wild animals
+
+White-tailed deer (buck, two does, a fawn), two nine-banded armadillos, two Virginia possums. They run on their own, can be played (touch the face on the left edge), knocked over, ridden, and given other parts.
+
+| animal | LDraw pieces | does |
+|---|---|---|
+| Deer | 325 | grazes with the chest low, listens, grooms, lies down, stamps, then runs with the tail up. Any deer that sees a raised tail runs too. JUMP: a bound |
+| Armadillo | 558 | roots and digs, stands up to sniff, jumps straight up when startled, then runs. JUMP: the same leap |
+| Possum | 325 | sniffs, washes, opens its mouth at a threat, then faints and lies still until left alone. JUMP: play dead, JUMP again: get up |
+
+**Studied from.** Eadweard Muybridge, *Animal Locomotion* (1887), plates 681 and 683, Virginia deer. On Wikimedia Commons: "Opossum in Missouri (31273107963).webm", "Nine-banded Armadillo" (Armadillo running off, video), "Deer gambolling mid February 2021.webm", a still by gailhampshire (armadillo) and FWNCR_Opossum.jpg. The footage was only looked at; none of it is in the game. The timing of the feet is set by eye and by Muybridge's frames, not measured by a tracker.
+
+**Built from.** The LDraw.org Parts Library (CC BY 4.0 and 2.0), geometry simplified and recoloured. Part authors: Chris Dee [cwdee], James Jessiman, Magnus Forsberg [MagFors], Orion Pobursky [OrionP], Owen Burgoyne [C3POwen], Santeri Piippo [arezey], [PTadmin].
+
+`../up-back-base-day/src/wild/sculpt.py` makes the models (`wild.json`), `wild.js` moves them, `wildlife.js` is what frightens them, how they sound, and how two phones agree.
+
 ## Source
 `src/` holds the pieces. `python3 build.py` in that folder writes `index.html` one level up; `syn.py` checks that it parses. All files share one closure, so names must not clash.
 | file | what |

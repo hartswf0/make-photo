@@ -210,5 +210,209 @@
 [
 "</style><meta name=\"description\" content=\"Three Bonsai Tree alternates in Chip’s yard. LDraw.org Parts Library. Geometry simplified and recolored. https://creativecommons.org/licenses/by/4.0/ and https://creativecommons.org/licenses/by/2.0/  Alex Taylor [anathema], Andy Westrate [westrate], Brent Jackson [bjackson], Chris Dee [cwdee], Donald Sutter [technog], Franklin W. Cain [fwcain], Gerald Lasser [GeraldLasser], Guy Vivan [guyvivan], J.C. Tchang [tchang], James Jessiman, Magnus Forsberg [MagFors], Marc Klein [marckl], Mark Kennedy [mkennedy], Massimo Maso [Sirio], Max Martin Richter [MMR1988], Michael Heidemann [mikeheide], N. W. Perry [Plastikean], Niels Karsdorp [nielsk], Orion Pobursky [OrionP], Owen Burgoyne [C3POwen], Paul Easter [pneaster], Philippe Hurbain [Philo], R. M. Rodinsky [dublar], Ronald Scott Moody [rmoody], Santeri Piippo [arezey], Steffen [Steffen], Steve Bliss [sbliss], Takeshi Takahashi [RainbowDolphin], Thomas Burger [grapeape], Tim Gould [timgould], Tore Eriksson [Tore_Eriksson], Ulrich Röder [UR], Vincent Messenet [Cheenzo], Willy Tschager [Holly-Wood], [PTadmin]\"></head><body>\n",
 "</style><meta name=\"description\" content=\"Three Bonsai Tree alternates in Chip’s yard. LDraw.org Parts Library. Geometry simplified and recolored. https://creativecommons.org/licenses/by/4.0/ and https://creativecommons.org/licenses/by/2.0/  Alex Taylor [anathema], Andy Westrate [westrate], Brent Jackson [bjackson], Chris Dee [cwdee], Donald Sutter [technog], Franklin W. Cain [fwcain], Gerald Lasser [GeraldLasser], Guy Vivan [guyvivan], J.C. Tchang [tchang], James Jessiman, Magnus Forsberg [MagFors], Marc Klein [marckl], Mark Kennedy [mkennedy], Massimo Maso [Sirio], Max Martin Richter [MMR1988], Michael Heidemann [mikeheide], N. W. Perry [Plastikean], Niels Karsdorp [nielsk], Orion Pobursky [OrionP], Owen Burgoyne [C3POwen], Paul Easter [pneaster], Philippe Hurbain [Philo], R. M. Rodinsky [dublar], Ronald Scott Moody [rmoody], Santeri Piippo [arezey], Steffen [Steffen], Steve Bliss [sbliss], Takeshi Takahashi [RainbowDolphin], Thomas Burger [grapeape], Tim Gould [timgould], Tore Eriksson [Tore_Eriksson], Ulrich Röder [UR], Vincent Messenet [Cheenzo], Willy Tschager [Holly-Wood], [PTadmin]\"></head><body><script>\nif(matchMedia('(pointer:coarse)').matches){\n const splash=document.createElement('div');\n splash.id='yardLoading';\n splash.style.cssText='position:fixed;inset:0;display:grid;place-content:center;background:#17251f;color:#fff5d9;z-index:99999;text-align:center;font:600 17px system-ui;pointer-events:none';\n splash.innerHTML='<style>@keyframes sprout{to{transform:translateY(-7px) rotate(7deg)}}#yardLoading i{display:inline-block;animation:sprout .6s ease-in-out infinite alternate;position:relative;background:#ec593e;box-shadow:inset 0 -5px #b63d2e;border-radius:4px;width:23px;height:19px;margin:0 3px}#yardLoading i:after{content:\"\";position:absolute;top:-4px;left:6px;width:11px;height:4px;border-radius:2px 2px 0 0;background:inherit}</style><div><i></i><i style=\"background:#f5c152;box-shadow:inset 0 -5px #ba7c33;animation-delay:-.2s\"></i><i style=\"background:#87bb53;box-shadow:inset 0 -5px #51834b;animation-delay:-.4s\"></i></div><strong style=\"margin:17px auto 9px;letter-spacing:.14em\">UP BACK</strong><div style=\"font:14px system-ui;color:#ffefd4bd\" id=\"yardStage\">Opening the yard…</div>';\n document.body.appendChild(splash)\n}\n</script>\n\n"
+],
+[
+" const pairs=()=>{live.length=0;for(const q of herd.targets())if(!q.a.apart&&!q.a.seat&&!q.held&&!api.all?.together?.far(q))live.push({q,r:q.donkey?.42:q.radius*.8,m:q.mass,down:!!q.rag});for(const p of D.people)if(!p.seat&&!p.cab&&!api.all?.together?.far(p))live.push({p,r:p.br?p.br*.85:.27,m:2,down:!!p.rag});for(const x of live){const p=at(x);x.x=p.x;x.y=p.y;x.z=p.z}\n",
+" const pairs=()=>{live.length=0;for(const q of herd.targets())if(!q.a.apart&&!q.a.rooted&&!q.a.seat&&!q.held&&!api.all?.together?.far(q))live.push({q,r:q.donkey?.42:q.radius*.8,m:q.mass,down:!!q.rag});for(const p of D.people)if(!p.seat&&!p.cab&&!api.all?.together?.far(p))live.push({p,r:p.br?p.br*.85:.27,m:2,down:!!p.rag});for(const x of live){const p=at(x);x.x=p.x;x.y=p.y;x.z=p.z}\n"
+],
+[
+" const strike=(q,V_,spin=1,foe)=>{api.all?.unride?.(q);api.all?.together?.claim(q);herd.suspend(q);q.velocity.copy(V_);q.rag=null;q.spin=spin;if(foe&&(q.name==='Dog'||q.name==='Raccoon')&&!q.a.drive)q.foe=foe;if(q.donkey)api.donkey.bray();animalCall(q);if(q.wings||q.mutant.wing)q.gliding=true};\n",
+" const strike=(q,V_,spin=1,foe)=>{if(q.a.rooted)return;api.all?.unride?.(q);api.all?.together?.claim(q);herd.suspend(q);q.velocity.copy(V_);q.rag=null;q.spin=spin;if(foe&&(q.name==='Dog'||q.name==='Raccoon')&&!q.a.drive)q.foe=foe;if(q.donkey)api.donkey.bray();animalCall(q);if(q.wings||q.mutant.wing)q.gliding=true};\n"
+],
+[
+"       t.held=t.wasHeld=t.sleep=false;t.anchored=t.root.visible=true;t.offset=t.bottom=.5;t.velocity.set(0,0,0)\n     }\n",
+"       t.held=t.wasHeld=t.sleep=false;t.anchored=t.root.visible=true;t.offset=t.bottom=.5;t.velocity.set(0,0,0)\n     }\n     api.pasture?.resetTrees();\n"
+],
+[
+" return {releasePart,split,targets:()=>all,ram,strike,hit,reclaim,step(dt){traceTree();for(const t of broken){\n",
+" // A graft stays anchored, including its normal felling and vehicle contacts.\n function transplant(t,x,z,amount){\n   if(!t.anchored)return;\n   if(!t.graft){\n    const origin=t.point.clone(),lift=origin.y-ground(origin.x,origin.z);\n    const discs=t.discs.map(d=>[d,d.x-origin.x,d.z-origin.z]);\n    const fall=(t.fall||[]).map(l=>[l,l[0]-origin.x,l[2]-origin.z,l[1]-origin.y]);\n    const before=t.root.children.slice(),offset=t.offset;\n    unbatch(t);\n    const wood=src.trunks.material,foliage=t.instances[0]?.[0]?.material;\n    for(const m of t.root.children)if(!before.includes(m)&&t.name!=='Fig tree'){\n     m.userData.solid=m.material;m.material=m.isInstancedMesh?foliage||solidLeaves:wood\n    }\n    t.graft={lift,discs,fall};\n    restore.push(()=>{\n     scene.remove(t.root);t.root.position.copy(origin);t.point.copy(origin);\n     t.root.scale.setScalar(1);t.root.visible=true;t.offset=offset;\n     for(const [d,dx,dz] of discs){d.x=origin.x+dx;d.z=origin.z+dz;if(!obstacles.includes(d))obstacles.push(d)}\n     for(const [l,dx,dz,dy] of fall){l[0]=origin.x+dx;l[1]=origin.y+dy;l[2]=origin.z+dz;l.hidden=false}\n     t.graft=null;t.seedHidden=false;t.removed=t.disabled=false\n    })\n   }\n   const {lift,discs,fall}=t.graft,base=ground(x,z),hidden=amount<1;\n   t.point.set(x,base+lift,z);t.root.position.set(x,base+lift*amount,z);\n   t.root.scale.setScalar(Math.max(.001,amount));t.root.visible=amount>0;\n   t.seedHidden=t.removed=t.disabled=hidden;\n   obsG.n=-1;\n   for(const [d,dx,dz] of discs){\n    const i=obstacles.indexOf(d);d.x=x+dx;d.z=z+dz;\n    if(hidden&&i>=0)obstacles.splice(i,1);\n    if(!hidden&&i<0)obstacles.push(d)\n   }\n   for(const [l,dx,dz,dy] of fall){l[0]=x+dx;l[1]=base+lift+dy;l[2]=z+dz;l.hidden=hidden}\n }\n return {releasePart,transplant,split,targets:()=>all,ram,strike,hit,reclaim,step(dt){traceTree();for(const t of broken){\n"
+],
+[
+"   for(const t of all)if(t.anchored)for(const b of t.discs){\n",
+"   for(const t of all)if(t.anchored&&!t.seedHidden)for(const b of t.discs){\n"
+],
+[
+"   t.half=bound.getSize(new V()).multiplyScalar(.5);t.mid=bound.getCenter(new V());\n",
+"   t.half=bound.getSize(new V()).multiplyScalar(.5);t.mid=bound.getCenter(new V());\n }\n function releasePart(t,force){\n   const root=t.root;if(!t.anchored||t.seedHidden)return root;\n   t.anchored=false;t.cooldown=.38;broken.push(t);\n   for(const d of t.discs){\n     const i=obstacles.indexOf(d);if(i<0)continue;\n     obstacles.splice(i,1);restore.push(()=>obstacles.splice(i,0,d))\n   }\n   if(!t.graft)unbatch(t);\n   else for(const m of root.children)if(m.userData.solid)m.material=m.userData.solid;\n"
+],
+[
+"   for(const d of t.discs){\n     const i=obstacles.indexOf(d);if(i<0)continue;\n     obstacles.splice(i,1);restore.push(()=>obstacles.splice(i,0,d))\n   }\n",
+"\n"
+],
+[
+" function releasePart(t,force){\n   const root=t.root;if(!t.anchored)return root;\n   t.anchored=false;t.cooldown=.38;broken.push(t);scene.add(root);root.updateMatrixWorld(true);\n",
+" function unbatch(t){\n   const root=t.root;scene.add(root);root.updateMatrixWorld(true);\n"
+],
+[
+"   t.instances=instances;t.shadow=i*54;t.bones=src.trees[i].bones;t.h=h;t.components=new Map([[src.trunks,src.trees[i].logs]]);\n",
+"   t.instances=instances;t.shadow=i*54;t.fall=src.trees[i].fall;t.bones=src.trees[i].bones;t.h=h;t.components=new Map([[src.trunks,src.trees[i].logs]]);\n"
+],
+[
+"// Each socket, triangle range, obstacle and instanced part belongs to one section.\n\n",
+"// Each socket, triangle range, obstacle and instanced part belongs to one section.\n\nif(handheld)await showStage('Securing the buildings…');\n"
+],
+[
+"     if(a.apart||a.seat)continue;if(q.held){api.hurt?.dangle(q);continue}\n",
+"     if(a.apart||a.seat||a.rooted)continue;if(q.held){api.hurt?.dangle(q);continue}\n"
+],
+[
+"  if(++cadence%(handheld?26:80)===0&&!studio.live){let next=slow>(handheld?9:35)?Math.max(.78,dpr-.14):fast>(handheld?22:70)?Math.min(handheld?1.15:1.55,dpr+.1):dpr;if(api.cerebro?.active&&api.fingers?.active)next=Math.min(next,1.0);if(next!==dpr){dpr=next;resize()}fast=0;slow=0}\n  if(cadence%4===0)sync();else if(tether.held)hands.updateGrip();draw(still?0:dt)\n",
+"  if(++cadence%80===0&&!handheld&&!studio.live){let next=slow>(handheld?9:35)?Math.max(.78,dpr-.14):fast>(handheld?22:70)?Math.min(handheld?1.15:1.55,dpr+.1):dpr;if(api.cerebro?.active&&api.fingers?.active)next=Math.min(next,1.0);if(next!==dpr){dpr=next;resize()}fast=0;slow=0}\n  if(cadence%4===0)sync();else if(tether.held)hands.updateGrip();draw(still?0:dt);if(paced)mobileFrames.sent()\n"
+],
+[
+" if(studio.on){studio.loop(t);last=t;return}\n",
+" if(studio.on){studio.loop(t);last=t;return}\n const paced=handheld&&!studio.live&&!still&&!lostGL&&!document.hidden;\n if(paced&&!mobileFrames.ready(t))return;\n"
+],
+[
+"view.onwheel=e=>{zoom=clamp(zoom*Math.exp(e.deltaY*.001),.32,2.9);e.preventDefault()};\n",
+"view.onwheel=e=>{zoom=clamp(zoom*Math.exp(e.deltaY*.001),.32,2.9);e.preventDefault()};\n// The simulation still runs in fixed steps. Never wait synchronously for\n// a late GPU frame or keep submitting frames into a backed-up phone.\nconst mobileFrames=(()=>{\n const gl=renderer.getContext(),pending=[];\n let blocked=0,fences=!!gl.fenceSync;\n let deadline=0,lag=0,good=0,windowAt=0,skips=0,frames=0;\n function reset(){\n  if(!gl.isContextLost())for(const f of pending)gl.deleteSync(f);\n  fences=!!gl.fenceSync;blocked=0;\n  deadline=windowAt=lag=good=skips=frames=pending.length=0\n }\n function ready(now){\n  if(now+1<deadline)return false;\n  while(pending.length){\n   const status=gl.clientWaitSync(pending[0],0,0);\n   if(status===gl.TIMEOUT_EXPIRED)break;\n   if(status===gl.WAIT_FAILED)fences=false;\n   gl.deleteSync(pending.shift())\n  }\n  if(pending.length>=2){\n   if(!blocked)blocked=now;\n   if(now-blocked<180){skips++;return false}\n   // A driver that never signals a fence must not strand input.\n   for(const f of pending)gl.deleteSync(f);\n   pending.length=0;fences=false\n  }\n  blocked=0;\n  const interval=1000/30;\n  deadline=now-deadline>interval?now+interval:deadline+interval;\n  if(!windowAt)windowAt=now;\n  if(now-windowAt>1800){\n   const fps=1000*frames/(now-windowAt);\n   lag=fps<23||skips>7?lag+1:0;good=fps>28&&skips===0?good+1:0;\n   const ratio=lag>=1?Math.max(.72,dpr-.12):good>=5?Math.min(1,dpr+.06):dpr;\n   if(Math.abs(ratio-dpr)>.01){dpr=ratio;resize();lag=good=0}\n   windowAt=now;frames=skips=0\n  }\n  frames++;return true\n }\n function sent(){\n  if(fences&&!gl.isContextLost()){\n   const f=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);\n   if(f){pending.push(f);gl.flush()}\n  }\n }\n view.addEventListener('webglcontextlost',reset);\n view.addEventListener('webglcontextrestored',reset);\n document.addEventListener('visibilitychange',reset);\n return {ready,sent}\n})();\n"
+],
+[
+" const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));\n return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text()\n}\n",
+" const bin=atob(data),bytes=new Uint8Array(bin.length);for(let j=0;j<bin.length;j++)bytes[j]=bin.charCodeAt(j);\n return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text()\n}\nif(handheld)await showStage('Fitting the vehicles…');\n"
+],
+[
+"const wild=window.makeWild?.(api),junk=makeJunk(api);\n",
+"const wild=window.makeWild?.(api);\nif(handheld)await showStage('Loading the yard…');\nconst junk=makeJunk(api);\n"
+],
+[
+" ruts.fillStyle=color;ruts.beginPath();ruts.arc(3.2*(x+160),3.2*(z+190),Math.max(.54,r*3.2),0,7);ruts.fill();marks.needsUpdate=true\n",
+" ruts.fillStyle=color;ruts.beginPath();ruts.arc(3.2*(x+160),3.2*(z+190),Math.max(.54,r*3.2),0,7);ruts.fill();if(handheld)scarDue=true;else marks.needsUpdate=true\n"
+],
+[
+"  m.userData.cell=new T.Box3(new V(i-160,-16,j-190),new V(i-120,46,j-150));\n",
+"  let lo=Infinity,hi=-Infinity;\n  for(let y=j;y<=j+40;y++)for(let x=i;x<=i+40;x++){\n   const h=grade[y*(N+1)+x];lo=Math.min(lo,h);hi=Math.max(hi,h)\n  }\n  m.userData.cell=new T.Box3(new V(i-160,lo-2,j-190),new V(i-120,hi+2,j-150));\n"
+],
+[
+"const dirt=sheet(soilN),map=new T.CanvasTexture(dirt.canvas),ruts=sheet(1024),marks=new T.CanvasTexture(ruts.canvas);\nmap.anisotropy=4;marks.generateMipmaps=false;marks.minFilter=T.LinearFilter;\n",
+"const dirt=sheet(soilN),map=new T.CanvasTexture(dirt.canvas),ruts=sheet(handheld?512:1024),marks=new T.CanvasTexture(ruts.canvas);\nmap.anisotropy=4;marks.generateMipmaps=false;marks.minFilter=T.LinearFilter;\nif(handheld)ruts.scale(.5,.5);let scarDue=false,scarAt=-1;\n"
+],
+[
+"const api={sight:{value:0},scene,camera,ground,waterY,block,clear,animals:[]};\n",
+"const api={handheld,cutaway:{value:6.1},sight:{value:0},scene,camera,ground,waterY,block,clear,animals:[]};\n"
+],
+[
+" if(close){api.pasture.mask();scene.autoUpdate=false}\n try{\n",
+" try{\n  if(close){api.pasture.mask();scene.autoUpdate=false}\n"
+],
+[
+" {const d_=api.all?.dio;optics.tune.value.set(d_?0:-.07,d_?.72:.16,d_?.2:.16)}optics.iris.value=(handheld?.57:1)*(api.all?.dio?1.35:1)*(api.studs?.active||api.all?.whole?0:aperture*(api.all?.wet?.22:1))*Math.min(view.height,view.width*1.25)*.010;\n",
+" {const d_=api.all?.dio;optics.tune.value.set(d_?0:-.07,d_?.72:.16,d_?.2:.16)}optics.iris.value=(handheld?.32:1)*(api.all?.dio?1.35:1)*(api.studs?.active||api.all?.whole?0:aperture*(api.all?.wet?.22:1))*Math.min(view.height,view.width*1.25)*.010;\n"
+],
+[
+" const redraw=!reuse||clock<shadowAt||clock-shadowAt>=(handheld?.16:.076)||shadowFocus.distanceToSquared(focus)>1.44;\n",
+" const redraw=!reuse||clock<shadowAt||clock-shadowAt>=(handheld?.24:.076)||shadowFocus.distanceToSquared(focus)>(handheld?5.76:1.44);\n"
+],
+[
+" for(const a of api.animals)a.root.visible=!a.root.userData.apart&&cone.intersectsSphere(new T.Sphere(a.root.position,3))&&a.root.position.distanceTo(camera.position)<(handheld?Math.max(60,camera.position.distanceTo(focus)+35):88);\n api.sight.value=camera.position.distanceTo(focus);\n",
+" for(const a of api.animals)a.root.visible=!a.root.userData.apart&&!a.hibernating&&cone.intersectsSphere(new T.Sphere(a.root.position,3))&&a.root.position.distanceTo(camera.position)<(handheld?Math.max(60,camera.position.distanceTo(focus)+35):88);\n api.sight.value=camera.position.distanceTo(focus);\n api.cutaway.value=api.all?.soul?.p?.you?1.78:api.grove?.mounted?3.1:6.1;\n"
+],
+[
+"function photo(){\n",
+"function photo(){\n if(scarDue&&(clock>=scarAt||clock<scarAt-.15)){marks.needsUpdate=true;scarDue=false;scarAt=clock+.125}\n"
+],
+[
+" const ratio=Math.min(dpr,Math.sqrt((handheld?630000:1800000)/(w*h)));\n",
+" const ratio=Math.min(dpr,Math.sqrt((handheld?405000:1800000)/(w*h)));\n"
+],
+[
+"let focus=new V(),dpr=matchMedia('(pointer:coarse)').matches?1.08:1.2,aperture=1,clock=0;\n",
+"let focus=new V(),dpr=handheld?.96:1.2,aperture=1,clock=0;\n"
+],
+[
+"          vec3 v=${renderer.capabilities.isWebGL2?\"textureLod(plate,uv,max(0.,log2(r*.30)))\":\"texture2D(plate,uv)\"}.rgb;\n",
+"          vec3 v=${!handheld&&renderer.capabilities.isWebGL2?\"textureLod(plate,uv,max(0.,log2(r*.30)))\":\"texture2D(plate,uv)\"}.rgb;\n"
+],
+[
+"          float rad=sqrt((float(i)+.3)/${matchMedia('(pointer:coarse)').matches?8:22}.);\n",
+"          float rad=sqrt((float(i)+.3)/${handheld?5:22}.);\n"
+],
+[
+"        for(int i=0;i<${matchMedia('(pointer:coarse)').matches?6:16};i++){\n",
+"        for(int i=0;i<${handheld?4:16};i++){\n"
+],
+[
+"  const gate = new THREE.WebGLRenderTarget(2,2,{minFilter:renderer.capabilities.isWebGL2?THREE.LinearMipmapLinearFilter:THREE.LinearFilter,generateMipmaps:renderer.capabilities.isWebGL2,magFilter:THREE.LinearFilter,depthBuffer:true,stencilBuffer:false});\n",
+"  const gate = new THREE.WebGLRenderTarget(2,2,{minFilter:!handheld&&renderer.capabilities.isWebGL2?THREE.LinearMipmapLinearFilter:THREE.LinearFilter,generateMipmaps:!handheld&&renderer.capabilities.isWebGL2,magFilter:THREE.LinearFilter,depthBuffer:true,stencilBuffer:false});\n"
+],
+[
+"     const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v.pos,3));geo.setAttribute('color',new T.Uint8BufferAttribute(v.col.map(x=>Math.min(255,Math.round(x*255))),3,true));geo.computeVertexNormals();geo.computeBoundingBox();\n",
+"     const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(v.pos,3));geo.setAttribute('color',new T.BufferAttribute(v.col,3,true));geo.computeVertexNormals();geo.computeBoundingBox();\n"
+],
+[
+"      group.pos.push((x+l*A+m*B+n*C)*K,(Y-d*A-e*B-f*C)*K,(-z-h*A-j*B-k*C)*K);\n      group.col.push(color.r,color.g,color.b)\n",
+"      pos[r]=(x+l*A+m*B+n*C)*K;pos[r+1]=(Y-d*A-e*B-f*C)*K;pos[r+2]=(-z-h*A-j*B-k*C)*K;\n      col[r]=R;col[r+1]=G;col[r+2]=B_;r+=3\n     }\n"
+],
+[
+"     const group=groups[name]??={pos:[],col:[],ranges:[]};\n     group.ranges.push({first:group.pos.length,to:branch(ix,c)});\n",
+"     const group=groups[name]??={size:0,ranges:[]};\n     group.ranges.push({first:group.size,to:branch(ix,c),piece:pieces[idx]});group.size+=raw.length\n    }\n    for(const v of Object.values(groups)){\n     const pos=v.pos=new Float32Array(v.size),col=v.col=new Uint8Array(v.size);\n     for(const range of v.ranges){\n      const [ix,c,x,y,z,l,m,n,d,e,f,h,j,k]=range.piece,raw=lib[ix],Y=base-y,color=new T.Color(c).multiplyScalar(1.03);\n      const R=Math.min(255,Math.round(color.r*255)),G=Math.min(255,Math.round(color.g*255)),B_=Math.min(255,Math.round(color.b*255));\n      range.piece=null;\n      let r=range.first;\n\n"
+],
+[
+"   const lib=bases.map(v=>{const a=atob(v),u=Uint8Array.from(a,q=>q.charCodeAt(0));return new Int16Array(u.buffer)});\n",
+"   const lib=bases.map(v=>{const a=atob(v),u=new Uint8Array(a.length);for(let j=0;j<a.length;j++)u[j]=a.charCodeAt(j);return new Int16Array(u.buffer)});\n"
+],
+[
+"      hideParts();if(!(a.lod>34&&tick%3))skin()\n",
+"      hideParts();\n      if(api.handheld&&!a.drive&&!a.seat){\n       // Keep joints and contacts current. Defer the per-vertex coat pass\n       // when the creature is outside the camera or tiny in the distance.\n       if(!a.root.visible||a.root.position.distanceToSquared(api.camera.position)>1700&&tick%3)return\n      }\n      if(!(a.lod>34&&tick%3))skin()\n"
+],
+[
+"    geo.setAttribute('position',position);geo.setAttribute('color',new T.Float32BufferAttribute(cols,3));geo.setAttribute('skinAt',new T.Float32BufferAttribute(data.slice(),3));geo.setIndex(idx);geo.computeVertexNormals();\n",
+"    geo.setAttribute('position',position);geo.setAttribute('color',new T.Float32BufferAttribute(cols,3));geo.setAttribute('skinAt',new T.Float32BufferAttribute(data,3));geo.setIndex(idx);geo.computeVertexNormals();\n    data=geo.attributes.skinAt.array;cols=geo.attributes.color.array;idx=geo.index.array;joint=new Float32Array(joint);\n"
+],
+[
+"    const data=[],cols=[],idx=[],joint=[],rings=torso[name];\n",
+"    let data=[],cols=[],idx=[],joint=[];const rings=torso[name];\n"
+],
+[
+"      obj.scale.set(len,.009,len*.53);obj.updateMatrix();fall.setMatrixAt(i,obj.matrix)\n",
+"      obj.scale.set(len,.009,len*.53);if(seeds[i].hidden)obj.scale.setScalar(0);obj.updateMatrix();fall.setMatrixAt(i,obj.matrix)\n"
+],
+[
+"      if(!clear(X,Z,0))seeds.push([X,ground(X,Z),Z,h*(.45+.35*r()),r()*TAU,.65+r()*.86,.045+r()*.06])\n",
+"      if(!clear(X,Z,0)){const l=[X,ground(X,Z),Z,h*(.45+.35*r()),r()*TAU,.65+r()*.86,.045+r()*.06];seeds.push(l);tree.fall.push(l)}\n"
+],
+[
+"  const seeds=[];\n  for(const [x,y,z,h] of spots){\n",
+"  const seeds=[];\n  for(const [x,y,z,h,tree] of spots){\n    tree.fall=[];\n"
+],
+[
+"        float f=smoothstep(.62,1.,length(panelSight.xy)/clamp(sight*.36,.06,6.1));\n",
+"        float f=smoothstep(.62,1.,length(panelSight.xy)/clamp(sight*.36,.06,cutaway));\n"
+],
+[
+"    shader.fragmentShader='varying vec3 panelSight;uniform float sight;\\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>\n",
+"    shader.fragmentShader='varying vec3 panelSight;uniform float sight,cutaway;\\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>\n"
+],
+[
+"  absMat.onBeforeCompile=shader=>{\n    shader.uniforms.sight=api.sight||{value:0};\n",
+"  absMat.onBeforeCompile=shader=>{\n    shader.uniforms.sight=api.sight;shader.uniforms.cutaway=api.cutaway;\n"
+],
+[
+"    const m=new T.Mesh(geo,mat);m.name=name;m.receiveShadow=bin!==back;m.castShadow=shadow;wood.add(m);if(bin===trunks)yardSections.trunks=m;for(const a in bin)bin[a].length=0\n",
+"    const m=new T.Mesh(geo,mat);m.name=name;m.receiveShadow=bin!==back;m.castShadow=shadow;wood.add(m);if(bin===trunks)yardSections.trunks=m;if(bin===back)yardSections.horizon=m;for(const a in bin)bin[a].length=0\n"
+],
+[
+"            float halfSize=clamp(sight*.36,.06,6.1);\n",
+"            float halfSize=clamp(sight*.36,.06,cutaway);\n"
+],
+[
+"        shader.fragmentShader='varying vec3 sightVec;uniform float sight;\\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>\n",
+"        shader.fragmentShader='varying vec3 sightVec;uniform float sight,cutaway;\\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>\n"
+],
+[
+"        shader.uniforms.sight=api.sight||{value:0};\n",
+"        shader.uniforms.sight=api.sight;shader.uniforms.cutaway=api.cutaway;\n"
+],
+[
+"      spots.push([x,y,z,h]);\n",
+"      spots.push([x,y,z,h,stand]);\n"
+],
+[
+"    if(!near){\n",
+"    if(!near){\n      yardSections.edge.push({x,z,h,pine,offset:back.p.length/3});\n"
+],
+[
+"const yardSections={trees:[],buildings:[]};\n",
+"const yardSections={trees:[],edge:[],bluff:[],buildings:[]};\n"
 ]
 ]

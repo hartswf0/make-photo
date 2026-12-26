@@ -65,7 +65,7 @@
   const kill=it=>{it.netDead=true;netFree(it)};
   /* ---------- WHERE WE ARE WITH EACH OTHER, always in words, always at the top of the left edge ---------- */
   const lob={st:'off',t:0,flash:0,c:'#fff'};let pad_=null,ways=null,why='',retry=0,wake=null;const stay=async()=>{try{if(on&&!document.hidden&&!wake)wake=await navigator.wakeLock?.request('screen');wake?.addEventListener('release',()=>{wake=null})}catch{}};
-  const HEAR={
+  const HEAR={wa:(...e)=>WILD?.heard(...e),
    '#':(u,id,i,n,s)=>{if(!(n<400))return;const P=parts_[id]??={n:0,s:[]};if(P.s[i]===undefined){P.s[i]=s;P.n++}if(P.n===n){delete parts_[id];try{hear(u,JSON.parse(P.s.join('')))}catch{}}},
    to:(u,w,e)=>{if(w===uid)hear(u,e)},
    own:(u,e,n,w)=>{const o=own.get(e);if(o&&(n<o.n||n===o.n&&w>o.u))return;const h=ent(e),was=o?.u===uid;own.set(e,{u:w,n,until:1e12});if(h){if(w===uid)calm(h);else if(was&&soul&&(soul.q===h||soul.p===h))leave()}},

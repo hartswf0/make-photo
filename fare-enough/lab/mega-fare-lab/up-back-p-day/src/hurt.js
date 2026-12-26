@@ -20,7 +20,7 @@ const hurt=api.hurt=(()=>{
   const c=run(G),p=q.root.position;G.vel(q.velocity);p.copy(c);q.root.rotation.set(0,a.yaw,0,q.order);
   if(!q.held&&!G.up0&&(G.t>.5&&G.calm>.55||G.t>6.5)&&!a.limp){G.up0=true;G.up=.75;G.upAt=G.t}
   if(G.up0&&a.limp)G.up0=false,G.up=0;
-  if(!G.up0||G.t<G.upAt+.8)return true;
+  /* the wild ones are light: stop lifting once they are up on their feet, and a possum does not get up at all */if(!G.up0||G.t<G.upAt+.8&&!(a.wild&&(a.wild==="Possum"||p.y-ground(p.x,p.z)>a.seatAt.y*.72)))return true;
   a.ragSkin(G);q.root.updateWorldMatrix(true,false);a.ragKeep?.();const e=G.body().elements;a.yaw=Math.atan2(e[8],e[10]);p.set(c.x,(api.foot?api.foot(c.x,c.z,c.y):ground(c.x,c.z))+q.offset,c.z);q.root.rotation.set(0,a.yaw,0,q.order);q.rag=null;a.ragEnd();q.velocity.set(0,-1,0);q.spin=0;q.hops=99;return true};
  const dangle=q=>{const a=q.a;if(!a.ragStart)return;const G=q.rag||begin(q);q.dangling=true;G.pin=G.pin||new V();G.pin.copy(q.root.position);G.up=0;run(G)};
  const strike=(q,V_,spin=1,foe)=>{api.all?.unride?.(q);api.all?.together?.claim(q);herd.suspend(q);q.velocity.copy(V_);q.rag=null;q.spin=spin;if(foe&&(q.name==='Dog'||q.name==='Raccoon')&&!q.a.drive)q.foe=foe;if(q.donkey)api.donkey.bray();animalCall(q);if(q.wings||q.mutant.wing)q.gliding=true};
