@@ -129,7 +129,7 @@
      const side=Q.roll,m0=WB[iS[0]];
      about(A1,HIP,pit-arch*.5,-lat*.5,roll);const e0=A1.elements;e0[13]+=up-Q.hip;m0.copy(A1);
      for(let i=1;i<=nS;i++){const m=WB[iS[i]];m.multiplyMatrices(WB[iS[i-1]],about(A2,J[SP[i]],arch/nS,lat/nS,0))}
-     if(side>.01){/* lying down on one side: the spine comes to rest half a body's width off the ground */const wd=deer?2.1:dillo?4:2.6,h=HIP.y+up-Q.hip,s_=S(side);A2.makeRotationZ(side);A2.elements[12]=h*s_;A2.elements[13]=h+(wd-h)*s_-h*CO(side);for(const i of iS)WB[i].premultiply(A2)}
+     if(side>.01){/* lying down on one side: the spine comes to rest half a body's width off the ground */const wd=deer?2.1:dillo?4:2.05,h=HIP.y+up-Q.hip,s_=S(side);A2.makeRotationZ(side);A2.elements[12]=h*s_;A2.elements[13]=h+(wd-h)*s_-h*CO(side);for(const i of iS)WB[i].premultiply(A2)}
      const ch=WB[iS[nS]],rp=m0;
      /* ---- neck and head: the head stays level while the body works under it ---- */
      const lev=(pit+arch*.5)*(side>.4?0:.86),stepN=Wk*(deer?.07:.03)*S(w2*2+.3)+F*(deer?.13:.05)*S(w2+1.2);
