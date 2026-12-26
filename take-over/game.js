@@ -1299,7 +1299,7 @@ function expression(p,a){
  else if(speaking)mood=who%2?'smile':'smirk';
  else if(sin(now*1.6+who*3)>.77)mood='dry';
  const blink=!gentle.matches&&((now+who*.63+1.21)%3.74<.114||verdict&&beat>.98&&beat<1.1);
- const lip=speaking?clicks.lips()??[1,2,1,0,2,0,1][Math.floor(now*11)%7]:0;
+ const lip=speaking?(verdict&&rush.turn.quoting?null:clicks.lips())??[1,2,1,0,2,0,1][Math.floor(now*11)%7]:0;
  const look=speaking||verdict?0:reply?.weight>.25?reply.look:round(sin(now*2.4+who));
  return a.printKeys?.[prints.indexOf(p)]||[mood,lip,blink,look]
 }
@@ -2008,11 +2008,9 @@ const flair=(()=>{
   get leader(){return leader},get record(){return record},get total(){return total}}
 })();
 
-// One utterance belongs to a single possession. Only a topic and a short,
-// whitelisted phrase survive recognition. Never put speech in a replay.
 const backchat=(()=>{
- const button=$('mic'),bar=$('comeback'),input=$('retort'),label=$('hear');
- let session=null,story=null,history=new WeakMap(),bubbleTimer;
+ // Quotes use finalized words only. Keep a few short excerpts per turn,
+ // never audio, raw recognizer events, a transcript log or replay metadata.
  const rules=[
   [3,/\b(?:sorry|my bad|apologies|i apologize|forgive me|my fault|i take it back)\b/],
   [12,/\b(?:shut (?:the (?:hell|fuck) )?up|be quiet|zip it|shush|shut it)\b/],
@@ -2022,7 +2020,7 @@ const backchat=(()=>{
   [8,/\b(?:i (?:give up|quit|surrender)|i'm (?:out|done)|we quit|i am done)\b/],
   [4,/\b(?:love you|love this|thank you|thanks|good job|you rock|you're (?:cute|great|amazing)|best friend|well done|nice one)\b/],
   [14,/\b(?:i (?:promise|swear)|i won't (?:drop|throw) you|trust me|i got you)\b/],
-  [2,/\b(?:too easy|so easy|piece of cake|easy|can't lose|i never lose|i got this|i'm the best|i am the best|i'm a god|i'm better|i'm winning|i win|watch this|no problem|i'll win|i will win|i can do (?:this|it))\b/],
+  [2,/\b(?:too easy|so easy|i (?:literally )?cannot lose|i can t lose|i can do this blindfolded|i(?:'m| am) (?:unstoppable|unbeatable|invincible|a legend)|i(?:'m| am) going to win|i(?:'ll| will) crush you|i never miss|i never fail|i could do this in my sleep|i own this|piece of cake|easy|can't lose|i never lose|i got this|i'm the best|i am the best|i'm a god|i'm better|i'm winning|i win|watch this|no problem|i'll win|i will win|i can do (?:this|it))\b/],
   [10,/\b(?:ugly|hideous|funny looking|look like trash)\b/],
   [11,/\b(?:you scared|chicken|coward|scared|afraid|you afraid)\b/],
   [7,/\b(?:i dare you|try me|bring it(?: on)?|fight me|make me|let's go|bet|you wish|come at me|do it|prove it|i'll (?:beat|destroy|wreck|throw) you|you're going down|i'll kick your ass)\b/],
@@ -2035,29 +2033,44 @@ const backchat=(()=>{
   const line=text.toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z'*]+/g,' ').trim();
   for(const [id,pattern] of rules){
    const match=line.match(pattern);
-   if(match)return {id,phrase:match[0],coarse:/fuck|ass\b|shit|hell|bitch|damn|bastard|dick|crap|piss|wanker|asshole/.test(match[0])}
+   if(match)return {id,phrase:match[0]}
   }
   // Some speech services mask profanity. Do not try to reconstruct it.
-  return {id:/\*{2,}/.test(line)?1:17,phrase:'',coarse:false}
+  return {id:/\*{2,}/.test(line)?1:17,phrase:''}
  }
+ let enabled=false,live=null,typing=false,retry=0,failures=0,lastReply=-Infinity;
+ let lines=[],story=null,history=new WeakMap(),bubbleTimer;
+ const button=$('mic'),bar=$('comeback'),input=$('retort'),label=$('hear');
  const canPlay=()=>!!(A?.hands&&!watch&&!nav&&!director.open&&!party.waiting&&!document.hidden&&!flair.replaying&&A.finish===null&&!rush.turn?.done);
+ const profanity=/\b(?:\w*fuck\w*|\w*shit\w*|bitch\w*|arse\w*|ass(?:holes?)?|hell|damn\w*|bastard\w*|dicks?|crap|piss\w*|wanker\w*|cunts?|cock|pussy|prick|twat|slut|whore)\b/gi;
+ function excerpt(text,match){
+  const words=text.trim().replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/g,' ').split(' ');
+  const i=words.findIndex(w=>match&&w.toLowerCase().includes(match.split(' ')[0]));
+  const start=cl(i-5,0,max(0,words.length-12));
+  const part=words.slice(start,start+12).join(' ').slice(0,80).trim();
+  return (start?'…':'')+part+(start+12<words.length||part.length===80?'…':'')
+ }
+ const clean=t=>t.replace(profanity,'****');
  function quote(record){
-  return record?.phrase&&(!record.coarse||audience.spicy)?'“'+record.phrase+'”':''
+  if(!record)return '';
+  const text=audience.spicy?record.text:clean(record.text);
+  return text?'“'+text+'”':''
  }
  function clearBubble(){
   clearTimeout(bubbleTimer);$('heard').hidden=true;$('heard').textContent=''
  }
- function bubble(text){
+ function bubble(text,ms=2100){
   clearBubble();
   if(!text)return;
   $('heard').textContent=text;$('heard').hidden=false;
-  bubbleTimer=setTimeout(clearBubble,2250)
+  bubbleTimer=setTimeout(clearBubble,ms)
  }
  function recall(){
   const who=director.who();
   if(!who||!party.active())return;
   const prev=history.get(who);
   if(!prev||prev.seat===party.seat)return;
+  bubble(quote(prev));
   const id=prev.id;
   if(id===2)return ['reply',25];
   if(id===9)return ['relay',24];
@@ -2068,31 +2081,47 @@ const backchat=(()=>{
   if([0,1,7].includes(id)&&audience.spicy)return ['reply',23];
   return ['relay',27]
  }
- function receive(text){
-  if(!text.trim()||!canPlay())return;
-  clicks.wake();
-  const record=parse(text),id=record.id;
-  const who=party.active()?director.who():null;
-  const old=story||history.get(who);
-  const repeats=old?.id===id&&record.phrase===old.phrase?(old.repeats||1)+1:1;
-  const spice=audience.spicy;
-  story={...record,repeats,seat:party.seat,scene:A.i};
-  if(who)history.set(who,story);
+ function comeback(record){
+  const {id,repeats,phrase}=record;
   let n=id;
   if(id===17)n=[17,18,19,28,29][(repeats-1)%5];
   else if(repeats%3===2)n=16;
   else if(repeats%3===0)n=29;
-  else if(spice){
-   if(id===1)n=/fuck|off|ass|bitch/.test(record.phrase)?20:19;
+  else if(audience.spicy){
+   if(id===1)n=/fuck|off|ass|bitch/.test(phrase)?20:19;
    if(id===2)n=21;
    if(id===3&&audience.state.m.throws)n=22
   }
   const row=id===4&&repeats===2?['relay',28]:['reply',n];
-  audience.retort(row,id);
-  bubble(quote(story)|| (id===1?'#!@%':'…?!'))
+  clicks.wake();clicks.stopSpeech();director.quiet();
+  audience.retort(row,id);lastReply=sceneT
  }
+ function receive(text,final,segment,closing=false){
+  if((!closing&&!canPlay())||!text.trim())return;
+  const record=parse(text),id=record.id;
+  const who=party.active()?director.who():null;
+  const old=lines.at(-1)||history.get(who);
+  const repeats=old?.id===id&&record.phrase===old.phrase?(old.repeats||1)+1:1;
+  const raw=excerpt(text,record.phrase);
+  Object.assign(record,{text:audience.spicy?raw:clean(raw),repeats,seat:party.seat,scene:A.i,throws:audience.state.m.throws});
+  if(!final){
+   if(segment.cut||id===17||id===15||sceneT-lastReply<1.65)return;
+   if(text.trim().split(/\s+/).length<2&&segment.heard!==id){segment.heard=id;return}
+   segment.cut=true;comeback(record);return
+  }
+  if(!closing&&!segment.cut&&sceneT-lastReply>=1.15)comeback(record);
+  lines.push(record);if(lines.length>5)lines.shift();
+  story=record;
+  if(who)history.set(who,story);
+  if(!closing)bubble(quote(record))
+ }
+ // A broken promise or a boast before a loss beats incidental chatter.
  function passLine(){
-  if(!story||story.seat!==party.seat)return;
+  if(!lines.length||story?.seat!==party.seat)return;
+  const priority=r=>r.id===14&&audience.state.m.throws>r.throws?6:
+   r.id===2?5:[0,1,5,7,9,10,11,12,13].includes(r.id)?4:r.id===15?0:r.id===17?2:3;
+  story=lines.reduce((best,r)=>priority(r)>=priority(best)?r:best);
+  if(director.who())history.set(director.who(),story);
   let id=story.id;
   if(id===13&&(A.i!==1||story.scene!==1))id=7;
   if(id===0&&!story.phrase.includes('loser'))id=7;
@@ -2105,84 +2134,124 @@ const backchat=(()=>{
   if(story.repeats>1&&id<20&&id!==2)id=16;
   return ['relay',id]
  }
- function close(){
-  const s=session;if(!s)return;
-  session=null;clearTimeout(s.timer);
-  if(s.rec)try{s.rec.abort()}catch{}
-  bar.hidden=true;input.blur();input.value='';label.textContent='';
-  button.setAttribute('aria-pressed','false');last=0;armed=nod=doing=false;keys.clear()
+ function status(title,hot=false){
+  $('micName').textContent=title;
+  button.setAttribute('aria-pressed',String(enabled));
+  button.classList.toggle('listening',hot);
+  button.setAttribute('aria-label',enabled?'Turn off open mic':'Open mic for all players. Browser may process speech online. Quotes are repeated at handoff.')
  }
- function cancel(){close();clearBubble()}
- function reset(){cancel();history=new WeakMap();story=null}
- function change(){cancel();story=null}
+ function disconnect(){
+  clearTimeout(retry);retry=0;
+  const old=live;live=null;
+  if(old){
+   clearTimeout(old.timer);
+   try{old.rec.abort()}catch{}
+   old.finish?.()
+  }
+ }
+ // Only an already started segment can finish after the buzzer.
+ // Stop capture now and bound the wait for the service's final wording.
+ function seal(done){
+  const s=live;
+  clearBubble();
+  if(!s?.segments.size||!s.rec.stop){cancel();done();return}
+  clearTimeout(s.timer);s.finish=done;
+  s.timer=setTimeout(disconnect,600);
+  try{s.rec.stop()}catch{disconnect()}
+ }
+ function close(){
+  if(!typing)return;
+  typing=false;bar.hidden=true;input.blur();input.value='';label.textContent='';last=0
+ }
+ function cancel(){disconnect();close();clearBubble()}
+ function off(){enabled=false;failures=0;cancel();status('Mic')}
+ function change(){cancel();story=null;lines=[];lastReply=-Infinity}
+ function reset(){change();history=new WeakMap()}
+ function fallback(message){
+  const auto=!live?.started&&!failures;
+  off();
+  if(!canPlay())return;
+  if(!auto||finger){bubble(message+' · Tap Mic to retry',3300);return}
+  typing=true;bar.hidden=false;label.textContent=message+' · Dictate or type';
+  input.focus({preventScroll:true})
+ }
+ function retryLater(s,reason){
+  if(live!==s)return;
+  const quiet=s.started&&performance.now()-s.started>2300;
+  disconnect();
+  if(!enabled||!canPlay())return;
+  failures=quiet&&reason!=='network'?0:failures+1;
+  if(failures>3){failures=0;fallback('Speech offline');return}
+  status('Wait');
+  retry=setTimeout(()=>{retry=0;sync()},quiet?200:350*failures)
+ }
+ function listen(){
+  const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!Speech){fallback('Speech unavailable');return}
+  status('Wait');
+  const s=live={seat:party.seat,segments:new Map(),finals:0};
+  const current=()=>live===s&&enabled&&party.seat===s.seat;
+  try{
+   const rec=s.rec=new Speech();
+   rec.lang='en-US';rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=1;
+   s.timer=setTimeout(()=>{if(current())fallback('Speech unavailable')},11500);
+   rec.onstart=()=>{
+    if(!current()||s.finish)return;
+    clearTimeout(s.timer);s.started=performance.now();status('On',true)
+   };
+   rec.onspeechstart=()=>{if(current())status('Live',true)};
+   rec.onspeechend=()=>{if(current())status('On',true)};
+   rec.onresult=e=>{
+    if(!current()||(!s.finish&&!canPlay()))return;
+    failures=0;
+    // Continuous mode includes old final results and replaces partials.
+    // Address each by its result index, so a correction never fires twice.
+    for(let j=max(s.finals,e.resultIndex||0);j<e.results.length;j++){
+     const hit=e.results[j],text=hit[0]?.transcript?.trim()||'';
+     if(s.finish&&(!hit.isFinal||!s.segments.has(j)))continue;
+     const segment=s.segments.get(j)||{};
+     if(hit.isFinal){s.finals=j+1;s.segments.delete(j)}
+     else s.segments.set(j,segment);
+     if(!text||clicks.isEcho(text))continue;
+     receive(text,hit.isFinal,segment,!!s.finish)
+    }
+    for(const j of s.segments.keys())if(j>=e.results.length)s.segments.delete(j);
+    if(s.finish&&!s.segments.size)disconnect()
+   };
+   rec.onerror=e=>{
+    if(!current())return;
+    if(s.finish){disconnect();return}
+    if(['no-speech','network','aborted'].includes(e.error)){retryLater(s,e.error);return}
+    fallback(({'not-allowed':'Mic blocked','service-not-allowed':'Speech unavailable','audio-capture':'No mic'})[e.error]||'Speech unavailable')
+   };
+   rec.onend=()=>{if(current()){if(s.finish)disconnect();else retryLater(s,'end')}};
+   rec.start()
+  }catch{fallback('Speech unavailable')}
+ }
  function sync(){
   const hide=!canPlay();
   if(button.hidden!==hide)button.hidden=hide;
-  if(hide&&!$('heard').hidden)clearBubble();
-  if(session&&(hide||A!==session.scene||session.seat!==party.seat))close()
- }
- function start(){
-  if(session){close();return}
-  if(!canPlay()||finger)return;
-  director.quiet();clicks.stop();clicks.prepareTalk();clearBubble();keys.clear();armed=nod=doing=false;
-  const s=session={scene:A,seat:party.seat};
-  button.setAttribute('aria-pressed','true');bar.hidden=false;
-  const live=()=>s===session&&s.scene===A&&s.seat===party.seat&&canPlay();
-  function fallback(message){
-   if(!live())return;
-   clearTimeout(s.timer);
-   const rec=s.rec;s.rec=null;if(rec)try{rec.abort()}catch{}
-   s.typing=true;label.textContent=message;
-   input.hidden=$('say').hidden=false;$('keyboard').hidden=true;
-   input.focus({preventScroll:true})
-  }
-  s.type=()=>fallback('Type it or use keyboard dictation');
-  const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!Speech){fallback('Use your keyboard mic or type');return}
-  input.hidden=$('say').hidden=true;$('keyboard').hidden=false;
-  label.textContent='Allow speech · Browser may process audio online';
-  try{
-   const rec=s.rec=new Speech();
-   rec.lang='en-US';rec.continuous=false;rec.interimResults=true;rec.maxAlternatives=1;
-   const active=()=>live()&&s.rec===rec;
-   function timeout(ms){
-    clearTimeout(s.timer);
-    s.timer=setTimeout(()=>{if(active())fallback('No speech detected · Try dictation')},ms)
-   }
-   rec.onstart=()=>{if(active()){label.textContent='Listening…';timeout(8500)}};
-   rec.onspeechstart=()=>{if(active())label.textContent='Go on…'};
-   rec.onresult=e=>{
-    if(!active())return;
-    for(let j=e.resultIndex||0;j<e.results.length;j++){
-     const hit=e.results[j];
-     if(!hit.isFinal){label.textContent='Got you…';continue}
-     const words=hit[0]?.transcript?.trim();
-     if(!words){fallback('Missed that · Say it with your keyboard');return}
-     close();receive(words);return
-    }
-   };
-   rec.onerror=e=>{
-    if(!active())return;
-    if(e.error==='aborted'){fallback('Listening stopped');return}
-    fallback(({'not-allowed':'Mic blocked','service-not-allowed':'Speech unavailable','audio-capture':'No mic','no-speech':'Missed that',network:'Speech offline'})[e.error]||'Speech unavailable')
-   };
-   rec.onend=()=>{if(active())fallback('Missed that · Use keyboard dictation')};
-   timeout(15000);rec.start()
-  }catch{fallback('Use your keyboard mic or type')}
+  if(hide){if(!live?.finish&&(live||retry||typing))cancel();return}
+  if(enabled&&!live&&!retry)listen()
  }
  function init(){
-  button.onclick=start;
-  $('endMic').onclick=close;
-  $('keyboard').onclick=()=>session?.type();
+  status('Mic');
+  button.onclick=()=>{
+   if(enabled||typing){off();return}
+   if(!canPlay())return;
+   clicks.prepareTalk();enabled=true;failures=0;button.blur();sync();
+   if(enabled)bubble('Open mic · Your words can be quoted',2200)
+  };
+  $('endMic').onclick=off;
   bar.onsubmit=e=>{
    e.preventDefault();const words=input.value.trim();
-   if(words&&session?.typing){close();receive(words)}
+   if(words&&typing){close();receive(words,true,{})}
   };
-  addEventListener('pagehide',cancel);
+  addEventListener('pagehide',()=>{off();reset()});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel()})
  }
- return {init,reset,cancel,change,sync,passLine,recall,parse,
-   get active(){return !!session},get caption(){return quote(story)}}
+ return {init,reset,cancel,change,sync,seal,passLine,recall,parse,
+  get enabled(){return enabled},get typing(){return typing},get caption(){return quote(story)}}
 })();
 
 
@@ -2503,6 +2572,26 @@ const director=(()=>{
  const gate=$('casting'),movie=$('intro'),input=$('nick'),chips=$('names');
  let people=[],open=false,rolling=false,used=[],serial=0,utterance,session=0,alarm;
  const who=(step=0)=>people[(party.seat-1+step)%people.length];
+ // The local voice reads the player's words, then the recorded witness
+ // gets the last word. Release on completion, error or a bounded timeout.
+ function quoteCall(text,done){
+  if(!text||!clicks.audible||document.hidden)return false;
+  try{
+   const synth=window.speechSynthesis;
+   const v=synth?.getVoices().find(v=>v.localService&&v.lang.startsWith('en'));
+   if(!v)return false;
+   quiet();
+   const u=utterance=new SpeechSynthesisUtterance(text);
+   u.voice=v;u.lang=v.lang;u.pitch=1.33;u.rate=1.23;u.volume=.98;
+   const release=()=>{
+    if(utterance!==u)return;
+    clearTimeout(alarm);utterance=null;done()
+   };
+   u.onend=u.onerror=release;
+   alarm=setTimeout(()=>{if(utterance===u){release();synth.cancel()}},5000);
+   synth.speak(u);return true
+  }catch{quiet();return false}
+ }
  function nameCall(p){
   if(!p||!clicks.audible||document.hidden)return 0;
   try{
@@ -2618,7 +2707,7 @@ const director=(()=>{
   g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.strokeStyle='#041620';g.lineWidth=5;
   g.strokeText(name,0,0,maxWidth);g.fillStyle=color;g.fillText(name,0,0,maxWidth);g.restore()
  }
- return {init,show,clear,roast,nameCall,who,mark,tag,quiet,
+ return {init,show,clear,roast,quoteCall,nameCall,who,mark,tag,quiet,
   color:(seat)=>colors[((seat-1)%(people.length||5))%colors.length],
   get open(){return open},get rolling(){return rolling},get players(){return people},
   get leader(){return people.reduce((a,p)=>p.best>(a?.best||0)?p:a,null)}}
@@ -2661,7 +2750,7 @@ const party=(()=>{
  function next(){
   if(!waitingNow()||sceneT-at<.72)return;
   backchat.change();director.quiet();release();flair.reset();seat++;score=0;turnTarget=record;
-  start(nextId(A.i));rush.begin()
+  start(nextId(A.i));rush.begin();backchat.sync()
  }
  function down(e){
   if(!waitingNow())return false;
@@ -2723,7 +2812,14 @@ const party=(()=>{
   director.tag(director.who()?.name,-51,-142,95,15,key());
   director.tag(flair.leader?.name,51,-142,95,15,gold);
   director.tag(director.who(1)?.name,0,150,275,26,director.color(seat+1));
-  if(backchat.caption)director.tag(backchat.caption,0,-81,270,15,key());
+  if(backchat.caption){
+   const text=backchat.caption;
+   let mid=text.length>34?text.lastIndexOf(' ',Math.ceil(text.length*.58)):-1;
+   if(mid>0){
+    director.tag(text.slice(0,mid),0,-85,304,14,key());
+    director.tag(text.slice(mid+1),0,-69,304,14,key())
+   }else director.tag(text,0,-81,290,16,key())
+  }
   badge(-56,-111,flair.total,key(),false,1.14);badge(56,-111,flair.record,gold,true,1.14);
   // Two minifigure grips and a travelling handset.
   for(const dir of [-1,1]){
@@ -2854,7 +2950,7 @@ const rush=(()=>{
  }
  function wrap(win){
   if(turn.done)return;
-  turn.done=true;turn.won=win;
+  turn.done=true;turn.won=win;winTime=0;
   if(!win){
     heat+=turn.bad?1:2;misses++;streak=0;
     clicks.play('fx/scratch',-1,.49,.89);
@@ -2863,17 +2959,34 @@ const rush=(()=>{
     let line=party.active()?director.roast(turn):taunt(true);
     const explicit=audience.verdict(turn.sceneJoke?.reason??(turn.thrown?'toss':!turn.bad?'time':'miss'),turn.sceneJoke?.heat??min(3,turn.bad));
     if(explicit){line=explicit;if(turn.sceneJoke)turn.sceneJoke.line=explicit.join('/')}
-    const retelling=party.active()&&backchat.passLine();
-    if(retelling){line=retelling;turn.sceneJoke.line=line.join('/')}
     turn.cut=!!turn.bad;
-    if(party.active()){
-     director.quiet();
-     if(director.who()){
-      clicks.stopSpeech();
-      turn.callName=director.nameCall(director.who())
+    const loss=turn;
+    function verdict(){
+     if(turn!==loss)return;
+     const retelling=party.active()&&backchat.passLine();
+     if(retelling){line=retelling;loss.sceneJoke.line=line.join('/')}
+     const punch=()=>{
+      if(turn!==loss||loss.delivered)return;
+      loss.delivered=true;loss.quoting=false;
+      loss.expiry=winTime+voice(line,loss.callName?loss.callName+.12:.16)+.17;
+      if(loss.lineAt!=null)loss.lineAt+=winTime
+     };
+     if(retelling&&backchat.caption){
+      loss.quoting=true;loss.expiry=winTime+5.1;
+      loss.endQuote=punch;
+      const speaker=director.who()?.name;
+      const heard=(speaker?speaker+' said, ':'You said, ')+backchat.caption;
+      if(!director.quoteCall(heard,punch))punch()
+     }else{
+      if(party.active()&&director.who())loss.callName=director.nameCall(director.who());
+      punch()
      }
     }
-    turn.expiry=voice(line,turn.callName?turn.callName+.12:.16)+.17;
+    if(party.active()){
+     director.quiet();clicks.stopSpeech();
+     loss.expiry=5.1;
+     backchat.seal(verdict)
+    }else verdict()
     if(party.active())$('wrap').classList.add('passing');
     cold=turn.input?0:cold+1;
     A.fail('Time!');
@@ -3366,7 +3479,7 @@ function setHand(e){
  manual=performance.now()+1200;armed=doing=true
 }
 canvas.onpointerdown=e=>{
- if(backchat.active){backchat.cancel();return}
+ if(backchat.typing){backchat.cancel();return}
  if(flair.replaying){flair.skip();return}
  if(finger||nav||!A||party.down(e))return;
  if(party.active()&&A.finish===false)return;
@@ -3382,7 +3495,7 @@ canvas.onpointerdown=e=>{
  }
 };
 canvas.onpointermove=e=>{
- if(!backchat.active&&!finger&&e.pointerType==='mouse'&&A?.hands)audience.track(...pxOf(e),'mouse');
+ if(!backchat.typing&&!finger&&e.pointerType==='mouse'&&A?.hands)audience.track(...pxOf(e),'mouse');
  if(party.waiting){party.move(e);return}
  if(finger?.id===e.pointerId)finger.after?wind(e):A.hands?drag(e):setHand(e)
 };
@@ -3425,7 +3538,7 @@ function toggleTray(force=!nav){
 }
 function rig(){lens=(lens+1)%3;$('rig').textContent=['Cerebro','Overhead','Dolly'][lens]}
 function keydown(e){
- if(backchat.active){if(e.key==='Escape')backchat.cancel();return}
+ if(backchat.typing){if(e.key==='Escape')backchat.cancel();return}
  if(e.target===$('mic')&&(e.key==='Enter'||e.key===' '))return;
  if(flair.replaying){flair.skip();e.preventDefault();return}
  const k=e.key.toLowerCase();
@@ -3483,13 +3596,16 @@ function draw(dt){
   }
   if(performance.now()<until)msg=flash;
   if(!nav&&playhead===null){party.paint();flair.paint()}
+  if(A.finish===false&&party.active()&&!party.waiting&&backchat.caption&&playhead===null){
+   msg=backchat.caption;tip=''
+  }
   if(party.waiting){msg=rush.caption?'Pass the phone':'';tip=rush.caption?'Next player, tap when ready':''}
  if($('goal').textContent!==msg)$('goal').textContent=msg;
  if($('action').textContent!==tip)$('action').textContent=tip;
 }
 function frame(ms){
  backchat.sync();
- if(backchat.active){last=0;requestAnimationFrame(frame);return}
+ if(backchat.typing){last=0;requestAnimationFrame(frame);return}
  const dt=last?min(.09,max(0,(ms-last)/1000)):0;last=ms;
  if(!nav&&!document.hidden&&!director.open){
   sceneT+=dt;
@@ -3507,6 +3623,7 @@ function frame(ms){
     }
    }else if(!finger){
     winTime+=dt;
+    if(rush.turn?.quoting&&winTime>=rush.turn.expiry-.1){director.quiet();rush.turn.endQuote()}
     if(winTime>(watch?1.65:rush.auto()?rush.delay():A.finish?2.7:1.85)){
      if(flair.replay()){draw(dt);requestAnimationFrame(frame);return}
      if(party.active()&&!A.finish){rush.newPlayer();party.park()}
