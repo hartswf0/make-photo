@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1a1010">
+<title>The Town Below • Cineosis Lab</title>
+<meta name="description" content="A two-minute radio Western in animated bricks. Watch the film, then remix its voices in Mesa AM.">
+<meta property="og:title" content="The Town Below">
+<meta property="og:image" content="https://hartswf0.github.io/make-photo/the-town-below/poster.jpg">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;background:#160e0f;color:#ffe8b5;font:600 14px ui-monospace,monospace}
+body{margin:0;background:radial-gradient(ellipse at center,#3d1b12 0%,#1c1010 60%,#120e10 100%)}
+[hidden]{display:none!important}
+main{min-height:100svh;display:flex;align-items:center;justify-content:center;flex-direction:column;padding:max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-right));gap:clamp(10px,2.6svh,26px)}
+h1{margin:0;line-height:0}
+h1 img{height:auto;width:min(92vw,56svh,480px);mask-image:radial-gradient(ellipse 67% 70%,black 72%,transparent 99%)}
+#screen{width:min(100%,93svh,1080px);aspect-ratio:16/9;box-shadow:0 0 0 1px #936336,0 8px 36px #09020499;overflow:hidden;background:black;border-radius:4px;position:relative}
+video{display:block;height:100%;width:100%;object-fit:contain;cursor:pointer}
+#menu{display:flex;flex-direction:column;gap:12px;width:min(100%,440px)}
+a,button{color:inherit;touch-action:manipulation;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button,#open{font:inherit;text-decoration:none;border:1px solid #b98457;min-height:56px;border-radius:5px;display:flex;align-items:center;gap:13px;padding:6px 17px;font-size:16px;background:#371e18;box-shadow:0 3px #0a0606}
+#play{background:#ffce77;color:#24140d;border-color:#ffe7a6;box-shadow:0 3px #a25328}
+small{font-size:11px;margin-left:auto;letter-spacing:.07em}
+button:active,#open:active{transform:translateY(2px)}
+a:focus-visible,button:focus-visible{outline:3px solid white;outline-offset:3px}
+nav{display:flex;justify-content:space-between;align-items:center;color:#d6a57b;font-size:12px;gap:12px}
+nav a{padding:10px 0;text-underline-offset:4px}
+svg{width:22px;height:22px;fill:currentColor}
+iframe{border:none;position:fixed;inset:0;background:#1b1010;width:100%;height:100%;height:100dvh}
+#error{font-weight:400;line-height:1.5}
+body.started h1{display:none}
+body.started #screen{width:min(100%,calc((100svh - 255px)*16/9),1550px)}
+@media (max-height:645px){main{gap:9px}h1 img{width:min(81vw,48svh)}#menu{gap:9px}button,#open{min-height:45px}}
+@media (orientation:landscape) and (max-height:600px){
+main{display:grid;grid-template-columns:1fr min(35%,320px);grid-template-rows:auto auto;align-content:center;gap:8px 18px}
+h1{grid-column:2;grid-row:1;justify-self:center}
+h1 img{width:min(100%,55svh)}
+#screen{grid-column:1;grid-row:1/3;width:100%}
+#menu{grid-column:2;grid-row:2}
+#menu button,#open{font-size:14px;padding:5px 9px;gap:6px}
+small{font-size:10px}
+body.started main{display:flex;padding:0;gap:0;background:#000}
+body.started #screen{width:min(100%,177.77svh);box-shadow:none}
+body.started #menu{display:none}
+body.started.paused #menu{display:flex;position:absolute;top:max(6px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));width:auto}
+body.started.paused #menu :is(nav,#play,small){display:none}
+body.started.paused #open{min-height:40px;background:#291311e8}
+}
+</style>
+</head>
+<body>
+<main>
+<h1><img src="title.jpg" alt="The Town Below • A Cineosis Lab radio Western" width="900" height="506"></h1>
+<div id="screen"><video id="v" playsinline controls preload="none" poster="poster.jpg"  aria-label="The Town Below, a short film"></video></div>
+<div id="menu">
+<button id="play" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path id="shape" d="M5 2L22 12 5 22Z"/></svg><span id="label">Play film</span><small id="time">02:28</small></button>
+<a href="sampler.html" id="open"><svg viewBox="0 0 24 24" aria-hidden="true"><pattern id="grid" width="6" height="6" patternUnits="userSpaceOnUse"><rect x=".5" y=".5" width="4.6" height="4.6" rx=".7"/></pattern><rect width="24" height="24" fill="url(#grid)"/></svg>Mesa AM<small>16-PAD SAMPLER</small></a>
+<div id="error" role="alert" hidden>Playback interrupted. Tap Play to try again or use Save MP4.</div>
+<nav><a href="credits.txt">Credits &amp; sources</a><a href="stream.m3u8" id="save">Save MP4 ↓</a></nav>
+</div>
+</main>
+<iframe hidden title="Mesa AM sampler" allow="autoplay"></iframe>
+<script src="hls.js"></script>
+<script>
+const q=s=>document.querySelector(s),v=q('video'),pad=q('iframe'),main=q('main'),play=q('#play')
+play.hidden=false
+v.controls=false
+function label(){
+ const paused=v.paused||v.ended
+ document.body.classList.toggle('paused',paused)
+ q('#label').textContent=v.ended?'Replay film':paused?v.currentTime?'Resume film':'Play film':'Pause film'
+ q('#shape').setAttribute('d',paused?'M5 2L22 12 5 22Z':'M4 3H10V21H4ZM14 3H20V21H14Z')
+}
+let player,started=false,failed=false,fallback=false,assembling,downloadURL,restore=0
+const save=q('#save')
+function prepareFile(){
+ if(!assembling)assembling=(async()=>{
+  const parts=['init.mp4',...Array.from({length:19},(_,i)=>'part'+String(i).padStart(2,'0')+'.m4s')]
+  let data=[],index=0,done=0
+  async function worker(){
+   while(index<parts.length){
+    let i=index++
+    for(let pass=0;pass<3;pass++){
+     try{
+      let r=await fetch(parts[i])
+      if(!r.ok)throw Error('Could not load film')
+      data[i]=await r.blob()
+      if(!data[i].size)throw Error('Empty segment')
+      break
+     }catch(e){if(pass===2)throw e}
+    }
+    save.textContent='Loading '+(++done)+'/20'
+   }
+  }
+  await Promise.all([worker(),worker(),worker()])
+  downloadURL=URL.createObjectURL(new Blob(data,{type:'video/mp4'}))
+  save.download='The-Town-Below.mp4';save.href=downloadURL;save.textContent='Save MP4 ↓'
+  return downloadURL
+ })().catch(e=>{assembling=null;save.textContent='Retry MP4 ↓';throw e})
+ return assembling
+}
+save.onclick=e=>{
+ if(downloadURL)return
+ e.preventDefault()
+ if(assembling)return
+ prepareFile().then(()=>save.click()).catch(()=>q('#error').hidden=false)
+}
+function fail(){
+ failed=true;v.pause();label();q('#error').hidden=false
+ document.body.classList.remove('started')
+}
+async function useFile(){
+ if(fallback)return fail()
+ fallback=true;restore=v.currentTime||0
+ if(player){player.destroy();player=null}
+ try{
+  q('#label').textContent='Loading film…'
+  v.src=await prepareFile()
+  v.controls=true
+  if(!main.hidden)v.play().catch(label)
+ }catch(e){fail()}
+}
+function begin(){
+ started=true;failed=false
+ if(downloadURL){fallback=true;v.src=downloadURL}
+ else if(window.Hls&&Hls.isSupported()){
+  player=new Hls({maxBufferLength:28,maxMaxBufferLength:45,backBufferLength:22,startLevel:0})
+  player.on(Hls.Events.ERROR,(_,d)=>{if(d.fatal)useFile()})
+  player.loadSource('stream.m3u8');player.attachMedia(v)
+ }else if(v.canPlayType('application/vnd.apple.mpegurl'))v.src='stream.m3u8'
+ else{useFile();return false}
+ return true
+}
+v.addEventListener('loadedmetadata',()=>{if(restore){v.currentTime=restore;restore=0}})
+v.addEventListener('error',()=>{if(!player&&v.error)useFile()})
+function toggle(){
+ if(!v.paused){v.pause();return}
+ if(failed){location.reload();return}
+ if(!started&&!begin())return
+ q('#error').hidden=true
+ v.controls=true
+ v.play().catch(e=>{if(e.name!=='AbortError'&&!fallback)q('#error').hidden=false;label()})
+}
+v.addEventListener('click',()=>{if(!v.controls)toggle()})
+play.onclick=toggle
+v.onplay=()=>{document.body.classList.add('started');label();if(location.hash==='#sampler')v.pause()}
+v.onpause=label;v.onplaying=()=>{q('#error').hidden=true;label()};v.onwaiting=()=>{if(!v.paused)q('#label').textContent='Loading…'}
+v.onended=()=>{document.body.classList.remove('started');label()}
+v.ontimeupdate=()=>{const s=Math.floor(v.currentTime),tc=n=>('0'+n).slice(-2);q('#time').textContent=(s?tc(s/60|0)+':'+tc(s%60)+' / ':'')+'02:28'}
+function route(){
+ const sampler=location.hash==='#sampler'
+ if(sampler){
+  v.pause()
+  if(!pad.hasAttribute('src'))pad.src='sampler.html'
+ }else if(pad.hasAttribute('src'))pad.contentWindow.postMessage('pause',location.origin)
+ main.hidden=sampler;pad.hidden=!sampler
+ document.title=sampler?'Mesa AM • The Town Below':'The Town Below • Cineosis Lab'
+}
+q('#open').onclick=e=>{if(!e.metaKey&&!e.ctrlKey&&!e.shiftKey){e.preventDefault();location.hash='sampler'}}
+window.onhashchange=route
+window.addEventListener('message',e=>{
+ if(e.source===pad.contentWindow&&e.origin===location.origin&&e.data==='film'){
+ history.replaceState(null,'',location.pathname+location.search);route();play.focus({preventScroll:true})
+ }
+})
+document.addEventListener('visibilitychange',()=>{if(document.hidden)v.pause()})
+route()
+</script>
+</body></html>

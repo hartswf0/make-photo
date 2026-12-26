@@ -1,0 +1,476 @@
+THE TOWN BELOW
+A Cineosis Lab radio Western • 02:28
+
+An old rider hears a warning on the radio. Downstream, a foal is stranded on a floating roof. This story is fiction. The speech fragments come from separate events in different years.
+
+MESA AM
+Play a pad to hear its voice. Tap a beat to place it. Dry and Vocoder choose different versions of the selected pad. Pitch controls speed and tuning together. Save loop exports eight beats as a WAV file. Your rhythm stays in this tab while you switch between the film and sampler. Save before you reload.
+
+MUSIC
+Red-Nosed Stepping Stones • Thunder Over the Hollow • Pine Needle Glitch • Mountain Hymn • Desert Drone
+Cut and arranged at 120 BPM with a twenty-band vocoder.
+
+ARCHIVE LOG
+
+CBS   11 May 1950. Spoken introduction to the dedication of Grand Coulee Dam. Truman Library, SR75-7.
+https://www.trumanlibrary.gov/soundrecording-records/sr75-7-president-trumans-address-dedication-grand-coulee-dam
+
+LIVE  17 July 1951. Field microphones after the Kansas City flood. Truman Library, SR62-98, recording 1.
+https://www.trumanlibrary.gov/soundrecording-records/sr62-98-president-trumans-remarks-after-viewing-flood-disaster-kansas-city
+
+NEWS  22 August 1951. Remarks at a showing of flood film. Truman Library, SR59-300.
+https://www.trumanlibrary.gov/soundrecording-records/sr59-300-president-trumans-remarks-showing-film-flooding-middle-west
+
+AIR   April 1970. Apollo 13 crew and Houston mission communications, NASA historical sounds. This is a mission channel. No commercial 1970 station aircheck was used.
+https://www.nasa.gov/historical-sounds/
+https://www.nasa.gov/wp-content/uploads/2015/01/574928main_houston_problem.mp3
+
+FX    Earlier Cineosis Western Studies field track, with new impact, spray and construction sounds generated in score.py.
+
+Cineosis Lab • Original digital brick film • Based on the supplied Archive Forage project.
+LDraw.org Parts Library, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+https://library.ldraw.org/ • Tessellated, simplified hidden tube geometry, transformed and colored for the stage.
+Independent work. LEGO is a trademark of the LEGO Group.
+1-16chrd.dat • Philippe Hurbain [Philo]
+1-16edge.dat • Marc Klein [marckl]
+1-4chrd.dat • Max Martin Richter [MMR1988]
+1-4cyli.dat • James Jessiman
+1-4cyls.dat • James Jessiman
+1-4cyls2.dat • Chris Dee [cwdee]
+1-4disc.dat • James Jessiman
+1-4edge.dat • James Jessiman
+1-4ndis.dat • James Jessiman
+1-4ring3.dat • Willy Tschager [Holly-Wood]
+1-8chrd.dat • Orion Pobursky [OrionP]
+1-8cyli.dat • James Jessiman
+1-8cylo.dat • Tim Gould [timgould]
+1-8edge.dat • James Jessiman
+1-8ring1.dat • Willy Tschager [Holly-Wood]
+1-8ring18.dat • Willy Tschager [Holly-Wood]
+1-8ring19.dat • Willy Tschager [Holly-Wood]
+1-8ring3.dat • Paul Easter [pneaster]
+1-8ring4.dat • Willy Tschager [Holly-Wood]
+1-8ring6.dat • Paul Easter [pneaster]
+1-8ring8.dat • Paul Easter [pneaster]
+1-8sphe.dat • James Jessiman
+14769.dat • Max Martin Richter [MMR1988]
+15068.dat • Owen Burgoyne [C3POwen]
+15535.dat • Max Martin Richter [MMR1988]
+2-4chrd.dat • Philippe Hurbain [Philo]
+2-4cylc.dat • Alex Taylor [anathema]
+2-4cyli.dat • James Jessiman
+2-4cylo.dat • Max Martin Richter [MMR1988]
+2-4disc.dat • James Jessiman
+2-4edge.dat • James Jessiman
+2-4ndis.dat • James Jessiman
+2-4ring2.dat • Chris Dee [cwdee]
+2-8sphe.dat • James Jessiman
+24309.dat • Owen Burgoyne [C3POwen]
+2431.dat • Santeri Piippo [arezey]
+2445.dat • James Jessiman
+3-16chrd.dat • Niels Karsdorp [nielsk]
+3-16cyli.dat • Mark Kennedy [mkennedy]
+3-16cys2.dat • Donald Sutter [technog]
+3-16edge.dat • Donald Sutter [technog]
+3-16ndis.dat • Magnus Forsberg [MagFors]
+3-16ring2.dat • Philippe Hurbain [Philo]
+3-4cylc.dat • J.C. Tchang [tchang]
+3-4cyli.dat • James Jessiman
+3-4disc.dat • James Jessiman
+3-4edge.dat • James Jessiman
+3-8chrd.dat • Donald Sutter [technog]
+3-8cyli.dat • James Jessiman
+3-8edge.dat • James Jessiman
+3001.dat • James Jessiman
+3003.dat • James Jessiman
+3004.dat • James Jessiman
+3005.dat • James Jessiman
+30055.dat • Steve Bliss [sbliss]
+3006.dat • James Jessiman
+3007.dat • James Jessiman
+3008.dat • James Jessiman
+3009.dat • James Jessiman
+3010.dat • James Jessiman
+30176.dat • Tore Eriksson [Tore_Eriksson]
+3020.dat • James Jessiman
+3021.dat • James Jessiman
+3022.dat • James Jessiman
+3023b.dat • James Jessiman
+3024.dat • James Jessiman
+3031.dat • James Jessiman
+3032.dat • James Jessiman
+3033.dat • James Jessiman
+3034.dat • James Jessiman
+3035.dat • James Jessiman
+3036.dat • James Jessiman
+30367b.dat • Magnus Forsberg [MagFors]
+3037.dat • James Jessiman
+3038.dat • James Jessiman
+3039.dat • James Jessiman
+30414.dat • R. M. Rodinsky [dublar]
+3062b.dat • James Jessiman
+3068b.dat • Takeshi Takahashi [RainbowDolphin]
+32018.dat • Remco Braak [remco1974]
+32123b.dat • J.C. Tchang [tchang]
+33212.dat • Steve Bliss [sbliss]
+3460.dat • James Jessiman
+3622.dat • James Jessiman
+3623.dat • James Jessiman
+3660b.dat • Magnus Forsberg [MagFors]
+3665b.dat • Owen Burgoyne [C3POwen]
+3700.dat • James Jessiman
+3703.dat • James Jessiman
+3706.dat • James Jessiman
+3707.dat • James Jessiman
+3710.dat • James Jessiman
+3795.dat • James Jessiman
+3832.dat • James Jessiman
+3941.dat • James Jessiman
+3942c.dat • Michael Heidemann [mikeheide]
+3943b.dat • James Jessiman
+3960.dat • James Jessiman
+4-4con1.dat • Steve Bliss [sbliss]
+4-4con17.dat • Michael Heidemann [mikeheide]
+4-4con3.dat • Niels Karsdorp [nielsk]
+4-4con7.dat • Niels Karsdorp [nielsk]
+4-4cyli.dat • James Jessiman
+4-4cylo.dat • Mark Kennedy [mkennedy]
+4-4cyls.dat • Donald Sutter [technog]
+4-4cylse.dat • Willy Tschager [Holly-Wood]
+4-4disc.dat • James Jessiman
+4-4edge.dat • James Jessiman
+4-4ndis.dat • James Jessiman
+4-4ring1.dat • James Jessiman
+4-4ring2.dat • James Jessiman
+4-4ring3.dat • James Jessiman
+4-4ring4.dat • James Jessiman
+4-4ring5.dat • Mark Kennedy [mkennedy]
+4-4ring6.dat • Mark Kennedy [mkennedy]
+4-4ring7.dat • James Jessiman
+4-4ring8.dat • Steffen [Steffen]
+4-4ring9.dat • Magnus Forsberg [MagFors]
+4-8sphe.dat • James Jessiman
+4032a.dat • James Jessiman
+4033.dat • James Jessiman
+4150.dat • James Jessiman
+41539.dat • Martin G Cormier
+4162.dat • James Jessiman
+4286.dat • James Jessiman
+43888.dat • Stig-Erik Blomqvist [stigge72]
+44375b.dat • Philippe Hurbain [Philo]
+4445.dat • James Jessiman
+4477.dat • James Jessiman
+48/1-12cyli.dat • Willy Tschager [Holly-Wood]
+48/1-12cylo.dat • Max Martin Richter [MMR1988]
+48/1-12edge.dat • Willy Tschager [Holly-Wood]
+48/1-12ring19.dat • Philippe Hurbain [Philo]
+48/1-48edge.dat • Alex Taylor [anathema]
+48/1-48ring9.dat • Alex Taylor [anathema]
+48/1-4chrd.dat • Willy Tschager [Holly-Wood]
+48/1-4con1.dat • Willy Tschager [Holly-Wood]
+48/1-4cyli.dat • Magnus Forsberg [MagFors]
+48/1-4edge.dat • Magnus Forsberg [MagFors]
+48/1-4ring36.dat • Alex Taylor [anathema]
+48/1-4ring37.dat • Alex Taylor [anathema]
+48/1-4ring9.dat • Paul Easter [pneaster]
+48/1-8chrd.dat • Willy Tschager [Holly-Wood]
+48/1-8cyli.dat • Steve Bliss [sbliss]
+48/1-8edge.dat • [PTadmin]
+48/1-8ring1.dat • Alex Taylor [anathema]
+48/1-8ring2.dat • Magnus Forsberg [MagFors]
+48/1-8ring4.dat • Alex Taylor [anathema]
+48/1-8ring5.dat • Willy Tschager [Holly-Wood]
+48/1-8ring7.dat • Alex Taylor [anathema]
+48/1-8ring8.dat • Philippe Hurbain [Philo]
+48/4-4aring.dat • Philippe Hurbain [Philo]
+48/4-4con1.dat • Niels Karsdorp [nielsk]
+48/4-4con10.dat • Willy Tschager [Holly-Wood]
+48/4-4con17.dat • Willy Tschager [Holly-Wood]
+48/4-4con18.dat • Willy Tschager [Holly-Wood]
+48/4-4con19.dat • Mark Kennedy [mkennedy]
+48/4-4con2.dat • Niels Karsdorp [nielsk]
+48/4-4con22.dat • Willy Tschager [Holly-Wood]
+48/4-4con4.dat • Willy Tschager [Holly-Wood]
+48/4-4con5.dat • Willy Tschager [Holly-Wood]
+48/4-4con9.dat • Alex Taylor [anathema]
+48/4-4cyli.dat • Paul Easter [pneaster]
+48/4-4cylo.dat • Philippe Hurbain [Philo]
+48/4-4disc.dat • Willy Tschager [Holly-Wood]
+48/4-4edge.dat • Paul Easter [pneaster]
+48/4-4ring17.dat • Willy Tschager [Holly-Wood]
+48/4-4ring19.dat • Paul Easter [pneaster]
+48/4-4ring22.dat • Philippe Hurbain [Philo]
+48/4-4ring29.dat • Willy Tschager [Holly-Wood]
+48/4-4ring37.dat • Paul Easter [pneaster]
+48/4-4ring4.dat • Mark Kennedy [mkennedy]
+48/4-4ring9.dat • Paul Easter [pneaster]
+50254.dat • Philippe Hurbain [Philo]
+5259.dat • Philippe Hurbain [Philo]
+54200.dat • Orion Pobursky [OrionP]
+60474.dat • Alex Taylor [anathema]
+6111.dat • James Jessiman
+6112.dat • James Jessiman
+6141.dat • James Jessiman
+6143.dat • Steve Bliss [sbliss]
+61780.dat • J.C. Tchang [tchang]
+7-8cyli.dat • Willy Tschager [Holly-Wood]
+7-8edge.dat • Mark Kennedy [mkennedy]
+85489a.dat • Donald Sutter [technog]
+87079.dat • Tim Gould [timgould]
+87081.dat • Magnus Forsberg [MagFors]
+87087.dat • Magnus Forsberg [MagFors]
+87580.dat • Joerg Sommerer [Brickaneer]
+92947.dat • Joerg Sommerer [Brickaneer]
+93273.dat • Magnus Forsberg [MagFors]
+98138.dat • Magnus Forsberg [MagFors]
+98262.dat • Sylvain Sauvage [SLS]
+98283.dat • Philippe Hurbain [Philo]
+axl3ho10.dat • Santeri Piippo [arezey]
+axl3hol2.dat • Santeri Piippo [arezey]
+axl3hol3.dat • Santeri Piippo [arezey]
+axl3hol8.dat • Santeri Piippo [arezey]
+axl3hol9.dat • Santeri Piippo [arezey]
+axl3hole.dat • J.C. Tchang [tchang]
+axl5ho10.dat • Magnus Forsberg [MagFors]
+axl5hol8.dat • Magnus Forsberg [MagFors]
+axl5hol9.dat • Magnus Forsberg [MagFors]
+axleend2.dat • Magnus Forsberg [MagFors]
+axlehol2.dat • James Jessiman
+axlehol3.dat • James Jessiman
+axlehol4.dat • James Jessiman
+axlehol8.dat • Steve Bliss [sbliss]
+axlehole.dat • James Jessiman
+box2-11.dat • Steffen [Steffen]
+box2-5.dat • Steffen [Steffen]
+box2-7.dat • Willy Tschager [Holly-Wood]
+box2-9p.dat • Willy Tschager [Holly-Wood]
+box3u2p.dat • Niels Karsdorp [nielsk]
+box3u4a.dat • Niels Karsdorp [nielsk]
+box3u4p.dat • Willy Tschager [Holly-Wood]
+box3u5p.dat • Willy Tschager [Holly-Wood]
+box3u7a.dat • Chris Dee [cwdee]
+box3u8p.dat • James Jessiman
+box4-1.dat • Tore Eriksson [Tore_Eriksson]
+box4-2p.dat • Willy Tschager [Holly-Wood]
+box4-4a.dat • Willy Tschager [Holly-Wood]
+box4-7a.dat • Willy Tschager [Holly-Wood]
+box4.dat • James Jessiman
+box4t.dat • Tore Eriksson [Tore_Eriksson]
+box5-4a.dat • Willy Tschager [Holly-Wood]
+box5.dat • James Jessiman
+boxjcyl4.dat • Philippe Hurbain [Philo]
+cylj4x8.dat • Willy Tschager [Holly-Wood]
+empty.dat • Steffen [Steffen]
+filstud3.dat • Magnus Forsberg [MagFors]
+peghole.dat • James Jessiman
+r04o1000.dat • Philippe Hurbain [Philo]
+r04o1500.dat • Philippe Hurbain [Philo]
+rect.dat • James Jessiman
+rect1.dat • Chris Dee [cwdee]
+rect2a.dat • Chris Dee [cwdee]
+rect2p.dat • Donald Sutter [technog]
+rect3.dat • Mark Kennedy [mkennedy]
+recte3.dat • Steffen [Steffen]
+recte4.dat • Steffen [Steffen]
+s/14769s01.dat • Max Martin Richter [MMR1988]
+s/15068s01.dat • Owen Burgoyne [C3POwen]
+s/15535s01.dat • Max Martin Richter [MMR1988]
+s/15535s02.dat • Max Martin Richter [MMR1988]
+s/24309s01.dat • Evert-Jan Boer [ejboer]
+s/2431s01.dat • Santeri Piippo [arezey]
+s/3001s01.dat • James Jessiman
+s/3003s01.dat • Steffen [Steffen]
+s/3003s02.dat • Owen Burgoyne [C3POwen]
+s/3004s01.dat • James Jessiman
+s/3005s01.dat • Willy Tschager [Holly-Wood]
+s/3007s01.dat • Michael Heidemann [mikeheide]
+s/3008s01.dat • Takeshi Takahashi [RainbowDolphin]
+s/3009s01.dat • James Jessiman
+s/3010s01.dat • Willy Tschager [Holly-Wood]
+s/30176s01.dat • Philippe Hurbain [Philo]
+s/3023bs01.dat • Massimo Maso [Sirio]
+s/3024s01.dat • Tore Eriksson [Tore_Eriksson]
+s/30367bs01.dat • Magnus Forsberg [MagFors]
+s/30367s01.dat • Steve Bliss [sbliss]
+s/3037s01.dat • Orion Pobursky [OrionP]
+s/3038s01.dat • Mark Chittenden [mdublade]
+s/3039s01.dat • Willy Tschager [Holly-Wood]
+s/3062bs01.dat • Takeshi Takahashi [RainbowDolphin]
+s/3068bs01.dat • Willy Tschager [Holly-Wood]
+s/3460s01.dat • Massimo Maso [Sirio]
+s/3622s01.dat • Takeshi Takahashi [RainbowDolphin]
+s/3623s01.dat • Massimo Maso [Sirio]
+s/3660bs01.dat • Magnus Forsberg [MagFors]
+s/3665bs01.dat • Owen Burgoyne [C3POwen]
+s/3710s01.dat • Massimo Maso [Sirio]
+s/3941s01.dat • Gerald Lasser [GeraldLasser]
+s/3943s01.dat • Magnus Forsberg [MagFors]
+s/3960s00.dat • Gerald Lasser [GeraldLasser]
+s/3960s01.dat • Steve Bliss [sbliss]
+s/3960s02.dat • Franklin W. Cain [fwcain]
+s/3960s03.dat • Steffen [Steffen]
+s/3960s04.dat • Gerald Lasser [GeraldLasser]
+s/3960s05.dat • Gerald Lasser [GeraldLasser]
+s/4032s01.dat • Magnus Forsberg [MagFors]
+s/4150s01.dat • Andy Westrate [westrate]
+s/4162s01.dat • Philippe Hurbain [Philo]
+s/4286s01.dat • Chris Böhnke [KnightOfTarenta]
+s/44375s01.dat • Andy Westrate [westrate]
+s/4728s01.dat • Max Martin Richter [MMR1988]
+s/4728s02.dat • Sylvain Sauvage [SLS]
+s/54200s01.dat • Orion Pobursky [OrionP]
+s/60474s01.dat • Alex Taylor [anathema]
+s/6143s01.dat • Magnus Forsberg [MagFors]
+s/6143s02.dat • Magnus Forsberg [MagFors]
+s/85489as1.dat • Donald Sutter [technog]
+s/85489s01.dat • Donald Sutter [technog]
+s/85489s02.dat • Donald Sutter [technog]
+s/87079s01.dat • Philippe Hurbain [Philo]
+s/87081s01.dat • Magnus Forsberg [MagFors]
+s/92947s00.dat • Joerg Sommerer [Brickaneer]
+s/93273s01.dat • Magnus Forsberg [MagFors]
+s/98138s01.dat • Magnus Forsberg [MagFors]
+s/98138s02.dat • Magnus Forsberg [MagFors]
+stud.dat • James Jessiman
+stud10.dat • Orion Pobursky [OrionP]
+stud12.dat • Tore Eriksson [Tore_Eriksson]
+stud15.dat • Willy Tschager [Holly-Wood]
+stud18a.dat • Magnus Forsberg [MagFors]
+stud2.dat • James Jessiman
+stud2a.dat • James Jessiman
+stud2s2.dat • Owen Burgoyne [C3POwen]
+stud2s2e.dat • Owen Burgoyne [C3POwen]
+stud3a.dat • James Jessiman
+stud4h.dat • Tim Gould [timgould]
+stud4od.dat • Philippe Hurbain [Philo]
+stug-1x2.dat • Steffen [Steffen]
+stug-1x3.dat • Steffen [Steffen]
+stug-1x4.dat • Steffen [Steffen]
+stug-1x8.dat • Steffen [Steffen]
+stug-2x2.dat • Steffen [Steffen]
+stug10-2x2.dat • Magnus Forsberg [MagFors]
+stug15-2x2.dat • Magnus Forsberg [MagFors]
+stug3-1x2.dat • Steffen [Steffen]
+stug3-1x3.dat • Steffen [Steffen]
+stug3-1x7.dat • Steffen [Steffen]
+stug4-1x7.dat • Steffen [Steffen]
+t04i2500.dat • Paul Easter [pneaster]
+t16o1429.dat • Magnus Forsberg [MagFors]
+wpinhole.dat • Philippe Hurbain [Philo]
+
+Three.js • MIT • Copyright 2010–2023 Three.js Authors
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Bebas Neue
+Copyright © 2010 by Dharma Type.
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment. 
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+Playback uses hls.js light 1.6.13 • https://github.com/video-dev/hls.js
+Apache License, Version 2.0 • HLS-LICENSE.txt
