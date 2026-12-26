@@ -4,7 +4,7 @@
 
 Open in a WebGL 2 browser. Tap Play or a scene thumbnail. Drag on the stage to orbit, pinch to zoom, tap to rear and move Reins to release the rider. Use the reset arrow to return to the camera.
 
-Choose Model for 14 builds. Change the model in the bottom selector, tap Explode to separate the layers, and drag the slider to reveal the build from the ground up. MPD exports the full assembly. Tap Film to return. These digital poses may need physical supports and adjustments.
+Choose Model for 19 builds, including the pinto mare, cactus flower, bird, rhino and tractor. Change the model in the bottom selector, tap Explode to separate the layers, and drag the slider to reveal the build from the ground up. MPD exports the full assembly. Tap Film to return. These digital poses may need physical supports and adjustments.
 
 Links accept #P01 through #P21 or #model followed by an optional model name, such as #model/mule. The app runs from this directory with its own geometry, engine and original stereo effects. Serve it with an HTTP server. The reference players contact their hosts when opened. The crate retains the original research leads. Reuse rights and scene-level matches are unverified.
 
@@ -28,7 +28,11 @@ The 12 fps LEGO scene, archive cue and YouTube cue share an elapsed time. One Yo
 
 A filled dot indicates playback. A red diamond marks a stalled or unavailable stream. After a bounded wait, the other views keep playing. A recovered stream catches up at the current time. **Retry** reconnects the affected player. If the browser requires a gesture inside an embed, tap its own play control. The comparison pauses when the page is hidden.
 
-The 21 new scenes interpret the default YouTube cues with original characters and LDraw sets. The footage in the archive column often shows a different event. Timings were estimated from timestamped storyboard frames. Full-speed playback of every external cue could not be verified. Choosing a different source preserves the LEGO performance. The comparison desk starts muted. The original film effects and the earlier one-minute reel are separate from the comparison.
+**LEGO has two takes for each scene.** Archive opens by default in Compare. Tap YouTube next to it to change the LEGO performance without moving the playhead. The two-view layouts select their corresponding take. [Start with just the archive and LEGO](https://hartswf0.github.io/make-photo/cineosis-western/?view=arc#compare/P01) to give those pictures more room or avoid loading a blocked YouTube player.
+
+The archive take follows the pictures at the default source cues. For instance, P01 opens on the highway, P02 cuts from a cactus flower to a nest and a rhino, and P16 follows the dive from the tower. These are original interpretations. Cuts, motion, intertitles and props are approximate. The YouTube take uses the earlier storyboard-based staging. Changing a reel, offset or alternate source keeps the authored LEGO takes. The standalone Film and one-minute Recut remain separate.
+
+Playback requires access to the source hosts. The archive-only layout works independently of YouTube. The three-view layout keeps the other views running after a loading timeout if a service is unavailable. Synchronization depends on both players returning advancing media times.
 
 Tap a source title for available versions. The arrow opens the current source. For an alternate YouTube selection, **Original ↗** opens the supplied watch page. The prior archive links are in the source menu and Crate. The foreign players can be limited by device, network, account or region.
 
