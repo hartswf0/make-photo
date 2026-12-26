@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name=theme-color content="#110f0d">
+<title>Western Studies · Cineosis Lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#110f0d;color:#fff3dc;font:600 12px/1.4 ui-monospace,monospace;letter-spacing:.06em}
+main{display:flex;flex-direction:column;margin:auto;justify-content:center;min-height:100vh;min-height:100svh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);max-width:min(1210px,calc((100svh - 210px)*16/9))}
+header,footer,.buttons,.line{display:flex;justify-content:space-between;align-items:center;gap:12px}
+header,footer{padding:20px 0}h1{font:italic 500 clamp(28px,5.4vw,64px)/1 Georgia,serif;letter-spacing:-.055em;margin:9px 0 0}
+small{font:inherit;font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:#e7ae60}span{white-space:nowrap;font-weight:400}
+.screen{width:100%;position:relative;aspect-ratio:16/9;background:#000}
+video{width:100%;height:100%;display:block;object-fit:contain}a,button{font:inherit;color:inherit;text-decoration:none;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;justify-content:center}button{color:#1a1309;background:#ffb654;font-size:15px;border:none;border-radius:30px;min-width:137px;gap:10px;padding:12px 21px}button:disabled{opacity:.7}button svg{height:15px}
+a{border-bottom:1px solid #695744}a:hover{color:#ffb654}.line{margin:14px 0 0;min-height:26px;font-size:13px;color:#e7d6bb}
+#load{color:#dec49e;font-size:11px}#chap{display:flex;gap:3px;height:7px;margin-top:5px}#chap i{display:block;background:#39312a}#chap .have{background:#75634c}#chap .done{background:#b48448}#chap .now{background:#ffb654}
+@media (max-aspect-ratio: 5/4){main{max-width:100%}header,footer,.line,#chap{margin-left:5%;margin-right:5%}header{align-items:flex-end;padding:0 0 24px}h1{font-size:min(8.9vw,57px)}small{font-size:10px}.buttons{gap:17px}.line{font-size:12px}footer{flex-wrap:wrap;padding-top:26px}button{min-width:128px}#load{font-size:10px}}
+@media(max-width:366px){footer{gap:4px}.buttons{gap:12px;font-size:10px}button{min-width:105px;padding:11px 13px;font-size:13px}}
+@media (orientation:landscape) and (max-height:520px){
+ main{width:100%;max-width:none;background:#000;height:100dvh;overflow:hidden}.screen{height:100%;width:100%;position:absolute;inset:0}header,.line,#chap,.buttons{display:none}footer{position:absolute;bottom:8%;left:5%;padding:0}body.on footer{display:none}
+}
+</style>
+<main>
+<header><div><small>Cineosis Lab &nbsp; / &nbsp; 21 scenes</small><h1>Western Studies</h1></div><span>03:48</span></header>
+<div class=screen><video id=movie playsinline preload=metadata poster=cover.jpg aria-label="Western Studies, 21 animated brick miniatures"></video></div>
+<div class=line><span id=label>01 &nbsp; Open highway</span><span id=load role=status>720p · Stereo</span></div><div id=chap aria-hidden=true></div>
+<footer><button id=play><svg viewBox="0 0 12 14" aria-hidden=true><path d="M1 0L12 7 1 14Z"/></svg><b>Play film</b></button><div class=buttons><a id=compare href="./?view=arc#compare/P01">Compare ↗</a><a href="./#model">Models ↗</a></div></footer>
+</main>
+<script>
+const cuts=[[[1756,2381,220864],[14356,220864,472380],[30903,472380,738723],[47054,738723,949902],[63580,949902,1146943],[80097,1146943,1360348],[96608,1360348,1594080],[111753,1594080,1852534],[128319,1852534,2094464],[144879,2094464,2318654],[160054,2318654,2558403],[175053,2558403,2659396]],[[180657,2413,154748],[197173,154748,264627],[213676,264627,382662],[230191,382662,480312],[243916,480312,707677],[260919,707677,935219],[277763,935219,1156039],[294387,1156039,1363661],[310862,1363661,1525862],[323728,1525862,1557481],[340340,1557481,1589077],[356410,1589077,1615236]],[[363741,2405,215626],[380687,215626,380796],[392000,380796,570815],[409407,570815,773575],[427132,773575,973858],[443812,973858,1183930],[460706,1183930,1375004],[477739,1375004,1456941],[483953,1456941,1661810],[500956,1661810,1865010],[518136,1865010,1961340],[534788,1961340,2057822]],[[551707,2425,203372],[569304,203372,415461],[587543,415461,620763],[604823,620763,829311],[623040,829311,1035548],[640303,1035548,1248144],[657831,1248144,1459604],[675117,1459604,1665758],[692805,1665758,1874404],[709673,1874404,2087444],[727559,2087444,2292558]],[[745797,2421,117682],[762781,117682,245000],[779482,245000,371860],[796049,371860,501293],[812561,501293,629725],[829213,629725,759941],[845634,759941,880640],[860681,880640,969907],[878226,969907,1059157],[895504,1059157,1148084],[913005,1148084,1225046],[924533,1225046,1287935]],[[932320,2425,224845],[950211,224845,452282],[967250,452282,619824],[983583,619824,789428],[1000239,789428,926803],[1016723,926803,1040800],[1033478,1040800,1322614],[1050559,1322614,1595117],[1068022,1595117,1851180],[1085256,1851180,2086149],[1102835,2086149,2298185]],[[1119736,2121,316217],[1135388,316217,682269],[1152132,682269,1040065],[1169108,1040065,1283486],[1180380,1283486,1756766],[1197397,1756766,2220904],[1214093,2220904,2671869],[1231018,2671869,3123877],[1247824,3123877,3642404],[1264672,3642404,3944110],[1275843,3944110,4176527]],[[1288735,2433,101056],[1305277,101056,219789],[1322419,219789,460148],[1339778,460148,762670],[1356968,762670,1170723],[1374203,1170723,1653125],[1390998,1653125,2131252],[1408183,2131252,2354084],[1425174,2354084,2578693],[1442301,2578693,2805652],[1459680,2805652,3027252]],[[1477093,2337,414153],[1492954,414153,908110],[1509750,908110,1016172],[1513011,1016172,1388551],[1530951,1388551,1700751],[1548933,1700751,1959440],[1566741,1959440,2167771],[1583598,2167771,2334189],[1600333,2334189,2488284],[1617042,2488284,2638365],[1633620,2638365,2783507],[1650003,2783507,2862556],[1658424,2862556,2978483]],[[1666720,2297,314647],[1683391,314647,740667],[1700052,740667,1143354],[1716624,1143354,1479745],[1733316,1479745,1631992],[1749837,1631992,1737916],[1766496,1737916,2026849],[1783071,2026849,2312244],[1799262,2312244,2602106],[1815837,2602106,2879202],[1832385,2879202,3158505]],[[1849091,2425,529072],[1865605,529072,829040],[1882445,829040,1085716],[1899278,1085716,1429603],[1915897,1429603,1790194],[1932108,1790194,2113314],[1948710,2113314,2396386],[1965250,2396386,2594890],[1982094,2594890,2830751],[1998499,2830751,3061791],[2015757,3061791,3262880]],[[2032296,2469,399924],[2050018,399924,762730],[2067184,762730,971070],[2077331,971070,1310728],[2094260,1310728,1672063],[2111611,1672063,2028038],[2128618,2028038,2369209],[2146095,2369209,2551702],[2153787,2551702,3072702],[2171473,3072702,3545687],[2189045,3545687,4013147],[2205957,4013147,4473760]],[[2224057,2425,103723],[2240661,103723,226028],[2257355,226028,339505],[2274042,339505,478581],[2290810,478581,586248],[2307526,586248,700386],[2323979,700386,848805],[2340456,848805,956922],[2357191,956922,1098765],[2373884,1098765,1253194],[2390527,1253194,1400043]],[[2407257,2405,112712],[2423760,112712,225165],[2432175,225165,328005],[2448837,328005,431472],[2465491,431472,534133],[2481976,534133,630289],[2495782,630289,744957],[2512406,744957,858349],[2528909,858349,990780],[2545611,990780,1136480],[2561742,1136480,1276102],[2578416,1276102,1366495]],[[2589830,2393,146821],[2606127,146821,330934],[2622388,330934,458348],[2631357,458348,549718],[2647773,549718,641589],[2664016,641589,733311],[2680591,733311,825224],[2697132,825224,916958],[2713498,916958,974671],[2716724,974671,1143972],[2733461,1143972,1331928],[2750070,1331928,1525696],[2766375,1525696,1642560]],[[2772080,2425,68403],[2788687,68403,139966],[2797251,139966,304908],[2813792,304908,585377],[2830267,585377,1039101],[2846912,1039101,1493537],[2863486,1493537,2000901],[2880130,2000901,2233755],[2896648,2233755,2499178],[2913315,2499178,2937024],[2929386,2937024,3053265],[2932620,3053265,3138544],[2949146,3138544,3199448]],[[2955088,2453,278109],[2972392,278109,590579],[2989722,590579,931989],[3007329,931989,1278968],[3024577,1278968,1633432],[3041704,1633432,1985208],[3058786,1985208,2320963],[3074716,2320963,2627488],[3091713,2627488,2934672],[3109017,2934672,3242419],[3125817,3242419,3549740],[3142555,3549740,3640097]],[[3143899,2421,56421],[3151200,56421,155605],[3167778,155605,303184],[3184380,303184,435250],[3201401,435250,609886],[3218293,609886,727182],[3228822,727182,940622],[3246490,940622,1165062],[3264206,1165062,1381639],[3281331,1381639,1600790],[3298323,1600790,1785207],[3315110,1785207,1886256]],[[3331720,2245,222244],[3349301,222244,479835],[3366975,479835,759413],[3384432,759413,1046926],[3401584,1046926,1341490],[3418816,1341490,1631248],[3436022,1631248,1916255],[3453150,1916255,2187794],[3470605,2187794,2445587],[3488127,2445587,2658919]],[[3505626,1797,231062],[3521317,231062,489605],[3536423,489605,733447],[3551537,733447,974547],[3566747,974547,1180348],[3581986,1180348,1355874],[3597428,1355874,1516569],[3612644,1516569,1673390],[3627610,1673390,1859813],[3642901,1859813,2040618],[3657737,2040618,2170445],[3673083,2170445,2250661]],[[3688245,2285,271868],[3704716,271868,568931],[3721618,568931,820031],[3738144,820031,1058212],[3754695,1058212,1303331],[3771185,1303331,1596819],[3787832,1596819,1891093],[3804549,1891093,2173919],[3821463,2173919,2447872],[3838549,2447872,2717725]]], titles=['Open highway','Cactus nest','The last mile','Stride study','Harvest','Cliff trail','Arena','Arabia','Dust charge','Dry country','Forest crossing','At the hurdle','A visitor','The crowd','Two strays','High dive','On parade','Night watch','Across the states','In the surf','Mare and foal'], t0=[0,11,22,33,44,55,66,76,87,98,109,120,131,142,153,164,175,186,197,207,218,228]
+const el=id=>document.getElementById(id),v=el('movie'),btn=el('play'),msg=el('load'),b=btn.querySelector('b')
+const bars=cuts.map((_,j)=>{let i=document.createElement('i');i.style.flex=t0[j+1]-t0[j];el('chap').append(i);return i})
+const pad=i=>String(i).padStart(2,'0')
+let started=false,ready=0,current=-1,src,blob=false,failed=false
+function paint(){
+ let j=0;while(j<20&&v.currentTime>=t0[j+1])j++
+ if(j!==current){el('label').textContent=pad(j+1)+'  /  '+titles[j];el('compare').href='./?view=arc#compare/P'+pad(j+1);current=j}
+ bars.forEach((i,k)=>i.className=k===j?'now':k<j?'done':k<ready?'have':'')
+ if(!failed)msg.textContent=started&&ready<21?'Loading '+pad(ready)+' / 21':'720p · Stereo'
+}
+const mime='video/mp4; codecs="avc1.64001f,mp4a.40.2"'
+const mse=window.MediaSource&&MediaSource.isTypeSupported(mime)
+function once(o,e){return new Promise((yes,no)=>{
+ const end=event=>{o.removeEventListener(e,end);o.removeEventListener('error',end);event.type==='error'?no(new Error('decode')):yes()}
+ o.addEventListener(e,end);o.addEventListener('error',end)
+})}
+async function get(path){
+ for(let a=0;a<3;a++)try{
+  const res=await fetch(path,{signal:AbortSignal.timeout?.(30000)})
+  if(res.ok)return new Uint8Array(await res.arrayBuffer())
+ }catch(_){}
+ throw new Error(path)
+}
+function requestPlay(){
+ v.play().catch(()=>{if(!v.error){v.controls=true;b.textContent='Play';btn.disabled=false;msg.textContent='Tap Play'}})
+}
+async function reel(nativeBlob){
+ blob=nativeBlob;ready=0;paint()
+ const packed=get('effects.bin'),files=[get('prints/01.mp4')],chunks=[]
+ let buffer,offset=0
+ if(!blob){
+  src=new MediaSource()
+  const open=once(src,'sourceopen')
+  v.src=URL.createObjectURL(src)
+  requestPlay();await open
+  buffer=src.addSourceBuffer(mime);src.duration=228
+ }else{btn.disabled=true;b.textContent='Loading…'}
+ const mix=await packed
+ for(let j=0;j<21;j++){
+  const data=await files[j];files[j]=null
+  if(j<20)files.push(get('prints/'+pad(j+2)+'.mp4'))
+  let parts=[]
+  for(const [to,start,end] of cuts[j]){
+   if(end>data.length)throw new Error('clip')
+   parts.push(mix.subarray(offset,to),data.subarray(start,end));offset=to
+  }
+  if(j===20)parts.push(mix.subarray(offset))
+  if(blob)chunks.push(...parts)
+  else{
+   const bytes=await new Blob(parts).arrayBuffer()
+   const appended=once(buffer,'updateend');buffer.appendBuffer(bytes);await appended
+  }
+  ready=j+1;paint()
+ }
+ if(blob){
+  v.src=URL.createObjectURL(new Blob(chunks,{type:'video/mp4'}));btn.disabled=false;v.controls=true;requestPlay()
+ }else if(src.readyState==='open')src.endOfStream()
+}
+function fail(){v.pause();failed=true;btn.disabled=false;b.textContent='Retry';document.body.classList.remove('on');msg.textContent='Film interrupted'}
+btn.onclick=()=>{
+ if(failed){location.reload();return}
+ if(!started){started=true;b.textContent='Starting…';btn.disabled=true;reel(!mse).catch(()=>{if(!blob){v.pause();reel(true).catch(fail)}else fail()});return}
+ if(v.paused||v.ended){if(v.ended)v.currentTime=0;requestPlay()}else v.pause()
+}
+v.addEventListener('click',()=>{if(!started)btn.click()})
+const glyph=btn.querySelector('path')
+v.onplaying=()=>{glyph.setAttribute('d','M1 0H5V14H1ZM8 0H12V14H8Z');document.body.classList.add('on');v.controls=true;btn.disabled=false;b.textContent='Pause';paint()}
+v.onpause=()=>{glyph.setAttribute('d','M1 0L12 7 1 14Z');if(!failed)b.textContent=v.ended?'Replay':'Play'}
+v.onended=()=>{glyph.setAttribute('d','M1 0L12 7 1 14Z');document.body.classList.remove('on');b.textContent='Replay'}
+v.ontimeupdate=paint
+v.onerror=()=>{if(blob||ready===21)fail()}
+paint()
+</script>
+</html>

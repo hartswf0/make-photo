@@ -1380,8 +1380,8 @@ Object.assign(themes,{
   a.rhino.push(['3037',86,k*40,135,0,k*90],['3039',86,k*20,135,-60,180])
  }
  a.rhinoFoot=[['3003',8,0,24,0],['3003',86,0,48,0],['3003',86,0,72,0],['3003',86,0,96,0]]
- a.rhinoHead=[['3003',86,0,0,20],['3003',28,0,24,20],['3003',86,0,0,60],['3004',8,0,-4,90],['3942c',19,0,46,64],['30367b',503,0,40,26]]
- for(let k of [-1,1])a.rhinoHead.push(['98138',32,k*24,11,30,0,-k*90],['3005',86,k*21,38,0,0,-k*22],['3024',28,k*25,39,0,0,-k*22])
+ a.rhinoHead=[['3003',86,0,0,20],['3003',28,0,24,20],['3003',86,0,0,60],['3004',8,0,-4,90],['3942c',503,0,48,72,0,0,10],['30367b',28,0,45,26]]
+ for(let k of [-1,1])a.rhinoHead.push(['98138',32,k*27,14,38,0,-k*90],['3005',86,k*24,46,0,0,-k*19],['54200',28,k*26,45,0,-k*90],['6141',0,k*11,-13,100,0,0,90],['54200',28,k*13,21,36,0,0,12])
  a.crossbrace=[['3008',86,0,0,0],['3008',86,160,0,0]]
  a.brace=[['3008',86,0,0,0],['3010',86,120,0,0]];a.upright=[]
  for(let i=0;i<4;i++)a.upright.push(['3008',6,0,80+160*i,0,0,90])
@@ -1453,6 +1453,41 @@ function strideAt(s){
  return A.map((p,i)=>i===4?p+(B[i]-p)*w:p.map((v,k)=>v+(B[i][k]-v)*w))
 }
 
+// Wind-swept dune grass, fringe plates, shells and lines of foam.
+{
+ const a=assets
+ for(let j=0;j<5;j++){
+  let c=j%2?330:288
+  let unit=a['rush'+j]=[['3023b',330,0,6,0]]
+  for(let k=0;k<3;k++){
+   let theta=.96*k+j*13
+   unit.push(['54200',k===0?28:c,12*cos(theta),14,10*sin(theta),theta*57,0,-12])
+   if(k!==1||j%2===1)unit.push(['3024',k?330:28,7*cos(theta),14+9*(j%2),11*sin(theta),theta*57,0,64+6*cos(theta)])
+  }
+ }
+ a.sprayBit=[['6141',323,0,0,0]]
+ a.sparkle=[['98138',15,0,0,0]]
+ a.ripple=[['2431',323,0,6,0],['3068b',137,-20,4,-23]]
+ a.beach=[['3021',19,0,8,0],['54200',371,18,19,-7],['3023b',19,20,13,10]]
+ a.coastRock=[['15068',28,0,6,0],['54200',330,30,11,9]]
+ a.seaCeil=[]
+ for(let k=-5;k<=5;k++)for(let j=-3;j<=3;j++)a.seaCeil.push(['87079',[323,3,321,379,118,9][Math.abs(11*j+k*71)%6],k*80,6*cos(j*k*11),j*40,0,6*sin(j*3+k),4*sin(k*13)])
+ a.pin=[['6141',4,0,0,0,0,0,90],['98138',14,0,0,6,0,0,90]]
+ a.shell=[['98138',19,0,6,0]]
+ a.scud=[]
+ for(let j=-2;j<=2;j++){
+  let x=j*42
+  a.scud.push(['3023b',j%2?19:371,x,10,20*sin(j*8),j*28])
+  if(j%2)a.scud.push(['6141',19,x,17,20*sin(j*8)])
+ }
+ for(let [name,p] of Object.entries(a)){
+  if(/^h[0-5][LR][FH]$/.test(name)){
+   let front=name.endsWith('F'),z=name.at(-2)==='L'?-30:30
+   p.push(['98138',p[1][1],front?70:-70,51,z+Math.sign(z)*12,0,0,90*Math.sign(z)])
+  }
+ }
+}
+
 function frame(i,t,ratio=1.78,opt={}){
  if(opt.poster||opt.inspect)return legacyFrame(i,t,ratio,opt)
  const list=[],place=(n,m)=>{if(!assets[n])throw Error(n);list.push([n,m.elements])},at=(n,...a)=>place(n,tr(...a))
@@ -1478,7 +1513,7 @@ function frame(i,t,ratio=1.78,opt={}){
   if(i===9)nod-=.67*ease((s-6)/2.7)
   let turn=i===6?.37*ease((s-2)/2)-.5*ease((s-5)/2):i===14?-.235*ease((s-1)/2)*(1-ease((s-4)/1.5)):0
   if(o.race)nod=-.21+.08*sin(ph-1);nod+=o.nod||0;turn+=o.turn||0
-  let hm=base.clone().multiply(pivot(piv.head,turn,nod-lean*.34))
+  let hm=base.clone().multiply(pivot(o.browse?[81,145,0]:piv.head,turn,nod-lean*.34))
   place('neck'+k,hm)
   place('ears'+k,hm.clone().multiply(pivot([90,232,0],0,(i===6?.81*Math.sin(PI*cl((s-4.3)/.72)):.14*cos(4*s+f)))))
   put('tail',pivot(piv.tail,.27*sin(s*3+f),o.race?-1.06+.06*sin(ph):-.08-(gal?.48:.12)*step+.14*sin(ph+s)))
@@ -1558,7 +1593,11 @@ function frame(i,t,ratio=1.78,opt={}){
    at('fieldTractor',140-45*(s-7),0,0,PI)
    at('fieldBale',267-45*(s-7),0,0,PI)
   }
-  camAt(x,a?74:76,0,a?1230:1210,0,a?.222:.15)
+  for(let k=-8;k<=9;k++){
+    at('scud',k*136,0,326+75*sin(7*k),k*.012)
+    at('fieldHedge',k*110,0,616+40*cos(k*42),k*.012)
+   }
+   camAt(x,a?74:76,0,a?1150:991,0,a?.195:.15)
   break
  }
  case 6:{
@@ -1599,18 +1638,28 @@ function frame(i,t,ratio=1.78,opt={}){
  }
  case 7:{
   ground='rock';mood='chalk'
-  let a=s<3.58,b=s>=9.93,tm=a?s:s-3.65
+  let a=s<3.58,b=s>=9.21,tm=a?s:s-3.65
   let x=a?82*s-98:220*tm-776,z=a?330-162*s:96*tm-238,dir=a?1.1:-.41
-  let p=fract(1.12*tm),kick=sin(PI*p)**2,lift=50*kick,fall=E(8.49,9.24),skid=Math.max(0,s-9.24)
-  if(b){x=-55+210*(s-10);z=0;dir=0;fall=0}
+  let p=fract(1.12*tm),kick=sin(PI*p)**2,lift=50*kick,fall=E(7.48,8.52),skid=Math.max(0,s-8.52)
+  if(b){x=-55+294*(s-9.24);z=0;dir=0;fall=0}
   mount(2,x,z,dir,{speed:221,y:lift,pitch:.26*sin(TAU*p),nod:-.52*kick-.15,jump:kick})
   let base=tr(x,lift+Math.max(0,18*sin(TAU*p)),z,dir).multiply(pivot([0,100,0],0,.26*sin(TAU*p)))
   place('saddle',base)
   if(!free){
    let rider=base.clone().multiply(pivot([0,160,0],0,-.05-.31*cos(TAU*p)))
-   if(fall>0)rider=tr(x-228*fall-skid*195,189+322*fall*(1-fall)-152*fall,z+67*fall-skid*96,dir,-1.51*fall).multiply(tr(20,-168,0))
+   if(fall>0){
+    let e=E(7.49,7.88)
+    const f=cl((s-7.48)/1.04),u=Math.max(0,f-.09)/.91
+    const hip=tr(x-339*f-skid*218,177+593*f-739*f*f+8*pulse(8.51,8.73),z+137*ease(1.6*f)-skid*96,dir+.24*fall,-1.52*ease(u)+.086*pulse(8.51,8.72)).multiply(tr(20,-168,0))
+    let a=new THREE.Quaternion().setFromRotationMatrix(rider),b=new THREE.Quaternion().setFromRotationMatrix(hip)
+    rider.compose(new V().setFromMatrixPosition(rider).lerp(new V().setFromMatrixPosition(hip),e),a.slerp(b,e),new V(1,1,1))
+   }
    place(fall>.46?'fieldFallen':'fieldShirt',rider)
-   place('hat',fall>.61?tr(x-335*fall-skid*220,18+300*(1-fall),z+86-skid*96,0,-3.1*(1-fall)).multiply(tr(20,-264,0)):rider)
+   if(!b&&s>7.8335){
+    // Release from the last seated hat pose. Drift out, spin and bounce.
+    const u=cl((s-7.83333)/.836),spin=-.348-5.935*u
+    place('hat',tr(x-84-394*u-220*Math.max(0,s-8.67),393+59*u-436*u*u+27*pulse(8.67,8.94),z+89+67*u-96*Math.max(0,s-8.67),dir+.14+.74*u,spin).multiply(tr(20,-264,0)))
+   }else place('hat',rider)
   }
   if(a){
    for(let j=-5;j<=5;j++)at('fence',j*240,0,-843)
@@ -1620,7 +1669,7 @@ function frame(i,t,ratio=1.78,opt={}){
    }
    camAt(x-8,147,z+29*s,632+104*s,0,.54)
   }
-  else if(b){line(-177);line(140);camAt(30,150,0,422,.12,.21)}
+  else if(b){line(-177);line(140);at('fence',-212,0,25,PI/2);person(3,-170,99,-1.4,{left:1.2});camAt(28+101*(s-9.2),122,0,503,.12,.21)}
   else{
    for(let j=-2;j<=2;j++){
     at('fence',-964,0,j*240,PI/2)
@@ -1629,7 +1678,7 @@ function frame(i,t,ratio=1.78,opt={}){
    }
    mount(1,-368,-592,0,{ride:true,extra:true})
    trail(x,z)
-   camAt(x-177*fall-150*skid,151-101*fall,z,1136-157*E(5,8),-.16,.46)
+   camAt(x-199*fall-175*skid,151-101*fall,z,1136-157*E(5,8),-.16,.46)
   }
   break
  }
@@ -1645,11 +1694,15 @@ function frame(i,t,ratio=1.78,opt={}){
    }
    let a=s<1.98
    for(let j=0;j<5;j++){
-    let x=a?(s-.83)*420-57*j:[177,-152,66,-222,175][j],z=a?(s-.93)*147-122*j+95:39-412*(s-2)+162*j
+    let x=a?(s-.83)*420-57*j:[177,-152,66,-222,175][j],z=a?(s-.93)*147-122*j+95:39-(j===4?319:410)*(s-2)+162*j
     if(a&&j>2||z< -1890)continue
-    if(!a)x-=425*ease((-z-1020)/795)
+    if(!a)x-=(j===4?307:425)*ease((-z-1020)/795)
     mount([2,1,4,0,3][j],x,z,a?-.32:1.57+.54*ease((-z-970)/741),{ride:true,speed:330,phase:j*.37,extra:j!==0})
-    if(!a&&z>-1300)at('dustp',x,4,z+190,.37*j)
+    if(!a&&z>-1650)for(let k=0;k<9;k++){
+     let age=fract(s*1.29+.504*k+.21*j),m=tr(x+76*cos(13*k+j)*age,87*sin(PI*age)*fract(5.1*k+.4*j),z+80+288*age,s+2*k,age)
+     let sz=.22+.51*sin(age*PI)
+     place('dustp',m.scale(new V(sz,sz,sz)))
+    }
    }
    if(a)camAt((s-.9)*336,151,13,816-201*pulse(.07,2),.43-.97*E(0,2),.054)
    else{if(s<6.3)at('fieldBox',5-425*E(4.13,6.32),0,-187-392*(s-2),PI/2+.57*E(4.13,6.32));camAt(0,133,0,1121,0,.144);wash=-4000.16-.81*E(4,9.5)}
@@ -1766,7 +1819,7 @@ function frame(i,t,ratio=1.78,opt={}){
   }
   hills('grey',-1432,-108);if(s<2)for(let j=0;j<4;j++)mount([2,4,2,3][j],119+150*(j%2),357-211*j+169*s,-1.44,{speed:176,ride:true,phase:j*.17,extra:j>0})
   if(high)for(let j=0;j<10;j++){
-   let z=62+95*(s-2)-329*Math.floor(j/3)
+   let z=62+95*(s-2)-329*Math.floor(j/3)+19*cos(3*j+s)
    mount(j%2?2:4,140*(j%3-1),z,-1.57,{speed:95,ride:true,phase:j*.27,extra:j>0})
   }
   let lead=high?-1152+95*(s-2):-428+83*s
@@ -1882,6 +1935,8 @@ function frame(i,t,ratio=1.78,opt={}){
  case 1:{
   mood='wheels';ground='sun'
   let d=560*s
+  for(let j=-9;j<10;j++)at('sand'+[7,12,19,7][(j+12)%4],j*322,-115+42*cos(j*37),-1629,j*.82)
+  for(let k of [-1,1])for(let j=1;j<12;j++)at('scud',k*(206+11*sin(j*68)),1,fract((d+160*j)/1900)*1900-1437,j)
   for(let j=-1;j<6;j++)at('motorway',0,0,480*(fract(d/480)-j))
   for(let k of [-1,1]){
    for(let j=-2;j<=17;j++){
@@ -1913,15 +1968,15 @@ function frame(i,t,ratio=1.78,opt={}){
   }else if(s<8.583){
    ground='grass'
    let f=s-3.84,z=f*42
-   for(let j=0;j<20;j++)at('veld',-500+j%7*145,0,-540+Math.floor(j/7)*157,j)
+   for(let j=0;j<38;j++)at('veld',-500+j%7*145+27*cos(j*7),0,-620+Math.floor(j/7)*134,j);for(let k of [-1,1])for(let j=0;j<14;j++)at('rush'+j%5,k*(115+35*sin(j)),0,31*j-113,j*4)
    let sway=sin(f*5)
    at('rhino',4*sway,2*cos(f*10),z)
    for(let k of [-1,1])for(let j of [-1,1]){
     let u=fract(f*.8+k*.25+(j>0?.31:0))
     at('rhinoFoot',35*k,Math.max(0,-sin(u*TAU))*16,z+55*j+13*cos(u*TAU))
    }
-   at('rhinoHead',4*sway,108+3*sin(9*f),z+63,.83*(E(4.44,5.44)-E(6.13,7.23))+.1*sway,.06*sway,-.16+.1*cos(5*f))
-   camAt(0,86,z,395-8*f,.33,.24)
+   at('rhinoHead',4*sway,111+3*sin(9*f),z+63,-.94*(E(4.44,5.44)-E(6.13,7.23))+.1*sway,.06*sway,-.16+.1*cos(5*f))
+   camAt(2,89,z+42,463-12*f,.28,.126)
   }else mood='feature'
   break
  }
@@ -1948,16 +2003,24 @@ function frame(i,t,ratio=1.78,opt={}){
   for(let k of [-1,1])for(let j of [-1,1]){
    at('upright',k*85,0,j*80);at('upright',k*232,-8,j*80,0,k*.237)
    at('upright',k*346,-50,j*80,0,k*.424)
-   for(let m=0;m<=2;m++)at('brace',-22*k,m*197+49,j*80,0,k>0?.765:PI-.765);for(let m=0;m<=2;m++)at(m===2?'crossbrace':'fan',m===2?-98:-160,100+m*167,j*80)
+   for(let m=0;m<=2;m++)at('brace',-22*k,m*197+49,j*(100+k*10),0,k>0?.765:PI-.765);for(let m=0;m<=2;m++)at(m===2?'crossbrace':'fan',m===2?-98:-160,100+m*167,j*60)
   }
   for(let k of [-1,1]){
    for(let h=0;h<(k>0?1:3);h++)at('negative',-60,657+h*30,k*100)
    for(let h=0;h<7;h++)at('negative',119,650-h*24,k*16,PI/2)
   }
-  at('depot',974,0,-53,-PI/2);for(let h=-6;h<7;h++)at('diveTree',h*182,-103+32*sin(h*52),-710,h)
+  at('depot',974,0,-53,-PI/2);for(let h=-6;h<7;h++){
+   at('diveTree',h*182,-103+69*sin(h*52),-720+66*sin(h*11),h)
+   if(h%3!==1)at('fieldGrove',h*172+47,-186+61*sin(h*75),-867+72*cos(h*5),-h)
+   at('fieldHedge',h*179,0,-535+36*cos(h*3),.31*sin(h))
+  }
   let f=s>=9.66?0:cl((s-2.5)/1.66)
   if(s<4.34||s>=9.66)mount(2,-80+53*E(1.6,2.65)+635*f,0,0,{y:648+184*f-942*f*f,pitch:-1.44*ease((f-.13)*1.36),size:.65,jump:sin(f*PI)*.6})
-  for(let n=0;n<135;n++){
+  for(let j=0;j<3;j++)for(let q=0;q<27;q++){
+   let a=fract(q*.58+j)*TAU,r=(s-4.09-.22*j)*248+72
+   if(r>75&&r<772)at(q%3?'ripple':'froth',573+r*cos(a),-4+11*(1-r/810),24+r*sin(a),-a+PI/2)
+  }
+  for(let n=0;n<160;n++){
    let age=s-4.05-fract(n*.597)*.6
    if(age<0||age>2.3)continue
    let speed=225+307*fract(n*.785)
@@ -1987,44 +2050,62 @@ function frame(i,t,ratio=1.78,opt={}){
   ground=null;mood='atlas';at('union',0,0,0)
   for(let k=0;k<35*E(.33,9.9);k++){
    let x=(k*17)%26-15,y=Math.round(4*cos(k*21.33))+1
-   if(x<11||y>3)at('mapSpot',20*x,20*y,12)
+   if(x<11||y>3){
+     let lag=cl(35*E(.33,9.9)-k)
+     at('pin',20*x,20*y,12+21*(1-ease(lag)),0,0,.24*(1-lag))
+    }
   }
-  camAt(-8,19,0,832,.012,.014)
+  camAt(-8,19,0,868-68*E(0,10),-.145+.18*E(0,10),.164-.126*E(0,10))
   break
  }
  case 20:{
   ground='surfPlate';mood='salt'
-  let close=s>=4.25;wash=.79
+  const close=s>=4.25
+  for(let j=-1;j<=1;j++)for(let k=-3;k<=4;k++){
+   if(!close&&k>1)continue
+   at('seaCeil',860*j,(close?165:75)+7*sin(k*.85+s*2.11),280*k,0,0,.028*sin(s*2.63+k))
+  }
   for(let j=0;j<6;j++){
-   let d=(s*(.51+.009*j)+j*.16)*185
-   let x=close?(j%3-1)*231-21*sin(s+j):313-(j%3)*94-95*s+370*Math.floor(j/3)
-   let z=close?(j<3?-82:-462)+87*s+72*sin(j*8+s*.83):(j%3)*121-203+11*Math.floor(j/3)
-   mount(1,x,z,close?-1.49:-2.84,{speed:185,dist:d,phase:j*.24,y:-25,extra:j!==1})
-   for(let k=0;k<17;k++){
-    let f=fract(s*.98+k*.618+j*.42)
-    at(k%3?'froth':'pour',x+113*sin(k*12.3)+f*(close?0:128),sin(f*PI)*(49-2.4*k)-6,z+92*cos(k*6.92)-f*(close?138:0),k,f*3)
+   const d=(s*(.51+.009*j)+j*.16)*185
+   const x=close?(j%3-1)*133-16*sin(s+j):364-(j%3)*144-94*s+447*Math.floor(j/3)
+   const z=close?(j<3?35:-211)+92*s+38*sin(j*8+s*.83):(j%3)*145-233+19*Math.floor(j/3)
+   mount(close?4:3,x,z,close?-1.49:-3.11,{speed:185,dist:d,phase:j*.24,y:3,extra:j!==1})
+   for(let k=0;k<32;k++){
+    let f=fract(s*1.26+k*.618+j*.42),a=k*2.327+j*1.42
+    let xx=sin(a)*80,zz=cos(a)*34
+    let m=tr(x+(close?zz:xx)+f*(close?0:92),2+f*((close?152:54)+18*sin(a*.7)),z+(close?xx:zz)-f*(close?87:0),k,f*3,1.45*f)
+    let scale=(.13+.17*fract(k*.322))*(.7+.3*sin(f*PI))
+    place(k%3?'sprayBit':'sparkle',m.scale(new V(scale,scale,scale)))
    }
   }
-  if(close)camAt(65+82*cos(s*.68),79+21*sin(s*1.7),87*s-19,414-68*E(6,10),.19+.073*cos(s),-.144)
-  else camAt(7,76,0,361,.105,.052)
+  if(close)camAt(14+46*cos(s*1.38),82+11*sin(s*1.7),402+31*(s-4.25),158-41*E(5,9),.095+.12*cos(s),-.445-.28*E(6,9))
+  else camAt(-5,29,0,234,.105,.022)
   break
  }
  case 21:{
   ground='grass';mood='reed'
-  let x=s*48,low=E(.9,2.45)-E(4.9,5.9),d=x-48*(cl(s-2,0,3)-(.5-.5*cos(PI*cl((s-2)/3)))*.1)
-  for(let j=-3;j<5;j++)for(let k=1;k<=4;k++)at('pondPlate',480*j,18,-480*k)
-  for(let k=0;k<65;k++){
-   let u=fract(k*.618)
-   at('sedge',k*21-442,0,k%3?(-220+u*140):(120+117*u),k)
-   at('froth',k*21-422,17,-265-105*u+23*sin(.9*s+u),k*.17)
+  // The foal copies the mare half a beat late, then trots to catch her.
+  function stride(t){return 48*(t-.5*Math.max(0,Math.min(t-1.5,.8))**2/.8-Math.max(0,t-2.3)+.5*Math.max(0,Math.min(t-5,.72))**2/.72+Math.max(0,t-5.72))}
+  const d=stride(s),low=E(.84,2.52)-E(4.77,5.91),fd=stride(s-.43)+18*(1-E(3.1,5.3))+21*E(6.1,7.7)
+  for(let j=-3;j<5;j++)for(let k=1;k<=4;k++)at('pondPlate',480*j,11,-480*k)
+  for(let k=0;k<85;k++){
+   let u=fract(k*.618),x=k*17-452
+   at('rush'+k%5,x,0,k%3?(-215+u*125):(155+118*u),k,0,.06*sin(s*2+x*.021))
+   if(k%4==0)at('coastRock',x,-2,120+u*82,k)
+   if(k%5==0)at('shell',x,-1,87+u*47,k)
+   at('beach',x,2,-238+24*cos(k*.17),k*.515)
+   at('froth',x,13,-270-73*u+23*sin(1.21*s+x*.018),k*.17)
   }
-  for(let h=0;h<25;h++)at("tide",h%9*160-509,18,-360-Math.floor(h/9)*80)
-  mount(2,d-143,74,-.07,{speed:48*(1-E(1.4,2))+48*E(5,5.5),dist:d,nod:-.73*low,phase:.5,size:.62,extra:true})
-  mount(5,d,0,.012,{speed:48*(1-E(1.4,2))+48*E(5,5.5),dist:d,nod:-.73-.53*low,phase:.29})
-  camAt(d-12,93,0,592+60*E(2,9),-.16+.2*E(1,9),.185)
+  for(let h=0;h<92;h++){
+    let x=h%15*88-470+35*sin(h*74),z=-348-Math.floor(h/15)*90+29*sin(1.2*s+.013*x+.34*h)
+    at('ripple',x,11+5*sin(s*1.4+h*.5),z,.07*sin(6*h))
+  }
+  const v=(s)=>48*(1-E(1.5,2.3))+48*E(5,5.72)
+  mount(2,fd-141,87,-.045,{speed:v(s-.43),dist:fd/.62,browse:true,nod:-.84*(E(1.55,3.34)-E(4.53,5.76))+.16*pulse(5.2,6.23),turn:.23*pulse(4.57,6.55),phase:.51,size:.62,extra:true})
+  mount(5,d,0,.07,{speed:v(s),dist:d,browse:true,nod:-.32-.78*low+.055*sin(8*s)*low,phase:.29,turn:.085*sin(1.11*s)})
+  camAt(d-8,103,0,653+49*E(2,9),-.245+.195*E(1,9),.164)
   break
  }
-
  }else switch(i+1){
  case 1:{
   if(s<3.66||s>=7.5){
@@ -2592,7 +2673,7 @@ function newPrint(j){
  v.controls=false;v.disablePictureInPicture=true;v.disableRemotePlayback=true
  v.className='filmPrint';v.setAttribute('playsinline','');v.setAttribute('muted','')
  v.preload='auto';v.setAttribute('aria-label','LEGO '+archiveTitles[j])
- v.dataset.cue=j;v.src='./takes/'+pad(j+1)+'.mp4'
+ v.dataset.cue=j;v.src='./prints/'+pad(j+1)+'.mp4'
  return v
 }
 function clearPrint(){

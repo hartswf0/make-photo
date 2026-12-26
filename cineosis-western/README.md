@@ -18,13 +18,23 @@ Recut opens the earlier 12 fps H.264 edit of all 21 scenes at the selected chapt
 
 The edit uses original brick animation and effects. No commercial recording or archived film footage is included. The rider's facial markings are shader details. The inspector exports the underlying parts.
 
+## Western Studies
+
+[Watch with stereo sound effects](https://hartswf0.github.io/make-photo/cineosis-western/watch.html). Tap **Play film** for the whole 03:48. **Compare** opens the current scene alongside the archive. **Models** opens the LDraw inspector.
+
+The standalone player reuses the 21 picture files. The file `effects.bin` supplies the original stereo effects and MP4 structure for the same frame sequence. The player feeds the assembled fragments to a single HTML video element. Browsers without MediaSource download the full cut before playback and may require another tap. If replacing a print, regenerate the packet offsets and sound file as well.
+
+The archive camera now shows a 3 minute 48 second anthology of 21 original performances. [Play it alongside the archive](https://hartswf0.github.io/make-photo/cineosis-western/?view=arc#compare/P01) or open the three-player comparison below.
+
+The film uses LDraw assemblies with edges prepared in Blender and a separate renderer for shadows, lens focus, material highlights and printed faces. Each exposure was rendered at 2560 × 1440 for the HD master. The mobile comparison files are silent at 1280 × 720. The earlier prints remain under `takes/`. Dragging, zooming or seeking can switch to the mobile 3D scene with simplified shading. The film is an interpretation of archive cues. In particular, the intertitles are editorial text and the animals are articulated models.
+
 ## Compare
 
 [Open all three players](https://hartswf0.github.io/make-photo/cineosis-western/#compare/P01). Tap **Play all** once to run P01 through P21. Playback starts muted and stops at 03:48. **Replay** starts over. Entering Compare from Film or Recut starts at the selected scene. In portrait, the three players stack. Rotate for columns.
 
 Use the bottom bar for all three views. **Pause** holds the current position. Tap or drag the segmented timeline to jump anywhere in the film. The circular arrow returns to P01. The menu and arrows above the picture change scenes and keep the current play or pause state. Drag the LEGO image to orbit and pinch to zoom. **All 3** also offers two-view layouts.
 
-The archive camera uses 720p H.264 clips in `takes/`. These contain only the original LEGO performance. The player buffers the next clip, follows the comparison clock and returns to real-time 3D on drag, zoom or a failed clip. Resetting the camera restores the rendered view. The YouTube take uses live 3D throughout. On slow connections allow time for media to load.
+The archive camera uses 720p H.264 clips in `prints/`. These contain only the original LEGO performance. The player buffers the next clip, follows the comparison clock and returns to real-time 3D on drag, zoom or a failed clip. Resetting the camera restores the rendered view. The YouTube take uses live 3D throughout. On slow connections allow time for media to load.
 
 The 12 fps LEGO scene, archive cue and YouTube cue share an elapsed time. One YouTube iframe stays mounted between scenes. The next archive file starts preloading during the current scene. Short archive buffering gaps hold the other panes for up to 9.5 seconds per scene. Longer outages let the remaining players continue. P04 repeats the [1878 Eadweard Muybridge study](https://www.loc.gov/pictures/item/97502309/) on a continuous timeline in `sallie.mp4`, using only the images from the [Internet Archive transfer](https://archive.org/details/SallieGardnerAtGallop). The source stream remains available in the archive menu. Allow a short wait at cuts while the players cue. The transport corrects drift using small clock and playback rate adjustments or a seek. Network buffering, ads, browser playback restrictions and imprecise seeks can interrupt sync.
 
