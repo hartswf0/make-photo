@@ -317,7 +317,7 @@ function stuntSet(a,slots){
  const smooth=v=>{v=cl(v);return v*v*(3-2*v)};
  const story={passes:0,received:0,duck:0,rush:0,caught:0,returns:0,hits:0,up:0,steals:0,feints:0};
  let race=null,carry=null,reply=null,game=null,turn=0,beat=0,waitUntil=1.05+(a.i%5)*.12;
- const log=(event,n)=>{story[event]++;cast.trace(event,n);if(a===A)flair.event(event)};
+ const log=(event,n)=>{story[event]++;cast.trace(event,n);if(a===A){flair.event(event);audience.event(event,n)}};
  const crew=actors.map((g,j)=>{
    const point=s=>new V().setFromMatrixPosition(s.matrix);
    const joints=g.groups.map(([s],k)=>({
@@ -407,7 +407,10 @@ function stuntSet(a,slots){
     if(u>=1){f.walk=null;f.offset.setScalar(0);pace=bob=0}
    }
    f.reach+=cl((t<f.until?f.strength:0)-f.reach,-STEP*4.8,STEP*7.8);
-   if(f.reach<.001&&!walk)return;
+   const attention=a.cast[f.voice]?.attitude;
+   const shield=attention?.weight&&t>=f.until&&!walk&&!a.held&&!a.trouble&&!gentle.matches&&g.body.name!=='frozen'?
+      attention.weight*attention.pose:0;
+   if(f.reach<.001&&!walk&&!shield)return;
    const base=transform(g.body.name,a.poses),pivot=f.base.clone().applyMatrix4(base);
    const target=f.target||pivot;
    const diff=target.clone().sub(pivot).sub(f.offset);
@@ -423,6 +426,9 @@ function stuntSet(a,slots){
      let swing=n===0?0:n===3?.23*yaw:n<3?(n===1?1:-1)*(.72*pace)-duck*.58:
       (n===4?1:-1)*pace*.52-(n===f.arm||f.brace>t?flex:.12)*f.reach;
      if(n===f.arm&&f.wind>t)swing=mix(swing,-1.63,smooth((f.wind-t)/.14));
+     if(shield&&n===f.arm&&g.groups[n].length===2){
+      swing-=Math.abs(shield)*(shield<0?.68:.37+.20*sin(12*t))
+     }
      const delta=root.clone().multiply(around(p,new M().makeRotationAxis(axis,swing)));
      for(const s of g.groups[n])moves.set(s,delta)
    }
@@ -473,7 +479,8 @@ function stuntSet(a,slots){
    }
    const f=choices[0],speed=v.length(),hard=speed>17.3;
    f.luck++;f.heat+=hard?2:.56;
-   const flee=hard||f.heat>2.2||f.luck%4===3;
+   const willing=audience.willing(f);
+   const flee=hard||f.heat>2.2+willing*.54||willing<0&&speed>7.5||willing<=0&&f.luck%4===3;
    const src=g.groups?g.body:s;
    if(!flee){
     race={f,g,src,t:a.t,prev:p};aimAt(f,p,1,1);f.brace=a.t+1;
@@ -946,12 +953,14 @@ function stuntSet(a,slots){
    const b=s.body,target=new V(...args);
    const local=target.clone().sub(vec(b.translation())).applyQuaternion(qof(b.rotation()).invert());
    hand={s,b,local,target};b.wakeUp();
+   if(a===A)audience.lift(s.group.voice??-1);
    cast.hold(s.group.voice??-1,partOf(s),target.x);
    cast.fx(({head:'knock',arm:'creak',foot:'squeak',body:'scuff'})[partOf(s)]||contactBank[material(s)][0],target.x,.75,1.13)
   }else if(op===2&&hand){hand.target.set(...args);cast.steer(args[0])}
   else if(op===3&&hand){
    const {b,s,local}=hand;
    const v=new V(...args).clampLength(0,27);
+   if(a===A)audience.release(s.group.voice??-1,v.length());
    cast.toss(s.group.voice??-1,v.length(),b.translation().x);
    if(v.length()>1.25){
     const boost=v.clone().sub(vec(b.linvel()).multiplyScalar(.42)).clampLength(0,22);
@@ -1241,7 +1250,7 @@ function paintPrint(p,mood,lip,blink,look){
  if(glasses)arc(85,39,96,34,107,39,5);
  for(const side of [-1,1]){
   const x=96+side*32,y=39+(dry?side*3:0);
-  const tilt=mad?-14:shock?7:dry?side*8:grin?2:0;
+  const tilt=mad?-14:shock?7:mood==='smirk'?side*11:dry?side*8:grin?2:0;
   const brow=(dry?12+side*8:mad?16:10);
   if(glasses){dot(x,y,27,24,black);dot(x,y,22,19,'#ffe264')}
   if(wink||dry&&side===1&&lip===2)arc(x-12,y,x,y+(grin?-15:7),x+12,y,6);
@@ -1261,7 +1270,7 @@ function paintPrint(p,mood,lip,blink,look){
  else if(shock&&lip!==2){dot(96,73,12+lip*2,14);dot(95,79,6,3,red)}
  else if(!lip&&!grin){
   const y=dry?74:mad?79:66;
-  arc(72,y,96,mad?55:dry?76:93,120,dry?66:y,7,lashes?'#9e2d21':black)
+  arc(72,y,96,mad?55:dry?76:93,120,dry?66:mood==='smirk'?y-10:y,7,lashes?'#9e2d21':black)
  }else{
   const w=grin?34:lip===1?16:26,h=grin?91:lip===2?89:81,top=grin?60:66;
   c.fillStyle=black;c.beginPath();c.moveTo(96-w,top);
@@ -1273,7 +1282,8 @@ function expression(p,a){
  const t=a.t,verdict=!flair.replaying&&a.finish===false&&party.active()&&!party.waiting&&playhead===null;
  const who=p.j,actor=a.cast?.[who],now=t+(a.finish!==null?winTime:0);
  const beat=winTime-(rush.turn?.lineAt||0),held=finger?.physical?.active?finger.physical.id:null;
- const speaking=verdict?(who===speaker||p.tile)&&beat>=0&&beat<rush.turn.expiry-.2:actor&&t>=actor.talk&&t<actor.end;
+ const reply=actor?.attitude,roleLine=audience.talking&&a===A;
+ const speaking=verdict?(who===speaker||p.tile)&&beat>=0&&beat<rush.turn.expiry-.2:roleLine?audience.state.talk.j===who:actor&&t>=actor.talk&&t<actor.end;
  let mood='smile';
  if(verdict){
   const heat=rush.turn.sceneJoke?.heat||0;
@@ -1282,6 +1292,7 @@ function expression(p,a){
  }else if(a.trouble||held!=null&&stage.physics?.byID.get(held)?.group===p.s.group)mood='panic';
  else if(actor&&t-actor.hit>=0&&t-actor.hit<.28)mood='hurt';
  else if(a.steps&&a.step===a.steps.length||a.finish===true)mood='win';
+ else if(reply?.mood&&a===A&&!watch)mood=reply.mood;
  else if(flair.mood&&a===A)mood=flair.mood;
  else if(a.held)mood=a.grip>.68?'wow':'dry';
  else if(actor&&t-actor.hit<1.32)mood='rage';
@@ -1289,7 +1300,7 @@ function expression(p,a){
  else if(sin(now*1.6+who*3)>.77)mood='dry';
  const blink=!gentle.matches&&((now+who*.63+1.21)%3.74<.114||verdict&&beat>.98&&beat<1.1);
  const lip=speaking?clicks.lips()??[1,2,1,0,2,0,1][Math.floor(now*11)%7]:0;
- const look=speaking||verdict?0:round(sin(now*2.4+who));
+ const look=speaking||verdict?0:reply?.weight>.25?reply.look:round(sin(now*2.4+who));
  return a.printKeys?.[prints.indexOf(p)]||[mood,lip,blink,look]
 }
 function faces(a){
@@ -1393,7 +1404,7 @@ function greet(g,x,y){
  const s=silhouettes().filter(s=>Math.hypot(x-s.x,y-s.y)<s.r+4)
     .sort((a,b)=>Math.hypot(x-a.x,y-a.y)-Math.hypot(x-b.x,y-b.y))[0];
  if(s){
-  registerContact(s.index,x>=s.x?-1:1,.57,1);
+  audience.poke(s.index);registerContact(s.index,x>=s.x?-1:1,.57,1);
   if(g)g.sender=s.index;
   return true
  }
@@ -1757,6 +1768,14 @@ function show(a,dt,kick=0){
  liftPart(a.toy);
  const shot=aside(a,physics?(a===A?physics.snapshot():a.debris):null,target);
  if(physics)physics.paint(shot);
+ if(a===A&&a.cast&&!watch){
+  for(const f of a.cast){
+   const u=units[f.face];if(!u)continue;
+   u.c.updateWorldMatrix(true,false);
+   const [x,y]=screen(u.mid.clone().applyMatrix4(u.c.matrixWorld));
+   f.screenX=x/W;f.screenY=y/H
+  }
+ }
  faces(a);
  if(guide)shadowInk.opacity=.24+.12*(1+sin(6*a.t));
  renderer.render(scene,cam)
@@ -1841,7 +1860,7 @@ const flair=(()=>{
   }
   if(rank&&(!best||rank>best.rank))best=hit;
   if(id!=='clear')clicks.play('fx/ding',0,.3,1+min(1,value/135));
-  if((rank||id.startsWith('cam'))&&rush.turn.left>2&&A.step<A.steps.length&&A.t>callAt&&clicks.remaining()<.12){
+  if(!['bluff','save','fly','secret'].includes(id)&&(rank||id.startsWith('cam'))&&rush.turn.left>2&&A.step<A.steps.length&&A.t>callAt&&clicks.remaining()<.12){
    const length=clicks.booth('stunt',line,.04,1.16,.78);
    callAt=A.t+length+1;rush.turn.call=max(rush.turn.call,A.t+length+.14)
   }
@@ -1980,13 +1999,298 @@ const flair=(()=>{
   director.tag('+'+stamp.value+'  '+stamp.title,0,0,W*.88,22*s*k,stamp.rank?gold:green);
   g.restore()
  }
- return {mount,reset,launch,event,find,save,snap,replay,capture,tick,paint,events,
+ return {bluff:()=>add('bluff',75,'CALLED IT  +2s',10,'laugh',4),mount,reset,launch,event,find,save,snap,replay,capture,tick,paint,events,
   arm(){source=handOn()&&handLive?'hand':faceOn()&&faceLive&&profile==='head'?'head':null},
   use(){gesture=source},flush(){gesture=source=null},skip(){film=null},
   get frame(){return film?.frame},get replaying(){return !!film},
   get winLine(){return cameraCount===A.steps.length?(cameraCount===2?13:gesture==='head'?12:11):rush.turn.left<=1?15:null},
   get mood(){return last&&sceneT-last.at<.74?last.face:null},
   get leader(){return leader},get record(){return record},get total(){return total}}
+})();
+
+// The fourth wall is a two-way gesture. No microphone, speech recognition,
+// identity inference or camera recording. Each named seat owns its own history.
+const audience=(()=>{
+ let spicy=false,book=new WeakMap(),solo={},seat=null,s;
+ const voices={
+  idle:[0,1],poke:[2,2],again:[3,2],stare:[11,0],wait:[24,21],camera:[12,0],
+  dare:[5,4],shake:[4,3],hold:[7,5],throw:[8,6],panic:[27,7],merciful:[18,20],
+  back:[26,17],rough:[14,16],known:[13,15],saved:[20,13],thanks:[15,14],
+  win:[17,12],bluff:[16,11],miss:[6,9],bold:[22,21],lost:[25,1],witness:[9,10],
+  hint:[1,1],head:[2,2],calm:[3,4],warn:[10,5],help:[20,9],relief:[11,10],
+  cheer:[7,7],care:[13,15],watch:[14,16],remember:[15,13],caught:[17,12],
+  hush:[21,17],more:[8,8],dareHint:[4,3],oops:[6,11],union:[19,6],laugh:[18,14]
+ };
+ const alarm=new Set(['hit','throw','danger','lift','sling']);
+ const valid=()=>A?.hands&&!watch&&!nav&&!director.open&&!party.waiting&&A.finish===null&&!rush.turn?.done&&!flair.replaying;
+ const row=(kind,ally=false)=>[ally?(spicy?'hotAlly':'ally'):(spicy?'hot':'heckle'),voices[kind][+spicy]];
+ function anonymous(){
+  if(solo.seat!==party.seat)solo={seat:party.seat};return solo
+ }
+ function reset(){
+  book=new WeakMap();solo={};seat=null
+ }
+ function mount(){
+  if(!A.hands||watch){s=null;return}
+  const who=party.active()?director.who():null;
+  const key=who||(party.active()?anonymous():solo);
+  if(!book.has(key))book.set(key,{throws:0,kindness:0,bluffs:0,greetings:0,visits:0});
+  const m=book.get(key);
+  const people=A.cast.map((f,i)=>f.person?i:-1).filter(i=>i>=0);
+  const lead=A.i===1?0:people[(A.i+A.round)%people.length]??0;
+  const helper=people.find(j=>j!==lead)??(lead+1)%A.cast.length;
+  const returning=!!who&&seat!==who&&m.visits>0;
+  s={m,lead,helper,returning,talk:null,queue:null,after:-1,alert:null,
+    focus:null,track:null,hands:0,offered:false,answered:false,taps:0,ready:false,
+    first:A.t,idle:0,source:'',last:-10,misses:0,events:[],held:null};
+  seat=key;m.visits++;
+  A.cast.forEach((f,j)=>{
+   f.attitude={j,role:j===lead?'foil':j===helper?'ally':'witness',x:0,y:0,yaw:0,look:0,weight:0,pose:0,mood:null,observed:'idle'}
+  })
+ }
+ function mode(on){
+  spicy=on;
+  for(const id of ['pepper','heatBtn']){
+   const b=$(id);if(!b)continue;
+   b.setAttribute('aria-pressed',String(on));
+   b.setAttribute('aria-label','Spicy mode, adult language, '+(on?'on':'off'))
+  }
+  $('pepper').querySelector('small').textContent=on?'18+ · ON':'18+ · OFF';
+  $('heatBtn').textContent=on?'Hot 18+':'18+';
+  if(s){s.queue=null;s.talk=null}
+  clicks.stopSpeech();clicks.language(on)
+ }
+ function mark(kind,j=s.lead){
+  s.events.push([+A.t.toFixed(2),kind,j]);if(s.events.length>24)s.events.shift()
+ }
+ function ask(kind,ally=false,j=null,rank=2,lag=.02,ttl=1.5){
+  if(!s||!valid()||s.queue&&s.queue.rank>rank)return;
+  const actor=j??(ally?s.helper:s.lead);
+  s.queue={kind,ally,j:actor,rank,due:A.t+lag,expires:A.t+lag+ttl}
+ }
+ function speak(){
+  const q=s.queue,t=A.t;
+  if(!q||t<q.due)return;
+  if(t>q.expires||A.step>=A.steps.length||rush.on()&&rush.run&&rush.turn.left<1.5){s.queue=null;return}
+  if(t<s.after||clicks.remaining()>.085||rush.on()&&rush.run&&!rush.turn.hint&&rush.turn.call<t+.35&&!A.trouble)return;
+  const [key,id]=row(q.kind,q.ally),f=A.cast[q.j];
+  if(!f){s.queue=null;return}
+  const span=clicks.booth(key,id,.022,q.ally?1.15:1.21,q.ally?.87:.94);
+  s.talk={...q,bank:key,id,start:t,end:t+span};
+  s.after=t+span+.38;s.queue=null;
+  f.talk=t;f.end=t+span;mark('say '+key+' '+q.kind,q.j);
+  if(rush.run)rush.turn.call=max(rush.turn.call,t+span+.15)
+ }
+ function react(kind,focus=-1,duration=1.12){
+  if(!s||!valid())return;
+  s.alert={kind,focus,start:A.t,end:A.t+duration};mark(kind,focus)
+ }
+ function offer(why){
+  if(!s||!valid()||s.offered||A.trouble||A.step>=A.steps.length)return false;
+  s.offered=true;s.challenge=A.t;react('dare',s.lead,1.65);
+  const cam=profile==='head'&&tracking;
+  const shake=why==='lift'&&s.held>=0;
+  ask(cam?'head':shake?'shake':'dare',cam,shake&&!cam?s.held:null,4,0,2.3);
+  return true
+ }
+ function answer(){
+  if(!valid()||s.answered||A.trouble||A.step>=A.steps.length||!s.offered)return;
+  s.answered=true;s.m.bluffs++;s.queue=null;react('bluff',s.lead,1.6);
+  if(rush.on()&&rush.run){
+   rush.turn.left+=2;
+   flair.bluff()
+  }
+  A.company.fx('ratchet',0,.68,1.2);
+  A.company.fx('ding',0,.76,1.24,.12);
+  const take=s.m.bluffs%4;
+  ask(['more','bluff','cheer','win'][take],take%2===0,null,6,0,2.4)
+ }
+ function track(x,y,source,down=false){
+  if(!valid())return;
+  if(!s)mount();
+  if(!Number.isFinite(x+y))return;
+  const t=A.t,dx=cl(x/W,0,1),dy=cl(y/H,0,1),p=s.track;
+  s.focus={x:dx,y:dy,until:t+.74};s.source=source;s.last=t;
+  if(down||!p||p.source!==source||t-p.time>1.05&&p.dir!==0){
+   s.track={source,x:dx,time:t,dir:0,count:0};return
+  }
+  if(source==='mouse')return;
+  const sign=Math.sign(dx-p.x);
+  const threshold=source==='touch'?cl(28/W,.045,.115):.17;
+  if(abs(dx-p.x)<threshold)return;
+  if(sign!==p.dir){
+   if(p.dir&&t-p.time>.038)p.count++;
+   p.dir=sign;p.time=t;
+   if(p.count===1&&source==='touch'&&(s.held!=null||finger?.grab))offer(s.held!=null&&s.held>=0?'lift':'wait');
+   if(p.count>=2&&s.offered&&(source!=='touch'||finger?.grab||finger?.physical?.active||finger?.alt?.moving))answer()
+  }
+  p.x=dx
+ }
+ function down(x,y){
+  track(x,y,'touch',true);
+  if(!valid())return;
+  s.hands++;s.at=A.t;
+  if(s.hands===1&&s.m.throws>s.m.kindness)react('wary',s.lead,.75)
+ }
+ function poke(j){
+  if(!s||!valid())return;
+  s.taps++;s.m.greetings++;
+  react('poke',j);
+  if(s.taps>1)ask(s.taps%2?'watch':'again',s.taps%2===1,s.taps%2?null:j,3,.15);
+  else if(s.m.greetings>1)ask('poke',false,j,2,.29)
+ }
+ function lift(j){
+  if(!s||!valid())return;
+  s.held=j;s.liftAt=A.t;
+  if(j>=0){
+   react('lift',j,1.4);
+   ask(s.m.throws?'care':'hold',!!s.m.throws,s.m.throws?(j===s.helper?s.lead:s.helper):j,3,.29)
+  }
+ }
+ function release(j,v){
+  if(!s||!valid())return;
+  s.held=null;
+  if(j<0){if(v>9)react('sling');return}
+  if(v>3){
+   s.m.throws++;react('throw',j,1.58);
+   const witness=j===s.lead?s.helper:s.lead;
+   const beat=s.m.throws%4;
+   if(beat===1)ask('throw',false,j,5,.08,2);
+   else if(beat===2)ask('union',true,witness,5,.08,2);
+   else ask(beat?'panic':'warn',!beat,witness,5,.08,2)
+  }else if(v<1.4&&A.t-s.liftAt>.55){
+   s.m.kindness++;react('gentle',j);
+   ask('merciful',false,j,4,.12,1.82)
+  }
+ }
+ function incident(j){
+  if(!s||!valid())return;
+  s.victim=j;s.held=null;react('danger',j,2);
+  ask('help',true,j===s.helper?s.lead:s.helper,5,.52,1.22)
+ }
+ function rescue(){
+  if(!s||!valid())return;
+  const victim=s.victim??s.alert?.focus;
+  s.m.kindness++;react('gentle',victim??s.lead,1.65);
+  if(s.m.kindness%3===0)ask('relief',true,null,6,.16,2);
+  else ask(s.m.kindness%2?'saved':'thanks',false,victim>=0?victim:s.lead,6,.16,2)
+ }
+ function event(kind,j){
+  if(!s||!valid())return;
+  const actor=stage.physics?.crew[j]?.voice??-1;
+  if(kind==='caught'){react('catch',actor);ask('caught',true,null,4)}
+  if(kind==='hits'){react('hit',actor);if(s.m.throws)ask('oops',true,null,3);else ask('witness',false,null,3)}
+  if(kind==='returns'||kind==='steals')react('wary',actor);
+  if(kind==='duck'&&A.t-(s.alert?.start??-2)>.08)react('sling',actor);
+  if(kind==='returns')ask(s.m.throws>1?'laugh':'hush',true,null,4);
+  if(kind==='steals')ask('bold',false,null,3)
+ }
+ function miss(){
+  if(!s||!valid())return false;
+  s.misses++;react('miss');
+  if(offer('miss'))return true;
+  if(s.misses===2&&s.answered){ask('miss',false,null,3);return true}
+  return false
+ }
+ function step(){
+  if(!valid()||!s)return;
+  if(s.queue?.kind!=='bluff'&&s.queue?.kind!=='cheer')s.queue=null;s.at=A.t;
+  react('win',s.helper,.82)
+ }
+ function tick(){
+  if(!valid())return;
+  if(!s)mount();
+  const t=A.t;
+  if(A.step===A.steps.length)return;
+  if(!s.ready&&t>.26){
+   s.ready=true;
+   if(s.returning){
+    const m=s.m;
+    const greet=m.throws>m.kindness?'rough':m.kindness?'remember':m.greetings?'known':'back';
+    react(greet==='rough'?'wary':'welcome');
+    ask(greet,greet==='remember',null,3,.18,3.35)
+   }
+  }
+  if(finger&&s.focus)s.focus.until=t+.72;
+  const camera=!finger&&profile!=='touch'&&profile!=='tilt'&&tracking&&armed&&performance.now()>manual;
+  if(camera){
+   if(!s.seenCam){s.seenCam=true;ask('camera',false,null,2,.15,2.2)}
+   track(.5*W+W*raw/12,H*(.44+.16*leanY),profile==='head'?'head':'hand')
+  }
+  if(!A.trouble){
+   const slow=rush.on()&&rush.run&&t-rush.turn.at>2.85&&!rush.turn.bad;
+   if(s.held!=null&&t-s.liftAt>1.22)offer(s.held>=0?'lift':'wait');
+   else if(slow||A.held&&t-(s.at??s.first)>1.25)offer('wait');
+   if(s.offered&&!s.answered&&!s.hinted&&t-s.challenge>1.88){
+    s.hinted=true;ask(camera&&profile==='head'?'head':s.m.bluffs?'dareHint':'hint',true,null,4,.04,1.6)
+   }
+   if(t-s.last>1.3&&s.misses===2&&!s.coached&&rush.run&&rush.turn.left>3.5){
+    s.coached=true;ask('calm',true,null,1)
+   }
+   if(!s.idle&&!finger&&!camera&&t>4.4&&t-s.last>3&&!rush.run){
+    s.idle=1;react('stare',s.lead);ask(A.i===1?'stare':'idle')
+   }else if(s.idle===1&&!rush.run&&!finger&&!camera&&t>15&&t-s.last>9){
+    s.idle=2;react('stare',s.helper);ask(s.hands?'lost':'wait')
+   }
+  }
+  speak()
+ }
+ function look(){
+  if(!s||!valid())return;
+  const t=A.t,alert=s.alert,talk=s.talk?.end>t?s.talk:null;
+  const target=s.focus?.until>t?s.focus:null;
+  const danger=A.trouble;
+  A.cast.forEach((f,j)=>{
+   const r=f.attitude;
+   if(!r)return;
+   const onAir=talk?.j===j;
+   const action=alert&&t>alert.start+(j===alert.focus?0:.055+.035*(j%4))&&t<alert.end?alert.kind:null;
+   const involved=alert?.focus===j;
+   const recoil=action&&alarm.has(action);
+   const foil=r.role==='foil',nice=r.role==='ally';
+   const rough=s.m.throws>s.m.kindness;
+   const hold=j===s.held;
+   const heed=target||action||talk||hold;
+   r.observed=action||(talk?'speech':target?s.source:'idle');
+   r.weight+=cl((heed?1:0)-r.weight,-STEP*3.4,STEP*9);
+   const x=f.screenX??.5,y=f.screenY??.5;
+   // Follow the intruding hand, then look at the victim, then look out
+   // at the person holding the device. Reaction latency differs by actor.
+   const witness=(recoil||action==='gentle')&&!involved&&t-alert.start<.69?A.cast[alert.focus]:null;
+   const glanceOut=onAir||(!target&&!witness)||(recoil&&t-alert.start>.69);
+   const gaze=glanceOut?.5:(witness?.screenX??target?.x??.5);
+   const side=cl((gaze-x)*3,-1,1);
+   r.look=onAir?0:round(side*1.4);
+   const bend=cl((onAir?0:(target?.y??.45)-y)*65,-14,14);
+   r.yaw+=cl((onAir?0:side*30)-r.yaw,-STEP*195,STEP*195);
+   r.y+=cl(bend-r.y,-STEP*95,STEP*95);
+   r.pose=onAir?1:recoil||danger?-.84:action==='bluff'?1:target&&rough?-.38:0;
+   r.mood=hold?'panic':danger?involved?'panic':'wow':recoil?involved?'hurt':rough&&foil?'rage':'wow':
+    action==='gentle'?involved?'smile':'smirk':action==='bluff'?foil?'wow':'laugh':
+    action==='win'||action==='catch'||action==='welcome'?'win':
+    action==='poke'||action==='wary'||action==='miss'||action==='dare'?nice?'wow':foil||involved?'rage':'dry':
+    onAir?nice?'smile':'smirk':target?rough?'dry':nice?'smile':foil?'smirk':'wow':null
+  })
+ }
+ // One catch attempt in a close call is a matter of trust. A wildly fast
+ // throw still makes everyone duck. History never decides a puzzle result.
+ function willing(f){
+  if(!s||!valid())return 0;
+  const balance=s.m.kindness-s.m.throws;
+  return balance>=1?1:balance<=-2&&f.voice!==s.helper?-1:0
+ }
+ function verdict(reason,heat){
+  if(!spicy)return;
+  const options=reason==='toss'?['hot',7]:reason==='crab'?['hotAlly',11]:reason==='close'?['hot',8]:reason==='time'?['hot',1]:['hot',9];
+  const pool=[['hotAlly',14],['hotAlly',12],['hot',10],['hot',18],['hot',19]];
+  if(!heat)return options;
+  const candidate=pool[(party.seat+heat)%pool.length];
+  if(reason==='toss'&&heat===1)return ['hotAlly',6];
+  if(reason==='time'&&heat===1)return ['hot',8];
+  return candidate
+ }
+ return {mode,willing,reset,mount,tick,look,down,track,lift,release,poke,incident,rescue,event,miss,step,verdict,row,
+  get state(){return s},get spicy(){return spicy},get talking(){return !!s&&A.t<s.talk?.end&&valid()}}
 })();
 
 const director=(()=>{
@@ -2173,7 +2477,7 @@ const party=(()=>{
   return true
  }
  function swap(){
-  director.clear();release();flair.reset(true);enabled=!enabled;
+  director.clear();audience.reset();release();flair.reset(true);enabled=!enabled;
   if(rush.free)rush.swap();
   $('groupBtn').textContent=enabled?'Solo':'Group';
   watch=false;score=record=bestSeat=turnTarget=0;seat=1;
@@ -2239,7 +2543,7 @@ const party=(()=>{
   }
   g.restore()
  }
- function restart(){release();flair.reset(true);score=record=bestSeat=turnTarget=0;seat=1;rush.newPlayer()}
+ function restart(){audience.reset();release();flair.reset(true);score=record=bestSeat=turnTarget=0;seat=1;rush.newPlayer()}
  return {active,restart,win,park,release,down,move,up,swap,paint,next,cancel:()=>press=null,
    get seat(){return seat},get score(){return score},get record(){return record},
    get bestSeat(){return bestSeat},get enabled(){return enabled},get waiting(){return waitingNow()}}
@@ -2260,7 +2564,7 @@ const rush=(()=>{
   if(f){f.talk=A.t+lag;f.end=f.talk+d}
  };
  function voice(row,lag=0){
-  const [name,id]=row,aside=name==='judge'||name==='witness',judge=aside||name==='burn'||name==='roast';
+  const [name,id]=row,aside=name==='judge'||name==='witness'||name==='hot'||name==='hotAlly',judge=aside||name==='burn'||name==='roast';
   const speed=judge?1.035:name==='pace'?1.12:1.08;
   // Let the live line land when a quick move outruns it. Drop stale
   // instructions on the way into a new action.
@@ -2333,9 +2637,10 @@ const rush=(()=>{
   if(kind==='accident'){turn.call=A.t+1.44;crowd(2,.12,.24);if(turn.bad>=3)turn.out=true;return}
   clicks.play('fx/squeak',-1,.26,.82);clicks.play(2,0,.17,.63,.105);
   if(turn.bad>=3){turn.out=true;return}
+  if(audience.miss()){turn.call=A.t+3.25;return}
   if(turn.lastBurn>A.t-1.35||clicks.remaining()>1.7)return;
   turn.lastBurn=A.t;
-  const jab=taunt(false);
+  const jab=audience.spicy?['hot',turn.bad===2?9:10]:taunt(false);
   if(turn.left>1.95+clicks.remaining()){
    turn.call=A.t+voice(jab,.07)+.37;
    if(heat>=3)crowd(heat>6?1:0,1.13,.23)
@@ -2349,7 +2654,9 @@ const rush=(()=>{
     clicks.play('fx/scratch',-1,.49,.89);
     clicks.play('fx/slam',1,.39,.84,.21);
     crowd(heat>=4?1:2,.27);
-    let line=party.active()?director.roast(turn):taunt(true);turn.cut=!!turn.bad;
+    let line=party.active()?director.roast(turn):taunt(true);
+    const explicit=audience.verdict(turn.sceneJoke?.reason??(turn.thrown?'toss':!turn.bad?'time':'miss'),turn.sceneJoke?.heat??min(3,turn.bad));
+    if(explicit){line=explicit;if(turn.sceneJoke)turn.sceneJoke.line=explicit.join('/')}turn.cut=!!turn.bad;
     if(party.active()){
      director.quiet();
      if(director.who()){
@@ -2364,12 +2671,12 @@ const rush=(()=>{
   }else{
     streak=turn.bad?0:streak+1;clears++;
     const normal=party.active()&&party.win();
-    const call=flair.winLine!==null?['stunt',flair.winLine]:normal||answer();heat=Math.max(0,heat-(turn.bad?0:1));
+    const call=audience.spicy&&turn.saved?['hot',13]:audience.spicy&&audience.state?.answered?['hot',12]:flair.winLine!==null?['stunt',flair.winLine]:normal||answer();heat=Math.max(0,heat-(turn.bad?0:1));
     if(streak>=2||!rounds)crowd(3,.02,.25);
     else if(turn.bad)crowd(0,.95,.28);
     turn.expiry=voice(call,.13)+.19;
     // Leave the keep-playing and record calls audible before enter() fades the old set.
-    turn.keepCall=call[0]==='pass'||call[0]==='stunt';
+    turn.keepCall=call[0]==='pass'||call[0]==='stunt'||call[0]==='hot';
     cold=0
   }
   rounds++;level+=win?1:0;log(win?'clear':'out',turn.bad);
@@ -2399,9 +2706,9 @@ const rush=(()=>{
    turn.lastTick=n;
    clicks.play('fx/click',0,.64,1.35-.17*n);
    clicks.play(4,0,.28,1.58-.22*n,.085);
-   if(n===3&&spokenAt<A.t&&turn.call>A.t+.9)voice(['pace',14])
+   if(n===3&&!audience.talking&&spokenAt<A.t&&turn.call>A.t+.9)voice(['pace',14])
   }
-  if(A.t>=turn.call&&turn.left>1.3&&!finger?.physical?.active){
+  if(!audience.talking&&A.t>=turn.call&&turn.left>1.3&&!finger?.physical?.active){
    if((turn.hint===0||!finger)&&A.t>=spokenAt-.16)instruct()
   }
  }
@@ -2594,6 +2901,7 @@ function registerContact(...args){
  A.respond(...args);contacts.push(args)
 }
 function clearGrip(){
+ if(audience.state){audience.state.held=null;audience.state.track=null;audience.state.focus=null}
  if(finger?.physical?.active)stunt([3,0,0,0,0]);
  contacts=[];outtakes=[];
  if(finger?.alt){A.misplay([5]);outtakes.push([5])}
@@ -2635,6 +2943,7 @@ function lift(e){
  doing=armed=true;manual=performance.now()+1200;nod=false
 }
 function drag(e){
+ audience.track(...pxOf(e),'touch');
  if(tug(e))return;
  const {grab:g,alt}=finger;
  if(alt){
@@ -2810,7 +3119,7 @@ function start(i,r){
  if(party.waiting||party.active()&&A?.finish===false&&$('wrap').classList.contains('passing'))return;
  if(r===undefined)r=watch?Math.max(0,(wins[i]||1)-1):(wins[i]||0)%3;
  reel=[];pending=[];stepNo=0;playhead=null;impact=0;clicks.enter(i);
- clearGrip();stunts=[];lastBlank=-1;A=buildMachine(i,r,touchSound,classic);stage.mount(A);rush.reset();flair.mount();
+ clearGrip();stunts=[];lastBlank=-1;A=buildMachine(i,r,touchSound,classic);stage.mount(A);rush.reset();flair.mount();audience.mount();
  bank=winTime=until=manual=raw=0;lastFire=-1;doing=armed=nod=false;finger=null;keys.clear();active=[];replay=null;
  if(watch)try{const frames=JSON.parse(localStorage.getItem(savePrefix+i+'-'+r));if(frames?.length>0)replay=frames}catch{}
  $('job').textContent=code(i)+'  '+stage.title(i)+'  ⌄';
@@ -2834,12 +3143,12 @@ function remember(){
 }
 function user(){
  if(!watch)return;
- watch=false;filmIcon();replay=null;rush.reset();
+ watch=false;filmIcon();replay=null;rush.reset();audience.mount();
  if(A.finish!==null)start(A.i,A.round);
 }
 function movie(){
  watch=!watch;
- if(watch)start(A.i);else{filmIcon();replay=null;rush.reset()}
+ if(watch)start(A.i);else{filmIcon();replay=null;rush.reset();audience.mount()}
 }
 function setHand(e){
  const px=e.clientX-canvas.getBoundingClientRect().left;
@@ -2856,12 +3165,13 @@ canvas.onpointerdown=e=>{
  finger={id:e.pointerId,x:e.clientX,y:e.clientY,after,take,origin:playhead??(reel.length-1)};
  if(!after){
   rush.begin();
-  if(A.hands){stunt([6]);lift(e);return}
+  if(A.hands){audience.down(...pxOf(e));stunt([6]);lift(e);return}
   setHand(e);
   if(!take)clicks.play('pin',raw,.155,A.input==='tap'?1.21:.9)
  }
 };
 canvas.onpointermove=e=>{
+ if(!finger&&e.pointerType==='mouse'&&A?.hands)audience.track(...pxOf(e),'mouse');
  if(party.waiting){party.move(e);return}
  if(finger?.id===e.pointerId)finger.after?wind(e):A.hands?drag(e):setHand(e)
 };
@@ -3014,7 +3324,18 @@ function frame(ms){
      }
      if(fire)lastFire=sceneT;
      const attempt=A.held||on&&A.available;
-     advance(A,u,fire,on,extra);stage.physics?.step();rush.tick(STEP,fire,attempt);
+     const before=A.step,blocked=!!A.trouble;
+     if(A.hands&&!watch){audience.tick();audience.look()}
+     advance(A,u,fire,on,extra);stage.physics?.step();
+     if(A.hands&&!watch){
+      if(before!==A.step)audience.step();
+      if(!audience.state?.blocked&&A.trouble){
+       const who=A.company.history.slice().reverse().find(h=>h[1]==='mishap');
+       audience.incident(who?.[2][0]??0)
+      }else if(blocked&&!A.trouble)audience.rescue();
+      if(audience.state)audience.state.blocked=!!A.trouble
+     }
+     rush.tick(STEP,fire,attempt);
      flair.flush();if(fire)driver=0;
      nod=false;bank-=STEP;
      const grain=clicks.travel(A);if(grain)pending.push(grain);printFrame();
@@ -3040,9 +3361,10 @@ function setup(){
   const badge=document.createElement('b');badge.textContent=code(i);b.append(badge,stage.title(i));
   b.onclick=()=>{toggleTray(false);start(i)};$('tray').append(b)
  }
- for(const [id,title,fn] of [['groupBtn',party.enabled?'Solo':'Group',party.swap],['speedBtn',rush.free?'Race':'Free play',rush.swap],['tiltBtn','Tilt',tilt],['center','Center',neutral],['audioBtn',clicks.label(),()=>{director.quiet();clicks.toggle()}],['mpd','↓ MPD',download],['close','Close',()=>{}]]){
+ for(const [id,title,fn] of [['groupBtn',party.enabled?'Solo':'Group',party.swap],['speedBtn',rush.free?'Race':'Free play',rush.swap],['tiltBtn','Tilt',tilt],['center','Center',neutral],['audioBtn',clicks.label(),()=>{director.quiet();clicks.toggle()}],['heatBtn','18+',()=>audience.mode(!audience.spicy)],['mpd','↓ MPD',download],['close','Close',()=>{}]]){
   const b=document.createElement('button');b.id=id;b.textContent=title;b.className='utility';b.onclick=()=>{toggleTray(false);fn()};$('utility').append(b)
  }
+ $('pepper').onclick=()=>audience.mode(!audience.spicy);audience.mode(false);
  $('job').onclick=()=>toggleTray();$('mode').onclick=()=>startCam('head');$('hand').onclick=()=>startCam('hand');$('rig').onclick=rig;
  $('go').onclick=()=>{if(profile!=='touch')neutral();start(A.i,A.round)};
  $('next').onclick=()=>start(nextId(A.i));$('back').onclick=()=>start(nextId(A.i,-1));$('film').onclick=movie;

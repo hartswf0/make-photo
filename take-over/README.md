@@ -14,6 +14,16 @@ Share one phone with any number of people. Group play is the default. Win to kee
 
 The brick counts points in the current turn. The trophy marks the highest turn score in the group, including points earned on a failed scene. A tie keeps the first record holder on the trophy. Reload to start a new competition. Open the scene title to switch to Solo. Space or Enter accepts a handoff on a keyboard.
 
+## Talking back
+
+Choose **Spicy 18+** beside Play for uncensored language and adult jokes. In a game, open the scene title and use the 18+ switch. The setting applies to the group. Switching it off stops the voice and clears its next line. A reload starts clean. The separate adult recording loads only after opt-in.
+
+Hold the pearl and wait for the dare. Shake it left, right, left while holding it. With Head tracking, shake your head sideways. With Hand tracking, sweep an open hand. A timed round gives you 75 points and two seconds the first time you answer. A normal clear still works. Fast moves, lost time and failed catches can interrupt a conversation.
+
+Watch the bystanders. They follow a moving touch, camera aim or mouse pointer, then turn to the person in trouble. A different actor can help you call the bluff. The cast keeps a separate tally of throws and gentle releases or rescues for each named player. More rescues make a catch attempt more likely. Rough play can make a witness dodge a marginal throw. A high-speed throw still sends everyone ducking. These memories end with the session. Anonymous handoffs start fresh. The game uses the existing tracking signals and does not listen through a microphone.
+
+For the scripted mobile test, serve the repository root on port 8000 and run `python take-over/awareness-check.py` with Playwright and Chromium. It uses touch input for the dare, simulated face positions for a head shake and direct mishap cues to check all 60 ensembles.
+
 ## Style and discoveries
 
 Take a risk before the clock runs out. In the first scene, drag a diver to a claw, then pull the diver free by the boots. That earns 125 even if the pearl gets away. You still have to win to keep the phone.

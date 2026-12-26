@@ -3858,7 +3858,18 @@ function company(d){
    const aside=cast[focus],watching=aside!==f&&(t<aside.end||t-aside.hit<.9);
    const target=watching?G[aside.face].pivot[0]:d.held?(G[d.handles[d.step][0]].pivot[0]+(d.poses[d.handles[d.step][0]]?.[0]||0)):null;
    const {gaze:attention,flinch}=company.playEyes(j);
-   const gaze=attention??(target===null?15*Math.tanh(2.2*sin(phase*1.46)):Math.sign(target-G[f.face].pivot[0])*29);
+   const eyes=f.attitude,w=eyes?.weight||0;
+   let gaze=attention??(target===null?15*Math.tanh(2.2*sin(phase*1.46)):Math.sign(target-G[f.face].pivot[0])*29);
+   if(w){
+    const r=G[f.face].rows[0];
+    const yaw=f.person?Math.atan2(-r[7],r[13])*180/PI:0;
+    const desired=Math.max(-49,Math.min(49,yaw-eyes.yaw));
+    gaze+=(desired-gaze)*w;
+    if(!f.person){
+     const scale=f.face.startsWith('eye')?1:f.face==='train'?.08:.32;
+     nudge(f.face,0,-eyes.yaw*w*scale,0,eyes.y*w*scale)
+    }
+   }
    const reply=talk*(.5+.5*sin(29*(t-f.talk)));
    if(flinch>.01){
     if(!f.person)nudge(f.face,flinch*.95,12*flinch,6*f.away*flinch,0);
