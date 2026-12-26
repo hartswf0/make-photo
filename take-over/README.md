@@ -2,6 +2,22 @@
 
 [Play](https://hartswf0.github.io/make-photo/take-over/) · [Watch and take over](https://hartswf0.github.io/make-photo/take-over/?film) · [Classic timing games](https://hartswf0.github.io/make-photo/take-over/?classic) · [All 60 editable scenes](./Take-Over-60.zip)
 
+## Rush
+
+[Start a run](./?v=relay14#01A) · [Untimed free play](./?free) · [Race with written hints](./?captions)
+
+Watch the hand, then drag the circled piece along the dots. Your first touch enables sound and starts the clock. Ten studs count down. Complete the move before the last one disappears. A flick can still send a character flying. Pull a trapped character away from the accident to resume.
+
+Three misses or an expired clock send you straight to the next set. A missed round never counts as a win. The rewind uses the last 0.8 seconds of your actual take. Reduced motion skips that rewind. Win and the cast cuts the next round by 0.36 seconds, from 10.5 down to 5.5 seconds. Three-move sets get an extra 2.3 seconds. Two untouched timeouts stop the race until you touch again. The cast keeps playing.
+
+Misses, clean streaks, and completed rounds change who gets the last word. The judge remembers recent jokes and gets harsher across sets. A clean win cools things off. This memory lives in the open tab. The game saves successful takes as before. Open the scene title and choose Free play to disable the clock.
+
+The 127 gestures use the same projected positions as touch input. The sound bank adds 107 move calls, 28 shared cues, 60 judge recordings and four audience reactions. Scenes 01B through 10B use shared calls with their own on-screen demonstrations. The mixer ducks contact effects during speech. All voices are local recordings served as game assets. No speech service runs during play.
+
+Run the touch race regression with Python, Playwright and Chromium. Serve the repository root on port 8000 and run `python take-over/race-check.py`. It checks idle play, three misses, two timeouts, a full run in alternating A/B order and untimed play. Set GAME_URL or CHROME_PATH to override the test environment.
+
+## Free play
+
 Drag the glowing piece. A pale copy shows where it will fit. Release close to the copy and the cast responds. Leave it short and it springs back. Wheels turn under a circular stroke or a slide. Carts, shutters and other constrained objects follow their tracks. For free play, hold a brick or minifig for a third of a second until it lifts. Drag by the head, a boot or an arm. Flick to throw, stop before releasing to drop, or grab it again in midair. The base stays put.
 
 Double-tap empty sky to put loose pieces back without losing completed moves. Use ↻ to restart a round. Try throwing the middle guest across the interview desk in [26B](./#26B), swinging a diver from the crab in [01A](./#01A), or knocking the ice into the other keeper in [11A](./#11A).
