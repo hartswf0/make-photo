@@ -272,6 +272,7 @@ function stuntSet(a,slots){
  const R=dynamics, M=T.Matrix4,Q=T.Quaternion;
  const order=[...slots.values()].sort((u,v)=>u.id-v.id),byID=new Map(order.map(s=>[s.id,s]));
  const recent=new Map(),actors=[],moving=new Set(),colliders=new Map(),displayed=new Set(),pins=[];
+ let newStrike=false,protectedUntil=-1;
  let sim,queue,hand,snag,lastSound=-1,lastYelp=-2,blows=0,bust=0,falls=0;
  const vec=v=>new V(v.x,v.y,v.z),qof=v=>new Q(v.x,v.y,v.z,v.w);
  const ref=(p,q)=>new M().makeRotationFromQuaternion(q).setPosition(p);
@@ -402,7 +403,8 @@ function stuntSet(a,slots){
  }
  function pointOn(b,local){return local.clone().applyQuaternion(qof(b.rotation())).add(vec(b.translation()))}
  function input([op,id,...args]){
-  if(op===0){reset();return}
+  if(op===0){reset();newStrike=false;return}
+  if(op===1||op===5)newStrike=!a.trouble;
   if(op===4){
    if(sim){const map=poseMap();for(const g of moving)if(g.parts.some(s=>descends(s.name,id)))home(g,map)}
    return
@@ -472,6 +474,9 @@ function stuntSet(a,slots){
   anchor.setNextKinematicTranslation(pos.add(target.sub(pos).clampLength(0,.137)))
  }
  function step(){
+  // Debris from a mishap may still be bouncing when the rescue ends.
+  // Keep solving those contacts without replaying the same scripted beat.
+  if(a.trouble){newStrike=false;protectedUntil=a.t+.8}
   if(a.i===1&&a.trouble&&!sim)startWorld(poseMap());
   if(!sim||!moving.size&&!(a.i===1&&a.trouble))return;
   const map=poseMap();
@@ -506,13 +511,14 @@ function stuntSet(a,slots){
     peak=impulse;struck=t?.group.groups?t:s;where=s.body.translation().x;mass=s.body.mass()
    }
    if(!t||t.hard||a.t-s.group.when<.085)return;
-   if(!a.trouble&&!hand&&!a.held&&!a.finish&&impulse>1.3&&a.step<a.steps.length){
+   if(newStrike&&!a.trouble&&!hand&&!a.held&&!a.finish&&impulse>1.3&&a.step<a.steps.length){
     for(const side of a.i===1?[1,-1]:[1]){
      const [left,right]=a.pair(side);
      const is=(p,k)=>p.group.parts.some(r=>descends(r.name,[k]));
      if(is(s,left)&&is(t,right)||is(s,right)&&is(t,left))accident=side
     }
    }
+   if(a.t<protectedUntil&&t.group.parts.some(p=>descends(p.name,a.pair(a.side))))return;
    if(t.body||moving.size>=25||s.group===snag?.g||a.trouble&&descends(t.name,a.pair(a.side)))return;
    const amount=Math.max(speed,vec(s.body.linvel()).length());
    if(amount<3.3&&impulse<9)return;
@@ -528,7 +534,7 @@ function stuntSet(a,slots){
   if(accident){
    const pair=a.pair(accident);
    for(const g of moving)if(g.parts.some(s=>descends(s.name,pair))&&!(a.i===1&&g.groups))home(g,map);
-   a.misplay([2,null,accident])
+   newStrike=false;a.misplay([2,null,accident])
   }
   if(peak>.84&&a.t-lastSound>.142){
    lastSound=a.t;blows++;
