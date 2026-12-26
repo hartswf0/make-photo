@@ -1,9 +1,11 @@
 # Builds ../index.html from the Breakaway yard, the D-Day sea and the files beside this one.
 import os
 B=M=os.path.dirname(os.path.abspath(__file__))+'/';LAB=B+'../../'
-MOVIE=(open(M+'head.js').read()+open(M+'apart.js').read()+open(M+'who.js').read()+open(M+'weave.js').read()+open(M+'kit.js').read()+open(M+'mount.js').read()+open(M+'roll.js').read()+open(M+'relay.js').read()+open(M+'net.js').read()+open(M+'power.js').read()+open(M+'bench.js').read()+open(M+'smoke.js').read()+open(M+'rail.js').read()+open(M+'war.js').read()+open(M+'desert.js').read()+open(M+'town.js').read()+open(M+'cine.js').read()+open(M+'water.js').read()+open(M+'aqua.js').read()+open(M+'swim.js').read()+open(M+'bio.js').read()+open(M+'break.js').read()+open(M+'works.js').read()+open(M+'high.js').read()+open(M+'folk.js').read()+open(M+'cast.js').read()+open(M+'voice.js').read()+open(M+'shop.js').read()+open(M+'paint.js').read()+open(M+'xmas.js').read()+open(M+'crane.js').read()+open(M+'games.js').read()+open(M+'teaser.js').read()+open(M+'space.js').read()+open(M+'ease.js').read()+open(M+'wide.js').read()+open(M+'tail.js').read())
+MOVIE=(open(M+'head.js').read()+open(M+'apart.js').read()+open(M+'who.js').read()+open(M+'weave.js').read()+open(M+'kit.js').read()+open(M+'mount.js').read()+open(M+'roll.js').read()+open(M+'relay.js').read()+open(M+'net.js').read()+open(M+'power.js').read()+open(M+'bench.js').read()+open(M+'smoke.js').read()+open(M+'rail.js').read()+open(M+'war.js').read()+open(M+'desert.js').read()+open(M+'town.js').read()+open(M+'cine.js').read()+open(M+'water.js').read()+open(M+'aqua.js').read()+open(M+'swim.js').read()+open(M+'bio.js').read()+open(M+'break.js').read()+open(M+'works.js').read()+open(M+'high.js').read()+open(M+'folk.js').read()+open(M+'cast.js').read()+open(M+'voice.js').read()+open(M+'shop.js').read()+open(M+'paint.js').read()+open(M+'xmas.js').read()+open(M+'crane.js').read()+open(M+'same.js').read()+open(M+'games.js').read()+open(M+'teaser.js').read()+open(M+'space.js').read()+open(M+'ease.js').read()+open(M+'wide.js').read()+open(M+'tail.js').read())
 import json,re
 s=open(LAB+'up-back-cerebro/breakaway-v2-leonidas.html').read();n0=len(s)
+for a_,b_ in json.load(open(B+'same_edits.json')):
+    assert s.count(a_)==1,a_[:80];s=s.replace(a_,b_)
 def r(a,b,c=1,must=1):
     global s
     assert s.count(a)>=must,(a[:80],s.count(a));s=s.replace(a,b,c)
