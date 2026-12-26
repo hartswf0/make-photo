@@ -67,7 +67,7 @@ The title menu pauses the action. Choose **↓ MPD** to save the displayed pose,
 
 Serve this folder over HTTP with WebGL and DecompressionStream support. Run `node take-over/check.cjs` from the repository root. Each of the 180 trials runs the director, an independent player receiving the same input and idle and tap-only controls. The checker verifies source instance retention by row ID and part file, finite poses, live motion of original parts, replay agreement, initial duplicate placements and outcomes. Use `node take-over/check.cjs --export` to write the first round of each MPD and verification.csv into take-over-export.
 
-With Playwright installed, run `node take-over/physics-check.cjs` against a server on port 8000. Set GAME_URL for a different address. The test throws every minifig and one prop per scene and checks finite MPDs and sampled joint drift.
+With Playwright installed, run `node take-over/physics-check.cjs` against a server on port 8000. Set GAME_URL for a different address. The test throws every minifig and one prop per scene and checks finite MPDs and sampled joint drift. It compares immediate and delayed rescues across all 60 worlds.
 
 These are digital play scenes. The game supplies hand movement, timing, buoyancy, gravity, stops and couplings. Motion is scripted or constrained by each scene's rules. The checks do not establish physical connections, clearance throughout every movement, color availability or operation with real bricks.
 

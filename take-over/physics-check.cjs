@@ -62,6 +62,31 @@ const checkScenes=ids=>{
  return {k:results.length,errors,results}
 }
 ;
+const checkHandling=ids=>{
+ const omissions=[],errs=[],samples=[];let actors=0;
+ stage.renderer.render=(s,c)=>{s.updateMatrixWorld(true);c.updateMatrixWorld(true)};
+ const tick=n=>{for(let i=0;i<n;i++){advance(A,0,false,false);stage.physics.step()} draw(.04)};
+ for(const id of ids){
+  watch=false;start(id,0);tick(10);
+  const ph=stage.physics;
+  const one=(s)=>{const p=s.local.clone().applyMatrix4(s.rest.matrixWorld);ph.input([1,s.id,...p.toArray()]);return p}
+  for(const a of ph.actors){
+   actors++;if(a.voice<0)omissions.push([id,a.index,a.head.name]);
+  }
+  if(!ph.actors.length)continue;
+  const actor=ph.actors[0],slot=actor.groups[[3,1,4,0][id%4]][0];
+  let p=one(slot);tick(253);
+  ph.input([0]);tick(10);
+  p=one(slot);tick(90);
+  for(const sign of [1,-1,1,-1,1]){ph.input([2,slot.id,p.x+sign,p.y+1,p.z]);tick(8)}
+  tick(276);
+  const h=A.company.history,said=h.filter(v=>v[1]=='say').map(v=>v[2][1]),wanted=[110,112,111,113][id%4];
+  if(!said.includes(wanted)||!said.includes(115)||!said.includes(114))errs.push({id,said,wanted,h});
+  samples.push({id,said})
+ }
+ return {actors,omissions,errs,samples}
+}
+;
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined,args:['--enable-unsafe-swiftshader']});
  try{
@@ -75,5 +100,8 @@ const checkScenes=ids=>{
   const reactions=await page.evaluate(checkScenes,Array.from({length:60},(_,i)=>i+1));
   console.log({rescuePairs:reactions.k,errors:reactions.errors});
   if(reactions.errors.length||reactions.k!==60)process.exitCode=1
+  const {actors,omissions,errs,samples}=await page.evaluate(checkHandling,Array.from({length:60},(_,i)=>i+1));
+  console.log({mappedActors:actors-omissions.length,handlingScenes:samples.length,omissions,errs});
+  if(omissions.length||errs.length||samples.length!==55)process.exitCode=1
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

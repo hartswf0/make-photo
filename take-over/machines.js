@@ -3658,7 +3658,7 @@ function ensemble(d,cast){
    return
   }
   m.crashes++;attend(j,power);
-  if(scare||d.t-lastRescue<1.8||d.t-lastBump<.75||d.t<lastSpill+.6)return;
+  if(held||scare||d.t-lastRescue<1.8||d.t-lastBump<.75||d.t<lastSpill+.6)return;
   lastBump=d.t;
   const hurt=power>.76?[60,118,66,62]:[64,67,65,68];
   line(j,hurt[(m.crashes+j)%hurt.length],.035,3,.55,'bump')
@@ -3669,7 +3669,7 @@ function ensemble(d,cast){
   j=valid(j);const m=mem[j];m.grabs++;
   held={j,at:d.t,turn:0,dx:0,sign:0,x,said:false};
   const id=m.grabs===2?115:m.grabs>=3?(m.grabs%2?123:79):part==='head'?110:part==='arm'?111:part==='foot'?112:113;
-  line(j,id,.29,3,.55,'lift');attend(j,.4,x);trace('grab',[j,part,m.grabs])
+  line(j,id,.29,5,1.15,'lift');attend(j,.4,x);trace('grab',[j,part,m.grabs])
  }
  function steer(x){
   if(!held)return;
@@ -3678,7 +3678,7 @@ function ensemble(d,cast){
   if(held.sign&&held.sign!==Math.sign(dx))held.turn++;
   held.sign=Math.sign(dx);
   if(!held.said&&held.turn>=3){
-   line(held.j,114,.05,4,1.1,'spin');held.said=true;trace('dizzy',held.j)
+   line(held.j,114,.05,5,1.85,'spin');held.said=true;trace('dizzy',held.j)
   }
  }
  function toss(j,v,x){
@@ -3703,7 +3703,7 @@ function ensemble(d,cast){
   chain.stage=level;const witness=other(valid(j));
   attend(valid(j),level===2?1.42:.83,x);
   fx(level===2?'clatter':'run',x,level===2?.85:.5,1.07,.08);
-  if(!scare&&d.t-lastSpill>1.1&&d.t-lastRescue>1.7){
+  if(!held&&!scare&&d.t-lastSpill>1.1&&d.t-lastRescue>1.7){
     line(witness,level===2?121:chain.people?117:120,.19,4,1.25,'spill');
     lastSpill=d.t
   }
@@ -3729,7 +3729,7 @@ function ensemble(d,cast){
   effects=[];
   fx(fired?'ratchet':'ding',x,.8,1.12,.21);
   const replies=fired?[118,123,66,76,79]:w===j?[75,72,76]:[122,75,77,74];
-  line(fired?j:w,replies[(d.i+mem[j].saves-1)%replies.length],.31,5,1.42,'reply');
+  line(fired?j:w,replies[(d.i+Math.floor(d.i/8)+mem[j].saves-1)%replies.length],.31,5,1.42,'reply');
   trace(fired?'late':'saved',j)
  }
  function reset(){
