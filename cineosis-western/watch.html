@@ -53,7 +53,7 @@ function requestPlay(){
 }
 async function reel(nativeBlob){
  blob=nativeBlob;ready=0;paint()
- const packed=get('effects.bin'),files=[get('prints/01.mp4')],chunks=[]
+ const packed=get(blob?'native.bin':'effects.bin'),files=[get('prints/01.mp4')],chunks=[]
  let buffer,offset=0
  if(!blob){
   src=new MediaSource()
@@ -62,12 +62,17 @@ async function reel(nativeBlob){
   requestPlay();await open
   buffer=src.addSourceBuffer(mime);src.duration=228
  }else{btn.disabled=true;b.textContent='Loading…'}
- const mix=await packed
+ let mix=await packed,idx=cuts
+ if(blob){
+  const n=new DataView(mix.buffer).getUint32(0,true)
+  idx=JSON.parse(new TextDecoder().decode(mix.subarray(4,n+4)))
+  mix=mix.subarray(n+4)
+ }
  for(let j=0;j<21;j++){
   const data=await files[j];files[j]=null
   if(j<20)files.push(get('prints/'+pad(j+2)+'.mp4'))
   let parts=[]
-  for(const [to,start,end] of cuts[j]){
+  for(const [to,start,end] of idx[j]){
    if(end>data.length)throw new Error('clip')
    parts.push(mix.subarray(offset,to),data.subarray(start,end));offset=to
   }
@@ -80,7 +85,10 @@ async function reel(nativeBlob){
   ready=j+1;paint()
  }
  if(blob){
-  v.src=URL.createObjectURL(new Blob(chunks,{type:'video/mp4'}));btn.disabled=false;v.controls=true;requestPlay()
+  const file=new Uint8Array(chunks.reduce((n,a)=>n+a.length,0))
+  let at=0
+  for(const buf of chunks){file.set(buf,at);at+=buf.length}
+  v.src=URL.createObjectURL(new Blob([file],{type:'video/mp4'}));btn.disabled=false;v.controls=true;requestPlay()
  }else if(src.readyState==='open')src.endOfStream()
 }
 function fail(){v.pause();failed=true;btn.disabled=false;b.textContent='Retry';document.body.classList.remove('on');msg.textContent='Film interrupted'}

@@ -22,7 +22,7 @@ The edit uses original brick animation and effects. No commercial recording or a
 
 [Watch with stereo sound effects](https://hartswf0.github.io/make-photo/cineosis-western/watch.html). Tap **Play film** for the whole 03:48. **Compare** opens the current scene alongside the archive. **Models** opens the LDraw inspector.
 
-The standalone player reuses the 21 picture files. The file `effects.bin` supplies the original stereo effects and MP4 structure for the same frame sequence. The player feeds the assembled fragments to a single HTML video element. Browsers without MediaSource download the full cut before playback and may require another tap. If replacing a print, regenerate the packet offsets and sound file as well.
+The standalone player reuses the 21 picture files. The file `effects.bin` supplies the original stereo effects and MP4 structure for the same frame sequence. The player feeds the assembled fragments to a single HTML video element. Browsers without MediaSource use `native.bin` for a conventional MP4. They download the full cut before playback and may require another tap. If replacing a print, regenerate the packet offsets and sound file as well.
 
 The archive camera now shows a 3 minute 48 second anthology of 21 original performances. [Play it alongside the archive](https://hartswf0.github.io/make-photo/cineosis-western/?view=arc#compare/P01) or open the three-player comparison below.
 
