@@ -245,6 +245,8 @@ body:has(#build:not([hidden])) footer{padding-bottom:env(safe-area-inset-bottom)
 @container (max-width:310px){#compare #cmpClock{font-size:0}#compare #cmpClock:before{content:attr(data-short);font-size:10px}#compare #takes button{padding:0 4px;font-size:10px}}
 @container (max-width:227px){#compare #cmpClock{display:none}#compare .takeRail{gap:1px}}
 #cmpLanes>section:first-child{container-type:inline-size}
+#cmpStage video.filmPrint{position:absolute;inset:0;width:100%;height:100%;z-index:5;object-fit:contain;pointer-events:none;opacity:0;background:#050505}
+#cmpStage video.filmPrint.show{opacity:1}
 </style>
 <header><div class="group"><svg class="logo" viewBox="0 0 40 32"><path d="M1 28h38v3H1zM6 22h29v4H6zm5-6h19v4H11zm4-5h10v3H15zM8 3h4v4H8zm20 0h4v4h-4zM3 11h5v3H3zm29 0h5v3h-5zM18 0h4v6h-4z"/></svg><b>CINEOSIS<i> LAB</i></b><span class="tag hdr">LDraw Western &nbsp; / &nbsp; 01</span></div>
 <nav><button data-tab="chapters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h7v6H3zM14 4h7v6h-7zM3 14h7v6H3zM14 14h7v6h-7z"/></svg> Patches</button><button data-tab="crate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18l-2 12H5zM5 8V5h14v3M8 5V3h8v2M10 12h4"/></svg> Crate</button><button data-tab="export"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg> Export</button></nav></header>
@@ -2395,7 +2397,7 @@ function sync(){
 const matchedPhone=matchMedia("(pointer:coarse)").matches
 function draw(){
  sync()
- if(!drawGL)return
+ if(!drawGL||filmPrint?.classList.contains('show'))return
  let {width:w,height:h}=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio,matchedPhone?(running||paired?1.6:2.25):3,Math.sqrt((running||paired?1100000:2000000)/(w*h)))
  let a=Math.round(w*dpr),b=Math.round(h*dpr)
  if(a!==canvas.width||b!==canvas.height){canvas.width=a;canvas.height=b}
@@ -2407,6 +2409,7 @@ function draw(){
 }
 function loop(now){
  compareTick(now)
+ projectPrint()
  let dt=cl((now-lastTick)/1000,0,10);lastTick=now
  if(running){
   let clock=track&&!track.paused&&isFinite(track.duration)?track.currentTime:T+dt
@@ -2580,6 +2583,69 @@ const [reels,refTitles]=[{"A01": {"url": "https://archive.org/download/010112-00
 const desk=$('compare'),board=$('cmpStage'),av=$('aScreen'),yv=$('yScreen')
 
 const archiveTitles=['Open highway','Cactus nest','The last mile','Stride study','Harvest','Cliff trail','Arena','Arabia','Dust charge','Dry country','Forest crossing','At the hurdle','A visitor','The crowd','Two strays','High dive','On parade','Night watch','Across the states','In the surf','Mare and foal']
+// The locked camera has a film print. Dragging the picture immediately returns
+// to the same live LDraw scene. The original geometry remains the fallback.
+let printMoved=0,printTime=-1,printRate=0,filmPrint=null,nextPrint=null,printIndex=-1,printSeek=0,lastPrintPlay=0
+function newPrint(j){
+ const v=document.createElement('video')
+ v.playsInline=v.defaultMuted=v.muted=true
+ v.controls=false;v.disablePictureInPicture=true;v.disableRemotePlayback=true
+ v.className='filmPrint';v.setAttribute('playsinline','');v.setAttribute('muted','')
+ v.preload='auto';v.setAttribute('aria-label','LEGO '+archiveTitles[j])
+ v.dataset.cue=j;v.src='./takes/'+pad(j+1)+'.mp4'
+ return v
+}
+function clearPrint(){
+ release(filmPrint);release(nextPrint)
+ filmPrint=nextPrint=null;printIndex=-1
+}
+function stagePrint(){
+ if(!desk.open||take!=='arc'){clearPrint();return}
+ if(printIndex===ci)return
+ release(filmPrint)
+ if(nextPrint&&Number(nextPrint.dataset.cue)===ci&&!nextPrint.error){
+  filmPrint=nextPrint
+ }else{
+  release(nextPrint);filmPrint=newPrint(ci)
+ }
+ printIndex=ci;printTime=-1;printRate=0;nextPrint=null;printSeek=-Infinity;lastPrintPlay=-Infinity
+ filmPrint.onloadeddata=filmPrint.onerror=()=>{dirty=true}
+ board.append(filmPrint)
+}
+function rollPrint(){
+ const v=filmPrint
+ if(!v||v.error||!v.paused||performance.now()-lastPrintPlay<850)return
+ lastPrintPlay=performance.now()
+ v.play().catch(()=>{dirty=true})
+}
+function projectPrint(){
+ if(!filmPrint||printIndex!==ci)return false
+ const v=filmPrint,now=performance.now()
+ const focus=desk.open&&!scrubbing&&I===ci&&take==='arc'&&!v.error&&zoom===1&&!spin&&!tilt&&!buck
+ let show=false
+ if(focus){
+  if(v.currentTime!==printTime){printTime=v.currentTime;printMoved=now}
+  const diff=elapsed-v.currentTime
+  if(v.readyState>=1&&!v.seeking&&Math.abs(diff)>(paired?.29:.046)&&now-printSeek>(paired?940:190)){
+   printSeek=now;v.currentTime=elapsed
+  }
+  if(paired&&!priming&&!finished){
+   rollPrint()
+   if(!nextPrint&&ci<20&&elapsed>.5&&v.readyState>=3&&v.buffered.length&&v.buffered.end(v.buffered.length-1)>span-.2)nextPrint=newPrint(ci+1)
+   if(!v.seeking&&now-printRate>370){
+    const speed=Math.abs(diff)<.065?1:cl(1+diff*.65,.91,1.09)
+    if(Math.abs(v.playbackRate-speed)>.025){v.playbackRate=speed;printRate=now}
+   }
+  }else if(!v.paused)v.pause()
+  // Stay on the same surface through a short decoder seek. Swapping to the
+  // 3D renderer for a single late frame adds load exactly when the phone is busy.
+  show=v.readyState>=2&&!v.seeking&&Math.abs(diff)<(paired?.31:.095)
+  if(paired&&v.classList.contains('show')&&now-printMoved<580&&Math.abs(diff)<.58)show=true
+ }else if(!v.paused)v.pause()
+ if(v.classList.contains('show')!==show){v.classList.toggle('show',show);dirty=true}
+ return show
+}
+
 let take='arc'
 function takeChange(kind){
  take=kind
@@ -2589,7 +2655,7 @@ function takeChange(kind){
   btn.hidden=(desk.dataset.view||'all')!=='all'&&key!==kind
  }
  selectOptions($('cmpSelect'),(take==='arc'?archiveTitles:titles).map((name,i)=>[code(i)+' · '+name,i]),ci)
- resetCamera()
+ resetCamera();stagePrint()
 }
 $('arcTake').onclick=()=>takeChange('arc')
 $('ytTake').onclick=()=>takeChange('yt')
@@ -2616,6 +2682,10 @@ const stamp=t=>pad(Math.floor(t/60))+':'+pad(Math.floor(t%60))
 function filmReels(a){
  const data=reels[a[0]],list=[]
  const head=Math.min(a[3],Math.max(0,data.duration-11))
+ // Keep the 1878 plates on a continuous media timeline. Some WebKit
+ // decoders refetch the entire transfer on every 1.5 second rewind.
+ if(a[0]==='A04')list.push({url:'./sallie.mp4',at:0,duration:11.2,
+  name:'Sallie Gardner · 1878 · loop',href:'https://archive.org/details/'+data.id})
  if(data.pony)list.push({...data.pony,at:10,name:'Ponies at the shore · MIA 56'})
  list.push({...data,at:data.pony?786:head,name:(a[2]!==data.id?'ALT · ':'')+stamp(data.pony?786:head)+' · '+data.title,href:'https://archive.org/details/'+data.id})
  if(data.clip)list.push({...data.clip,at:0,name:'MIA · '+data.clip.title+(data.pony?' · waterfowl, shot 35':''),href:a[6]})
@@ -2679,6 +2749,7 @@ function showElapsed(sec){
  if(!scrubbing)$('cmpSeek').value=time
 }
 function stopPair(note){
+ if(filmPrint)filmPrint.pause()
  paired=false;priming=false;heldYT=heldArc=false
  if(arc){arc.pause();arc.playbackRate=1;if(!finished)alignArc(true)}
  if(ytReady)yt.pauseVideo()
@@ -2747,13 +2818,23 @@ function loadArchive(){
   if(v!==arc)return
   arcDuration=isFinite(v.duration)?v.duration:o.duration
   if(cue>=arcDuration)cue=0
-  v.loop=arcDuration<span
   alignArc(true)
  }
  v.onloadeddata=()=>{if(v===arc)v.className=''}
- v.onended=()=>{if(v===arc&&paired&&elapsed<span-.2){alignArc(true);playArc()}}
+ // Explicit restart for short reels. Native looping can leave WebKit at
+ // zero with a playing state and no advancing frames after the first seek.
+ v.onended=()=>{
+  if(v!==arc||!paired||elapsed>=span-.1)return
+  arcSeek=performance.now()
+  const position=arcTime()
+  v.currentTime=position>arcDuration-.25?cue:position
+  playArc()
+ }
  v.onerror=()=>{
   if(v!==arc)return
+  if(o.url==='./sallie.mp4'){
+   $('cmpArchive').value='1';loadArchive();return
+  }
   arcIssue='Archive unavailable'
   av.innerHTML='<div class="retry">Archive unavailable<div>'+button('Retry','retry')+link('Open ↗',o.href)+'</div></div>'
   av.querySelector('button').onclick=loadArchive
@@ -2969,7 +3050,7 @@ function compareScene(index,offset=0,keep=false){
  selectOptions($('cmpArchive'),arcPick.map((o,i)=>[o.name,i]))
  selectOptions($('cmpRef'),[[r[4]],...r[6]].map(([id])=>[(id===r[4]?'Original · ':'Alt · ')+refTitles[id],id]),version(ci))
  desk.dataset.view=$('cmpView').value
- showElapsed(offset);transport()
+ showElapsed(offset);transport();stagePrint()
  if(run)gate()
  else {hint(ci===0?'One tap · 21 scenes · muted start':'Play from '+code(ci)+' to P21 · muted start');flags('idle','idle')}
  loadArchive();loadYT()
@@ -2986,7 +3067,7 @@ function changeView(){
 }
 
 function returnFilm(){
- stopPair();dropArchive();dropYT()
+ stopPair();clearPrint();dropArchive();dropYT()
  stage.prepend($('still'),canvas)
  if(location.hash.startsWith('#compare'))history.replaceState(null,'','#'+code(ci))
  dirty=true
@@ -3013,7 +3094,7 @@ function scrubPreview(){
  const t=+$('cmpSeek').value,i=atScene(t)
  go(Math.min(t,totalTime-.0001),true);dirty=true
  $('cmpClock').textContent=stamp(t)+' / 03:48'
- hint(code(i)+' · '+titles[i])
+ hint(code(i)+' · '+(take==='arc'?archiveTitles:titles)[i])
 }
 function scrubEnd(){
  if(!scrubbing)return
