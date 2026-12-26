@@ -3529,6 +3529,256 @@ act(40,d=>{
 })();
 
 
+;// The second beat belongs to the set. Each row specifies the warning sound,
+// the actual group that can spill, its release direction, and the payoff.
+// A negative delay would be a bug: every first mishap must allow a rescue.
+const secondBeats=[null,
+ ['creak','crown','pop','gurgle',1.9],
+ ['fizz','wick2','fan','snap',1.6],
+ ['ratchet','nearGear','roll','tin',1.9],
+ ['chink','plume','fan','swipe',2.2],
+ ['squeak','sweet0 sweet1 sweet2','rain','roll',1.8],
+ ['windup','eyes','pop','rumble',2.1],
+ ['scuff','keys','pop','tin',1.95],
+ ['swipe','wing2 wing1','fan','squeak',2.15],
+ ['ratchet','wheel4 wheel7','roll','rumble',1.7],
+ ['fizz','aqua red','fan','gurgle',1.85],
+ ['fizz','frost','rain','snap',1.8],
+ ['ratchet','fruit0 fruit2','rain','squeak',1.7],
+ ['unzip','handle-1 handle1','roll','click',1.7],
+ ['windup','visor1 visor2','pop','gurgle',2],
+ ['chink','key1 key2','rain','tin',1.95],
+ ['rumble','other puff smoke','pop','slam',1.55],
+ ['fizz','EVA warning','pop','click',1.65],
+ ['creak','fan1','roll','unzip',1.75],
+ ['gurgle','crest1 crest3 crest5','fan','drip',1.75],
+ ['ratchet','pinion-1 pinion1','roll','tin',1.85],
+ ['creak','plume','fan','swipe',2.2],
+ ['shutter','Pyramids on rods','pop','rumble',2.3],
+ ['squeak','cap0 cap1 cap2','pop','chink',1.7],
+ ['ding','glass','fan','scratch',2.1],
+ ['shutter','tripod','roll','shutter',1.9],
+ ['creak','Dragon crest','pop','gurgle',2.2],
+ ['fizz','fire-1','pop','chink',1.65],
+ ['gurgle','cup','fan','drip',2.1],
+ ['tin','penny','roll','ding',1.8],
+ ['ratchet','lid','pop','scratch',2],
+ ['slam','ink','pop','click',1.75],
+ ['creak','rim0 rim1','roll','rumble',2.2],
+ ['windup','p0 p2','roll','tin',1.9],
+ ['fizz','rail','pop','snap',2.2],
+ ['creak','case2','fan','slam',2],
+ ['squeak','bike','roll','clatter',2.3],
+ ['drip','cup-4 cup4','fan','spill',1.85],
+ ['swipe','paper','fan','scuff',2],
+ ['rumble','load','rain','slam',1.55],
+ ['creak','roller2 roller4','roll','tin',1.75],
+ ['click','beacon','pop','ding',1.85],
+ ['tin','p0 p2','fan','tools',1.7],
+ ['unzip','button','pop','roll',1.95],
+ ['gurgle','set','pop','drip',2.1],
+ ['fizz','lamp1','pop','chink',1.85],
+ ['rumble','tire0 tire1','roll','slam',1.9],
+ ['ding','clear0 clear1','pop','scratch',1.65],
+ ['ratchet','stops','rain','slam',1.95],
+ ['gurgle','p0','fan','drip',1.75],
+ ['shutter','finish','fan','swipe',2.05],
+ ['creak','bar','roll','slam',2],
+ ['shutter','set','pop','scratch',1.8],
+ ['scuff','p2 p3','fan','slide',1.85],
+ ['fizz','p0 p2','pop','snap',1.6],
+ ['shutter','cam','roll','scratch',1.85],
+ ['scratch','prop','pop','bonk',2.25],
+ ['chink','p0 rim','rain','spill',1.65],
+ ['gurgle','w10 w11 w12 w13','rain','drip',1.85],
+ ['tin','p0 p1','fan','clatter',1.6],
+ ['ratchet','p0','roll','scratch',1.8]
+];
+// 80..123 are the new, individually trimmed takes. Other IDs use the
+// established cast's short replies. The two sides of the house alternate.
+const mishapLines=[
+ 67,80,66,81,68,82,66,83,119,84,
+ 80,85,61,86,118,87,119,88,96,89,
+ 119,90,96,91,104,92,80,93,97,94,
+ 118,95,114,96,113,97,108,98,117,99,
+ 68,100,110,101,120,102,84,103,113,104,
+ 121,105,85,106,104,107,121,108,120,109
+];
+function ensemble(d,cast){
+ const [warning,targets,kind,payoff,delay]=secondBeats[d.i];
+ const now=()=>d.t;
+ const people=cast.map((f,i)=>f.person?i:-1).filter(i=>i>=0);
+ const lead=people[0]??0;
+ const valid=n=>n>=0&&n<cast.length?n:lead;
+ const who=name=>{
+  const i=cast.findIndex(f=>f.face===name||f.body===name);
+  if(i>=0)return i;
+  const j=cast.findIndex(f=>d.groups[f.face]?.parent===name||d.groups[f.body]?.parent===name);
+  return j>=0?j:lead
+ };
+ const other=n=>people.find(i=>i!==n)??(cast.length>1?(n+1)%cast.length:n);
+ const mem=cast.map((f,j)=>({grabs:0,taps:0,crashes:0,saves:0,last:-1,guard:0,rate:[1.06,.92,1.14,.98,1.1][(d.i+j)%5]}));
+ const xAt=j=>cast[j].at??d.groups[cast[j].face].pivot[0];
+ let calls=[],effects=[],busy=-1,priority=-1,scare=null,look=null,held=null,sequence=0,repeat=0,chain=null,lastRescue=-3,lastBump=-3,lastSpill=-3,history=[];
+ function trace(type,data){
+  history.push([+d.t.toFixed(3),type,data]);if(history.length>42)history.shift()
+ }
+ const fx=(sound,x=0,power=1,rate=1,wait=0)=>{
+  if(wait){effects.push({sound,x,power,rate,t:d.t+wait});return}
+  d.hit(x,power,rate,2,'fx/'+sound)
+ };
+ const line=(j,id,wait,rank,ttl=1.05,tag='')=>{
+  j=valid(j);
+  const due=d.t+wait;
+  calls=calls.filter(v=>!(v.tag===tag&&tag&&v.rank<=rank));
+  if(calls.length<10)calls.push({j,id,due,rank,expiry:due+ttl,tag})
+ };
+ function attend(j,power=.7,x=xAt(j)){
+  look={j,x,t:d.t,until:d.t+1.15,power};
+  for(let i=0;i<cast.length;i++){
+   if(i===j)continue;
+   const f=cast[i],dist=Math.abs(xAt(i)-x);
+   f.brace=d.t+.055+Math.min(.28,dist*.023);f.flinch=power/(1+dist*.11);f.away=xAt(i)<x?-1:1
+  }
+ }
+ function tell(h){
+  const f=cast[h.j],m=mem[h.j],id=h.id;
+  f.talk=d.t;f.end=d.t+(id>=80?1.54/m.rate:id===60?.4:id===68?.4:1.13/m.rate);m.last=id;
+  priority=h.rank;busy=f.end+.13;
+  d.hit(xAt(h.j),.4,1,0,'voice/'+id+'/0/'+m.rate+'/'+h.rank);
+  trace('say',[h.j,id])
+ }
+ function tap(j,dir,power,kind){
+  j=valid(j);const m=mem[j];
+  if(kind===1){
+   m.taps++;
+   if(m.taps>1)attend(j,.48+.18*Math.min(4,m.taps));
+   const ids=[68,69,62,63,72];
+   line(j,m.taps===3?115:ids[(j+d.i+m.taps)%ids.length],.36,1,.28,'tap');
+   return
+  }
+  m.crashes++;attend(j,power);
+  if(scare||d.t-lastRescue<1.8||d.t-lastBump<.75||d.t<lastSpill+.6)return;
+  lastBump=d.t;
+  const hurt=power>.76?[60,118,66,62]:[64,67,65,68];
+  line(j,hurt[(m.crashes+j)%hurt.length],.035,3,.55,'bump')
+ }
+ function hold(j,part,x){
+  calls=calls.filter(h=>!['tap','bump','lift','reply'].includes(h.tag));
+  if(j<0){held=null;return}
+  j=valid(j);const m=mem[j];m.grabs++;
+  held={j,at:d.t,turn:0,dx:0,sign:0,x,said:false};
+  const id=m.grabs===2?115:m.grabs>=3?(m.grabs%2?123:79):part==='head'?110:part==='arm'?111:part==='foot'?112:113;
+  line(j,id,.29,3,.55,'lift');attend(j,.4,x);trace('grab',[j,part,m.grabs])
+ }
+ function steer(x){
+  if(!held)return;
+  const dx=x-held.x;held.x=x;
+  if(Math.abs(dx)<.19)return;
+  if(held.sign&&held.sign!==Math.sign(dx))held.turn++;
+  held.sign=Math.sign(dx);
+  if(!held.said&&held.turn>=3){
+   line(held.j,114,.05,4,1.1,'spin');held.said=true;trace('dizzy',held.j)
+  }
+ }
+ function toss(j,v,x){
+  held=null;chain=null;
+  if(v<4.1)return;
+  calls=calls.filter(h=>h.tag!=='lift');
+  const n=valid(j),w=other(n);
+  fx(v>14?'swipe':'scuff',x,.8,1.12);
+  if(v>9)line(j>=0&&v<16?n:w,j>=0&&v<16?116:v>20?119:117,0,3,.55,'flight');
+  attend(n,Math.min(1.3,v*.073),x);
+  trace('throw',+v.toFixed(1))
+ }
+ function impact(j,x,power){
+  if(j<0)return;
+  tap(j,x>0?-1:1,power,2)
+ }
+ function spread(j,x,peopleHit,parts){
+  if(!chain||d.t-chain.at>1.2)chain={at:d.t,people:0,parts:0,stage:0};
+  chain.people+=peopleHit;chain.parts+=parts;
+  const level=chain.people>=2||chain.parts>=5?2:chain.parts>=2||chain.people?1:0;
+  if(level<=chain.stage)return;
+  chain.stage=level;const witness=other(valid(j));
+  attend(valid(j),level===2?1.42:.83,x);
+  fx(level===2?'clatter':'run',x,level===2?.85:.5,1.07,.08);
+  if(!scare&&d.t-lastSpill>1.1&&d.t-lastRescue>1.7){
+    line(witness,level===2?121:chain.people?117:120,.19,4,1.25,'spill');
+    lastSpill=d.t
+  }
+  trace('cascade',[level,chain.people,chain.parts])
+ }
+ function incident(){
+  const [source,target,rescue]=d.pair(d.side);
+  const j=who(d.i===1?source:target),w=other(j),x=xAt(j);
+  const n=++repeat;
+  calls=[];effects=[];held=null;
+  scare={at:d.t,deadline:d.t+delay*(n===1?1:.76),j,w,x,fired:false};
+  attend(j,1.6,x);
+  const id=n===1?mishapLines[d.i-1]:n%2===0?123:115;
+  line(j,id,.09,7,.9,'scene');
+  fx(warning,x,1.36,1.05,.12);
+  trace('mishap',[j,id])
+ }
+ function rescued(){
+  if(!scare)return;
+  const {j,w,x,fired}=scare;scare=null;
+  mem[j].saves++;lastRescue=d.t;
+  calls=calls.filter(v=>v.tag!=='panic'&&v.tag!=='reply');
+  effects=[];
+  fx(fired?'ratchet':'ding',x,.8,1.12,.21);
+  const replies=fired?[118,123,66,76,79]:w===j?[75,72,76]:[122,75,77,74];
+  line(fired?j:w,replies[(d.i+mem[j].saves-1)%replies.length],.31,5,1.42,'reply');
+  trace(fired?'late':'saved',j)
+ }
+ function reset(){
+  calls=[];effects=[];held=null;chain=null;look=null;
+  if(scare)scare.fired=true
+ }
+ function tick(){
+  const t=d.t;
+  if(scare&&d.trouble&&!scare.fired){
+   const s=scare;
+   if(t>=s.deadline){
+    s.fired=true;sequence++;
+    const side=d.side||1;
+    d.scatter?.(d.groups[targets]?[targets]:targets.split(' '),kind,side,sequence);
+    fx(payoff,s.x,1.7,.93);
+    attend(s.j,1.34,s.x);
+    const reply=({1:120,2:67,8:119,11:117,12:119,16:119,18:106,22:105,24:91,26:101,28:108,44:108,49:101,54:106,56:105,58:108,60:96})[d.i]??(kind==='rain'?119:kind==='roll'?120:kind==='fan'?117:121);
+    line(s.w,reply,.13,4,1.6,'panic');
+    trace('aftershock',targets)
+   }else if(!s.warned&&t>=s.deadline-.57){
+    s.warned=true;fx(warning,-s.x,.65,1.37);
+    const f=cast[s.w];f.brace=t;f.flinch=1.2;f.away=s.x<0?1:-1
+   }
+  }
+  while(effects.some(h=>h.t<=t)){
+   const k=effects.findIndex(h=>h.t<=t),v=effects.splice(k,1)[0];
+   fx(v.sound,v.x,v.power,v.rate)
+  }
+  if(d.step===d.steps.length){calls=[];return}
+  if(!calls.length)return;
+  calls=calls.filter(h=>t<=h.expiry);
+  let best=null;
+  for(const h of calls)if(t>=h.due&&(!best||h.rank>best.rank))best=h;
+  if(!best||t<busy&&!(best.rank>=6&&priority<best.rank))return;
+  calls=calls.filter(h=>h!==best&&h.rank>=best.rank);
+  tell(best)
+ }
+ function playEyes(i){
+  const t=now(),f=cast[i],dt=t-f.brace;
+  const gaze=look&&t<look.until&&i!==look.j?Math.sign(look.x-xAt(i))*36:null;
+  const flinch=dt>=0&&dt<.9?Math.sin(Math.min(1,dt/.18)*Math.PI/2)*Math.exp(-Math.max(0,dt-.18)*4.6)*f.flinch:0;
+  const guard=look&&t<look.until&&i!==look.j&&mem[i].crashes>0?Math.min(1,mem[i].crashes*.3):0;
+  return {gaze,flinch:flinch*(1+guard)}
+ }
+ return {history,mem,fx,tick,tap,hold,steer,toss,impact,spread,incident,rescued,reset,playEyes,
+  get speaking(){return busy>d.t},get count(){return sequence}}
+}
+
+
 ;// A company member is an existing head, creature, or expressive mechanism.
 // Each response is timed in simulation seconds, including during replay.
 function company(d){
@@ -3553,7 +3803,8 @@ function company(d){
  }
  if(!cast.length)throw Error('No performers '+d.i);
  const {sin,cos,exp,PI}=Math;
- let serial=0,quiet=0,focus=0,lastBeat=-1;
+ const company=d.company=ensemble(d,cast);
+ let quiet=0,focus=0,lastBeat=-1;
  const nudge=(name,h,yaw,roll,pitch,x=0)=>{
   const [a,b,c,z,r,p]=d.poses[name]||[0,0,0,0,0,0];
   d.pose(name,a+x,b+h,c,z+yaw,r+roll,p+pitch)
@@ -3569,26 +3820,36 @@ function company(d){
   f.hit=d.t;f.dir=dir;f.power=power;focus=index;
   const x=G[f.face].pivot[0]+(d.poses[f.face]?.[0]||0);
   d.hit(x,.62+power*1.9,f.person?.84:1.38,kind===1?2:4,kind===1?(f.person?'brush':'pin'):f.person?'thump':d.i===1?'bubble':'rattle');
-  if(d.t<quiet||d.step>=d.steps.length)return;
-  const pool=kind===1?[4,5,8,1]:power>.65?[0,2,3]:[1,9,6];
-  speak(index,60+2*pool[(serial++ +index+d.i)%pool.length]+((index+d.i)%2),.045)
+  if(d.step<d.steps.length)company.tap(index,dir,power,kind)
+
  }
  function act(){
-  const t=d.t;
+  const t=d.t;company.tick();
   if(d.step>0&&lastBeat!==d.step){
    lastBeat=d.step;
    const final=d.step===d.steps.length;
    focus=(d.step-1)%cast.length;
    if(final)speak(d.i===56?1:focus,d.i-1,.17);
-   else if(t>quiet)speak(focus,60+2*(d.i===1?7:[6,7,8][(d.i+d.step)%3])+(d.i%2),.08)
+   else if(t>quiet&&!company.speaking)speak(focus,60+2*(d.i===1?7:[6,7,8][(d.i+d.step)%3])+(d.i%2),.08)
   }
   for(let j=0;j<cast.length;j++){
    const f=cast[j],phase=t+j*1.17+d.i*.31,age=t-f.hit,hit=age<1?sin(age*16)*exp(-age*5)*f.power:0;
    const talk=t>=f.talk&&t<f.end?sin(PI*(t-f.talk)/(f.end-f.talk)):0;
    const aside=cast[focus],watching=aside!==f&&(t<aside.end||t-aside.hit<.9);
    const target=watching?G[aside.face].pivot[0]:d.held?(G[d.handles[d.step][0]].pivot[0]+(d.poses[d.handles[d.step][0]]?.[0]||0)):null;
-   const gaze=target===null?15*Math.tanh(2.2*sin(phase*1.46)):Math.sign(target-G[f.face].pivot[0])*29;
+   const {gaze:attention,flinch}=company.playEyes(j);
+   const gaze=attention??(target===null?15*Math.tanh(2.2*sin(phase*1.46)):Math.sign(target-G[f.face].pivot[0])*29);
    const reply=talk*(.5+.5*sin(29*(t-f.talk)));
+   if(flinch>.01){
+    if(!f.person)nudge(f.face,flinch*.95,12*flinch,6*f.away*flinch,0);
+    else if(f.face!==f.body&&G[f.body].rows.length<=10&&G[f.body].rows.some(r=>r[14]==='973.dat')){
+     nudge(f.body,.23*flinch,0,-7*f.away*flinch,-5*flinch);
+     for(const {name} of d.links||[]){
+      const g=G[name];
+      if(g.parent===f.body&&/^381[89]/.test(g.rows[0][14]))nudge(name,0,0,0,0,-53*flinch)
+     }
+    }
+   }
    if(f.person){
     nudge(f.face,0,gaze+hit*27*f.dir+talk*9,0,-4*sin(3*phase)-hit*18+reply*13-5*talk);
     if(f.face!==f.body&&G[f.body].rows.length<=12&&!['set','frame'].includes(f.body)){
@@ -3665,11 +3926,11 @@ function mishaps(d){
    d.side=side;drop=d.t;d.trouble=true;d.rescue=d.pair(side)[2];free=0;clearing=losing=null;
    carry=key?{key,v}:null;
    d.hit(3*side,3.5,1.45,4,entry.cue);
-   d.hit(2*side,.5,1,0,'voice/'+[60,62,65,66,67,76,77][d.i%7]+'/.14')
+   d.company.incident()
   }else if(kind===3&&d.trouble&&clearing===null){
    free=keep(key)
   }else if(kind===4&&d.trouble&&clearing===null){
-   clearing=d.t;free=keep(key);
+   clearing=d.t;free=keep(key);d.company.rescued();
    d.hit(-d.side,2,.81,3,d.i===1?'splash':G.blaze?'steam':'latch')
   }else if(kind===5){
    if(!d.trouble&&carry)losing=d.t;

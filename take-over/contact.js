@@ -39,26 +39,28 @@ const clicks=(()=>{
  let ctx,main,send,mute=false,room,scene=0,serial=0,ready,voices=new Set(),bank=[],reverse=new Map();
  let last={},anchor,lastX=0,epoch=0,trackTime=0;
  try{mute=localStorage.getItem('stud-sound')==='off'}catch{}
- const files=['studs.wav','foley.mp3?v=1','troupe.mp3?v=1','air.mp3?v=1','critters.mp3?v=1'].map(f=>fetch(f).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null));
+ const files=['studs.wav','foley.mp3?v=1','troupe.mp3?v=1','air.mp3?v=1','critters.mp3?v=1','answer.mp3?v=1'].map(f=>fetch(f).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null));
  // The score only plays a short note on an intentional tap in open space.
  const lines=[[0.0,1.47],[1.57,1.7],[3.37,1.14],[4.61,1.88],[6.59,1.37],[8.06,1.66],[9.82,1.15],[11.07,1.34],[12.51,1.43],[14.04,1.39],[15.53,1.18],[16.81,1.19],[18.1,1.29],[19.49,1.45],[21.04,1.36],[22.5,1.35],[23.95,1.16],[25.21,1.33],[26.64,1.31],[28.05,1.42],[29.57,1.09],[30.76,1.31],[32.17,1.33],[33.6,1.28],[34.98,1.35],[36.43,1.22],[37.75,1.32],[39.17,1.34],[40.61,1.86],[42.57,1.13],[43.8,1.51],[45.41,1.4],[46.91,1.27],[48.28,1.35],[49.73,1.6],[51.43,1.31],[52.84,1.55],[54.49,1.39],[55.98,1.48],[57.56,1.06],[58.72,1.4],[60.22,1.27],[61.59,1.55],[63.24,1.26],[64.6,1.51],[66.21,1.21],[67.52,1.46],[69.08,1.58],[70.76,1.4],[72.26,1.43],[73.79,1.26],[75.15,0.65],[75.9,1.26],[77.26,1.26],[78.62,1.0],[79.72,1.32],[81.14,1.22],[82.46,1.4],[83.96,1.55],[85.61,1.5],[87.21,0.33],[87.64,1.59],[89.33,0.85],[90.28,1.05],[91.43,1.34],[92.87,1.36],[94.33,1.5],[95.93,0.98],[97.01,2.03],[99.14,1.2],[100.44,0.85],[101.39,1.23],[102.72,0.67],[103.49,1.92],[105.51,1.07],[106.68,0.93],[107.71,1.17],[108.98,1.25],[110.33,0.94],[111.37,0.71]];
+ const replies=[[0.0,1.7518],[1.8152,1.6799],[3.5584,1.4874],[5.1091,1.7016],[6.874,1.6947],[8.6321,1.666],[10.3614,1.7449],[12.1696,1.7518],[13.9847,1.6301],[15.6781,1.5645],[17.306,1.6637],[19.033,1.5575],[20.6538,1.7292],[22.4463,1.7097],[24.2194,1.6918],[25.9745,1.5708],[27.6086,1.7889],[29.4608,1.7617],[31.2859,1.627],[32.9763,1.6141],[34.6537,1.6227],[36.3397,1.6762],[38.0792,1.7675],[39.9101,1.7597],[41.7332,1.6008],[43.3973,1.6605],[45.1212,1.5974],[46.7819,1.6606],[48.5059,1.6114],[50.1806,1.7166],[51.9605,1.6299],[53.6538,1.7674],[55.4845,1.5867],[57.1345,1.6238],[58.8217,1.7636],[60.6486,1.7026],[62.4145,1.772],[64.2499,1.4414],[65.7546,1.7009],[67.5188,1.6224],[69.2046,1.6281],[70.896,1.7701],[72.7295,1.5048],[74.2976,1.6474]],effects={"knock":[76.0083,0.2563],"bonk":[76.3279,0.6278],"creak":[77.019,0.9],"windup":[77.9824,0.8499],"squeak":[78.8956,0.2752],"scuff":[79.2341,0.69],"swipe":[79.9875,0.96],"click":[81.0108,0.1919],"tin":[81.266,0.4012],"slam":[81.7306,0.8096],"rumble":[82.6035,1.28],"gurgle":[83.9469,0.8965],"drip":[84.9067,0.35],"snap":[85.32,0.269],"ratchet":[85.6524,0.57],"unzip":[86.2857,0.69],"scratch":[87.0391,0.7835],"chink":[87.8859,0.71],"spill":[88.6593,1.26],"tools":[89.9826,0.58],"slide":[90.6259,0.4937],"fizz":[91.1829,1.21],"shutter":[92.4562,0.39],"ding":[92.9096,0.414],"clatter":[93.3869,1.2401],"roll":[94.6904,1.92],"step":[96.6737,0.3501],"stomp":[97.0871,0.8678],"run":[98.0183,1.18]};
  let space,solo,lastGesture=-1,measure=0;
  function say(cue,x){
-  const [,id,wait]=cue.split('/').map(Number);
-  if(!bank[2]){
+  const [,id,wait,pitch,rank=0]=cue.split('/').map(Number);
+  const slot=id>=80?5:2;
+  if(!bank[slot]){
    const e=epoch,t=ctx.currentTime;
-   ready[2].then(b=>{if(b&&e===epoch&&ctx.currentTime-t<1.05&&!mute&&!document.hidden)say(cue,x)});
+   ready[slot].then(b=>{if(b&&e===epoch&&ctx.currentTime-t<1.05&&!mute&&!document.hidden)say(cue,x)});
    return
   }
-  const [at,len]=lines[id],now=ctx.currentTime,when=now+wait;
-  const speed=(id%2===0?.87:1.01)*[.96,1.04,1,.91,1.08][Math.abs(scene+Math.round(x))%5];
-  if(solo&&solo.until>when&&id>=60)return;
+  const [at,len]=id>=80?replies[id-80]:lines[id],now=ctx.currentTime,when=now+wait;
+  const speed=pitch?(id>=80?pitch*1.13:pitch):(id%2===0?.87:1.01)*[.96,1.04,1,.91,1.08][Math.abs(scene+Math.round(x))%5];
+  if(solo&&solo.until>when&&id>=60&&rank<6&&solo.until-when>.17)return;
   if(solo&&solo.until>now){
    solo.amp.gain.cancelScheduledValues(now);solo.amp.gain.setTargetAtTime(0,now,.021)
   }
   const src=ctx.createBufferSource(),amp=ctx.createGain(),until=when+len/speed;
-  src.buffer=bank[2];src.playbackRate.value=speed;
-  const volume=id<60?.55:.39;
+  src.buffer=bank[slot];src.playbackRate.value=speed;
+  const volume=id>=80?.61:id<60?.55:.43;
   amp.gain.setValueAtTime(0,when);
   amp.gain.linearRampToValueAtTime(volume,when+.006);
   amp.gain.setValueAtTime(volume,until-.04);amp.gain.linearRampToValueAtTime(0,until);
@@ -141,13 +143,13 @@ const clicks=(()=>{
  }
  function play(key,x,volume=1,rate=1,delay=0,back=false,duration=0){
   if(!ctx||mute||document.hidden||volume<=0)return;
-  const id=typeof key==='number'?0:key.startsWith("live/")?4:1,b=bank[id],now=ctx.currentTime;
+  const id=typeof key==='number'?0:key.startsWith("fx/")?5:key.startsWith("live/")?4:1,b=bank[id],now=ctx.currentTime;
   if(!b){
    const e=epoch;ready[id].then(buf=>{if(e===epoch&&buf&&ctx.currentTime-now<.22)play(key,x,volume,rate,delay,back,duration)});
    return
   }
   if(voices.size>21||volume<.16&&voices.size>10)return;
-  let span=id===4?[Number(key.slice(5))*2.5,2.47]:id?cuts[key]:[offsets[key],offsets[key+1]-offsets[key]-.008];
+  let span=id===5?effects[key.slice(3)]:id===4?[Number(key.slice(5))*2.5,2.47]:id?cuts[key]:[offsets[key],offsets[key+1]-offsets[key]-.008];
   if(!span)return;
   let [offset,len]=span;
   if(duration)len=Math.min(len,duration);
@@ -178,6 +180,11 @@ const clicks=(()=>{
  function hit(x,f,m,k,cue,back=false){
   if(mute||!ctx)return;
   if(!back&&cue==='brush'&&k===3&&f<.7)return; // carry noise comes from the travelled distance
+  if(cue?.startsWith("fx/")){
+   const volume=cl(Math.sqrt(f)*.43,.09,.68);
+   play(cue,x,volume,m,0,back);
+   return
+  }
   if(cue?.startsWith("voice/")){if(!back)say(cue,x);return}
   const now=ctx.currentTime,vol=cl(Math.sqrt(f)*.33,.105,.74),speed=cl(1.16/Math.sqrt(m),.55,1.65);
   lastX=x;

@@ -37,6 +37,31 @@ const test=ids=>{
  return {k,rigs,bricks,errors,result}
 }
 ;
+const checkScenes=ids=>{
+ const results=[],errors=[];
+ stage.renderer.render=(s,c)=>{s.updateMatrixWorld(true);c.updateMatrixWorld(true)};
+ const tick=n=>{for(let j=0;j<n;j++){
+  advance(A,0,false,false);stage.physics.step()
+ }draw(.05)};
+ for(const id of ids){
+  try{
+   const simulate=s=>{
+    watch=false;start(id,0);tick(8);
+    const ph=stage.physics,log=ph.stats();
+    A.misplay([2,null,1]);tick(s);
+    const during=ph.stats(),before=A.step,was=A.trouble;
+    A.misplay([4,1]);tick(155);
+    const after=ph.stats(),history=A.company.history;
+    return {before,was,after:after.launched,items:during.loose,saved:!A.trouble&&A.step===before,history}
+   }
+   const fast=simulate(62),slow=simulate(350);
+   results.push({id,fast,slow});
+   if(!slow.after||fast.after||!fast.saved||!slow.saved||!fast.was||!slow.was||!slow.history.some(h=>h[1]==='say'))errors.push([id,fast,slow])
+  }catch(e){errors.push([id,e.message,e.stack.slice(0,300)])}
+ }
+ return {k:results.length,errors,results}
+}
+;
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined,args:['--enable-unsafe-swiftshader']});
  try{
@@ -47,5 +72,8 @@ const test=ids=>{
   const {result,errors,k,rigs,bricks}=await page.evaluate(test,Array.from({length:60},(_,i)=>i+1));
   console.log({trials:k,rigs,bricks,maxGap:Math.max(...result.map(r=>r.gap)),errors});
   if(errors.length||k!==157||rigs!==97||bricks!==6753)process.exitCode=1
+  const reactions=await page.evaluate(checkScenes,Array.from({length:60},(_,i)=>i+1));
+  console.log({rescuePairs:reactions.k,errors:reactions.errors});
+  if(reactions.errors.length||reactions.k!==60)process.exitCode=1
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -19,11 +19,15 @@ Every stage has at least two linked moves. Seven have three. Try these first.
 
 Touch a face and wait for the answer. In the Pearl Court, lift the crown and brush an eye. The eye recoils and the crown changes course. Pull the two pearls into the claws and listen for the king. In The Interview each guest competes for the microphone.
 
-Drag a character or prop onto the wrong partner. Hold the pose for as long as you like. Pull the pulsing part away to rescue the cast, then continue from the last successful move. Every scene has its own pairing. See accidents.csv in the archive for the full list.
+Drag a character or prop onto the wrong partner. Listen for the warning. Rescue them immediately or wait about two seconds to see what else goes wrong. The second time you get less warning. Pull the pulsing part away to rescue the cast, then continue from the last successful move. Every scene has its own pairing. See accidents.csv in the archive for the full list.
 
 - [The Pearl Court](./#01A) Feed either diver into the claw on that side. Pull the diver out by the boots.
 - [One Ember Left](./#11A) Drop the ember on the red keeper. Pull him clear to put out the fire.
 - [The Interview](./#26B) Bring the outside guests together. Pull the microphone out of the argument.
+
+Pick the same person up twice in one take. Try a boot, an arm or the head. Change direction three times while holding someone. Watch the neighbors when a brick flies past. They can duck, shout a warning, or get hit themselves. Grabs, taps and collisions change each actor’s replies until the scene restarts.
+
+If the crab holds the diver too long, the crown pops off. In the interview the microphone flies out of the argument. After a rescue, essential pieces return so you can finish. Other debris can still be picked up and thrown. The extra moving parts require WebAssembly.
 
 A tap in empty space plays one short sound. Horizontal position selects the recording fragment and height sets pitch. The room falls silent between events. The title menu sound switch also controls voices and effects.
 
@@ -69,7 +73,7 @@ These are digital play scenes. The game supplies hand movement, timing, buoyancy
 
 ## Sound
 
-The cast uses original generated performances in troupe.mp3. Each scene has a closing line, with shorter shared reactions between gestures. critters.mp3 contains animal and movement Foley. air.mp3 is an original ambient performance. All three are served directly with the game. Browser sound starts after a user gesture.
+The cast uses original generated performances in troupe.mp3. Each scene has a closing line, with shorter shared reactions between gestures. critters.mp3 contains animal and movement Foley. air.mp3 is an original ambient performance. answer.mp3 adds 44 spoken reactions and 29 Foley cues cut from original generated sessions. Impact speed, piece shape and what the player did select the sounds. All recordings are served directly with the game. Browser sound starts after a user gesture.
 
 ## Credits
 

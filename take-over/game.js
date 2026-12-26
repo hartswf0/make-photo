@@ -315,6 +315,96 @@ function stuntSet(a,slots){
   for(const s of order)if(!map.has(s.name))map.set(s.name,transform(s.name,a.poses));
   return map
  }
+ // The physical consequences use the actual objects in the shot. A second
+ // accident cannot manufacture spare copies of parts still on the floor.
+ let callBack=false;
+ const cast=a.company,spills=[],surfaces=new Map();
+ const partOf=s=>!s.group.groups?'object':s.body===s.group.head.body?'head':s.body===s.group.groups[1][0].body||s.body===s.group.groups[2][0].body?'foot':s.body===s.group.body.body?'body':'arm';
+ const material=(s,part=partOf(s))=>{
+  if(part!=='object')return part;
+  const name=s.name.toLowerCase();
+  if(/wave|foam|water|tide|crest|^w[01]\d|cup|drink/.test(name))return 'wet';
+  if(/frost|ice|glass|lens|crystal|lamp|prize|jar|bowl/.test(name)||[33,34,35,36,40,41,42,43,45,46,47,57].includes(s.line[1]))return 'glass';
+  if(/gear|wheel|tire|bike|rim|roller|train|pulley|valve|pinion/.test(name))return 'metal';
+  if(/paper|dress|wing|cloth|cue|plume/.test(name))return 'cloth';
+  if(/crown|pearl|coin|penny|gold|brass|pipe/.test(name))return 'bright';
+  if(/plug|lamp|signal|lead|^line|ember|flame|fire|beacon/.test(name))return 'wire';
+  return s.half.length()>1.6?'heavy':'stud'
+ };
+ const contactBank={
+   head:['knock','bonk','squeak'],arm:['click','creak','windup'],foot:['step','stomp','run'],body:['knock','slam','scuff'],
+   metal:['ratchet','tools','clatter'],wet:['drip','gurgle','gurgle'],glass:['chink','tin','spill'],
+   cloth:['swipe','scuff','unzip'],bright:['ding','tin','chink'],wire:['click','snap','fizz'],
+   heavy:['bonk','slam','rumble'],stud:['click','snap','clatter']
+ };
+ function ring(hit,against,x,power){
+  const wet=[1,10,14,19,26,28,44,49,58].includes(a.i);
+  let key=material(hit);
+  if(against&&!against.group.groups&&['metal','glass','wet','wire'].includes(material(against)))key=material(against);
+  if(wet&&!against&&power>3)key='wet';
+  const options=contactBank[key],prev=surfaces.get(key);
+  const n=power>6?2:power>2.05?1:0;
+  if(prev&&a.t-prev.t<.29)return;
+  const k=prev&&prev.n===n&&a.t-prev.t<1.4?(n+1)%3:n,pan=cl(x,-6,6);
+  cast.fx(options[k],pan,cl(power*.21,.15,1.38),cl(1.24-hit.half.length()*.11+(blows%3)*.053,.76,1.38));
+  surfaces.set(key,{n:k,t:a.t})
+ }
+ a.scatter=(names,mode,side,number)=>{
+   const chosen=[];
+   for(const name of names){
+    const candidates=order.filter(s=>s.name===name&&!s.group.groups&&!s.hard&&s.group!==hand?.s.group);
+    candidates.sort((s,r)=>r.local.y-s.local.y||s.half.length()-r.half.length()||s.id-r.id);
+    if(candidates.length)chosen.push(candidates[0])
+   }
+   if(!chosen.length)return;
+   spills.push(...chosen.map((s,i)=>({s,t:a.t+.135*i,side:(i%2?-side:side)*(number%2?1:-1),mode})))
+ };
+ let launched=0;
+ function eject(map){
+  while(spills.length&&a.t>=spills[0].t){
+   const {s,mode,side}=spills.shift();
+   if(hand?.s.group===s.group)continue;
+   spawn(s.group,map);const b=s.body;
+   const vector={roll:[6.2,4.5,2.7],pop:[3.1,11,2.2],rain:[2.5,7.6,4.2],fan:[7.2,6.8,3.2]}[mode];
+   const p=vec(b.translation());
+   const force=new V(side*vector[0],vector[1],p.z>center.z+3?-vector[2]:vector[2]);
+   b.applyImpulse(force.multiplyScalar(b.mass()),true);
+   b.applyTorqueImpulse({x:.26*b.mass(),y:.12*side*b.mass(),z:-.56*side*b.mass()},true);
+   launched++;
+   cast.fx(mode==='roll'?'roll':'click',p.x,.52,1.26)
+  }
+ }
+ function flutter(){
+  for(const g of actors){
+   const f=a.cast[g.voice];if(!f)continue;
+   if(!g.live){f.at=null;continue}
+   const head=g.head.body;
+   f.at=head.translation().x;
+   const caught=hand?.s.group===g||snag?.g===g;
+   const age=a.t-g.when;
+   if(caught||age<.55||a.t<g.stir){
+    const power=caught?(age<.8?1.15:.54+.33*Math.cos(age*3.7)):age<.55?.76:.49;
+    for(let k=1;k<g.groups.length;k++){
+     if(k===3)continue;
+     const b=g.bodies[k],dir=axis(g.groups[k][0].relative,0).applyQuaternion(qof(b.rotation()));
+     const beat=Math.sin(13*age+g.index*2.2+(k%2)*Math.PI);
+     b.applyTorqueImpulse(dir.multiplyScalar(beat*power*(k>3?.081:.063)),true)
+    }
+   }
+   if(age>.62&&age<.69&&!caught&&f.hit>g.when-.14&&!g.rallied){
+    g.rallied=true;
+    const body=g.body.body;
+    body.applyImpulse({x:body.translation().x>0?-.7:.7,y:3,z:.22},true);
+    body.applyTorqueImpulse({x:.21,y:0,z:.61},true)
+   }
+   if(f.talk>0&&a.t>=f.talk&&a.t<f.end&&(caught||age<3)){
+    const dir=axis(g.head.relative,1).applyQuaternion(qof(head.rotation()));
+    head.applyTorqueImpulse(dir.multiplyScalar(.042*Math.sin(22*(a.t-f.talk))),true)
+   }
+  }
+ }
+
+
  function shape(s){
   let {x,y,z}=s.half;
   // Remove stud overlap on the bearing face and the recess between a leg
@@ -351,7 +441,7 @@ function stuntSet(a,slots){
  }
  function spawn(g,map){
   if(g.live)return;
-  g.live=true;g.when=a.t;g.bodies=[];moving.add(g);
+  g.live=true;g.rallied=false;g.when=a.t;g.bodies=[];moving.add(g);
   if(g.groups)falls++;else bust++;
   const pairs=g.groups||[g.parts],mask=g.groups?2<<g.index:1;
   for(const parts of pairs){
@@ -403,7 +493,7 @@ function stuntSet(a,slots){
  }
  function pointOn(b,local){return local.clone().applyQuaternion(qof(b.rotation())).add(vec(b.translation()))}
  function input([op,id,...args]){
-  if(op===0){reset();newStrike=false;return}
+  if(op===0){callBack=false;spills.length=0;cast.reset();reset();newStrike=false;return}
   if(op===1||op===5)newStrike=!a.trouble;
   if(op===4){
    if(sim){const map=poseMap();for(const g of moving)if(g.parts.some(s=>descends(s.name,id)))home(g,map)}
@@ -423,11 +513,14 @@ function stuntSet(a,slots){
    spawn(s.group,map);
    const b=s.body,target=new V(...args);
    const local=target.clone().sub(vec(b.translation())).applyQuaternion(qof(b.rotation()).invert());
-   hand={s,b,local,target};b.wakeUp()
-  }else if(op===2&&hand)hand.target.set(...args);
+   hand={s,b,local,target};b.wakeUp();
+   cast.hold(s.group.voice??-1,partOf(s),target.x);
+   cast.fx(({head:'knock',arm:'creak',foot:'squeak',body:'scuff'})[partOf(s)]||contactBank[material(s)][0],target.x,.75,1.13)
+  }else if(op===2&&hand){hand.target.set(...args);cast.steer(args[0])}
   else if(op===3&&hand){
    const {b,s,local}=hand;
    const v=new V(...args).clampLength(0,27);
+   cast.toss(s.group.voice??-1,v.length(),b.translation().x);
    if(v.length()>1.25){
     const boost=v.sub(vec(b.linvel()).multiplyScalar(.42)).clampLength(0,22);
     for(const body of s.group.bodies)body.applyImpulse(boost.clone().multiplyScalar(body.mass()*.82),true);
@@ -476,11 +569,26 @@ function stuntSet(a,slots){
  function step(){
   // Debris from a mishap may still be bouncing when the rescue ends.
   // Keep solving those contacts without replaying the same scripted beat.
-  if(a.trouble){newStrike=false;protectedUntil=a.t+.8}
-  if(a.i===1&&a.trouble&&!sim)startWorld(poseMap());
-  if(!sim||!moving.size&&!(a.i===1&&a.trouble))return;
+  if(a.trouble){callBack=true;newStrike=false;protectedUntil=a.t+.8}
+  if((a.i===1&&a.trouble||spills.length)&&!sim)startWorld(poseMap());
+  if(!sim||!moving.size&&!spills.length&&!(a.i===1&&a.trouble)){
+   for(const g of actors)if(g.voice>=0)a.cast[g.voice].at=null;
+   return
+  }
   const map=poseMap();
   if(a.i===1)winch(map);
+  // Rescue releases the magnetic catch for pieces needed by upcoming moves.
+  // Stray debris stays in play. A fresh throw still overrides the catch.
+  if(callBack&&!a.trouble){
+   callBack=false;
+   const required=a.handles.slice(a.step).flat();
+   for(const g of moving){
+    if(g===hand?.s.group||!g.parts.some(s=>descends(s.name,required)))continue;
+    home(g,map);
+    cast.fx('click',g.parts[0].local.x,.43,1.22)
+   }
+  }
+  eject(map);flutter();
   for(const s of order)if(s.mount){
    const m=map.get(s.name);
    if(s.previous?.equals(m))continue;
@@ -493,7 +601,7 @@ function stuntSet(a,slots){
   for(const g of moving)for(const b of g.bodies)b.prior=vec(b.linvel());
   sim.step(queue);
   const breakage=new Map();let accident=0;
-  let peak=0,struck,where,mass;
+  let peak=0,struck,other,where,mass;
   queue.drainContactForceEvents(e=>{
    let s=colliders.get(e.collider1()),t=colliders.get(e.collider2());
    if(!s?.body)[s,t]=[t,s];
@@ -508,7 +616,7 @@ function stuntSet(a,slots){
    const speed=s.body.prior?.clone().sub(t?.body?.prior||new V()).length()||0;
    if(speed<1.15&&impulse<3.5)return;
    if(impulse>peak){
-    peak=impulse;struck=t?.group.groups?t:s;where=s.body.translation().x;mass=s.body.mass()
+    peak=impulse;struck=t?.group.groups?t:s;other=struck===s?t:s;where=s.body.translation().x;mass=s.body.mass()
    }
    if(!t||t.hard||a.t-s.group.when<.085)return;
    if(newStrike&&!a.trouble&&!hand&&!a.held&&!a.finish&&impulse>1.3&&a.step<a.steps.length){
@@ -518,7 +626,8 @@ function stuntSet(a,slots){
      if(is(s,left)&&is(t,right)||is(s,right)&&is(t,left))accident=side
     }
    }
-   if(a.t<protectedUntil&&t.group.parts.some(p=>descends(p.name,a.pair(a.side))))return;
+   if(!a.trouble&&!newStrike&&t.group.parts.some(p=>a.handles.slice(a.step).some(h=>descends(p.name,h))))return;
+   if(a.t<protectedUntil&&t.group.parts.some(p=>descends(p.name,a.pair(a.side))||a.handles.slice(a.step).some(h=>descends(p.name,h))))return;
    if(t.body||moving.size>=25||s.group===snag?.g||a.trouble&&descends(t.name,a.pair(a.side)))return;
    const amount=Math.max(speed,vec(s.body.linvel()).length());
    if(amount<3.3&&impulse<9)return;
@@ -538,11 +647,15 @@ function stuntSet(a,slots){
   }
   if(peak>.84&&a.t-lastSound>.142){
    lastSound=a.t;blows++;
-   const person=struck.group.groups;
-   if(person&&peak>2.7&&a.t-lastYelp>1.15&&struck.group.voice>=0){
-    lastYelp=a.t;
-    a.respond(struck.group.voice,where>0?-1:1,cl(peak/9,.48,1.1),2)
-   }else a.hit(where,cl(peak*.31,.3,2.5),cl(mass,.46,2),peak>3?3:2,person?'thump':mass>1.3?'latch':'pin')
+   ring(struck,other,where,peak);
+   if(struck.group.groups&&peak>2.7&&a.t-lastYelp>.74){
+    lastYelp=a.t;struck.group.stir=a.t+.41;if(struck.group.voice>=0)a.cast[struck.group.voice].hit=a.t;
+    cast.impact(struck.group.voice,where,cl(peak/9,.43,1.22))
+   }
+  }
+  if(breakage.size){
+   const people=[...breakage.keys()].filter(g=>g.groups);
+   cast.spread(people[0]?.voice??struck?.group.voice??-1,where??0,people.length,breakage.size-people.length)
   }
   for(const [g,{t,delta}] of breakage){
    if(moving.size>=25||a.trouble&&g.parts.some(s=>descends(s.name,a.pair(a.side))))continue;
@@ -608,7 +721,7 @@ function stuntSet(a,slots){
   let gap=0,sleep=0;
   for(const p of pins)gap=Math.max(gap,pointOn(p.base,p.u).distanceTo(pointOn(p.b,p.v)));
   for(const g of moving)if(g.bodies.every(b=>b.isSleeping()))sleep++;
-  return {hung:!!snag,actors:actors.length,loose:moving.size,sleep,falls,bust,blows,gap,joints:pins.length,grab:hand?.s.id}
+  return {launched,hung:!!snag,actors:actors.length,loose:moving.size,sleep,falls,bust,blows,gap,joints:pins.length,grab:hand?.s.id}
  }
  return {input,paint,step,reset,snapshot,pick,target,stats,socket,byID,actors,slots,get active(){return !!moving.size}}
 }
@@ -1114,7 +1227,7 @@ function lift(e){
   return
  }
  if(ph){
-  const open=!!(ph.loose||!g||g.toy);
+  const open=!!(!g||g.toy||ph.loose&&stage.physics.socket(ph.slot,g.roots));
   finger.physical={...ph,since:e.timeStamp,press:A.t,open};
   const roots=A.handles[A.step];
   if(roots&&stage.physics.socket(ph.slot,roots)){
