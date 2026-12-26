@@ -381,5 +381,5 @@ const clicks=(()=>{
  }
  for(let type of ['pointerdown','touchend','keydown','click'])addEventListener(type,wake,{capture:true,passive:true});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();ctx?.suspend().catch(()=>{})}else if(ctx&&!mute)wake()});
- return {isEcho,wake,prepareTalk,language,lips,get audible(){return !mute},stopSpeech(){generation++;if(ctx){hush(lead,ctx.currentTime);hush(solo,ctx.currentTime)}lead=solo=null},enter,play,booth,speaking,remaining,air,hit,travel,end,stop,label,toggle}
+ return {rememberCue,isEcho,wake,prepareTalk,language,lips,get audible(){return !mute},stopSpeech(){generation++;if(ctx){hush(lead,ctx.currentTime);hush(solo,ctx.currentTime)}lead=solo=null},enter,play,booth,speaking,remaining,air,hit,travel,end,stop,label,toggle}
 })();

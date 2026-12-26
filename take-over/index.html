@@ -1,7 +1,7 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>Take Over · 60 Playable Worlds</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><link rel="preload" as="image" href="bricklash.webp"><title>BRICKLASH · 60 Worlds That Talk Back</title>
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:#101820;color:#fff;font:15px system-ui;overflow:hidden}
+body{margin:0;background:#101820;color:#fff;font:15px system-ui,Arial,sans-serif;overflow:hidden}
 #wrap{position:relative;width:100%;height:100vh;height:100dvh;min-height:300px;isolation:isolate;overflow:hidden}
 canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
 button{font:bold 11px ui-monospace,monospace;text-transform:uppercase;letter-spacing:.04em;color:inherit;min-width:42px;min-height:44px;background:none;border:0;padding:0 9px;cursor:pointer;text-shadow:0 2px 5px #07131a}
@@ -12,7 +12,7 @@ footer{bottom:0;padding-bottom:max(3px,env(safe-area-inset-bottom))}
 button{pointer-events:auto;touch-action:manipulation}
 #goal{font:500 clamp(18px,3.15vmin,32px)/1.13 Georgia,serif;position:absolute;text-shadow:0 2px 5px #000a;bottom:max(53px,11%);left:50%;transform:translateX(-50%);width:min(93%,650px);text-align:center;pointer-events:none;text-wrap:balance}
 #job{font:bold clamp(10px,2.54vw,13px) ui-monospace,monospace;letter-spacing:.04em;text-transform:uppercase;text-shadow:0 2px 5px #0008;pointer-events:auto}
-#film{font:20px system-ui}#mode{white-space:nowrap}#mode.on{color:#94ffce}
+#film{font:20px system-ui,Arial,sans-serif}#mode{white-space:nowrap}#mode.on{color:#94ffce}
 #go{font-size:16px}#rig{font-size:11px}#pin{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;pointer-events:none;gap:7px}
 #pin b{width:10px;height:10px;border-radius:50%;border:1px solid #f3f5eea0;box-shadow:0 1px 3px #0008}
 #pin b.f{background:#ffc054;border-color:#ffe49f}
@@ -23,15 +23,15 @@ button{pointer-events:auto;touch-action:manipulation}
 #world{position:absolute;inset:0;pointer-events:none}
 #set{position:absolute;inset:0;background:linear-gradient(180deg,#040d1844,transparent 23%,transparent 61%,#03091533 72%,#020916ed)}
 #goal{bottom:max(71px,12%);font-size:clamp(19px,3.55vmin,34px);max-width:680px}
-#action{position:absolute;bottom:max(48px,8%);text-align:center;width:100%;font:600 12px system-ui;letter-spacing:.02em;text-shadow:0 2px 5px #000;pointer-events:none;color:#ffeca9}
+#action{position:absolute;bottom:max(48px,8%);text-align:center;width:100%;font:600 12px system-ui,Arial,sans-serif;letter-spacing:.02em;text-shadow:0 2px 5px #000;pointer-events:none;color:#ffeca9}
 #hand.on,#mode.on{color:#83ffd3;text-decoration:underline;text-underline-offset:6px}
 header span{display:flex}#job{padding:0;text-align:left}
 #tray{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(12,minmax(0,1fr));padding-top:max(14px,env(safe-area-inset-top));padding-bottom:max(14px,env(safe-area-inset-bottom))}
-#tray button{font:600 clamp(10px,1.6vmin,14px) system-ui;text-transform:none;line-height:1.1}
+#tray button{font:600 clamp(10px,1.6vmin,14px) system-ui,Arial,sans-serif;text-transform:none;line-height:1.1}
 @media(max-height:540px){#tray{grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(6,1fr)}#goal{bottom:47px;font-size:17px}#action{bottom:27px;font-size:11px}#pin{display:none}}
 @media(max-width:375px){header span button{padding:0 5px;min-width:33px}#job{font-size:9px}}
 #tray{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:42px repeat(10,minmax(0,1fr)) 44px;gap:4px;backdrop-filter:blur(13px);background:#111c26f7}
-#tray button[data-i]{font:600 clamp(10px,1.5vmin,15px)/1.08 system-ui;grid-column:span 2;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#fdfaf5;background:#ffffff0f}
+#tray button[data-i]{font:600 clamp(10px,1.5vmin,15px)/1.08 system-ui,Arial,sans-serif;grid-column:span 2;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#fdfaf5;background:#ffffff0f}
 #tray [data-i] b{font:600 10px monospace;color:#acbfcc}
 #tray [data-i].here{background:#ffcd50;color:#15202b}
 #tray [data-i].here b{color:#64430b}#tray [data-i].done::after{content:'●';position:absolute;top:4px;right:6px;font-size:9px;color:#6dc9aa}
@@ -62,43 +62,31 @@ footer{background:linear-gradient(transparent,#04132050);padding-bottom:max(7px,
 #utility #groupBtn{color:#74ffcf}
 #utility button.utility{padding:0 1px;min-width:0;line-height:1.1}
 #casting{position:absolute;inset:0;z-index:10;background:#08222e;overflow:hidden}
-#cover{position:absolute;inset:0;background:linear-gradient(#002b36a8,transparent 26%,transparent 53%,#04222ec9 73%,#041924 97%),url('cast.jpg') center 47% / auto max(100%,154vw) no-repeat;background-color:#168897}
-#call{position:relative;height:100%;display:flex;align-items:center;justify-content:space-between;flex-direction:column;padding:max(6dvh,env(safe-area-inset-top)) 0 max(5dvh,env(safe-area-inset-bottom))}
-#call h1{font:1000 min(13vw,7.4dvh)/.88 system-ui;letter-spacing:-.055em;transform:rotate(-4deg);text-align:center;color:#fff5ce;text-shadow:0 .057em #0f2333,0 .09em #0f2333,0 .16em .2em #002c3d89;margin:0}
-#call h1 span{font-size:1.32em;color:#ffd138}
-#roster{width:min(84%,358px);display:grid;gap:9px}
 #entry,#roll{display:flex;align-items:center;background:#081827eb;border-radius:17px;box-shadow:0 4px #03101a}
 #entry{border:1px solid #ffffff70}
-#nick{user-select:text;-webkit-user-select:text;min-width:0;flex:1;outline:none;border:none;background:none;font:600 16px system-ui;color:white;padding:13px 0 13px 15px}
+#nick{user-select:text;-webkit-user-select:text;min-width:0;flex:1;outline:none;border:none;background:none;font:600 16px system-ui,Arial,sans-serif;color:white;padding:13px 0 13px 15px}
 #nick::placeholder{color:#edf7ffbe;font-weight:400}
 #entry:focus-within{border-color:#54ffd4}
 #entry #plus{font-size:26px;min-width:48px;color:#54ffd4}
 #names{display:flex;flex-wrap:wrap;gap:5px;max-height:min(18dvh,146px);overflow:auto;justify-content:center}
-#names button{font:800 15px system-ui;letter-spacing:0;text-transform:none;color:#072437;text-shadow:none;min-height:36px;border-radius:18px;overflow-wrap:anywhere}
-#roll{justify-content:center;gap:11px;font:1000 22px system-ui;letter-spacing:1px;color:#04252d;text-shadow:none;background:#52ffd0;min-height:59px;box-shadow:0 5px #149f89,0 8px #001620}
+#names button{font:800 15px system-ui,Arial,sans-serif;letter-spacing:0;text-transform:none;color:#072437;text-shadow:none;min-height:36px;border-radius:18px;overflow-wrap:anywhere}
+#roll{justify-content:center;gap:11px;font:1000 22px system-ui,Arial,sans-serif;letter-spacing:1px;color:#04252d;text-shadow:none;background:#52ffd0;min-height:59px;box-shadow:0 5px #149f89,0 8px #001620}
 #roll i{border-left:16px solid;border-top:10px solid transparent;border-bottom:10px solid transparent}
 #roll:active{transform:translateY(3px)}
 #intro,#skip,.rolling #call,.rolling #cover{display:none}
 .rolling #intro{display:block;position:absolute;width:100%;height:100%;object-fit:contain;inset:0;background:#05232d}
 .rolling #skip{display:block;position:absolute;right:4%;bottom:max(4%,env(safe-area-inset-bottom));background:#081827cc;border-radius:50%;width:48px;height:48px;font-size:15px}
-@media(orientation:landscape){#cover{background-size:cover,auto 142%;background-position:center,18% 48%}#call{width:50%;margin-left:auto;justify-content:center;gap:7vh;background:linear-gradient(90deg,transparent,#062334 24%)}#call h1{font-size:9vh}#roster{width:min(76%,335px)}}
-@media(max-height:480px){#roster{gap:5px}#call{gap:3vh}#roll{min-height:48px}#names{max-height:14vh}}
-@media(max-height:530px){#casting:has(#nick:focus) #call{justify-content:flex-end;padding-bottom:16px}}
-@media(max-height:530px){#casting:has(#nick:focus) h1{display:none}}
-@media(max-height:530px){#casting:has(#nick:focus) #roster{max-height:90%;overflow:auto;padding-bottom:9px}}
-@media(max-height:530px){#casting:has(#nick:focus) #names{max-height:28dvh}}
-
 .signing header,.signing footer,.signing #goal,.signing #action{visibility:hidden}
 .rush #mode,.rush #hand{position:relative}
-.rush #mode::after,.rush #hand::after{content:"＋50";position:absolute;left:50%;transform:translateX(-50%);bottom:-4px;color:#ffdb4a;font:900 10px system-ui;text-shadow:0 1px 3px black}
+.rush #mode::after,.rush #hand::after{content:"＋50";position:absolute;left:50%;transform:translateX(-50%);bottom:-4px;color:#ffdb4a;font:900 10px system-ui,Arial,sans-serif;text-shadow:0 1px 3px black}
 #startRow{display:grid;grid-template-columns:106px 1fr;gap:9px}
-#pepper{display:flex;align-items:center;justify-content:center;gap:4px;background:#081827f5;border:1px solid #ffffff65;border-radius:17px;box-shadow:0 4px #03101a;color:#fff4d8;font:900 14px system-ui;line-height:1.12}
-#pepper svg{color:#ff5b45}#pepper small{display:block;font:bold 10px system-ui;letter-spacing:.03em}
+#pepper{display:flex;align-items:center;justify-content:center;gap:4px;background:#081827f5;border:1px solid #ffffff65;border-radius:17px;box-shadow:0 4px #03101a;color:#fff4d8;font:900 14px system-ui,Arial,sans-serif;line-height:1.12}
+#pepper svg{color:#ff5b45}#pepper small{display:block;font:bold 10px system-ui,Arial,sans-serif;letter-spacing:.03em}
 #pepper[aria-pressed=true],#utility #heatBtn[aria-pressed=true]{background:#a71c2b;color:white;border-color:#ffb14a}
 #utility #heatBtn{color:#ffb26a}
 @media (max-width:370px){#tray #utility button.utility{font-size:9px}}
 #mic,#comeback,#heard{position:absolute;left:50%;transform:translateX(-50%);border:1px solid #ffffff60;border-radius:24px;background:#041725e8;box-shadow:0 3px 0 #04111d;z-index:2}
-#mic{bottom:max(7px,env(safe-area-inset-bottom));color:#65ffd5;gap:5px;padding:0 11px;font:900 11px system-ui;letter-spacing:.04em}
+#mic{bottom:max(7px,env(safe-area-inset-bottom));color:#65ffd5;gap:5px;padding:0 11px;font:900 11px system-ui,Arial,sans-serif;letter-spacing:.04em}
 #mic:not([hidden]),#comeback:not([hidden]){display:flex;align-items:center;justify-content:center}
 #mic[aria-pressed=true]{color:#ffce60}
 #mic.listening{color:#fff;background:#a71937;border-color:#ff8597}
@@ -110,28 +98,110 @@ footer{background:linear-gradient(transparent,#04132050);padding-bottom:max(7px,
 #comeback{width:min(94%,380px);bottom:max(67px,15dvh);padding:3px 6px 3px 15px;z-index:3;flex-wrap:wrap;line-height:1.2}
 #comeback:has(input:not([hidden])){top:max(8px,env(safe-area-inset-top));bottom:auto;padding-top:8px;background:#061523}
 #comeback:has(input:not([hidden])) #hear{flex-basis:100%}
-#comeback button{color:#65ffd5;font:800 13px system-ui}#comeback #endMic{color:white;font-size:24px}
-#hear{flex:1;font:650 13px system-ui}
-#retort::placeholder{color:#d0e6ee}#retort{font:16px system-ui;flex:1 1 110px;min-width:75px;user-select:text;-webkit-user-select:text;color:white;background:none;border:none;padding:8px 0}
-#heard{bottom:21%;color:#ffe179;font:850 18px system-ui;padding:5px 14px;pointer-events:none;text-align:center;width:max-content;max-width:85%}
+#comeback button{color:#65ffd5;font:800 13px system-ui,Arial,sans-serif}#comeback #endMic{color:white;font-size:24px}
+#hear{flex:1;font:650 13px system-ui,Arial,sans-serif}
+#retort::placeholder{color:#d0e6ee}#retort{font:16px system-ui,Arial,sans-serif;flex:1 1 110px;min-width:75px;user-select:text;-webkit-user-select:text;color:white;background:none;border:none;padding:8px 0}
+#heard{bottom:21%;color:#ffe179;font:850 18px system-ui,Arial,sans-serif;padding:5px 14px;pointer-events:none;text-align:center;width:max-content;max-width:85%}
 @media(orientation:landscape){#mic{bottom:2px}#comeback{bottom:52px}}
 @media(max-width:350px){footer button{padding:0 3px;min-width:35px}#mic{padding:0 6px}}
-</style></head><body><main id="wrap"><canvas id="world" aria-hidden="true"></canvas><canvas id="set" aria-label="Drag the lit bricks into place or hold an arrow and press Space"></canvas><header><button id="job" aria-label="Choose one of sixty scenes"></button><span><button id="mode" aria-label="Start or stop local head tracking">Head</button><button id="hand" aria-label="Start or stop hand tracking">Hand</button><button id="film" aria-label="Watch film or take over">▶</button></span></header><div id="action"></div><div id="goal" role="status">Building the first set…</div><footer><div><button id="back" aria-label="Previous game">◀</button><button id="rig" aria-label="Change viewing angle">Cerebro</button></div><div id="pin"><b></b><b></b></div><div><button id="go" aria-label="Retry">↻</button><button id="next" aria-label="Next game">▶</button></div></footer><button type="button" id="mic" hidden aria-pressed="false" aria-label="Enable open mic for all turns. Browser may process audio online. Players may be quoted."><svg aria-hidden="true" width="17" height="22" viewBox="0 0 20 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="6" y="2" width="8" height="13" rx="4" fill="currentColor"/><path d="M2 11a8 8 0 0 0 16 0M10 19v3M6 22h8"/></svg><span id="micName">Mic</span></button>
+#casting{background:#ffc400;color:#17121c}
+#cover{position:absolute;inset:0;background-image:radial-gradient(#b768171f 1px,transparent 1.6px);background-size:6px 6px;pointer-events:none}
+#call{position:relative;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;justify-items:center;padding:max(2.6dvh,env(safe-area-inset-top)) 0 max(6px,env(safe-area-inset-bottom))}
+#mast{text-align:center;z-index:1;width:min(96vw,58dvh,600px);transform:rotate(-3deg);pointer-events:none}
+#mast strong{font:1000 clamp(11px,1.56dvh,18px) system-ui,Arial,sans-serif;letter-spacing:.13em}
+#mast h1{margin:0;line-height:0}
+#art{align-self:stretch;width:100%;background:url('bricklash.webp') center / contain no-repeat;mask-image:linear-gradient(transparent,#000 6% 94%,transparent);margin:-1dvh 0}
+#roster{width:min(92vw,430px);display:grid;gap:8px;position:relative;z-index:1}
+#rules{text-align:center;text-wrap:balance;font:850 clamp(15px,2dvh,20px)/1.14 system-ui,Arial,sans-serif;letter-spacing:-.03em;padding:2px 8px}
+#rules b{display:block;font:650 .87em/1.45 system-ui,Arial,sans-serif;letter-spacing:0}
+#entry,#roll,#pepper{border:3px solid #17121c;box-shadow:0 4px #17121c;border-radius:13px;text-shadow:none}
+#entry{background:#fff9e7}
+#entry #plus,#nick{color:#17121c;text-shadow:none}
+#entry #plus{font-weight:900;font-size:26px;border-left:2px solid #17121c}
+#nick::placeholder{color:#564d48;font-weight:550}
+#entry:focus-within{outline:3px solid #fff}
+#names:empty{display:none}
+#names button{border:2px solid #17121c}
+#startRow{grid-template-columns:34% 1fr;gap:10px;margin-top:4px}
+#roll{background:#1defd3;color:#181420;letter-spacing:-.02em;font:1000 25px system-ui,Arial,sans-serif;min-height:57px}
+#pepper{background:#17121c;color:#fff;box-shadow:0 4px #79480c;font-size:14px;padding:0}
+#pepper small{font:650 10px system-ui,Arial,sans-serif;letter-spacing:0;text-transform:none}
+#pepper svg{color:#48e9c8}
+#pepper[aria-pressed=true]{background:#be1724;border-color:#17121c}
+#pepper[aria-pressed=true] svg{color:#ffb245}
+#how{min-height:40px;letter-spacing:.035em;text-shadow:none;font:850 12px system-ui,Arial,sans-serif}
+#skip{color:white}
+#jolt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:9px;letter-spacing:0;padding:0 4px}
+#jolt.ready,#jolt.hit{color:#ffda5c}
+#job{max-width:calc(100% - 205px)}
+#quip{position:absolute;top:max(21%,112px);left:50%;transform:translateX(-50%) rotate(-1deg);width:max-content;max-width:min(92%,480px);background:#fff9df;color:#160e1b;border:2.5px solid #14121d;box-shadow:2px 3px #14121d;border-radius:13px;padding:11px 13px 8px;font:800 clamp(16px,2.3vmin,22px)/1.14 system-ui,Arial,sans-serif;text-align:center;letter-spacing:-.018em;text-wrap:balance;pointer-events:none}
+#quip:after{content:"";position:absolute;left:28%;bottom:-9px;background:#fff9df;width:14px;height:14px;border:solid #14121d;border-width:0 3px 3px 0;transform:skew(-20deg) rotate(45deg)}
+#speaker{position:absolute;left:8px;top:-13px;background:#15111d;color:#ffcf36;padding:3px 7px;border-radius:5px;font:900 11px system-ui,Arial,sans-serif;text-transform:uppercase;letter-spacing:.045em;white-space:nowrap}
+#aimMeter{position:absolute;bottom:max(116px,19%);left:50%;transform:translateX(-50%);height:11px;width:min(195px,46%);border:2px solid white;background:#0b1c27;border-radius:10px;pointer-events:none}
+#aimMeter:before{content:'';position:absolute;inset:0 0 0 76%;background:#88ffcb73;border-radius:3px}
+#aimMeter b{display:block;height:100%;background:#ffd94b;border-radius:6px;width:var(--distance)}
+#aimMeter.locked b{background:#37ffab}
+#aimMeter.lost{opacity:.45}
+#aimMeter.lost b{width:0}
+#wrap:has(#aimMeter:not([hidden])) #goal{font:700 16px system-ui,Arial,sans-serif;bottom:max(76px,12%)}
+#wrap:has(#aimMeter:not([hidden])) #action{font-weight:800;font-size:14px}
+@media(max-height:670px){#roster{gap:5px}#roll{min-height:47px}#how{min-height:36px}#rules{font-size:14px}#nick{padding-block:10px}}
+@media(orientation:landscape){
+ #call{grid-template-columns:49% 51%;grid-template-rows:minmax(0,1fr) auto;align-items:end;padding:1dvh 0}
+ #mast{grid-column:2;align-self:end;width:min(47vw,66dvh);margin-bottom:2dvh}
+ #art{grid-column:1;grid-row:1/3;background-size:contain;margin:0}
+ #roster{grid-column:2;width:min(46vw,435px);align-self:start;margin-bottom:clamp(0px,calc(20dvh - 76px),15dvh)}
+ #names{max-height:11dvh}
+ #quip{top:68px;left:12px;transform:none;max-width:33%;font-size:14px}
+ #aimMeter{bottom:98px}
+}
+@media(max-height:390px){#mast{width:min(44vw,60dvh)}#mast strong{font-size:10px}#how{min-height:30px}#roster{gap:3px}#rules{font-size:13px}#names:not(:empty)~#how{display:none}#call:has(#names:not(:empty)) #mast strong{display:none}}
+@media(max-height:540px){#casting:has(#nick:focus) #mast{visibility:hidden}#casting:has(#nick:focus) #roster{max-height:85dvh;overflow:auto;padding-bottom:5px}}
+@media(prefers-reduced-motion:no-preference){
+ #mast{animation:slam .38s cubic-bezier(.2,.8,.35,1.35) both}
+ @keyframes slam{from{transform:translateY(-30px) scale(1.28) rotate(-8deg);opacity:0}}
+ #quip{animation:popin .19s ease-out both}
+ @keyframes popin{from{scale:.93;opacity:0}}
+}
+#art{margin:0;mask-image:none}
+@media(orientation:portrait){#art{background-size:min(100%,56dvh);mask-image:linear-gradient(transparent,#000 5% 95%,transparent)}}
+@media(orientation:landscape){#call{grid-template-rows:1fr 1fr;align-content:center}#art{grid-row:1/-1}#mast{width:min(47vw,84dvh)}#roster{margin-bottom:0}#call:has(#names:not(:empty)) #mast{width:min(43vw,60dvh)}}
+@media(max-height:370px){#mast{width:min(48vw,66dvh)}#mast strong{display:none}#how{min-height:32px}#rules{line-height:1.1}#names button{min-height:28px}}
+@media(max-width:370px){#job{max-width:calc(100% - 165px)}#jolt{padding:0}}
+#casting.loading #roll{font-size:0;gap:0}#casting.loading #roll i{display:none}#casting.loading #roll:after{content:'Building…';font-size:18px}
+#casting.loading #how{visibility:hidden}
+@media(orientation:portrait){#art{background-size:contain}}
+</style></head><body><main id="wrap"><canvas id="world" aria-hidden="true"></canvas><canvas id="set" aria-label="Drag the lit bricks into place or hold an arrow and press Space"></canvas><header><button id="job" aria-label="Choose one of sixty scenes"></button><span><button id="jolt" title="Shake the phone or tap to scatter bricks" aria-label="Shake the set"><svg width="24" height="22" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><rect x="8" y="3" width="12" height="18" rx="2" transform="rotate(15 14 12)"/><path d="M5 4 2 8l2 3-3 4M24 8l-1 4 3 3-3 5"/></svg>Shake</button><button id="mode" aria-label="Start or stop local head tracking">Head</button><button id="hand" aria-label="Start or stop hand tracking">Hand</button><button id="film" aria-label="Watch film or take over">▶</button></span></header><div id="quip" role="status" hidden><strong id="speaker"></strong><span id="words"></span></div>
+<div id="aimMeter" hidden><b></b></div><div id="action"></div><div id="goal" role="status">Building the first set…</div><footer><div><button id="back" aria-label="Previous game">◀</button><button id="rig" aria-label="Change viewing angle">Cerebro</button></div><div id="pin"><b></b><b></b></div><div><button id="go" aria-label="Retry">↻</button><button id="next" aria-label="Next game">▶</button></div></footer><button type="button" id="mic" hidden aria-pressed="false" aria-label="Enable open mic for all turns. Browser may process audio online. Players may be quoted."><svg aria-hidden="true" width="17" height="22" viewBox="0 0 20 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="6" y="2" width="8" height="13" rx="4" fill="currentColor"/><path d="M2 11a8 8 0 0 0 16 0M10 19v3M6 22h8"/></svg><span id="micName">Mic</span></button>
 <form id="comeback" hidden autocomplete="off">
 <span role="status" id="hear"></span><input id="retort" type="text" aria-label="Your comeback" placeholder="Talk back…" maxlength="140" enterkeyhint="send" autocomplete="off"><button id="say">Say</button><button id="endMic" type="button" aria-label="Cancel microphone">×</button>
 </form><span id="heard" hidden></span>
 <nav id="tray"><button class="tab">A · Worlds</button><button class="tab">B · Working life</button><div id="utility"></div></nav><section id="casting" hidden aria-label="Pass the Phone">
  <div id="cover"></div>
  <div id="call">
-  <h1>PASS THE<br><span>PHONE!</span></h1>
+  <div id="mast"><strong>PASS THE PHONE &nbsp; ★ &nbsp; 60 WORLDS</strong>
+<h1 aria-label="Bricklash"><svg aria-hidden="true" viewBox="0 0 450 100" width="100%"><g transform="translate(18 6) skewX(-8)" style="stroke-linejoin:round;font:1000 89px system-ui,Arial,sans-serif;letter-spacing:-4px">
+<text y="81" textLength="420" lengthAdjust="spacingAndGlyphs" stroke="#15111b" stroke-width="10">BRICKLASH</text>
+<text y="74" textLength="420" lengthAdjust="spacingAndGlyphs" fill="#fffae9" stroke="#15111b" stroke-width="9" paint-order="stroke">BRICK<tspan fill="#27eee0">LASH</tspan></text></g></svg></h1></div>
+<div id="art" aria-hidden="true"></div>
   <form id="roster" autocomplete="off">
+   <div id="rules">Drag the glowing brick. <b>Miss three times or run out of time? Pass it.</b></div>
    <div id="names"></div>
    <div id="entry"><input id="nick" enterkeyhint="next" maxlength="90" spellcheck="false" placeholder="Player names (optional)" aria-label="Player names, separated by commas"><button id="plus" type="submit" aria-label="Add player">+</button></div>
-   <div id="startRow"><button id="pepper" type="button" aria-pressed="false" aria-label="Spicy mode, adult language, off"><svg width="23" height="23" viewBox="0 0 28 28" aria-hidden="true"><path fill="currentColor" d="M4 22Q12 20 13 11C15 4 25 7 23 14Q20 24 4 24Q1 24 4 22Z"/><path fill="none" stroke="#5fffc7" stroke-width="3" stroke-linecap="round" d="M19 9Q21 3 26 3"/><path fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" d="M16 12Q15 16 13 18"/></svg><span>Spicy<small>18+ · OFF</small></span></button>
-   <button type="button" id="roll" aria-label="Play intro and start"><i></i>Play</button></div>
+   <div id="startRow"><button id="pepper" type="button" aria-pressed="false" aria-label="Spicy mode, adult language, off"><svg width="23" height="23" viewBox="0 0 28 28" aria-hidden="true"><path fill="currentColor" d="M4 22Q12 20 13 11C15 4 25 7 23 14Q20 24 4 24Q1 24 4 22Z"/><path fill="none" stroke="#5fffc7" stroke-width="3" stroke-linecap="round" d="M19 9Q21 3 26 3"/><path fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" d="M16 12Q15 16 13 18"/></svg><span>Clean<small>All ages</small></span></button>
+   <button type="button" id="roll" aria-label="Start playing"><i></i>Start</button></div>
+    <button id="how" type="button">&#9654;&#xfe0e; &nbsp; Watch the crab explain</button>
   </form>
  </div>
  <video id="intro" playsinline preload="none" aria-label="The crab explains the game"></video>
  <button id="skip" aria-label="Skip intro">▶▶</button>
 </section>
-</main><script src="three.min.js"></script><script src="contact.js?v=open21"></script><script src="machines.js?v=company19"></script><script src="game.js?v=open21"></script></body></html>
+</main><script>
+(()=>{const q=new URLSearchParams(location.search);
+ if(['quick','film','classic','free','solo'].some(k=>q.has(k)))return;
+ const gate=document.getElementById('casting');
+ gate.hidden=false;gate.classList.add('loading');
+ document.getElementById('roster').inert=true;
+ window.addEventListener('error',()=>{if(gate.classList.contains('loading'))gate.hidden=true},{once:true});
+})();
+</script><script src="three.min.js"></script><script src="contact.js?v=lash25"></script><script src="machines.js?v=company19"></script><script src="hecklers.js?v=lash25"></script><script src="jolt.js?v=lash25"></script><script src="game.js?v=lash25"></script></body></html>
