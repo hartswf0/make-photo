@@ -20,4 +20,4 @@
    else if(n==='land'){noise(a,{f:180,to:70,type:'lowpass',d:.13,g:.5});dust(a,3,0)}
    else if(n==='foot'&&a.name==='Deer'&&x>.4)noise(a,{f:200,to:80,type:'lowpass',d:.07,g:.24,L:18})};let said2=0;
   const heard=(u,name,i,n,d)=>{const a=A[i|0];if(a&&a.name===name&&typeof n==='string'&&Number.isFinite(+d))a.puppet(n,clamp(+d,.2,30))};
-  return{all:A,heard,who:n=>A.filter(a=>a.name===n)}})():null;
+  return{all:A,heard,noise,who:n=>A.filter(a=>a.name===n)}})():null;

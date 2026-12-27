@@ -1,7 +1,7 @@
 import math,random,json,base64,struct,collections,sys
 from ld import part,title,author
 P=.4   # a plate is .4 of a stud
-C=dict(nougat=0xA9764B,rust=0x7A4424,spot=0xA9764B,dktan=0x8E7A5C,tan=0xDBC495,white=0xF2F0E8,black=0x1B1A1D,dgray=0x5F6367,lgray=0x9CA1A3,vlg=0xC9CDCB,pink=0xE79A9A,rose=0xC96A70,red=0xA3262C,dbrown=0x3B2A20,bone=0xE8DCC0,gold=0xC08A35,sand=0xB9A98B)
+C=dict(nougat=0xA9764B,rust=0x7A4424,spot=0xA9764B,dktan=0x8E7A5C,tan=0xDBC495,white=0xF2F0E8,black=0x1B1A1D,dgray=0x5F6367,lgray=0x9CA1A3,vlg=0xC9CDCB,pink=0xE79A9A,rose=0xC96A70,red=0xA3262C,dbrown=0x3B2A20,bone=0xE8DCC0,gold=0xC08A35,sand=0xB9A98B,fur=0x74767A,fur2=0x63656A,fur3=0x85878A,cream=0xEADDB6,orange=0xE0701E,can2=0xF4EBD2,glow=0xEFF0B4,frill=0xA8957A,old=0xD9CBA0)
 ROT={0:(1,0,0,0,1,0,0,0,1),1:(0,0,1,0,1,0,-1,0,0),2:(-1,0,0,0,1,0,0,0,-1),3:(0,0,-1,0,1,0,1,0,0)}
 def mul(a,b):return tuple(sum(a[i*3+k]*b[k*3+j] for k in range(3)) for i in range(3) for j in range(3))
 def rx(a):c,s=math.cos(a),math.sin(a);return(1,0,0,0,c,-s,0,s,c)
@@ -236,6 +236,90 @@ def possum():
         leg(m,'f',s,(1.55,3.9,3.2),(1.7,2.6,2.6),(1.6,1.5,3.1),(1.6,.45,3.1),up,[(RB,3,'dbrown')],[(RP,1,'dbrown'),(RP,1,'black')],hand)
         leg(m,'h',s,(1.75,4.2,-3.2),(1.95,2.8,-2.1),(1.8,1.7,-3.8),(1.8,.45,-3.4),up,[(RB,3,'dbrown')],[(RP,1,'dbrown'),(RP,1,'black')],hand)
     m.k=.52/11;return m
+
+def baboon():
+    """after the flocked toy on the shelf: grey all over, black mask, white muzzle, a long fair beard"""
+    m=Model('Baboon');m.J={}
+    b=U(cap((0,7.5,-3.5),(0,6.9,3.0),2.55,2.45),ell((0,7.4,-3.6),(2.5,2.6,2.7)))
+    def fur(x,y,z):r=h3(x,y*1.9,z);return'fur' if r<.55 else'fur2' if r<.8 else'fur3'
+    m.fill(lambda z:'rump' if z<-2 else'loin' if z<1 else'chest',b,fur,((-3,3),(4.4,10.4),(-7,6)))
+    hd=U(ell((0,7.9,5.9),(2.75,2.45,2.35)))
+    def hc(x,y,z):
+        if z>7 and 7.3<y<8.9 and abs(x)<2.2:return'black'
+        if z>6.8 and abs(x)<2.4 and y>=8.9:return'fur3'
+        return fur(x,y,z)
+    m.fill('head',hd,hc,((-3,3),(5.2,10.4),(3,9)))
+    fw=rx(math.pi/2)                       # a round piece laid with its flat face forward
+    m.add('head','3941x','black',(0,7.9,8.15),fw);m.add('head','muz','white',(0,6.75,8.95),fw)
+    for s in(-1,1):
+        m.add('head','4032s','black',(s*.95,8.3,8.4),fw);m.add('head','stud','dbrown',(s*.78,8.3,8.5),fw);m.add('head','stud','dgray',(s*.3,7.1,9.0),fw)
+        e='ear'+('R' if s>0 else'L');em=mul(rz(-s*1.15),ry(0));o=(s*2.3,9.1,5.6)
+        for d,n,c in((.2,'4032x','fur2'),(.6,'4032x','fur'),(.7,'98138','fur3')):
+            m.add(e,n,c,tuple(o[i]+em[i*3+1]*d for i in range(3)),em)
+    m.rod('head',(.45,6.36,9.16),(-.45,6.28,9.17),[('rib2',7,'dgray')])
+    # the beard: strands of bar, longest in the middle
+    for i in range(-3,4):
+        for j,z in enumerate((7.5,8.1,8.6)):
+            l=4.4-.28*abs(i)-.5*(2-j)+.35*h3(i,j,3);x=i*.36+(.18 if j%2 else 0);m.rod('beard',(x*.72,6.1-l,z+.55),(x,6.1,z),[('hair',7,'cream' if (i+j)%3 else'can2')])
+    p=[(0,8.9,-5.6),(0,11.0,-7.0),(0,11.6,-8.9),(0,9.8,-10.2),(0,7.4,-10.3)]
+    for i in range(4):m.rod('tail%d'%i,p[i+1],p[i],[(RB,3,'fur'),(RP,1,'fur2')]*1 if i else[('4032x',1,'fur'),(RB,3,'fur'),(RP,1,'fur2')]);m.J['tail%d'%i]=p[i]
+    m.J['tail4']=p[4]
+    m.J.update(rump=(0,7.6,-3.4),loin=(0,7.6,-2),chest=(0,7.3,1),head=(0,7.6,4.2),beard=(0,6.2,8.1),earR=(2.3,9.1,5.6),earL=(-2.3,9.1,5.6))
+    def up(m,g,A,B,s):m.rod(g,A,B,[('3941x',2,'fur'),('3941x',2,'fur2'),('3941x',2,'fur')])
+    def paw(m,g,D,s):
+        m.add(g,'3022','fur2',(D[0],.42,D[2]+.5))
+        for q in(-.66,-.22,.22,.66):m.add(g,'3024s','dgray',(D[0]+q,.36,D[2]+1.65))
+    for s in(-1,1):
+        leg(m,'f',s,(1.75,6.6,2.7),(1.95,4.0,2.0),(1.85,1.5,2.7),(1.85,.45,2.6),up,[('4032x',1,'fur')]*3,[('4032x',1,'fur2'),('4032x',1,'fur')],paw)
+        leg(m,'h',s,(1.8,7.0,-3.5),(2.05,4.3,-2.3),(1.85,1.6,-4.0),(1.85,.45,-3.6),up,[('4032x',1,'fur')]*3,[('4032x',1,'fur2'),('4032x',1,'fur')],paw)
+    D=(1.85,.45,2.6);c=(D[0],D[1]+1.9,D[2]+1.0)          # the can he holds, at the end of the right arm
+    for i,(n,k) in enumerate((('4032x','lgray'),('can','orange'),('can','can2'),('can','orange'),('4032s','lgray'))):m.add('can',n,k,(c[0],c[1]-i*.4,c[2]))
+    m.J['can']=c;m.k=1.02/10.4;return m
+def bones():
+    """the three-horned skeleton and its pale rider, from the same shelf"""
+    m=Model('Triceratops');m.J={}
+    sp=[(0,8.7,-5.4),(0,9.5,-2.0),(0,9.4,1.5),(0,8.8,5.0)]
+    for g,a,b in(('rump',0,1),('loin',1,2),('chest',2,3)):
+        m.rod(g,sp[a],sp[b],[(RB,3,'bone'),(RP,1,'frill')]*2)
+        for i in range(4):
+            t=(i+.5)/4;p=[sp[a][k]+(sp[b][k]-sp[a][k])*t for k in range(3)];m.add(g,'3024s','bone',(p[0],p[1]+.95,p[2]));m.add(g,'3024s','bone',(p[0],p[1]+.7,p[2]))
+    pel=ell((0,8.3,-4.0),(2.1,1.5,1.6));m.fill('rump',pel,lambda x,y,z:'bone' if h3(x,y,z)<.75 else'old',((-3,3),(6.4,10),(-6,-2)),slopes=True)
+    sh=ell((0,7.6,3.9),(2.0,1.7,1.1));m.fill('chest',sh,lambda x,y,z:'bone' if h3(x,y,z)<.75 else'old',((-3,3),(5.6,9.6),(2,6)),slopes=True)
+    for i in range(7):                     # ribs: out, down and in
+        z=-2.2+i*.95;g='loin' if z<1.5 else'chest';w=2.35-.09*(i-3)**2;d=4.7+.12*(i-3)**2
+        for s in(-1,1):
+            q=[(0,9.3,z),(s*w*.72,8.9,z-.1),(s*w,7.6,z-.35),(s*w*.86,6.1,z-.6),(s*w*.35,d,z-.75)]
+            for a,b in zip(q,q[1:]):m.rod(g,b,a,[('rib',7,'bone')])
+    # skull
+    def fr(x,y,z):
+        n=(0,.5,-.866);d=(x,y-10.3,z-6.7);t=d[1]*n[1]+d[2]*n[2];r=math.sqrt(max(0,x*x+(d[1]-t*n[1])**2+(d[2]-t*n[2])**2));a=math.atan2(d[1],x);return max(abs(t)/.62,r/(3.75+.2*math.cos(a*11)))-1
+    fm=rx(-.62+math.pi/2);m.add('head','frill','frill',(0,10.5,6.9),fm);m.add('head','frill2','old',(0,10.38,7.12),fm)
+    sk=U(cap((0,8.0,8.0),(0,6.3,12.2),1.75,.72),ell((0,6.6,12.4),(.75,.95,1.0)))
+    m.fill('head',lambda x,y,z:sk(x,y,z) if y>5.75 else 1,lambda x,y,z:'frill' if y>8.6 or z>12.4 else'bone',((-2,2),(5.6,10),(7,14)))
+    for s in(-1,1):
+        t=rz(-s*math.pi/2);m.add('head','4032x','black',(s*1.28,8.0,9.2),t);m.add('head','98138','black',(s*1.02,7.2,11.0),t);m.add('head','stud','black',(s*.86,6.8,12.2),t)
+        m.rod('head',(s*1.35,11.4,12.4),(s*.95,9.0,9.0),[('hornx',7,'bone')])
+        m.J['ear'+('R' if s>0 else'L')]=(s*2,10,6)
+    m.rod('head',(0,9.3,13.0),(0,7.7,11.9),[('hornx',7,'bone')])
+    jw=cap((0,5.6,8.4),(0,4.9,11.8),.95,.6);m.fill('jaw',jw,lambda x,y,z:'bone',((-1,1),(4,6.4),(7,13)))
+    p=[(0,8.6,-5.4),(0,7.6,-7.7),(0,7.3,-10.0),(0,7.9,-12.2),(0,9.4,-14.0),(0,11.3,-15.1),(0,13.2,-15.3)]
+    S=[[(RB,3,'old'),(RP,1,'frill'),(RP,1,'old')]]*2+[[(RP,1,'old'),(RP,1,'frill'),(RP,1,'old'),(RP,1,'frill'),(RP,1,'old')]]*3+[[(RP,1,'old'),('4589',3,'frill')]]
+    for i in range(6):m.rod('tail%d'%i,p[i],p[i+1],S[i]);m.J['tail%d'%i]=p[i]
+    m.J['tail6']=p[6]
+    m.J.update(rump=(0,8.7,-4),loin=(0,9.5,-2),chest=(0,9.4,1.5),head=(0,8.6,6.4),jaw=(0,5.9,8.0))
+    def up(m,g,A,B,s):m.add(g,'4032x','bone',(A[0],A[1]+.2,A[2]));m.rod(g,A,B,[(RB,3,'bone'),(RB,3,'bone')]);m.add(g,'4032x','old',(B[0],B[1]+.2,B[2]))
+    def foot(m,g,D,s):
+        m.add(g,'4032x','old',(D[0],.62,D[2]+.1))
+        for q in(-.6,0,.6):m.add(g,'3024s','bone',(D[0]+q,.42,D[2]+.75));m.add(g,'claw','bone',(D[0]+q,.2,D[2]+1.0))
+    for s in(-1,1):
+        leg(m,'f',s,(1.75,7.2,4.0),(2.15,4.6,3.2),(2.0,1.9,3.9),(2.0,.45,3.9),up,[(RB,3,'bone'),(RP,1,'old'),(RB,3,'bone')],[(RB,3,'bone')],foot)
+        leg(m,'h',s,(1.75,8.0,-4.0),(2.15,5.0,-2.6),(2.0,2.2,-4.9),(2.0,.45,-4.5),up,[(RB,3,'bone'),(RP,1,'old'),(RB,3,'bone')],[(RB,3,'bone')],foot)
+    # the rider: pale, big head, ring eyes, hands on the frill
+    o=(0,10.4,2.2);m.add('rider','ball','glow',(0,14.5,2.2),(1.5,0,0,0,1.45,0,0,0,1.45));m.add('rider','ball','glow',(0,12.2,2.15),(1.0,0,0,0,1.25,0,0,0,.8));m.add('rider','ball','glow',(0,10.9,2.1),(.85,0,0,0,.8,0,0,0,.75))
+    for s in(-1,1):
+        m.rod('rider',(s*.55,14.6,3.68),(s*.55,14.6,3.4),[('4032s',1,'cream')]);m.add('rider','stud','dktan',(s*.55,14.6,3.72),rx(math.pi/2))
+        m.rod('rider',(s*1.2,11.5,3.4),(s*.95,12.7,2.3),[('rib',7,'glow')]);m.rod('rider',(s*1.0,11.3,4.3),(s*1.2,11.5,3.4),[('rib',7,'glow')]);m.rod('rider',(s*1.7,9.3,3.0),(s*.6,10.8,2.3),[('rib',7,'glow')]);m.rod('rider',(s*1.9,8.0,2.6),(s*1.7,9.3,3.0),[('rib',7,'glow')])
+    m.J['rider']=o;m.k=1.5/12.6;return m
 # a few round pieces brought to size: sheathed from the library's own primitives
 def prism(r0,r1,h,n=8,cap_=True,y0=0):
     T=[];a=[2*math.pi*(i+.5)/n for i in range(n)]
@@ -254,13 +338,28 @@ _t['tine']=prism(.04,.17,2.8,5)          # horn tip
 _t['claw']=[[(x/20,y/20,z/20) for x,y,z in t] for t in [[(-3,3,0),(3,3,0),(0,-1,14)],[(-3,-3,0),(0,-1,14),(3,-3,0)],[(-3,3,0),(0,-1,14),(-3,-3,0)],[(3,3,0),(3,-3,0),(0,-1,14)]]]
 _t['4150x']=prism(.86,.86,.2,10)
 _t['3024t']=prism(.4,.4,.2,8)
+def ballT(n=10,m=6):
+    p=lambda i,j:(math.sin(math.pi*j/m)*math.cos(2*math.pi*i/n),math.cos(math.pi*j/m),math.sin(math.pi*j/m)*math.sin(2*math.pi*i/n));T=[]
+    for i in range(n):
+        for j in range(m):
+            a,b,c,d=p(i,j),p(i+1,j),p(i+1,j+1),p(i,j+1)
+            if j>0:T.append([a,b,c])
+            if j<m-1:T.append([a,c,d])
+    return T
+def shield(R,h,n=22,sc=.24,cone=.5):
+    T=[];q=lambda i,y:((R+(sc if i%2 else 0))*math.cos(2*math.pi*i/n),y,(R*.92+(sc if i%2 else 0))*math.sin(2*math.pi*i/n))
+    for i in range(n):T+=[[(0,cone,0),q(i+1,0),q(i,0)],[(0,cone-h,0),q(i,-h),q(i+1,-h)],[q(i,0),q(i+1,0),q(i+1,-h)],[q(i,0),q(i+1,-h),q(i,-h)]]
+    return T
+_t['ball']=ballT();_t['frill']=shield(3.9,.45);_t['frill2']=shield(3.2,.3,18,0,.4);_t['muz']=prism(1.0,1.22,.8,10);_t['rib2']=prism(.07,.07,2.8,4)
+_t['hair']=prism(.05,.13,2.8,4);_t['rib']=prism(.24,.24,2.8,6);_t['hornx']=prism(.05,.34,2.8,6);_t['can']=prism(.86,.86,.4,10);_t['4032s']=prism(.7,.7,.2,10)
+_t['3024s']=[[tuple(v*.62 for v in p) for p in t] for t in tris('3024')]
 if __name__=='__main__':
     B=[];cred=set()
-    for m in(deer(1),armadillo(),possum()):
+    for m in(deer(1),armadillo(),possum(),baboon(),bones()):
         b=m.bake();b['J']={k:[[round(v,3) for v in p] for p in q] if isinstance(q,list) else [round(v,3) for v in q] for k,q in m.J.items()};b['k']=m.k
         raw=struct.pack('<%dh'%len(b['pos']),*b['pos']);mt=bytes(v for t in b['meta'] for v in t);print(b['n'],b['parts'],'pieces',b['tris'],'triangles',len(raw)+len(mt),'bytes',b['g'])
         b['pos']=base64.b64encode(raw).decode();b['meta']=base64.b64encode(mt).decode();B.append(b)
         for _,n,_c in m.parts:
-            try:cred.add(author(n.rstrip('x')))
+            try:cred.add(author(n.rstrip('xs')))
             except Exception:pass
     json.dump(B,open('wild.json','w'),separators=(',',':'));print(sorted(cred));import os;print(os.path.getsize('wild.json'))

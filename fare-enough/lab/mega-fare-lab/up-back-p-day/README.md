@@ -18,6 +18,31 @@ Play: https://hartswf0.github.io/make-photo/fare-enough/lab/mega-fare-lab/up-bac
 - **Who you are** changes only at the left edge.
 - **Together:** touch Play together. One phone starts a yard, the other scans the code or joins with its four digit number. The tag at the top left shows the yard number and who is in it; the same number on both phones means the same yard. A dropped line reconnects by itself. There is no relay of our own, so some networks may still refuse; the same Wi-Fi is the safest.
 
+## Climbing, shadows, floors, and things to find (27 Dec 2026)
+
+**Who climbs.** Walk into a trunk and keep walking. Up on the stick is up, across is round. JUMP lets go, or crosses to the next tree.
+
+| climber | speed up | comes down | next tree |
+|---|---|---|---|
+| Squirrel | 3.1 m/s, in bounds | head first | 6.5 m |
+| Baboon | 2.5 m/s, hand over hand | backs down | 5 m |
+| Cat | 2.1 m/s, in bounds | backs down | no |
+| Rat | 1.6 m/s | head first | no |
+| Raccoon | 1.25 m/s | head first | no |
+| Possum | 0.7 m/s, one foot at a time | head first | no |
+
+Everything else stays on the ground. The same animals climb walls. On their own they go up a tree when frightened, and come down when it is quiet. Speeds are chosen for play, not measured.
+
+**Things to find.** Five heaps have bones in them: stand by one and the JUMP button says DIG. The parts fly to a slab by the road. With all five the skeleton stands up, night falls for about a minute, and it can be played. A grey baboon near the den wants a can of beer. Seven cans lie about; walk over one to pick it up, walk to him to hand it over. For each can he leads you to one heap. The baboon, the skeleton and its rider were modelled from toys photographed by Watson. The can's label is our own.
+
+**Watching.** Leave the game alone for sixteen seconds and the camera goes down to the height of whatever animal is doing something. Any touch ends it.
+
+**Shadows** (`shade.js`). What stands still is drawn into one shadow map and kept. What moves is drawn over a copy of it. Shadows use a shortened triangle list of each model. `?oldshade` in the address goes back to the old way for comparison. Boxing Day has its own shadow code and keeps it.
+
+**Floors** (`more.js`, FLOOR). People and wheels now stand on the garage pad, the den, the builders' floor and the desert rock instead of sinking into them.
+
+`src/late.py` puts all of this into the finished page, the same way for every edition.
+
 ## The wild animals
 
 White-tailed deer (buck, two does, a fawn), two nine-banded armadillos, two Virginia possums. They run on their own, can be played (touch the face on the left edge), knocked over, ridden, and given other parts.
