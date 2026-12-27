@@ -827,7 +827,7 @@
     if(!o.isInstancedMesh&&g.index&&(n==='Creek Salvage'||n==='Fluted trunks'||n==='Pasture snags'))indexView(o);
 
     if(o.isInstancedMesh){
-     if(o.count>=100&&/Meadow|Mill|Lost railway|Windfall|crown-|The edge/.test(n)){
+     if((o.count>=100||n==='The edge')&&/Meadow|Mill|Lost railway|Windfall|crown-|The edge/.test(n)){/* a hill goes out of the picture with its stones and its trunks, or they hang in the sky */
       if(!g.boundingBox)g.computeBoundingBox();
       const b=new T.Box3();
       for(let i=0;i<o.count;i++){o.getMatrixAt(i,inst);b.union(worldBox.copy(g.boundingBox).applyMatrix4(inst))}

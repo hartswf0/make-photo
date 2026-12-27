@@ -39,14 +39,14 @@
   let took=-9;return{tick(){if(clock-took>=RATE||clock<took){took=clock;take()}},clip,apply,restore,get held(){return !!held},stat,get from(){return frames[0]?.t??clock},get frames(){return frames.length},list}})();
  /* ================= THE CUTTING ROOM. The clapperboard keeps what just happened. The film opens it: shots down the left edge, places to stand down the right, the length of the shot along the bottom. The world stays in the middle. ================= */
  const REEL=(()=>{const V=T.Vector3,shots=[],snd=[];let on=false,sel=0,play_=false,t=0,offerT=-99,clapT=-9,kept_=0,thumbs=[],own=false,pulled=null,scroll=0,rec=null,film_=null,fly=[],S={fresh:true},atEnd=false,wantAll=true,gone_=[],said={};
-  const NAMES={live:'As seen',wide:'Wide',close:'Close',over:'Over',low:'Low',track:'Follow',above:'Above'},KS=['live','wide','close','over','low','track','above'],len=s=>Math.max(.2,(s.b-s.a)/s.sp),total=()=>shots.reduce((n,s)=>n+len(s),0);
+  const NAMES={live:'As seen',stage:'Held',wide:'Wide',close:'Close',over:'Over',low:'Low',track:'Follow',above:'Above'},KS=['live','wide','close','over','low','track','above'],len=s=>Math.max(.2,(s.b-s.a)/s.sp),total=()=>shots.reduce((n,s)=>n+len(s),0);
   const once=(k,s,n=5)=>{if(said[k])return;said[k]=1;tell(s,n)};
   /* ---- sounds that happened are kept with the picture ---- */
   const heard=(k,...a)=>{if(on||TAPE.held)return;snd.push({t:clock,k,a});while(snd.length&&(snd[0].t<clock-80||snd[0].t>clock+1))snd.shift()};api.onVox=(q,how)=>heard('vox',q,how);api.onNoise=(a,o)=>heard('noise',a,o);
   const fire=e=>{own=true;try{e.k==='vox'?VOX.animal(...e.a):e.k==='noise'?WILD?.noise(...e.a):e.k==='snap'?SCORE.snap():e.k==='boom'?SCORE.boom(...e.a):0}finally{own=false}};
   /* ---- keep ---- */
   const keep=()=>{const L=PLAY.last,cur=PLAY.scene;let a=clock-8,b=clock,M=[];if(cur){a=cur.t0;M=PLAY.MARKS.filter(m=>m.s===cur)}else if(L&&!L.broke&&clock-L.t1<16&&clock>=L.t1){a=L.t0;b=L.t1;M=PLAY.MARKS.filter(m=>m.t>=a-.01&&m.t<=b)}a=Math.max(a,TAPE.from);const C=TAPE.clip(a,b);clapT=nowS();SCORE.click(1500,.5);SCORE.click(700,.4);if(!C){tell('Nothing has happened yet.',2);return 0}C.snd=snd.filter(e=>e.t>=a&&e.t<=b);const n0=shots.length;M=M.filter(m=>m.t>=a-.4&&b-m.t>.5);
-   if(M.length){if(M[0].t-a>.8)M[0]={...M[0],t:a};for(let i=0;i<M.length;i++){const m=M[i],e=M[i+1]?.t??b;if(e-m.t<.45&&i){shots.at(-1).b=e;continue}shots.push({c:C,a:m.t,b:e,k:m.k,A:m.a,B:m.b,side:m.s.side,sp:1,pic:null})}}
+   if(M.length){if(M[0].t-a>.8)M[0]={...M[0],t:a};for(let i=0;i<M.length;i++){const m=M[i],e=M[i+1]?.t??b;if(e-m.t<.45&&i){shots.at(-1).b=e;continue}shots.push({c:C,a:m.t,b:e,k:m.k,o:m.o,A:m.a,B:m.b,side:m.s.side,sp:1,pic:null})}}
    else shots.push({c:C,a,b,k:'live',A:PLAY.scene?.cast[0]||nearest(),B:null,side:1,sp:1,pic:null});while(shots.length>60)shots.shift();kept_++;offerT=-99;const N=shots.length-n0;for(let i=0;i<Math.min(N,5);i++)fly.push({t:-i*.09});thumbs=shots.filter(s=>!s.pic);tell(N>1?'Kept, in '+N+' shots. Touch the film to cut it.':'Kept. Touch the film to cut it.',4);return N};
   const nearest=()=>{const f=me();let b=soul?.q||null,bd=12;if(!b)for(const q of herd.targets()){if(q.a.bird||q.a.apart)continue;const d=dist(f,q.root.position);if(d<bd){bd=d;b=q}}return b};
   /* ---- going in and coming out ---- */
@@ -55,7 +55,7 @@
   const go=(i,p=play_)=>{sel=clamp(i,0,shots.length-1);t=0;S={fresh:true};play_=p;atEnd=false};
   const cut_=()=>{if(sel<shots.length-1)go(sel+1);else if(rec)stopRec(true);else{play_=false;atEnd=true;t=len(shots[sel])}};
   /* ---- the picture ---- */
-  const aim=(s,st,dt)=>{if(s.k==='live'||!s.A?.root&&!s.A?.isVector3){s.c.now.cam();return}DIRECT.run(st,s.k,s.A,s.B,s.side,0,dt)};
+  const aim=(s,st,dt)=>{if(s.k==='live'||!s.A?.root&&!s.A?.isVector3){s.c.now.cam();return}DIRECT.run(st,s.k,s.A,s.B,s.side,0,dt,s.k==='stage'?s.o:undefined)};
   let was=0;const before=()=>{const n=performance.now()/1000,dt=Math.min(.1,Math.max(0,n-was));was=n;if(!on){if(!film&&!bench&&!lostGL)TAPE.tick();return}const s=shots[sel];if(!s){close();return}if(play_){const t1=t+dt;const a=s.a+t*s.sp,b=s.a+t1*s.sp;for(const e of s.c.snd)if(e.t>=a&&e.t<b)fire(e);t=t1;if(t>=len(s)){cut_();if(!on)return}}
     const q=shots[sel],T_=Math.min(q.b,q.a+t*q.sp);TAPE.apply(q.c,T_);aim(q,S,play_?dt*q.sp:0);camera.updateMatrixWorld()};
   let rt=null,buf=null;const TW=96,TH=128,after=()=>{TAPE.restore();if(on&&thumbs.length&&!rec){const s=thumbs.shift();try{shoot_(s)}catch(e){console.warn('frame',e);TAPE.restore()}}if(rec)rec.tick?.()};

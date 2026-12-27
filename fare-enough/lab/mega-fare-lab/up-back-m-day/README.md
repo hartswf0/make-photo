@@ -45,3 +45,15 @@ Not checked: frame rate on a real phone; saving a film on an iPhone; how the mus
 - **Seen on film** (Wikimedia Commons, stepped at about five frames a second): "Olive baboon (Papio anubis) follows the camera", "A yawning Baboon", "White-tailed Deer in Rock Creek", "Deer departs from the backyard", "Opossum in Missouri", "Nine-banded Armadillo ... running off video". Nothing from them is in the game.
 - **What that changed.** Baboon: each hind foot is followed by the opposite hand, one round in about 1.1 s (it was same-side and 1.7 s); new yawn. Deer: drinks with the tail half out, then looks round with it down; turns its neck right round to groom the flank; tail hangs in view. Armadillo: shell stays level at a run and comes down over the legs. Possum: nose in the leaves with the hump highest.
 - **Not seen.** The armadillo's face and feet and the possum's walk are hidden in those clips; they come from general anatomy and earlier stills. Phone frame rate has not been measured.
+
+## Why the cut scenes failed, and what changed (27 Dec 2026, evening)
+
+- **Watched, as frames:** *Caminandes 3: Llamigos* (about 12 to 80 s), *Big Buck Bunny* (about 140 to 165 s), Buster Keaton's *One Week* (two frames of the piano gag). Nothing from them is in the game.
+- **What was wrong, seen on our own frames:** the theft, the collapse and the chase happened off screen, behind junk or between cuts. Actors were a tenth of the picture's height over an empty floor. The background jumped round at a cut. Nothing showed what anybody wanted. Scenes stopped instead of ending.
+- **`STAGE`, `S.set`:** a scene is now played on a clean place found by rendering candidates, in one held picture. `S.put` sets marks, `clear_` moves everybody else out. The barrier by the big tree is hidden during scenes played there.
+- **`DIRECT`:** solves the distance from where the actors are on the screen, instead of using a set distance. Works upright and sideways.
+- **Turns:** each story has a picture for the turn itself (the paws on the can, the rat with the nut behind its owner, the jump that shakes the can loose), and most end on a face.
+- **A fault in the yard, not only in scenes:** on phones the beach hills and pine foliage were left out of the picture to save work while their stones and trunks were still drawn, hanging in the sky. They now go together (`tail.js`; Base-Day and Boxing Day too).
+- **Christmas film:** reframed for a tall screen in every edition.
+- **Checked:** all six scenes to the end; frames about every 0.6 s upright, dog-and-cat and the deer sideways on an earlier cut; keep, open and close in the cutting room. Two critics who had not seen the work: the first gave 2 to 5 out of 10, the second 3 to 6, on strips made before the last repairs.
+- **Not checked:** how the timing and sound feel to a person; a real phone. Small animals are still small in the wide pictures on a tall screen, the can in the raccoon's mouth is not the same drawing as the can in the baboon's hand, and a purple slopling can still stand far behind a close-up.

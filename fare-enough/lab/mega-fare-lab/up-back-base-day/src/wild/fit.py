@@ -21,4 +21,7 @@ a=' forest.add(animals);animals.traverse(o=>';r(a,rd('wild.js').replace('/*WILD*
 a='return{step,heard,sums,walls,track,things,limbs,graves,get asks(){return asks},get fixes(){return fixes}}})();';r(a,a+'\n'+rd('wildlife.js'))
 b=rd('build.py');i=b.index('<meta name="ldraw-wild"');s=s.replace('</head>',b[i:b.index('</head>',i)]+'</head>',1)
 exec(rd('late.py'));s=late(s,rd)
+for a_,b_ in __import__('json').loads(rd('wild/frames.json')):r(a_,b_)
+r('if(o.count>=100&&/Meadow|Mill|Lost railway|Windfall|crown-|The edge/.test(n)){',"if((o.count>=100||n==='The edge')&&/Meadow|Mill|Lost railway|Windfall|crown-|The edge/.test(n)){/* a hill goes out of the picture with its stones and its trunks, or they hang in the sky */")
+r('sand.visible=false;api.hurt','sand.visible=camera.matrixWorld.elements[10]<.2;api.hurt')
 open(F,'w').write(s);print(len(s))
