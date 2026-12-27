@@ -19,7 +19,7 @@
   const share=()=>{if(mp.on&&!mp.muted)mp.ev('skyw',+(goal??hour).toFixed(2),WX.indexOf(wx))};
   const turn=(n,quiet)=>{if(!(n in GOAL))return;wx=n;next=clock+R(120,220);if(!quiet)tell(SAY[n],2.2);if(n==='storm')bolt=3},R=(a,b)=>a+Math.random()*(b-a);
   const strike=()=>{const n=Math.random();flash=1;const m=me();const x=m.x+R(-30,30),z=m.z+R(-30,30);setTimeout(()=>{flash=.8},90+Math.random()*60);SCORE.boom(.35+.65*n);PLAY.later?.((1-n)*1.6+.1,()=>PLAY.stir(new V(x,ground(x,z)+3,z),.35+.5*n))};
-  const step=dt=>{if(!dt)return;if(goal!==null){let d=((goal-hour)%24+36)%24-12;const s=Math.sign(d)*Math.min(Math.abs(d),dt*7);hour=(hour+s+24)%24;if(Math.abs(d)<.02)goal=null}else if(!held)hour=(hour+dt/52)%24;/* a day is a little under twenty-one minutes */
+  const step=dt=>{if(!dt)return;if(goal!==null){let d=((goal-hour)%24+36)%24-12;const s=Math.sign(d)*Math.min(Math.abs(d),dt*7);hour=(hour+s+24)%24;if(Math.abs(d)<.02)goal=null}/* the hour stays where it is put. A sun that creeps makes every shadow creep, and no two shots match */
    if(clock>next||next>clock+400){next=clock+R(120,220);if(!mp.on||mp.host){const c=wx==='clear'?['wind','mist','rain','wind'][Math.floor(Math.random()*4)]:'clear';turn(c,true);share()}}
    if(!said&&clock>55&&clock<9e3&&!WATCH.on&&!REEL.on&&clock>toldT+2&&!film&&!whole&&!bench){said=1;tell('Push the sun along to change the hour. Touch it to change the weather.',7)}const G=GOAL[wx];for(const k in W)W[k]+=((G[k]||0)-W[k])*Math.min(1,dt*(k==='wet'?.25:.55));
    if(wx==='storm'&&(bolt-=dt)<0){bolt=R(5,14);strike()}flash*=Math.exp(-dt*9);air.rain=W.rain;air.wind=W.wind;air.night=night();

@@ -110,3 +110,9 @@ Everything else stays on the ground. The same animals climb walls. On their own 
 ## The wild animals
 
 The deer, armadillos and possums come from Base-Day: `python3 up-back-base-day/src/wild/fit.py boxing-day/index.html` puts them into a finished page. What was studied, and who made the LDraw parts, is in the [Base-Day README](../up-back-base-day/README.md).
+
+## Shadows that stay put, tails above ground, new coats (27 Dec 2026, evening)
+- **Flicker.** (Not this edition, which keeps its own shadows.) While part of the next shadow map was being drawn the lamp stood in the wrong place, so every shadow jumped for a frame. The lamp now goes back (`back_` in `shade.js`). Something that starts or stops moving keeps its shadow until the new map holds it, and a shadow that falls into the picture from outside it is drawn. Share of the picture flickering, camera still: 0.61% before, 0.03% after; the old shadows measured 0.03%.
+- **Tails.** `rest_` (wild.js) and `tailUp` (late.py) turn each tail bone up until its far end lies on the floor.
+- **Coats.** Deer, armadillo, possum and baboon are resculpted in `skin.js` as one skin over the whole animal, two bones to a point, with the hair the dog and cat wear. The brick build remains for the skeleton and the can.
+- **Getting up.** An animal told to go somewhere while sitting or grazing used to slide along in that pose. It gets up first.

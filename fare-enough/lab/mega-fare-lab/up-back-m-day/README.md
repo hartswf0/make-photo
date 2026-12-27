@@ -27,8 +27,14 @@ All made in the page; no recordings. A creeping animal's own steps play the pluc
 Ten times a second (fourteen on a desktop) it notes every object that moved, for the last 56 seconds (75). Replays put objects back where they were just before drawing and return them just after, so the yard, and anybody playing with you, carries on. About 8 MB for a 26-second scene. Smoke, dust and spray are not on the tape. Kept shots last until the page is closed; a saved film is yours.
 
 ## Sky
-A day takes about 21 minutes. Weather: clear, wind, mist, rain, storm, snow. Thunder is a noise like any other, so it sets the animals off. Hour and weather are the same on every phone; the music, the cameras and the tape are each phone's own.
+The hour stays where you put it, so shots match and shadows do not creep. Weather: clear, wind, mist, rain, storm, snow. Thunder is a noise like any other, so it sets the animals off. Hour and weather are the same on every phone; the music, the cameras and the tape are each phone's own.
 
 ## Checked, and not
 Checked: every scene to its end; eyes, cuts and cameras by looking at frames, upright and sideways; keep, open, change angle, close, with the yard's state identical before and after; a film saved with picture and sound; two phones agreeing about a scene, the hour and the weather (`src/test/au10.py`).
 Not checked: frame rate on a real phone; saving a film on an iPhone; how the music sounds to a person.
+
+## Shadows that stay put, tails above ground, new coats (27 Dec 2026, evening)
+- **Flicker.** While part of the next shadow map was being drawn the lamp stood in the wrong place, so every shadow jumped for a frame. The lamp now goes back (`back_` in `shade.js`). Something that starts or stops moving keeps its shadow until the new map holds it, and a shadow that falls into the picture from outside it is drawn. Share of the picture flickering, camera still: 0.61% before, 0.03% after; the old shadows measured 0.03%.
+- **Tails.** `rest_` (wild.js) and `tailUp` (late.py) turn each tail bone up until its far end lies on the floor.
+- **Coats.** Deer, armadillo, possum and baboon are resculpted in `skin.js` as one skin over the whole animal, two bones to a point, with the hair the dog and cat wear. The brick build remains for the skeleton and the can.
+- **Getting up.** An animal told to go somewhere while sitting or grazing used to slide along in that pose. It gets up first.
