@@ -1,0 +1,418 @@
+[
+[
+"  for(let i=0;i<22;i++)bug('Locust',i%2);\n",
+"  for(let i=0;i<22;i++)bug('Locust',i%2);\n  for(const [type,x,z] of [['Butterfly',1.35,40.35],['Bee',-1.4,41.4]]){\n    bug(type,0);const a=creatures[creatures.length-1];\n    a.bed=[0,1,2,3].map(j=>new V(x+.55*sin(j*1.6),ground(x,z)+.77+.19*cos(j*1.5),z+.46*cos(j*1.6)));\n    a.goal=a.f=a.bed[0];a.root.position.copy(a.f);a.root.scale.setScalar(type==='Butterfly'?2.1:1.8)\n  }\n"
+],
+[
+"   const mat=new T.MeshPhongMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide,shininess:24,specular:0x47443a});\n",
+"   const mat=new T.MeshPhongMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide,shininess:24,specular:0x47443a});\n   const clip=x=>Math.min(1,Math.max(0,x)),ease=x=>(x=clip(x),x*x*(3-2*x)),turn=x=>Math.atan2(sin(x),cos(x));\n   // Project the original trunk mesh once onto its curved centre line. During\n   // grasping, carry each cross section along a new curve, including the studs.\n   function proboscis(a,node,isM){\n    const geo=node.geometry, pos=geo.attributes.position,rest=pos.array.slice(),N=64;\n    const base=isM?1.58:1.43;\n    const axis=new T.CatmullRomCurve3((isM?[[base,1.52],[1.30,1.60],[1.02,1.68],[.80,1.86],[.77,2.14],[.95,2.36],[1.26,2.38]]:[[base,1.55],[1.16,1.58],[.84,1.62],[.59,1.77],[.52,2.04],[.66,2.29],[.97,2.36]]).map(([y,z])=>new V(0,y,z)));\n    const R=axis.getSpacedPoints(N),tags=new Uint8Array(pos.count),F=R.map(v=>v.clone()),M=R.map(()=>new T.Matrix4());\n    function tangent(v,j){return v[min(j+1,N)].clone().sub(v[max(j-1,0)]).normalize()}\n    const old=R.map((_,j)=>tangent(R,j));\n    for(let j=0;j<pos.count;j++){let best=Infinity;R.forEach((p,k)=>{const d=(pos.getY(j)-p.y)**2+(pos.getZ(j)-p.z)**2;if(d<best){best=d;tags[j]=k}})}\n    const q=new T.Quaternion(),u=new V(),sway=new V(),point=new V();\n    a.flex=(t,stride,reach,tip,lift)=>{\n     const b=isM?.52:1;\n     for(let j=0;j<=N;j++){\n      const f=j/N,g=f*f,k=1-f,p=R[j];\n      sway.set(f*(.094*sin(2.8*t-2*f)+.13*stride*sin(a.step-1.3*f)),g*(.064*cos(t*2.4-2*f)+stride*.077*cos(a.step-1.2)),g*.06*sin(a.step-2*f)*stride).multiplyScalar(b);\n      F[j].copy(p).add(sway);\n      if(reach>0){\n       // Lift the tip first. The bend then travels back to the face.\n       const w=ease(f*1.6),wrap=.27*lift,dy=tip.y-base;\n       point.set(tip.x*f*w,base+dy*g-k*f*(1.12+lift*.92)+wrap*4*f*k*(.5-f),\n        R[0].z+(tip.z-R[0].z)*ease(f)+f*g*k*(.6+wrap*5));\n       if(lift>0){\n        // The last section slips underneath, then turns up on the far rim.\n        const r=a.curlR||.24,u=ease(f/.74),v=ease((f-.74)/.26),under=tip.y-r-.074;\n        const z=R[0].z+(tip.z-R[0].z)*u+r*sin(v*pi*.51);\n        point.lerp(sway.set(tip.x*u,base+(under-base)*u-.19*sin(pi*u)+v*(r+.13),z),lift)\n       }\n       F[j].lerp(point,reach)\n      }\n     }\n     for(let j=0;j<=N;j++){\n      u.copy(F[min(j+1,N)]).sub(F[max(j-1,0)]).normalize();q.setFromUnitVectors(old[j],u);\n      M[j].makeRotationFromQuaternion(q).setPosition(point.copy(R[j]).applyQuaternion(q).negate().add(F[j]))\n     }\n     for(let j=0;j<pos.count;j++)u.fromArray(rest,j*3).applyMatrix4(M[tags[j]]).toArray(pos.array,j*3);\n     pos.needsUpdate=true;geo.computeVertexNormals()\n    }\n   }\n   function tongue(a,g){\n    const material=new T.MeshPhongMaterial({color:0xf65d73,shininess:92,specular:0xffbda2});\n    const tube=new T.CylinderGeometry(.85,1,1,10),axis=new V(0,1,0),organ=new T.Group(),link=[],p=new V(),q=new V(),dir=new V();\n    const tip=new T.Mesh(new T.SphereGeometry(1,14,10),material);organ.add(tip);organ.visible=false;g.add(organ);\n    for(let j=0;j<12;j++){const b=new T.Mesh(tube,material);organ.add(b);link.push(b)}\n    a.tongue=(end,wet)=>{\n     organ.visible=!!end;if(!end)return;\n     const lip=new V(0,.81,1.01);p.copy(lip);\n     for(let j=0;j<12;j++){\n      const f=(j+1)/12,r=.055+.048*(1-f)**3+.025*f;\n      q.copy(lip).lerp(end,f);q.y+=sin(pi*f)*(.13-.22*wet);q.x+=.04*sin(tau*f)*(1-wet);\n      const b=link[j];dir.copy(q).sub(p);b.scale.set(r,dir.length()+.046,r);\n      b.position.copy(q).lerp(p,.5);b.quaternion.setFromUnitVectors(axis,dir.normalize());p.copy(q)\n     }\n     tip.position.copy(end);tip.scale.set(.12+.08*wet,.091,.17-.067*wet);tip.quaternion.copy(link[11].quaternion)\n    }\n   }\n"
+],
+[
+"    const a=specimen(['Elephant','Mammoth','Toad'][i],[.15,-3.8,4.4][i],[34,29.4,41][i],[3.65,4.2,2.35][i]),g=a.root;\n    const K=[2.45,2.78,1.38][i]/ht, rig=new T.Group(),legs=[],P=g.position;\n    g.add(rig);a.grove=true;a.quad=true;a.run=[4.7,5.6,3.7][i];a.h=0;a.yaw=[-1.35,-1.83,-1.92][i];g.rotation.y=a.yaw;a.modelKey=key;a.partCount=pieces.length;\n    const groups=Array.from({length:5},()=>({pos:[],col:[]}));\n",
+"    const a=specimen(['Elephant','Mammoth','Toad'][i],[.15,-3.8,4.4][i],[34,29.4,41][i],[3.65,4.2,2.35][i]),g=a.root,P=g.position;\n    const anuran=i===2,heavy=i===1,K=[2.45,2.78,1.38][i]/ht,body=new T.Group(),head=new T.Group(),limbs=[],nodes={};\n    g.add(body);body.add(head);head.position.set(0,anuran?.72:1.45,anuran?.23:.69);\n    a.grove=true;a.quad=true;a.run=[3.14,3.67,3.4][i];a.species=i;a.h=0;a.yaw=[-1.35,-1.83,-1.92][i];g.rotation.y=a.yaw;a.modelKey=key;a.partCount=pieces.length;\n    const groups={};let idx=-1;\n"
+],
+[
+"     const raw=lib[ix],color=new T.Color(c).multiplyScalar(1.03),Y=base-y;\n     const leg=Y<ht*(i===2?.25:.33)&&Math.abs(x)>ht*.057&&z>-ht*.50&&z<ht*.55;\n     const group=groups[leg?1+(x<0?1:0)+(z<0?2:0):0];\n     for(let q=0;q<raw.length;q+=3){\n      const A=raw[q]/80,B=raw[q+1]/80,C=raw[q+2]/80;\n",
+"     ++idx;const raw=lib[ix],color=new T.Color(c).multiplyScalar(1.03),Y=base-y,X=Math.abs(x),front=z<0,side=x>0?1:-1;\n     let name='body';\n     if(anuran){\n      if(Y<179&&X>52&&(z<-82||X>164||z>20))name=(z<-77&&X<193?'front':'rear')+side;\n      else if(z<-93&&Y>149)name=Y<212&&z<-152?'jaw':'head';\n     }else{\n      const from=heavy?50:114;\n      if(idx>=from&&idx<from+20)name='trunk';\n      else if(idx===from+20||idx===from+21)name='tail';\n      else if(heavy&&idx>=682||!heavy&&idx>=70&&idx<114)name='head';\n      else if(Y<167&&X>23&&Math.abs(z)<197)name=(front?'front':'rear')+side;\n      else if(!heavy&&X>102&&z<-124&&Y>183)name='ear'+side;\n      else if(z<-151&&Y>155)name='head'\n     }\n     const group=groups[name]??={pos:[],col:[]};\n     for(let w=0;w<raw.length;w+=3){\n      const A=raw[w]/80,B=raw[w+1]/80,C=raw[w+2]/80;\n"
+],
+[
+"      group.col.push(color.r,color.g,color.b);\n",
+"      group.col.push(color.r,color.g,color.b)\n"
+],
+[
+"    groups.forEach(({pos,col},q)=>{\n     if(!pos.length)return;\n     const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(col,3));geo.computeVertexNormals();geo.computeBoundingBox();\n     const pivot=new T.Group(),at=geo.boundingBox.getCenter(new T.Vector3());at.y=geo.boundingBox.max.y;\n     if(q){geo.translate(-at.x,-at.y,-at.z);pivot.position.copy(at);legs.push([pivot,q,at.y])}\n     const mesh=new T.Mesh(geo,mat);mesh.name=key+' / '+q;mesh.receiveShadow=true;mesh.castShadow=true;pivot.add(mesh);rig.add(pivot);\n    });\n    a.pulse=0;a.show=()=>{};a.pose=t=>{\n     const amp=Math.min(1,a.speed/a.run),hop=a.leap?Math.max(0,a.leap.y):0;\n     rig.rotation.z=.028*amp*Math.sin(a.step);rig.rotation.x=(i===2?-.12*Math.sin(hop*2):0)+Math.sin(t*2.2+a.phase)*.009;\n     rig.position.y=.009+.035*amp*Math.abs(Math.sin(a.step))+.004*Math.sin(t*3);\n     for(const [obj,q,y] of legs){\n      const r=(q===1||q===4?1:-1)*Math.sin(a.step);\n      obj.rotation.x=(i===2?(q>2?-.22:.24)*Math.min(1,hop*3):.29*amp*r);obj.position.y=y+.083*amp*Math.max(0,r)\n",
+"    for(const [name,v] of Object.entries(groups)){\n     const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v.pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(v.col,3));geo.computeVertexNormals();geo.computeBoundingBox();\n     const m=nodes[name]=new T.Mesh(geo,mat),at=new V();m.name=key+' / '+name;m.receiveShadow=true;m.castShadow=true;\n     let parent=body;\n     if(/^(front|rear)/.test(name)){\n      const side=name.endsWith('-1')?-1:1,fore=name.startsWith('front');\n      geo.boundingBox.getCenter(at);at.y=anuran?(fore?.62:.50):.81;\n      if(anuran)at.z=fore?.46:-.18;\n      parent=g;limbs.push({m,at:at.clone(),fore,side,prev:0})\n     }else if(name==='tail')at.set(0,1.25,-.9);\n     else if(name!=='body'){\n      parent=head;\n      if(name==='jaw')at.set(0,.80,.6);\n      if(name.startsWith('ear'))at.set(name==='ear1'?.51:-.51,1.69,.86)\n     }\n     geo.translate(-at.x,-at.y,-at.z);m.position.copy(at);if(parent===head)m.position.sub(head.position);parent.add(m)\n    }\n    if(!anuran)proboscis(a,nodes.trunk,heavy);else tongue(a,g);\n    Object.assign(a,{pulse:0,brace:0,dip:0,reach:0,wrap:0,aimTip:new V(),jaw:0,nod:0,step:0,show:()=>{},rest:34+i*4});\n    a.pose=t=>{\n     const amp=clip(a.speed/a.run),hop=a.leap,up=hop?clip(hop.y*3):0,beat=sin(a.step*2),pace=anuran?0:amp,coil=a.coil||0;\n     body.position.y=.014+.028*pace*beat+.008*sin(2.9*t+a.phase)-a.dip*(anuran?.125:.075)-coil*.105;\n     body.rotation.z=.024*pace*cos(a.step)+.009*sin(1.45*t+a.phase);\n     body.rotation.x=anuran?(-.23*clip((hop?.vy||0)*.4)+.16*clip(-(hop?.vy||0)*.5))*up+.09*a.dip:.019*pace*beat;\n     head.rotation.x=.024*sin(2*t+a.phase)+a.nod+(heavy?.235*a.brace:0)-.017*pace*beat;\n     if(nodes.jaw)nodes.jaw.rotation.x=.40*a.jaw;\n     if(nodes.tail)nodes.tail.rotation.z=.26*sin(t*2.6+pace*sin(a.step));\n     if(nodes.ear1)for(const s of [-1,1])nodes['ear'+s].rotation.y=s*(.061*sin(t*3.3+s*.25)+.034*sin(a.step)*pace);\n     if(a.flex&&(a.drive||a.root.visible||a.lod<24)){\n      if(a.reach>0){\n       // Transform the world contact into the swaying head's frame.\n       const end=a.aimTip.clone().sub(body.position).applyQuaternion(body.quaternion.clone().invert());\n       end.sub(head.position).applyQuaternion(head.quaternion.clone().invert()).add(head.position);\n       a.flex(t,pace,a.reach,end,a.wrap)\n      }else a.flex(t,pace,0,a.aimTip,0)\n     }\n     for(const L of limbs){\n      const {m,at,fore,side}=L;\n      m.position.copy(at);\n      if(anuran){\n       const thrust=hop?clip(hop.vy*.42)*up:0,catching=hop?clip(-hop.vy*.55)*up:0;\n       m.rotation.x=fore?-.29*thrust-.34*catching+.24*a.dip:.82*thrust-.16*catching-.25*coil;\n       m.position.z+=fore?.10*catching:-.25*thrust+.08*coil;m.position.y+=.10*up+.07*thrust-.045*coil-.063*a.dip\n      }else{\n       // Same-side rear foot leads front by a quarter cycle. Loaded feet\n       // travel backwards at ground speed, then lift on the shorter return.\n       const f=(a.step/tau+(side>0?.5:0)+(fore?.75:0))%1,stance=heavy&&a.brace>.5?.56:.64;\n       const u=clip((f-stance)/(1-stance)),lift=sin(pi*u),reach=(f<stance?.5-f/stance:ease(u)-.5)*pace*(a.brace>.5?1.39:1.06);\n       m.rotation.x=-reach*.68;m.position.z+=reach*.53;m.position.y+=pace*lift*(fore?.123:.148)-.165*reach**2;\n       if(f<L.prev&&amp>.14&&!hop)api.field?.foot(a,fore,side);\n       L.prev=f\n      }\n"
+],
+[
+"    a.ragSkin=()=>{a.pose(0)};\n    a.go=(t,dt)=>{\n     let cmd=a.drive,walk=cmd?.s||0,dir=walk?cmd.h:a.yaw;\n     if(!cmd&&a.fear>0&&a.tx!==undefined){dir=Math.atan2(a.tx-P.x,a.tz-P.z);walk=.49}\n     a.yaw+=Math.atan2(Math.sin(dir-a.yaw),Math.cos(dir-a.yaw))*Math.min(1,dt*(i===2?9:5.6));\n     let v=walk*a.run;\n     a.pulse=Math.max(0,a.pulse-dt);\n     if(i===1&&a.pulse>0)v=10.8;\n     a.speed+=(v-a.speed)*Math.min(1,dt*6.5);a.step+=dt*a.speed*(i===2?4:2.25);\n     let vx=Math.sin(a.yaw)*a.speed,vz=Math.cos(a.yaw)*a.speed;\n     if(i===2&&a.speed>1&&!a.leap&&t>(a.nextHop||0)){a.leap={y:.01,vy:2.55,vx,vz};a.nextHop=t+.58}\n",
+"    // Reuse the yard's hip, head and rider attachment queries.\n    a.rig={limbs:limbs.map(l=>({Av:l.at,side:l.side,front:l.fore,get w(){return l.m.getWorldPosition(new V())}}))};\n    a.neck=head.position.clone();\n    a.ragSkin=()=>a.pose(0);\n    a.go=(t,dt,alert)=>{\n     const cmd=a.drive;let walk=cmd?.s||0,dir=walk?cmd.h:a.yaw;\n     if(!cmd){\n      a.rest-=dt;\n      if(a.rest<0||alert){\n       const x=a.tx-P.x,z=a.tz-P.z,D=Math.hypot(x,z);\n       if(D>.32){dir=Math.atan2(x,z);walk=min(alert?.56:anuran?.37:.21,D*.6)}\n       if(D<.34||a.rest< -2.4)a.rest=rand(3.8,7.2)\n      }\n     }\n     if(a.intent){const d=a.intent;dir=d.dir;walk=d.walk}\n     const change=turn(dir-a.yaw);a.yaw+=change*min(1,dt*(a.intent?12:anuran?10:heavy&&a.pulse>0?2.1:6));\n     let want=walk*a.run*max(.12,cos(change));a.dip*=Math.exp(-dt*10);\n     if(heavy&&a.pulse>0)want=a.pulse>1.04?0:7.95;\n     a.speed+=(want-a.speed)*(1-Math.exp(-dt*(a.intent?15:heavy?6.7:10)));\n     let vx=sin(a.yaw)*a.speed,vz=cos(a.yaw)*a.speed;\n     if(anuran&&!a.leap){\n      if((a.speed>.37||a.bigHop)&&!a.intent){\n       a.coil=min(1,(a.coil||0)+dt*9);\n       if(a.coil>=1){\n        const sp=a.bigHop?5.2:max(a.speed*1.27,1.25);\n        a.leap={y:.01,vy:a.bigHop?6.9:2.64,vx:sp*sin(a.yaw),vz:sp*cos(a.yaw)};a.bigHop=false;api.field?.sound(a,'hop')\n       }\n      }else a.coil=0;\n      vx=vz=0\n     }\n"
+],
+[
+"      const u=a.leap;u.vy-=11*dt;u.y+=u.vy*dt;vx=u.vx;vz=u.vz;\n      if(u.y<=0){a.leap=null;if(i===2)a.nextHop=t+.13}\n",
+"      a.coil=0;const u=a.leap;u.vy-=11*dt;u.y+=u.vy*dt;vx=u.vx;vz=u.vz;\n      if(u.y<=0){a.leap=null;a.dip=1;api.field?.sound(a,'land')}\n"
+],
+[
+"     let x=P.x+vx*dt,z=P.z+vz*dt;\n",
+"     const oldX=P.x,oldZ=P.z;let x=P.x+vx*dt,z=P.z+vz*dt;\n     if(heavy&&a.pulse>0)api.field?.ram(a,x,z,dt);\n"
+],
+[
+"     P.set(x,a.gy+(a.leap?.y||0)+(a.lift||0),z);g.rotation.set(0,a.yaw,0);a.pose(t)\n",
+"     a.step+=tau*Math.hypot(x-oldX,z-oldZ)/(a.brace>.5?2.59:1.82);\n     P.set(x,a.gy+(a.leap?.y||0)+(a.lift||0),z);g.rotation.set(0,a.yaw,0);\n     api.field?.tick(a,t,dt);a.pose(t)\n"
+],
+[
+"      const g=a.root,p=g.position,off=a.phase;if(a.hush&&!a.bird)continue;if(a.apart){g.visible=false;continue}if(a.seat&&a.name!=='Donkey'){a.fear=a.speed=0;if(a.shadow)a.shadow.position.y=-50;if(a.bird){a.trip=0;a.wait=3;a.pose(t,0,0,0,0,0)}else a.pose(t);continue}\n",
+"      const g=a.root,p=g.position,off=a.phase;if(a.caughtBy||a.hush&&!a.bird)continue;if(a.apart){g.visible=false;continue}if(a.seat&&a.name!=='Donkey'){a.fear=a.speed=0;if(a.shadow)a.shadow.position.y=-50;if(a.bird){a.trip=0;a.wait=3;a.pose(t,0,0,0,0,0)}else a.pose(t);continue}\n"
+],
+[
+" const species={Donkey:2,Dog:.83,Raccoon:.62,Cat:.5,Turtle:.58};\n",
+" const species={Elephant:2.4,Mammoth:3.2,Toad:.75,Donkey:2,Dog:.83,Raccoon:.62,Cat:.5,Turtle:.58};\n"
+],
+[
+"   const a=q.a;\n",
+"   const a=q.a;\n   api.field?.interrupt(q);\n"
+],
+[
+"     radius:clamp(a.L*.31,.115,.56),offset:a.h||0,\n",
+"     radius:a.grove?[.89,.97,.57][a.species]:clamp(a.L*.31,.115,.56),offset:a.h||0,\n"
+],
+[
+"     const a=q.a;a.drive=a.leap=null;a.limp=a.apart=false;\n",
+"     const a=q.a;a.drive=a.leap=null;a.limp=a.apart=false;api.field?.cancel(a);\n"
+],
+[
+" requestAnimationFrame(loop);\n",
+"\n"
+],
+[
+"  if(++cadence%80===0&&!studio.live){let next=slow>35?Math.max(.78,dpr-.18):fast>70?Math.min(1.55,dpr+.1):dpr;if(api.cerebro?.active&&api.fingers?.active)next=Math.min(next,1.0);if(next!==dpr){dpr=next;resize()}fast=0;slow=0}\n",
+"  if(++cadence%(handheld?26:80)===0&&!studio.live){let next=slow>(handheld?9:35)?Math.max(.78,dpr-.14):fast>(handheld?22:70)?Math.min(handheld?1.15:1.55,dpr+.1):dpr;if(api.cerebro?.active&&api.fingers?.active)next=Math.min(next,1.0);if(next!==dpr){dpr=next;resize()}fast=0;slow=0}\n"
+],
+[
+"   if(pauseStamp===snapKey&&cadence%4!==0){requestAnimationFrame(loop);return}\n",
+"   if(pauseStamp===snapKey&&cadence%4!==0)return\n"
+],
+[
+" if(!document.hidden&&!$('panel').open&&(!$('drawer').open||api.coop?.linked)){\n  const dt=Math.min(.10,delta)*scrub;\n",
+" if(!lostGL&&!document.hidden&&!$('panel').open&&(!$('drawer').open||api.coop?.linked)){\n  const dt=Math.min(handheld&&!api.coop?.linked&&!api.all?.together?.on&&!studio.live?4/90:.10,Math.max(0,delta))*scrub;\n"
+],
+[
+" if(studio.on){studio.loop(t);last=t;requestAnimationFrame(loop);return}\n",
+" // Keep the animation loop alive across an interrupted frame.\n requestAnimationFrame(loop);\n if(studio.on){studio.loop(t);last=t;return}\n"
+],
+[
+"function advance(dt){carry+=dt;while(carry>=1/90-1e-10){simulate(1/90);carry-=1/90}}\n",
+"function advance(dt){carry+=dt;while(carry>=1/90-1e-10){carry-=1/90;simulate(1/90)}}\n"
+],
+[
+"const land=new T.Mesh(tg,groundMat);land.receiveShadow=true;scene.add(land);\n",
+"const land=new T.Mesh(tg,groundMat);land.receiveShadow=true;scene.add(land);\n// Render the same deformable height field in tiles. They share the exact\n// position and normal attributes with the earthworks and collision grid.\nconst landTiles=[],sunDirection=new V(-41,46,-37);\nif(handheld){\n land.visible=false;\n for(let j=0;j<N;j+=40)for(let i=0;i<N;i+=40){\n  const gg=new T.BufferGeometry(),indices=new Uint32Array(40*40*6);\n  for(const [name,attribute] of Object.entries(tg.attributes))gg.setAttribute(name,attribute);\n  for(let row=0;row<40;row++){\n   const off=((j+row)*N+i)*6;indices.set(tg.index.array.subarray(off,off+240),row*240)\n  }\n  gg.setIndex(new T.BufferAttribute(indices,1));\n  const m=new T.Mesh(gg,groundMat);m.receiveShadow=true;m.frustumCulled=false;\n  m.userData.offset=(j*N+i)*6;m.userData.version=tg.index.version;\n  m.userData.cell=new T.Box3(new V(i-160,-16,j-190),new V(i-120,46,j-150));\n  landTiles.push(m);scene.add(m)\n }\n}\n\n"
+],
+[
+" api.sight.value=camera.position.distanceTo(focus);sun.target.position.copy(focus);sun.position.copy(focus).add(new V(-41,46,-37));sun.target.updateMatrixWorld();\n",
+" api.sight.value=camera.position.distanceTo(focus);\n const reuse=handheld&&!studio.on&&!api.all?.whole&&!api.all?.film&&!still;\n const redraw=!reuse||clock<shadowAt||clock-shadowAt>=.076||shadowFocus.distanceToSquared(focus)>1.44;\n renderer.shadowMap.autoUpdate=!reuse;\n if(redraw){\n  shadowAt=clock;shadowFocus.copy(focus);renderer.shadowMap.needsUpdate=true;\n  sun.target.position.copy(focus);sun.position.copy(focus).addScaledVector(sunDirection,1);sun.target.updateMatrixWorld()\n }\n if(handheld)for(const o of landTiles){\n  o.visible=cone.intersectsBox(o.userData.cell);\n  const tile=o.userData;\n  if(!o.visible||tile.version===tg.index.version)continue;\n  tile.version=tg.index.version;\n  const src=tg.index.array,dst=o.geometry.index.array;\n  let changed=false;\n  for(let j=0;j<40;j++){\n   const off=tile.offset+j*N*6;\n   for(let i=0;i<240;i+=6)if(dst[j*240+i+1]!==src[off+i+1]){\n    dst.set(src.subarray(off,off+240),j*240);changed=true;break\n   }\n  }\n  if(changed)o.geometry.index.needsUpdate=true\n }\n\n"
+],
+[
+"          float rad=sqrt((float(i)+.3)/${matchMedia('(pointer:coarse)').matches?15:22}.);\n",
+"          float rad=sqrt((float(i)+.3)/${matchMedia('(pointer:coarse)').matches?8:22}.);\n"
+],
+[
+"        for(int i=0;i<${matchMedia('(pointer:coarse)').matches?11:16};i++){\n",
+"        for(int i=0;i<${matchMedia('(pointer:coarse)').matches?6:16};i++){\n"
+],
+[
+"renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;\nsun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-31,right:31,bottom:-31,top:31,near:2,far:159});sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00021;sun.shadow.normalBias=.029;\n",
+"renderer.shadowMap.enabled=true;renderer.shadowMap.type=handheld?T.PCFShadowMap:T.PCFSoftShadowMap;\nlet shadowAt=-1,shadowFocus=new V(),lostGL=false;\nview.addEventListener('webglcontextlost',e=>{e.preventDefault();lostGL=true});\nview.addEventListener('webglcontextrestored',()=>{lostGL=false;last=0;carry=0;shadowAt=-1;resize()});\nconst spanSun=handheld?19:31;sun.shadow.mapSize.setScalar(handheld?768:1024);Object.assign(sun.shadow.camera,{left:-spanSun,right:spanSun,bottom:-spanSun,top:spanSun,near:2,far:159});sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00021;sun.shadow.normalBias=.029;\n"
+],
+[
+"let seed=901173;const rand=()=>((seed=seed*16807%2147483647)/2147483647);\n",
+"let seed=901173;const rand=()=>((seed=seed*16807%2147483647)/2147483647);\nconst handheld=matchMedia('(pointer:coarse)').matches;\n"
+],
+[
+"     api.field?.tick(a,t,dt);a.pose(t)\n",
+"     api.field?.tick(a,t,dt);api.grove?.react(a,t);a.pose(t)\n"
+],
+[
+"     if(!cmd){\n",
+"     const social=api.grove?.think(a,t,dt);\n     if(social){dir=social.dir;walk=social.walk}else if(!cmd){\n"
+],
+[
+"     pos.needsUpdate=true;geo.computeVertexNormals()\n",
+"     pos.needsUpdate=true; // flat shading derives normals in the fragment shader\n"
+],
+[
+" let acc=0,awake=true,seen=0;const step=dt=>{carry(dt);acc+=dt;let n=0;while(acc>=D.DT&&n<3){if(awake)D.step();acc-=D.DT;n++}if(n===3)acc=0};\n const frame=dt=>{const near=camera.position.z>38||api.hurt?.wake||api.all?.crewSoul||api.all?.whole||D.crafts.some(c=>c.order&&c.phase!=='wait'||Math.hypot(c.body.vel.x,c.body.vel.z)>.4);awake=near;G.visible=sand.visible=near||camera.position.z>-10;if(!near)return;\n",
+" let acc=0,awake=true,seen=0;const step=dt=>{carry(dt);acc+=dt;let n=0;while(acc>=D.DT&&n<3){if(api.pasture?.inland){\n    const h=D.DT,m=D.mods.find(q=>q.name==='bodies');\n    for(const p of D.people)if(p.alive!==false){if(p===D.active)p.control?.(D.ctl,h);else p.auto?.(h)}\n    m.step(h);m.post(h);D.tick++;D.time+=h\n   }else if(awake)D.step();acc-=D.DT;n++}if(n===3)acc=0};\n const frame=dt=>{if(api.pasture?.inland){\n   G.visible=true;sand.visible=false;api.hurt?.frame();D.mods.find(q=>q.name==='bodies').frame(dt,D.time);return\n  }const near=camera.position.z>38||api.hurt?.wake||api.all?.crewSoul||api.all?.whole||D.crafts.some(c=>c.order&&c.phase!=='wait'||Math.hypot(c.body.vel.x,c.body.vel.z)>.4);awake=near;G.visible=sand.visible=near||camera.position.z>-10;if(!near)return;\n"
+],
+[
+"function advance(dt){carry+=dt;while(carry>=1/90-1e-10){carry-=1/90;simulate(1/90)}}\nfunction loop(t){\n",
+"function advance(dt){\n const h=handheld&&!api.coop?.linked&&!api.all?.together?.on?1/60:1/90;\n carry+=dt;\n while(carry>=h-1e-10){carry-=h;simulate(h)}\n}\nfunction loop(t){\n if(handheld&&!document.getElementById(\"orchardNote\")?.dataset.ready){requestAnimationFrame(loop);return}\n"
+],
+[
+"const trees=window.makeWoods?.(api),home=window.makeHome?.(api),mill=window.makeRuins?.(api),wild=window.makeWild?.(api),junk=makeJunk(api);\n",
+"if(handheld)await showStage('Planting the orchard…');\nconst trees=window.makeWoods?.(api),home=window.makeHome?.(api),mill=window.makeRuins?.(api);\nif(handheld)await showStage('Assembling the animals…');\nconst wild=window.makeWild?.(api),junk=makeJunk(api);\n"
+],
+[
+"  data[i]=mix(78+bare*50,144+13*a,m)*shade;data[i+1]=mix(89+bare*9,111+8*a,m)*shade;data[i+2]=mix(50+bare*11,79+7*a,m)*shade;data[i+3]=255\n }\n}\ndirt.putImageData(gcol,0,0);\n",
+"  data[i]=mix(78+bare*50,144+13*a,m)*shade;data[i+1]=mix(89+bare*9,111+8*a,m)*shade;data[i+2]=mix(50+bare*11,79+7*a,m)*shade;data[i+3]=255\n }\n}\n// Maintain the same procedural placements in both texture resolutions.\nfor(let i=soilN*soilN;i<2048*2048;i++)rand();\ndirt.putImageData(gcol,0,0);\ndirt.setTransform(soilN/2048,0,0,soilN/2048,0,0);\n"
+],
+[
+"const gcol=dirt.createImageData(2048,2048),data=gcol.data;\nfor(let j=0,i=0;j<2048;j++){\n const z=j/6.4-190;\n for(let u=0;u<2048;u++,i+=4){\n  let x=u/6.4-H,a=sin(.46*x+.28*z)*cos(.31*z-.08*x),b=sin(1.24*x-.73*z)*sin(1.19*z+.38*x),s=rand()-.5,w=(a*.46+b*.31+s*.52);\n",
+"const gcol=dirt.createImageData(soilN,soilN),data=gcol.data;\nfor(let j=0,i=0;j<soilN;j++){\n const z=j/ppm-190;\n for(let u=0;u<soilN;u++,i+=4){\n  let x=u/ppm-H,a=sin(.46*x+.28*z)*cos(.31*z-.08*x),b=sin(1.24*x-.73*z)*sin(1.19*z+.38*x),s=rand()-.5,w=(a*.46+b*.31+s*.52);\n"
+],
+[
+"const dirt=sheet(2048),map=new T.CanvasTexture(dirt.canvas),ruts=sheet(1024),marks=new T.CanvasTexture(ruts.canvas);\n",
+"const soilN=handheld?768:2048, ppm=soilN/320;\nconst dirt=sheet(soilN),map=new T.CanvasTexture(dirt.canvas),ruts=sheet(1024),marks=new T.CanvasTexture(ruts.canvas);\n"
+],
+[
+" renderer.setRenderTarget(gate);renderer.render(scene,camera);renderer.setRenderTarget(null);renderer.render(lensScene,lensCam);\n",
+" const close=handheld&&api.pasture&&api.all?.dio&&!api.all?.whole&&!api.all?.film&&!studio.on&&api.sight.value<62;\n const update=scene.autoUpdate;\n if(close){api.pasture.mask();scene.autoUpdate=false}\n try{\n  renderer.setRenderTarget(gate);renderer.render(scene,camera)\n }finally{if(close){scene.autoUpdate=update;api.pasture.restore()}renderer.setRenderTarget(null)}\n renderer.render(lensScene,lensCam);\n if(document.getElementById('yardLoading'))document.getElementById('yardLoading').remove();\n"
+],
+[
+" {const d_=api.all?.dio;optics.tune.value.set(d_?0:-.07,d_?.72:.16,d_?.2:.16)}optics.iris.value=(api.all?.dio?1.35:1)*(api.studs?.active||api.all?.whole?0:aperture*(api.all?.wet?.22:1))*Math.min(view.height,view.width*1.25)*.010;\n",
+" {const d_=api.all?.dio;optics.tune.value.set(d_?0:-.07,d_?.72:.16,d_?.2:.16)}optics.iris.value=(handheld?.57:1)*(api.all?.dio?1.35:1)*(api.studs?.active||api.all?.whole?0:aperture*(api.all?.wet?.22:1))*Math.min(view.height,view.width*1.25)*.010;\n"
+],
+[
+" const redraw=!reuse||clock<shadowAt||clock-shadowAt>=.076||shadowFocus.distanceToSquared(focus)>1.44;\n",
+" const redraw=!reuse||clock<shadowAt||clock-shadowAt>=(handheld?.16:.076)||shadowFocus.distanceToSquared(focus)>1.44;\n"
+],
+[
+" for(const o of batches)o.visible=cone.intersectsBox(o.userData.region)&&o.userData.region.distanceToPoint(camera.position)<(api.all?.whole?999:api.all?.dio?172:132);\n for(const a of api.animals)a.root.visible=!a.root.userData.apart&&cone.intersectsSphere(new T.Sphere(a.root.position,3))&&a.root.position.distanceTo(camera.position)<88;\n",
+" for(const o of batches)o.visible=cone.intersectsBox(o.userData.region)&&o.userData.region.distanceToPoint(camera.position)<(api.all?.whole?999:handheld&&api.all?.dio?Math.max(60,camera.position.distanceTo(focus)+42):api.all?.dio?172:132);\n for(const a of api.animals)a.root.visible=!a.root.userData.apart&&cone.intersectsSphere(new T.Sphere(a.root.position,3))&&a.root.position.distanceTo(camera.position)<(handheld?Math.max(60,camera.position.distanceTo(focus)+35):88);\n"
+],
+[
+"function resize(w=view.clientWidth||innerWidth,h=view.clientHeight||innerHeight){if(!arguments.length&&document.body.classList.contains('recording')){w=960;h=480}renderer.setPixelRatio(Math.min(dpr,Math.sqrt(1800000/(w*h))));renderer.setSize(w,h,false);gate.setSize(view.width,view.height);camera.aspect=w/h;camera.updateProjectionMatrix()}\n",
+"function resize(w=view.clientWidth||innerWidth,h=view.clientHeight||innerHeight){if(!arguments.length&&document.body.classList.contains('recording')){w=960;h=480}if(!w||!h)return;\n const ratio=Math.min(dpr,Math.sqrt((handheld?630000:1800000)/(w*h)));\n if(view.width!==Math.floor(w*ratio)||view.height!==Math.floor(h*ratio)||renderer.getPixelRatio()!==ratio){\n  renderer.setDrawingBufferSize(w,h,ratio);\n }\n gate.setSize(view.width,view.height);camera.aspect=w/h;camera.updateProjectionMatrix()}\n"
+],
+[
+"const spanSun=handheld?19:31;sun.shadow.mapSize.setScalar(handheld?768:1024);Object.assign(sun.shadow.camera,{left:-spanSun,right:spanSun,bottom:-spanSun,top:spanSun,near:2,far:159});sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00021;sun.shadow.normalBias=.029;\n",
+"const spanSun=handheld?17:31;sun.shadow.mapSize.setScalar(handheld?512:1024);Object.assign(sun.shadow.camera,{left:-spanSun,right:spanSun,bottom:-spanSun,top:spanSun,near:2,far:159});sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00021;sun.shadow.normalBias=.029;\n"
+],
+[
+"const view=$('view'),renderer=new T.WebGLRenderer({canvas:view,powerPreference:'high-performance',antialias:false,preserveDrawingBuffer:true}),scene=new T.Scene(),camera=new T.PerspectiveCamera(39,1,.12,460);\n",
+"const showStage=async text=>{\n const label=document.getElementById('yardStage');\n if(label){label.textContent=text;await new Promise(resolve=>setTimeout(resolve,20))}\n};\nif(handheld)await showStage('Laying the ground…');\nconst view=$('view'),renderer=new T.WebGLRenderer({canvas:view,powerPreference:'high-performance',antialias:false,preserveDrawingBuffer:!handheld}),scene=new T.Scene(),camera=new T.PerspectiveCamera(39,1,.12,460);\n"
+],
+[
+"      const g=a.root,p=g.position,off=a.phase;if(a.caughtBy||a.hush&&!a.bird)continue;if(a.apart){g.visible=false;continue}if(a.seat&&a.name!=='Donkey'){a.fear=a.speed=0;if(a.shadow)a.shadow.position.y=-50;if(a.bird){a.trip=0;a.wait=3;a.pose(t,0,0,0,0,0)}else a.pose(t);continue}\n",
+"      const g=a.root,p=g.position,off=a.phase;if(a.caughtBy||a.hush&&!a.bird)continue;if(a.apart){g.visible=false;continue}if(a.seat&&a.name!=='Donkey'){a.fear=a.speed=0;if(a.shadow)a.shadow.position.y=-50;if(a.bird){a.trip=0;a.wait=3;a.pose(t,0,0,0,0,0)}else a.pose(t);continue}\n      if(api.pasture?.inland&&!a.grove&&!a.drive&&!a.airborne&&p.distanceToSquared(api.camera.position)>3600)continue;\n"
+],
+[
+"     api.field?.tick(a,t,dt);api.grove?.react(a,t);a.pose(t)\n",
+"     api.pasture?.contact(a,dt);api.field?.tick(a,t,dt);api.grove?.react(a,t);a.pose(t)\n"
+],
+[
+"    a.go=(t,dt,alert)=>{\n",
+"    a.go=(t,dt,alert)=>{\n     if(a.growth<1){a.speed=0;return}\n     api.pasture?.prepare(a,dt);\n"
+],
+[
+"    if(!anuran)proboscis(a,nodes.trunk,heavy);else tongue(a,g);\n    Object.assign(a,{pulse:0,brace:0,dip:0,reach:0,wrap:0,aimTip:new V(),jaw:0,nod:0,step:0,show:()=>{},rest:34+i*4});\n    a.pose=t=>{\n",
+"    const banks=Object.entries(groups).map(([name,v])=>{\n     const m=nodes[name],position=m.geometry.attributes.position,src=position.array.slice();\n     const pivot=m.position.clone();if(m.parent===head)pivot.add(head.position);\n     const parts=v.ranges;\n     for(let i=0;i<parts.length;i++){\n      const b=parts[i],end=parts[i+1]?.first??src.length;\n      let x=0,y=0,z=0;\n      for(let j=b.first;j<end;j+=3){x+=src[j];y+=src[j+1];z+=src[j+2]}\n      const f=3/(end-b.first);\n      Object.assign(b,{end,x:x*f,y:y*f,z:z*f,dx:b.to[0]-pivot.x-x*f,dy:b.to[1]-pivot.y-y*f,dz:b.to[2]-pivot.z-z*f})\n     }\n     m.geometry.boundingSphere=new T.Sphere(new V(),5);\n     return {m,position,src,parts}\n    });\n    let previous=-1;\n    a.bloom=u=>{\n     if(u===previous)return;previous=u;\n     for(const {m,position,src,parts} of banks){\n      const out=position.array;\n      if(u===1)out.set(src);\n      else{\n       m.rotation.set(0,0,0);body.position.set(0,0,0);body.rotation.set(0,0,0);head.rotation.set(0,0,0);\n       for(const b of parts){\n        const t=ease((u-b.to[3]*.31)/.69),k=1-t,arc=Math.sin(t*Math.PI);\n        const angle=arc*(b.to[3]-.5)*4.9,sz=1-(b.to[1]<.36?.44:.17)*k;\n        const C=Math.cos(angle)*sz,S=Math.sin(angle)*sz;\n        const X=b.x+k*b.dx+arc*Math.cos(b.first)*.64,Y=b.y+k*b.dy+arc*(.45+1.13*b.to[3]),Z=b.z+k*b.dz+arc*Math.sin(b.first)*.64;\n        for(let j=b.first;j<b.end;j+=3){\n         const x=src[j]-b.x,z=src[j+2]-b.z;\n         out[j]=X+C*x+S*z;out[j+1]=Y+(src[j+1]-b.y)*sz;out[j+2]=Z+C*z-S*x\n        }\n       }\n      }\n      position.needsUpdate=true\n     }\n     for(const l of limbs)l.m.position.copy(l.at)\n    };\n    a.muzzle=head;if(!anuran)proboscis(a,nodes.trunk,heavy);else tongue(a,g);\n    Object.assign(a,{pulse:0,brace:0,dip:0,reach:0,wrap:0,aimTip:new V(),jaw:0,nod:0,step:0,show:()=>{},rest:34+i*4});\n    a.pose=t=>{\n     if(a.growth<1)return;\n"
+],
+[
+"     const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v.pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(v.col,3));geo.computeVertexNormals();geo.computeBoundingBox();\n",
+"     const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v.pos,3));geo.setAttribute('color',new T.Uint8BufferAttribute(v.col.map(x=>Math.min(255,Math.round(x*255))),3,true));geo.computeVertexNormals();geo.computeBoundingBox();\n"
+],
+[
+"     const group=groups[name]??={pos:[],col:[]};\n",
+"     const group=groups[name]??={pos:[],col:[],ranges:[]};\n     group.ranges.push({first:group.pos.length,to:branch(ix,c)});\n"
+],
+[
+"    const groups={};let idx=-1;\n",
+"    const groups={};let idx=-1;    // Store ranges, not individual scene nodes. Each range is one whole\n    // LDraw piece. Its vertices travel together from the tree to the rig.\n    const cultivar=i, seed=j=>{const n=Math.sin(j*41.657+idx*23.411+5.94)*15784;return n-Math.floor(n)};\n    const buds=[\n     [[-.1,2.97,.12,.78],[-.88,2.58,.06,.72],[.92,2.21,.24,.82],[-.46,1.89,-.63,.58],[.15,2.42,.78,.52]],\n     [[.42,3.62,0,.75],[-.31,3.08,.16,.64],[-1.1,2.42,-.1,.87],[.72,2.54,-.34,.7],[.06,1.94,.58,.47]],\n     [[.22,2.16,.2,.82],[-.57,1.84,-.2,.75],[-1.14,1.54,.18,.61],[.78,1.69,-.3,.83],[1.35,1.3,.1,.53]]\n    ][cultivar];\n    function branch(ix,c){\n     let x,y,z;\n     const angle=idx*2.399963,r=Math.sqrt(seed(1)),s=Math.sin(angle),u=Math.cos(angle);\n     if([0xff9ecd,0xd3359d,0xf1f3f5,0x58ab41,0x1c864a].includes(c)){\n      const [X,Y,Z,R]=buds[idx%5],green=c===0x1c864a||c===0x58ab41;\n      x=X+u*R*r;y=Y+(green?-.12:.125)+.16*(1-r*r)+seed(3)*.14;z=Z+s*R*r*.81\n     }else if(ix===3){\n      x=(seed(3)-.5)*1.96;y=.37+seed(7)*.055;z=(r*r-.5)*1.3\n     }else if(c===0x282a30||c===0xa8adb1||c===0x60666d){\n      x=(seed(3)-.5)*1.6;y=.14+seed(4)*.10;z=(seed(5)-.5)*.96\n     }else{\n      const h=seed(2),[X,Y,Z]=buds[idx%5],f=Math.min(1,Math.max(0,(h-.43)/.55)),w=(1-h)*.22+.028;\n      y=.38+h*(Y-.38);x=(cultivar===2?-.33:.38)*Math.sin(h*6.6)*(1-f)+X*f+u*w*r;z=Z*f+s*r*w\n     }\n     // Keep the long axis of the crown facing the yard.\n     let q=-a.yaw+.4+(cultivar-1)*.24;\n     return [x*Math.cos(q)+z*Math.sin(q),y,z*Math.cos(q)-x*Math.sin(q),seed(12)]\n    }\n\n"
+],
+[
+"    const a=specimen(['Elephant','Mammoth','Toad'][i],[.15,-3.8,4.4][i],[34,29.4,41][i],[3.65,4.2,2.35][i]),g=a.root,P=g.position;\n",
+"    const a=specimen(['Elephant','Mammoth','Toad'][i],[.15,-3.8,1.23][i],[34,29.4,39.85][i],[3.65,4.2,2.35][i]),g=a.root,P=g.position;\n"
+],
+[
+"       F[j].lerp(point,reach)\n      }\n     }\n",
+"       F[j].lerp(point,reach)\n      }\n     }\n     a.tipPoint=F[N];\n"
+],
+[
+"</style><meta name=\"description\" content=\"Three Bonsai Tree alternates in Chip’s yard. LDraw.org Parts Library. Geometry simplified and recolored. https://creativecommons.org/licenses/by/4.0/ and https://creativecommons.org/licenses/by/2.0/  Alex Taylor [anathema], Andy Westrate [westrate], Brent Jackson [bjackson], Chris Dee [cwdee], Donald Sutter [technog], Franklin W. Cain [fwcain], Gerald Lasser [GeraldLasser], Guy Vivan [guyvivan], J.C. Tchang [tchang], James Jessiman, Magnus Forsberg [MagFors], Marc Klein [marckl], Mark Kennedy [mkennedy], Massimo Maso [Sirio], Max Martin Richter [MMR1988], Michael Heidemann [mikeheide], N. W. Perry [Plastikean], Niels Karsdorp [nielsk], Orion Pobursky [OrionP], Owen Burgoyne [C3POwen], Paul Easter [pneaster], Philippe Hurbain [Philo], R. M. Rodinsky [dublar], Ronald Scott Moody [rmoody], Santeri Piippo [arezey], Steffen [Steffen], Steve Bliss [sbliss], Takeshi Takahashi [RainbowDolphin], Thomas Burger [grapeape], Tim Gould [timgould], Tore Eriksson [Tore_Eriksson], Ulrich Röder [UR], Vincent Messenet [Cheenzo], Willy Tschager [Holly-Wood], [PTadmin]\"></head><body>\n",
+"</style><meta name=\"description\" content=\"Three Bonsai Tree alternates in Chip’s yard. LDraw.org Parts Library. Geometry simplified and recolored. https://creativecommons.org/licenses/by/4.0/ and https://creativecommons.org/licenses/by/2.0/  Alex Taylor [anathema], Andy Westrate [westrate], Brent Jackson [bjackson], Chris Dee [cwdee], Donald Sutter [technog], Franklin W. Cain [fwcain], Gerald Lasser [GeraldLasser], Guy Vivan [guyvivan], J.C. Tchang [tchang], James Jessiman, Magnus Forsberg [MagFors], Marc Klein [marckl], Mark Kennedy [mkennedy], Massimo Maso [Sirio], Max Martin Richter [MMR1988], Michael Heidemann [mikeheide], N. W. Perry [Plastikean], Niels Karsdorp [nielsk], Orion Pobursky [OrionP], Owen Burgoyne [C3POwen], Paul Easter [pneaster], Philippe Hurbain [Philo], R. M. Rodinsky [dublar], Ronald Scott Moody [rmoody], Santeri Piippo [arezey], Steffen [Steffen], Steve Bliss [sbliss], Takeshi Takahashi [RainbowDolphin], Thomas Burger [grapeape], Tim Gould [timgould], Tore Eriksson [Tore_Eriksson], Ulrich Röder [UR], Vincent Messenet [Cheenzo], Willy Tschager [Holly-Wood], [PTadmin]\"></head><body><script>\nif(matchMedia('(pointer:coarse)').matches){\n const splash=document.createElement('div');\n splash.id='yardLoading';\n splash.style.cssText='position:fixed;inset:0;display:grid;place-content:center;background:#17251f;color:#fff5d9;z-index:99999;text-align:center;font:600 17px system-ui;pointer-events:none';\n splash.innerHTML='<style>@keyframes sprout{to{transform:translateY(-7px) rotate(7deg)}}#yardLoading i{display:inline-block;animation:sprout .6s ease-in-out infinite alternate;position:relative;background:#ec593e;box-shadow:inset 0 -5px #b63d2e;border-radius:4px;width:23px;height:19px;margin:0 3px}#yardLoading i:after{content:\"\";position:absolute;top:-4px;left:6px;width:11px;height:4px;border-radius:2px 2px 0 0;background:inherit}</style><div><i></i><i style=\"background:#f5c152;box-shadow:inset 0 -5px #ba7c33;animation-delay:-.2s\"></i><i style=\"background:#87bb53;box-shadow:inset 0 -5px #51834b;animation-delay:-.4s\"></i></div><strong style=\"margin:17px auto 9px;letter-spacing:.14em\">UP BACK</strong><div style=\"font:14px system-ui;color:#ffefd4bd\" id=\"yardStage\">Opening the yard…</div>';\n document.body.appendChild(splash)\n}\n</script>\n\n"
+],
+[
+" const pairs=()=>{live.length=0;for(const q of herd.targets())if(!q.a.apart&&!q.a.seat&&!q.held&&!api.all?.together?.far(q))live.push({q,r:q.donkey?.42:q.radius*.8,m:q.mass,down:!!q.rag});for(const p of D.people)if(!p.seat&&!p.cab&&!api.all?.together?.far(p))live.push({p,r:p.br?p.br*.85:.27,m:2,down:!!p.rag});for(const x of live){const p=at(x);x.x=p.x;x.y=p.y;x.z=p.z}\n",
+" const pairs=()=>{live.length=0;for(const q of herd.targets())if(!q.a.apart&&!q.a.rooted&&!q.a.seat&&!q.held&&!api.all?.together?.far(q))live.push({q,r:q.donkey?.42:q.radius*.8,m:q.mass,down:!!q.rag});for(const p of D.people)if(!p.seat&&!p.cab&&!api.all?.together?.far(p))live.push({p,r:p.br?p.br*.85:.27,m:2,down:!!p.rag});for(const x of live){const p=at(x);x.x=p.x;x.y=p.y;x.z=p.z}\n"
+],
+[
+" const strike=(q,V_,spin=1,foe)=>{api.all?.unride?.(q);api.all?.together?.claim(q);herd.suspend(q);q.velocity.copy(V_);q.rag=null;q.spin=spin;if(foe&&(q.name==='Dog'||q.name==='Raccoon')&&!q.a.drive)q.foe=foe;if(q.donkey)api.donkey.bray();animalCall(q);if(q.wings||q.mutant.wing)q.gliding=true};\n",
+" const strike=(q,V_,spin=1,foe)=>{if(q.a.rooted)return;api.all?.unride?.(q);api.all?.together?.claim(q);herd.suspend(q);q.velocity.copy(V_);q.rag=null;q.spin=spin;if(foe&&(q.name==='Dog'||q.name==='Raccoon')&&!q.a.drive)q.foe=foe;if(q.donkey)api.donkey.bray();animalCall(q);if(q.wings||q.mutant.wing)q.gliding=true};\n"
+],
+[
+"       t.held=t.wasHeld=t.sleep=false;t.anchored=t.root.visible=true;t.offset=t.bottom=.5;t.velocity.set(0,0,0)\n     }\n",
+"       t.held=t.wasHeld=t.sleep=false;t.anchored=t.root.visible=true;t.offset=t.bottom=.5;t.velocity.set(0,0,0)\n     }\n     api.pasture?.resetTrees();\n"
+],
+[
+" return {releasePart,split,targets:()=>all,ram,strike,hit,reclaim,step(dt){traceTree();for(const t of broken){\n",
+" // A graft stays anchored, including its normal felling and vehicle contacts.\n function transplant(t,x,z,amount){\n   if(!t.anchored)return;\n   if(!t.graft){\n    const origin=t.point.clone(),lift=origin.y-ground(origin.x,origin.z);\n    const discs=t.discs.map(d=>[d,d.x-origin.x,d.z-origin.z]);\n    const fall=(t.fall||[]).map(l=>[l,l[0]-origin.x,l[2]-origin.z,l[1]-origin.y]);\n    const before=t.root.children.slice(),offset=t.offset;\n    unbatch(t);\n    const wood=src.trunks.material,foliage=t.instances[0]?.[0]?.material;\n    for(const m of t.root.children)if(!before.includes(m)&&t.name!=='Fig tree'){\n     m.userData.solid=m.material;m.material=m.isInstancedMesh?foliage||solidLeaves:wood\n    }\n    t.graft={lift,discs,fall};\n    restore.push(()=>{\n     scene.remove(t.root);t.root.position.copy(origin);t.point.copy(origin);\n     t.root.scale.setScalar(1);t.root.visible=true;t.offset=offset;\n     for(const [d,dx,dz] of discs){d.x=origin.x+dx;d.z=origin.z+dz;if(!obstacles.includes(d))obstacles.push(d)}\n     for(const [l,dx,dz,dy] of fall){l[0]=origin.x+dx;l[1]=origin.y+dy;l[2]=origin.z+dz;l.hidden=false}\n     t.graft=null;t.seedHidden=false;t.removed=t.disabled=false\n    })\n   }\n   const {lift,discs,fall}=t.graft,base=ground(x,z),hidden=amount<1;\n   t.point.set(x,base+lift,z);t.root.position.set(x,base+lift*amount,z);\n   t.root.scale.setScalar(Math.max(.001,amount));t.root.visible=amount>0;\n   t.seedHidden=t.removed=t.disabled=hidden;\n   obsG.n=-1;\n   for(const [d,dx,dz] of discs){\n    const i=obstacles.indexOf(d);d.x=x+dx;d.z=z+dz;\n    if(hidden&&i>=0)obstacles.splice(i,1);\n    if(!hidden&&i<0)obstacles.push(d)\n   }\n   for(const [l,dx,dz,dy] of fall){l[0]=x+dx;l[1]=base+lift+dy;l[2]=z+dz;l.hidden=hidden}\n }\n return {releasePart,transplant,split,targets:()=>all,ram,strike,hit,reclaim,step(dt){traceTree();for(const t of broken){\n"
+],
+[
+"   for(const t of all)if(t.anchored)for(const b of t.discs){\n",
+"   for(const t of all)if(t.anchored&&!t.seedHidden)for(const b of t.discs){\n"
+],
+[
+"   t.half=bound.getSize(new V()).multiplyScalar(.5);t.mid=bound.getCenter(new V());\n",
+"   t.half=bound.getSize(new V()).multiplyScalar(.5);t.mid=bound.getCenter(new V());\n }\n function releasePart(t,force){\n   const root=t.root;if(!t.anchored||t.seedHidden)return root;\n   t.anchored=false;t.cooldown=.38;broken.push(t);\n   for(const d of t.discs){\n     const i=obstacles.indexOf(d);if(i<0)continue;\n     obstacles.splice(i,1);restore.push(()=>obstacles.splice(i,0,d))\n   }\n   if(!t.graft)unbatch(t);\n   else for(const m of root.children)if(m.userData.solid)m.material=m.userData.solid;\n"
+],
+[
+"   for(const d of t.discs){\n     const i=obstacles.indexOf(d);if(i<0)continue;\n     obstacles.splice(i,1);restore.push(()=>obstacles.splice(i,0,d))\n   }\n",
+"\n"
+],
+[
+" function releasePart(t,force){\n   const root=t.root;if(!t.anchored)return root;\n   t.anchored=false;t.cooldown=.38;broken.push(t);scene.add(root);root.updateMatrixWorld(true);\n",
+" function unbatch(t){\n   const root=t.root;scene.add(root);root.updateMatrixWorld(true);\n"
+],
+[
+"   t.instances=instances;t.shadow=i*54;t.bones=src.trees[i].bones;t.h=h;t.components=new Map([[src.trunks,src.trees[i].logs]]);\n",
+"   t.instances=instances;t.shadow=i*54;t.fall=src.trees[i].fall;t.bones=src.trees[i].bones;t.h=h;t.components=new Map([[src.trunks,src.trees[i].logs]]);\n"
+],
+[
+"// Each socket, triangle range, obstacle and instanced part belongs to one section.\n\n",
+"// Each socket, triangle range, obstacle and instanced part belongs to one section.\n\nif(handheld)await showStage('Securing the buildings…');\n"
+],
+[
+"     if(a.apart||a.seat)continue;if(q.held){api.hurt?.dangle(q);continue}\n",
+"     if(a.apart||a.seat||a.rooted)continue;if(q.held){api.hurt?.dangle(q);continue}\n"
+],
+[
+"  if(++cadence%(handheld?26:80)===0&&!studio.live){let next=slow>(handheld?9:35)?Math.max(.78,dpr-.14):fast>(handheld?22:70)?Math.min(handheld?1.15:1.55,dpr+.1):dpr;if(api.cerebro?.active&&api.fingers?.active)next=Math.min(next,1.0);if(next!==dpr){dpr=next;resize()}fast=0;slow=0}\n  if(cadence%4===0)sync();else if(tether.held)hands.updateGrip();draw(still?0:dt)\n",
+"  if(++cadence%80===0&&!handheld&&!studio.live){let next=slow>(handheld?9:35)?Math.max(.78,dpr-.14):fast>(handheld?22:70)?Math.min(handheld?1.15:1.55,dpr+.1):dpr;if(api.cerebro?.active&&api.fingers?.active)next=Math.min(next,1.0);if(next!==dpr){dpr=next;resize()}fast=0;slow=0}\n  if(cadence%4===0)sync();else if(tether.held)hands.updateGrip();draw(still?0:dt);if(paced)mobileFrames.sent()\n"
+],
+[
+" if(studio.on){studio.loop(t);last=t;return}\n",
+" if(studio.on){studio.loop(t);last=t;return}\n const paced=handheld&&!studio.live&&!still&&!lostGL&&!document.hidden;\n if(paced&&!mobileFrames.ready(t))return;\n"
+],
+[
+"view.onwheel=e=>{zoom=clamp(zoom*Math.exp(e.deltaY*.001),.32,2.9);e.preventDefault()};\n",
+"view.onwheel=e=>{zoom=clamp(zoom*Math.exp(e.deltaY*.001),.32,2.9);e.preventDefault()};\n// The simulation still runs in fixed steps. Never wait synchronously for\n// a late GPU frame or keep submitting frames into a backed-up phone.\nconst mobileFrames=(()=>{\n const gl=renderer.getContext(),pending=[];\n let blocked=0,fences=!!gl.fenceSync;\n let deadline=0,lag=0,good=0,windowAt=0,skips=0,frames=0;\n function reset(){\n  if(!gl.isContextLost())for(const f of pending)gl.deleteSync(f);\n  fences=!!gl.fenceSync;blocked=0;\n  deadline=windowAt=lag=good=skips=frames=pending.length=0\n }\n function ready(now){\n  if(now+1<deadline)return false;\n  while(pending.length){\n   const status=gl.clientWaitSync(pending[0],0,0);\n   if(status===gl.TIMEOUT_EXPIRED)break;\n   if(status===gl.WAIT_FAILED)fences=false;\n   gl.deleteSync(pending.shift())\n  }\n  if(pending.length>=2){\n   if(!blocked)blocked=now;\n   if(now-blocked<180){skips++;return false}\n   // A driver that never signals a fence must not strand input.\n   for(const f of pending)gl.deleteSync(f);\n   pending.length=0;fences=false\n  }\n  blocked=0;\n  const interval=1000/30;\n  deadline=now-deadline>interval?now+interval:deadline+interval;\n  if(!windowAt)windowAt=now;\n  if(now-windowAt>1800){\n   const fps=1000*frames/(now-windowAt);\n   lag=fps<23||skips>7?lag+1:0;good=fps>28&&skips===0?good+1:0;\n   const ratio=lag>=1?Math.max(.72,dpr-.12):good>=5?Math.min(1,dpr+.06):dpr;\n   if(Math.abs(ratio-dpr)>.01){dpr=ratio;resize();lag=good=0}\n   windowAt=now;frames=skips=0\n  }\n  frames++;return true\n }\n function sent(){\n  if(fences&&!gl.isContextLost()){\n   const f=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);\n   if(f){pending.push(f);gl.flush()}\n  }\n }\n view.addEventListener('webglcontextlost',reset);\n view.addEventListener('webglcontextrestored',reset);\n document.addEventListener('visibilitychange',reset);\n return {ready,sent}\n})();\n"
+],
+[
+" const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));\n return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text()\n}\n",
+" const bin=atob(data),bytes=new Uint8Array(bin.length);for(let j=0;j<bin.length;j++)bytes[j]=bin.charCodeAt(j);\n return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text()\n}\nif(handheld)await showStage('Fitting the vehicles…');\n"
+],
+[
+"const wild=window.makeWild?.(api),junk=makeJunk(api);\n",
+"const wild=window.makeWild?.(api);\nif(handheld)await showStage('Loading the yard…');\nconst junk=makeJunk(api);\n"
+],
+[
+" ruts.fillStyle=color;ruts.beginPath();ruts.arc(3.2*(x+160),3.2*(z+190),Math.max(.54,r*3.2),0,7);ruts.fill();marks.needsUpdate=true\n",
+" ruts.fillStyle=color;ruts.beginPath();ruts.arc(3.2*(x+160),3.2*(z+190),Math.max(.54,r*3.2),0,7);ruts.fill();if(handheld)scarDue=true;else marks.needsUpdate=true\n"
+],
+[
+"  m.userData.cell=new T.Box3(new V(i-160,-16,j-190),new V(i-120,46,j-150));\n",
+"  let lo=Infinity,hi=-Infinity;\n  for(let y=j;y<=j+40;y++)for(let x=i;x<=i+40;x++){\n   const h=grade[y*(N+1)+x];lo=Math.min(lo,h);hi=Math.max(hi,h)\n  }\n  m.userData.cell=new T.Box3(new V(i-160,lo-2,j-190),new V(i-120,hi+2,j-150));\n"
+],
+[
+"const dirt=sheet(soilN),map=new T.CanvasTexture(dirt.canvas),ruts=sheet(1024),marks=new T.CanvasTexture(ruts.canvas);\nmap.anisotropy=4;marks.generateMipmaps=false;marks.minFilter=T.LinearFilter;\n",
+"const dirt=sheet(soilN),map=new T.CanvasTexture(dirt.canvas),ruts=sheet(handheld?512:1024),marks=new T.CanvasTexture(ruts.canvas);\nmap.anisotropy=4;marks.generateMipmaps=false;marks.minFilter=T.LinearFilter;\nif(handheld)ruts.scale(.5,.5);let scarDue=false,scarAt=-1;\n"
+],
+[
+"const api={sight:{value:0},scene,camera,ground,waterY,block,clear,animals:[]};\n",
+"const api={handheld,cutaway:{value:6.1},sight:{value:0},scene,camera,ground,waterY,block,clear,animals:[]};\n"
+],
+[
+" if(close){api.pasture.mask();scene.autoUpdate=false}\n try{\n",
+" try{\n  if(close){api.pasture.mask();scene.autoUpdate=false}\n"
+],
+[
+" {const d_=api.all?.dio;optics.tune.value.set(d_?0:-.07,d_?.72:.16,d_?.2:.16)}optics.iris.value=(handheld?.57:1)*(api.all?.dio?1.35:1)*(api.studs?.active||api.all?.whole?0:aperture*(api.all?.wet?.22:1))*Math.min(view.height,view.width*1.25)*.010;\n",
+" {const d_=api.all?.dio;optics.tune.value.set(d_?0:-.07,d_?.72:.16,d_?.2:.16)}optics.iris.value=(handheld?.32:1)*(api.all?.dio?1.35:1)*(api.studs?.active||api.all?.whole?0:aperture*(api.all?.wet?.22:1))*Math.min(view.height,view.width*1.25)*.010;\n"
+],
+[
+" const redraw=!reuse||clock<shadowAt||clock-shadowAt>=(handheld?.16:.076)||shadowFocus.distanceToSquared(focus)>1.44;\n",
+" const redraw=!reuse||clock<shadowAt||clock-shadowAt>=(handheld?.24:.076)||shadowFocus.distanceToSquared(focus)>(handheld?5.76:1.44);\n"
+],
+[
+" for(const a of api.animals)a.root.visible=!a.root.userData.apart&&cone.intersectsSphere(new T.Sphere(a.root.position,3))&&a.root.position.distanceTo(camera.position)<(handheld?Math.max(60,camera.position.distanceTo(focus)+35):88);\n api.sight.value=camera.position.distanceTo(focus);\n",
+" for(const a of api.animals)a.root.visible=!a.root.userData.apart&&!a.hibernating&&cone.intersectsSphere(new T.Sphere(a.root.position,3))&&a.root.position.distanceTo(camera.position)<(handheld?Math.max(60,camera.position.distanceTo(focus)+35):88);\n api.sight.value=camera.position.distanceTo(focus);\n api.cutaway.value=api.all?.soul?.p?.you?1.78:api.grove?.mounted?3.1:6.1;\n"
+],
+[
+"function photo(){\n",
+"function photo(){\n if(scarDue&&(clock>=scarAt||clock<scarAt-.15)){marks.needsUpdate=true;scarDue=false;scarAt=clock+.125}\n"
+],
+[
+" const ratio=Math.min(dpr,Math.sqrt((handheld?630000:1800000)/(w*h)));\n",
+" const ratio=Math.min(dpr,Math.sqrt((handheld?405000:1800000)/(w*h)));\n"
+],
+[
+"let focus=new V(),dpr=matchMedia('(pointer:coarse)').matches?1.08:1.2,aperture=1,clock=0;\n",
+"let focus=new V(),dpr=handheld?.96:1.2,aperture=1,clock=0;\n"
+],
+[
+"          vec3 v=${renderer.capabilities.isWebGL2?\"textureLod(plate,uv,max(0.,log2(r*.30)))\":\"texture2D(plate,uv)\"}.rgb;\n",
+"          vec3 v=${!handheld&&renderer.capabilities.isWebGL2?\"textureLod(plate,uv,max(0.,log2(r*.30)))\":\"texture2D(plate,uv)\"}.rgb;\n"
+],
+[
+"          float rad=sqrt((float(i)+.3)/${matchMedia('(pointer:coarse)').matches?8:22}.);\n",
+"          float rad=sqrt((float(i)+.3)/${handheld?5:22}.);\n"
+],
+[
+"        for(int i=0;i<${matchMedia('(pointer:coarse)').matches?6:16};i++){\n",
+"        for(int i=0;i<${handheld?4:16};i++){\n"
+],
+[
+"  const gate = new THREE.WebGLRenderTarget(2,2,{minFilter:renderer.capabilities.isWebGL2?THREE.LinearMipmapLinearFilter:THREE.LinearFilter,generateMipmaps:renderer.capabilities.isWebGL2,magFilter:THREE.LinearFilter,depthBuffer:true,stencilBuffer:false});\n",
+"  const gate = new THREE.WebGLRenderTarget(2,2,{minFilter:!handheld&&renderer.capabilities.isWebGL2?THREE.LinearMipmapLinearFilter:THREE.LinearFilter,generateMipmaps:!handheld&&renderer.capabilities.isWebGL2,magFilter:THREE.LinearFilter,depthBuffer:true,stencilBuffer:false});\n"
+],
+[
+"     const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v.pos,3));geo.setAttribute('color',new T.Uint8BufferAttribute(v.col.map(x=>Math.min(255,Math.round(x*255))),3,true));geo.computeVertexNormals();geo.computeBoundingBox();\n",
+"     const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(v.pos,3));geo.setAttribute('color',new T.BufferAttribute(v.col,3,true));geo.computeVertexNormals();geo.computeBoundingBox();\n"
+],
+[
+"      group.pos.push((x+l*A+m*B+n*C)*K,(Y-d*A-e*B-f*C)*K,(-z-h*A-j*B-k*C)*K);\n      group.col.push(color.r,color.g,color.b)\n",
+"      pos[r]=(x+l*A+m*B+n*C)*K;pos[r+1]=(Y-d*A-e*B-f*C)*K;pos[r+2]=(-z-h*A-j*B-k*C)*K;\n      col[r]=R;col[r+1]=G;col[r+2]=B_;r+=3\n     }\n"
+],
+[
+"     const group=groups[name]??={pos:[],col:[],ranges:[]};\n     group.ranges.push({first:group.pos.length,to:branch(ix,c)});\n",
+"     const group=groups[name]??={size:0,ranges:[]};\n     group.ranges.push({first:group.size,to:branch(ix,c),piece:pieces[idx]});group.size+=raw.length\n    }\n    for(const v of Object.values(groups)){\n     const pos=v.pos=new Float32Array(v.size),col=v.col=new Uint8Array(v.size);\n     for(const range of v.ranges){\n      const [ix,c,x,y,z,l,m,n,d,e,f,h,j,k]=range.piece,raw=lib[ix],Y=base-y,color=new T.Color(c).multiplyScalar(1.03);\n      const R=Math.min(255,Math.round(color.r*255)),G=Math.min(255,Math.round(color.g*255)),B_=Math.min(255,Math.round(color.b*255));\n      range.piece=null;\n      let r=range.first;\n\n"
+],
+[
+"   const lib=bases.map(v=>{const a=atob(v),u=Uint8Array.from(a,q=>q.charCodeAt(0));return new Int16Array(u.buffer)});\n",
+"   const lib=bases.map(v=>{const a=atob(v),u=new Uint8Array(a.length);for(let j=0;j<a.length;j++)u[j]=a.charCodeAt(j);return new Int16Array(u.buffer)});\n"
+],
+[
+"      hideParts();if(!(a.lod>34&&tick%3))skin()\n",
+"      hideParts();\n      if(api.handheld&&!a.drive&&!a.seat){\n       // Keep joints and contacts current. Defer the per-vertex coat pass\n       // when the creature is outside the camera or tiny in the distance.\n       if(!a.root.visible||a.root.position.distanceToSquared(api.camera.position)>1700&&tick%3)return\n      }\n      if(!(a.lod>34&&tick%3))skin()\n"
+],
+[
+"    geo.setAttribute('position',position);geo.setAttribute('color',new T.Float32BufferAttribute(cols,3));geo.setAttribute('skinAt',new T.Float32BufferAttribute(data.slice(),3));geo.setIndex(idx);geo.computeVertexNormals();\n",
+"    geo.setAttribute('position',position);geo.setAttribute('color',new T.Float32BufferAttribute(cols,3));geo.setAttribute('skinAt',new T.Float32BufferAttribute(data,3));geo.setIndex(idx);geo.computeVertexNormals();\n    data=geo.attributes.skinAt.array;cols=geo.attributes.color.array;idx=geo.index.array;joint=new Float32Array(joint);\n"
+],
+[
+"    const data=[],cols=[],idx=[],joint=[],rings=torso[name];\n",
+"    let data=[],cols=[],idx=[],joint=[];const rings=torso[name];\n"
+],
+[
+"      obj.scale.set(len,.009,len*.53);obj.updateMatrix();fall.setMatrixAt(i,obj.matrix)\n",
+"      obj.scale.set(len,.009,len*.53);if(seeds[i].hidden)obj.scale.setScalar(0);obj.updateMatrix();fall.setMatrixAt(i,obj.matrix)\n"
+],
+[
+"      if(!clear(X,Z,0))seeds.push([X,ground(X,Z),Z,h*(.45+.35*r()),r()*TAU,.65+r()*.86,.045+r()*.06])\n",
+"      if(!clear(X,Z,0)){const l=[X,ground(X,Z),Z,h*(.45+.35*r()),r()*TAU,.65+r()*.86,.045+r()*.06];seeds.push(l);tree.fall.push(l)}\n"
+],
+[
+"  const seeds=[];\n  for(const [x,y,z,h] of spots){\n",
+"  const seeds=[];\n  for(const [x,y,z,h,tree] of spots){\n    tree.fall=[];\n"
+],
+[
+"        float f=smoothstep(.62,1.,length(panelSight.xy)/clamp(sight*.36,.06,6.1));\n",
+"        float f=smoothstep(.62,1.,length(panelSight.xy)/clamp(sight*.36,.06,cutaway));\n"
+],
+[
+"    shader.fragmentShader='varying vec3 panelSight;uniform float sight;\\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>\n",
+"    shader.fragmentShader='varying vec3 panelSight;uniform float sight,cutaway;\\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>\n"
+],
+[
+"  absMat.onBeforeCompile=shader=>{\n    shader.uniforms.sight=api.sight||{value:0};\n",
+"  absMat.onBeforeCompile=shader=>{\n    shader.uniforms.sight=api.sight;shader.uniforms.cutaway=api.cutaway;\n"
+],
+[
+"    const m=new T.Mesh(geo,mat);m.name=name;m.receiveShadow=bin!==back;m.castShadow=shadow;wood.add(m);if(bin===trunks)yardSections.trunks=m;for(const a in bin)bin[a].length=0\n",
+"    const m=new T.Mesh(geo,mat);m.name=name;m.receiveShadow=bin!==back;m.castShadow=shadow;wood.add(m);if(bin===trunks)yardSections.trunks=m;if(bin===back)yardSections.horizon=m;for(const a in bin)bin[a].length=0\n"
+],
+[
+"            float halfSize=clamp(sight*.36,.06,6.1);\n",
+"            float halfSize=clamp(sight*.36,.06,cutaway);\n"
+],
+[
+"        shader.fragmentShader='varying vec3 sightVec;uniform float sight;\\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>\n",
+"        shader.fragmentShader='varying vec3 sightVec;uniform float sight,cutaway;\\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>\n"
+],
+[
+"        shader.uniforms.sight=api.sight||{value:0};\n",
+"        shader.uniforms.sight=api.sight;shader.uniforms.cutaway=api.cutaway;\n"
+],
+[
+"      spots.push([x,y,z,h]);\n",
+"      spots.push([x,y,z,h,stand]);\n"
+],
+[
+"    if(!near){\n",
+"    if(!near){\n      yardSections.edge.push({x,z,h,pine,offset:back.p.length/3});\n"
+],
+[
+"const yardSections={trees:[],buildings:[]};\n",
+"const yardSections={trees:[],edge:[],bluff:[],buildings:[]};\n"
+]
+]

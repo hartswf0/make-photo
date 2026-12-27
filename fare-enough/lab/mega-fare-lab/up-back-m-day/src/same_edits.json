@@ -1,0 +1,42 @@
+[
+[
+"       tether.launch(q,v);toss(q.root.position,9,2.8,t.tint);",
+"       tether.launch(q,v);api.all?.together?.ev('dr',q.nid,...v.toArray().map(x=>+x.toFixed(2)));toss(q.root.position,9,2.8,t.tint);"
+],
+[
+" function hit(t,speed,point,other){\n   if(t?.scan)",
+" api.doorOff=(q,v)=>{if(!q.removed)return;const f=fridges.find(f=>f.doors.includes(q));scene.attach(q.root);setLive(q,true);if(f)f.mass-=q.mass;tether.launch(q,v)};\n function hit(t,speed,point,other){\n   if(t?.scan)"
+],
+[
+"recycled.free=false;recycled.originName=recycled.fireType=null;",
+"recycled.free=false;recycled.nid=null;recycled.originName=recycled.fireType=null;"
+],
+[
+"   b.originName=t.originName||t.name;b.fireType=t.fireType||null;b.pressID=0;swatch(b,tint);",
+"   if(b!==t)b.nid=baleId(t,0,tint);api.all?.together?.ev('sk',m.i,t.nid||(binLoad?'bin':''),b.nid);\n   b.originName=t.originName||t.name;b.fireType=t.fireType||null;b.pressID=0;swatch(b,tint);"
+],
+[
+"   const from=worldPt(b.root);s.pop();",
+"   const from=worldPt(b.root);s.pop();api.all?.together?.ev('dp',driver.i,b.nid,...[to.x,to.y,to.z].map(x=>+x.toFixed(3)));"
+],
+[
+" reset();\n function pressBlock(",
+"\n /* a bale is named after what it was made of, so every phone gives it the same name */\n const baleId=(t,i,tint)=>'cP'+(t.nid||(t.tag==='feed'?'f':(api.all?.together?.uid||'')+(++baleId.n)))+'~'+i+'.'+(tint|0).toString(16);baleId.n=0;\n api.bales={id:baleId,stocks,\n  /* one we have only heard of */\n  make(n){if(blocks.filter(b=>!b.free).length>90)return null;const b=makeBlock();b.nid=n;swatch(b,parseInt(n.slice(n.lastIndexOf('.')+1),16)||0xd78138);b.originName='Bale';settle(b);b.locked=false;scene.add(b.root);b.root.visible=true;return b},\n  packed(i,src,n){const m=machines[i];if(!m||stocks[i].some(b=>b.nid===n))return;const all=[...tether.bodies,...salvage.targets()],t=all.find(t=>t.nid===src);if(src==='bin'){load.visible=lastLoad=false;pack({root:bin,rise:.42,mass:1.12,nid:'bin'},m,true,true)}else if(t&&pack(t,m,true)){}else{const b=all.find(b=>b.nid===n)||api.bales.make(n);if(b)pack(b,m,true)}},\n  placed(i,n,x,y,z){const s=stocks[i],k=s?s.findIndex(b=>b.nid===n):-1,b=k>=0?s.splice(k,1)[0]:tether.bodies.find(b=>b.nid===n)||api.bales.make(n);if(!b)return;for(let j=flights.length;j--;)if(flights[j].t===b)flights.splice(j,1);const from=worldPt(b.root);api.federal.move(b,'flight');fly(b,from,new V(x,y,z),null,true)},\n  list:()=>blocks.filter(b=>!b.free&&b.nid&&!b.disabled&&b.root.parent===scene&&!stocks.some(s=>s.includes(b)))};\n reset();\n function pressBlock("
+],
+[
+"     b.mass=extra.mass;b.fireType=extra.fireType;api.federal.move(b,'rack');",
+"     if(b!==t)b.nid=api.bales.id(t,i,t.tint);\n     b.mass=extra.mass;b.fireType=extra.fireType;api.federal.move(b,'rack');"
+],
+[
+"   const s=stage(t,manual);if(!s)return false;\n   queue.push(s);",
+"   {const p=t.root.position;api.all?.together?.ev('sp',t.nid||'',p.x,p.y,p.z,manual?1:0)}\n   const s=stage(t,manual);if(!s)return false;\n   queue.push(s);"
+],
+[
+"     active=stage(feed,false);available=false\n",
+"     active=stage(feed,false);available=false;api.all?.together?.ev('ss')\n"
+],
+[
+"       queue[0].armed=true;return true\n",
+"       queue[0].armed=true;api.all?.together?.ev('ss');return true\n"
+]
+]
