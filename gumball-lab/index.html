@@ -1,0 +1,798 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101c27"><title>Gumball Lab | Make Photo</title>
+<style>
+*{box-sizing:border-box;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:root{--orange:#ffb43d;--mint:#8ae4d7;--ink:#0d1c28;--muted:#adc2cc;--line:#354855;color-scheme:dark}
+body{margin:0;font:16px/1.4 Arial,system-ui,sans-serif;background:#0e1923;color:#f8fbff;overscroll-behavior:none}
+#lab{height:100dvh;display:grid;grid-template:74px 1fr / minmax(0,1fr) clamp(346px,31vw,470px);overflow:hidden;user-select:none;-webkit-user-select:none}
+button,select{font:inherit;font-weight:650;color:inherit;min-height:45px;border:1px solid var(--line);background:#1c3040;border-radius:10px;padding:0 14px;cursor:pointer;white-space:nowrap}
+button:disabled{opacity:.45;cursor:default}
+button:hover:not(:disabled){filter:brightness(1.14)}
+button:active{transform:scale(.975)}
+button[aria-pressed=true]{background:#284952;border-color:#77ccbf;color:var(--mint)}
+header,nav,.row{display:flex;align-items:center;gap:8px}
+header{grid-column:1/-1;padding:10px 22px;background:#101c27;justify-content:space-between;border-bottom:1px solid var(--line)}
+nav{min-width:0}nav button{font-size:29px;line-height:1;width:46px;padding:0}
+select{min-width:0;font-size:18px;letter-spacing:-.02em}
+#brand{font:bold 15px monospace;letter-spacing:.12em;margin-right:22px;color:var(--mint)}
+#stage{min-height:0;position:relative;overflow:hidden;display:grid;place-items:center;background:radial-gradient(ellipse at 51% 42%,#edf5f5 0%,#c6d6dc 71%,#adbdc7)}
+#stage:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#3e697815 1px,transparent 1px),linear-gradient(90deg,#3e697815 1px,transparent 1px);background-size:36px 36px;mask-image:radial-gradient(ellipse,#0003,black)}
+canvas{position:absolute;inset:0;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+#tools{position:absolute;right:12px;top:12px;display:grid;gap:6px}
+#tools button,#help{width:44px;padding:0}#tools button{background:#f8fcfcef;color:var(--ink);border:1px solid #b1c4cb;box-shadow:0 2px 5px #19364316;font:700 22px Arial}#tools #xray{font:700 12px Arial}
+#tools [aria-pressed=true]{background:#163648;color:white}
+#status{position:absolute;left:14px;top:14px;background:#f4fcf8e8;border:1px solid #a6c9c8;border-radius:9px;color:#194f4d;padding:8px 11px;font:bold 13px monospace;pointer-events:none;max-width:64%}
+#status.jam{background:#971b2b;color:#fff;border-color:#971b2b}
+#gesture{position:absolute;bottom:12px;color:#284353;font-size:13px;pointer-events:none;background:#e7f0f4cd;border-radius:8px;padding:5px 11px;text-align:center}
+aside{display:flex;flex-direction:column;gap:clamp(10px,2.8vh,32px);justify-content:center;min-height:0;padding:clamp(16px,2.3vw,34px);background:#101e2b;overflow:auto}
+h1,h2,p{margin:0}h1{font-size:clamp(27px,2.3vw,40px);line-height:1.1;letter-spacing:-.045em;margin:8px 0 12px}
+p{color:#bed1da;line-height:1.52}small,.eyebrow,.mono{font:600 13px monospace;letter-spacing:.04em;color:var(--muted)}
+.eyebrow{color:var(--mint);text-transform:uppercase;letter-spacing:.11em}
+#stats{display:flex;justify-content:space-between;gap:6px;padding:16px 0;border-block:1px solid var(--line)}
+#stats div{display:grid;gap:3px}#stats b{font:700 26px monospace}#vended{color:var(--mint)}
+.control{display:grid;gap:9px}
+.row>*{flex:1;min-width:0}
+aside select{font-size:16px;flex:1.3}
+#fill{background:#c1efe9;color:#0c332f}
+#motion{display:grid;gap:8px}
+#motor{background:var(--orange);border:none;color:#23190e;flex:2;font-size:21px;min-height:65px;touch-action:none}
+#motor.down{background:#ffdc8a;box-shadow:inset 0 3px 8px #9a400c50}
+#return{min-height:65px}
+#unblock{color:#ffab9f;border-color:#975248}
+#unblock:disabled{display:none}
+#rail{position:relative;height:42px;display:flex;align-items:center;touch-action:none;cursor:ew-resize;outline-offset:3px}
+#rail *{pointer-events:none}
+#rail:before{content:'';position:absolute;height:8px;border-radius:8px;inset-inline:0;background:#334a5b}
+#travel{height:8px;background:var(--orange);border-radius:9px;position:relative}
+#thumb{position:absolute;width:29px;height:29px;left:0;background:#fff;border:5px solid var(--orange);border-radius:50%;box-shadow:0 2px 6px #0004}
+#travelTitle{display:flex;justify-content:space-between;align-items:center}
+#wait{position:absolute;color:#203543;font:bold 17px monospace;pointer-events:none}
+dialog{width:min(465px,95vw);max-height:90dvh;padding:24px;background:#122333;color:white;border:1px solid #638395;border-radius:18px}
+dialog::backdrop{background:#0c1724ba}
+dialog p{margin:10px 0 17px}dialog strong{color:var(--mint)}
+dialog button{width:100%;margin-top:15px}
+#sound{font-size:14px}
+#one{flex:.53}
+#reset{flex:.91}
+@media(max-width:820px) and (orientation:portrait){
+#lab{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+header{padding:max(7px,env(safe-area-inset-top)) 9px 8px;gap:6px}
+#brand,#intro,.control>.eyebrow,#sound{display:none}
+nav{flex:1;gap:5px}nav button,#help{width:39px;flex-shrink:0}nav select{flex:1;font-size:17px;padding:0 6px}
+aside{padding:9px 12px max(12px,env(safe-area-inset-bottom));overflow:visible;gap:7px}
+#stats{padding:0 0 7px;border-top:0}#stats div{display:flex;align-items:baseline;gap:6px}#stats b{font-size:19px}
+small,.mono{font-size:12px}
+#stage{min-height:0}
+#status{font-size:11px;top:8px;left:8px;padding:6px 8px}
+#gesture{bottom:5px;font-size:12px;padding:3px 8px}
+#tools{right:6px;top:7px;gap:5px}#tools button{width:38px;min-height:39px;font-size:19px}
+#tools #xray{font-size:11px}
+.control{display:contents}
+#motion{display:contents}#rail{height:31px}#travelTitle{display:none}
+#aux{order:5}
+.row{gap:6px}.row>*{font-size:15px;padding:0 7px;min-height:43px}#motor,#return{min-height:53px}
+aside select{font-size:15px;flex:1.25}
+}
+@media(max-width:364px){nav select{font-size:14px}nav button,#help{width:34px}aside{padding:7px;gap:5px}.row>*{font-size:13px;padding:0 4px}#motor{font-size:17px}#stats small{font-size:11px}}
+@media(orientation:landscape) and (max-height:730px){#lab{grid-template:58px 1fr/minmax(0,1fr) 330px}#brand,#intro,.control>.eyebrow,#travelTitle{display:none}header{padding:5px 12px}aside{padding:9px 14px;gap:6px}#stats{padding:0 0 5px}#stats div{display:flex;gap:5px;align-items:baseline}#stats b{font-size:18px}.row>*{padding:0 6px;font-size:14px}#motor,#return{min-height:46px}#rail{height:29px}#motion{gap:5px}small{font-size:12px}}
+@media(max-height:339px){#gesture{display:none}aside{gap:3px;padding:6px}#tools{gap:3px}.row>*{min-height:38px}}
+#diam{padding:0 3px;min-width:79px;font-size:15px}
+@media(max-width:820px) and (orientation:portrait) {
+#travelTitle{display:flex;justify-content:space-between;align-items:center;margin-bottom:-5px}
+#travelTitle .eyebrow,#pc{font-size:11px}
+#diam{min-width:76px;font-size:14px}
+#gesture{font-size:11px;bottom:3px}
+}
+@media(max-height:670px) and (orientation:portrait){#travelTitle,#gesture{display:none}}
+@media(max-height:800px) and (orientation:landscape){aside{gap:12px}#intro p{font-size:15px}}
+@media(max-height:405px) and (orientation:landscape){aside{gap:4px}}
+@media(min-width:821px) and (max-width:1190px){aside .row>*{padding-inline:6px}}
+@media(min-width:1190px){aside .row>*{padding-inline:8px}}
+</style></head>
+<body><main id="lab">
+<header><nav><span id="brand">GUMBALL LAB</span><button id="prev" aria-label="Previous mechanism">‹</button><select id="pick" aria-label="Mechanism"></select><button id="next" aria-label="Next mechanism">›</button></nav>
+<div class="row"><button id="sound" aria-pressed="false">Sound off</button><button id="help" aria-label="Instructions">?</button></div></header>
+<section id="stage"><div id="wait">Loading the physics engine…</div><canvas aria-label="Interactive 3D mechanism"></canvas><div id="tools"><button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomOut" aria-label="Zoom out">−</button><button id="home" aria-label="Reset camera">⌂</button><button id="xray" aria-pressed="false">X-ray</button></div><div id="status" hidden></div><div id="gesture">Drag to rotate · Pinch to zoom</div></section>
+<aside>
+<div id="intro"><div class="eyebrow" id="idtag"></div><h1></h1><p id="summary"></p></div>
+<div id="stats"><div><small>Loaded</small><b id="loaded">0</b></div><div><small>Vended</small><b id="vended">0</b></div><div><small>Missed</small><b id="missed">0</b></div></div>
+<div class="control"><div class="eyebrow">Load the magazine</div><div class="row"><select id="diam" aria-label="Diameter of new balls"><option value="22">22 mm</option><option value="25" selected>25 mm</option><option value="28">28 mm</option></select><button id="one">+1</button><button id="fill">Fill</button><button id="reset">Empty</button></div></div>
+<div id="motion"><div id="travelTitle"><span class="eyebrow">Manual stroke</span><span class="mono" id="pc"></span></div>
+<div id="rail" role="slider" aria-label="Manual stroke" aria-valuemin="0" aria-valuemax="100" tabindex="0"><div id="travel"></div><div id="thumb"></div></div>
+<div class="row"><button id="motor">Operate</button><button id="return">Return</button></div></div>
+<div class="row" id="aux"><button id="pause">Pause</button><button id="speed">1×</button><button id="shake">Shake</button><button id="unblock" disabled>Extract</button></div>
+</aside></main>
+<dialog id="info"><div class="eyebrow">Operating notes</div><h2 id="label"></h2><p id="how"></p><p id="risk"></p>
+<strong>Run a test</strong><p>Tap the amber button for a full cycle, or hold and release it yourself. Drag the white knob for a partial stroke. Drag a moving part horizontally to drive it. Drag elsewhere to orbit. Pinch to zoom, or pan with two fingers.</p>
+<strong>Find a jam</strong><p>Tap Empty, choose a diameter, then tap Fill. Try Return or Shake before extracting the marked ball. X-ray reveals hidden contacts. A white dot shows the loaded contact when available. Tap Pause, then Step to advance the simulation.</p>
+<p>Diameter applies to new balls. Empty clears the balls. Switch machines to reset counters. Horizontal magazines load into free spaces at rest. A missed ball fell outside the tray.</p>
+<small>3D rigid bodies with slowed gravity. Moving drives, spring constants and clearances are approximations. The jam detector uses contact pressure and stalled motion. Check a physical prototype before fabrication.</small>
+<button id="audioToggle">Enable sound</button><button id="close">Back to the machine</button></dialog>
+<script>window.addEventListener('error',e=>{let el=document.getElementById('wait');if(el&&!el.hidden)el.textContent='Could not start 3D. Reload with WebGL enabled.'});window.addEventListener('unhandledrejection',()=>{let el=document.getElementById('wait');if(el&&!el.hidden)el.textContent='Loading failed. Check the connection and reload.'})</script>
+<script type="module">
+import R from '../highland-exposure/motion-lab/vendor/rapier.es.js'
+await R.init()
+const pi=Math.PI,tau=pi*2,cos=Math.cos,sin=Math.sin,min=Math.min,max=Math.max,limit=(a,b,c)=>min(c,max(b,a)),mix=(a,b,t)=>a+(b-a)*t,part=(t,a,b)=>limit((t-a)/(b-a),0,1)
+const vec=(x=0,y=0,z=0)=>({x,y,z}),qz=a=>({x:0,y:0,z:sin(a/2),w:cos(a/2)}),qx=a=>({x:sin(a/2),y:0,z:0,w:cos(a/2)})
+const dt=1/144
+const catalog=[
+['Radial pocket','Turn','Turn the drum half a revolution. Watch the rim take the stack.','Watch the cutoff edge when the pocket comes back.'],
+['Sliding aperture','Pull','Pull the block until its bore clears the fixed floor.','Look for a second ball dipping into the moving bore.'],
+['Clock pallet','Press','Insert the top pin before drawing the bottom pin out.','Watch the gap between the pins as the stack transfers.'],
+['Pivot cup','Tip','Close the feed pin, then tip the tray over its lip.','A short stroke can leave the ball perched on the lip.'],
+['One-turn helix','Crank','Turn the open coil one pitch. Load the empty turns from above.','Watch the last turn at the shelf edge.'],
+['Lift pocket','Lift','Raise the sloped head to the exit. Hold until the ball rolls clear.','Watch the rising edge under the next ball.'],
+['Indexed belt','Advance','Move the belt one cleat. Load empty spaces along the top run.','Look for interference where the belt bends away.'],
+['Gravity star','Unlock','Release the brake. The loaded stack must turn the star itself.','Watch the tooth entering between the first two balls.'],
+['Snap collar','Pull','Pull the lowest ball through the two spring-loaded lips.','Compare the lip opening to the diameter of the next ball.'],
+['Side ejector','Press','Push the front ball past the sliding catch. Retract to reload.','Check the gap beside the plunger as the follower advances.']
+]
+class Rig{
+ constructor(index,seed=true){
+ this.i=index;this.world=new R.World(vec(0,-32));this.world.timestep=dt;this.world.numSolverIterations=16;this.world.numInternalPgsIterations=2
+ this.units=[];this.balls=[];this.joints=[];this.forces=[];this.parts=new Map();this.time=0;this.seq=0;this.sold=0;this.lost=0;this.extracted=0;this.phase=0;this.target=0;this.rate=1.1;this.held=false;this.moving=0;this.grip=null;this.stall=0;this.jam=null;this.notice='';this.cycle=null;this.hit=0;this.d=25;this.rough=false;this.batch=0;this.serial=0;this.lastDrop=-100;this.mode='spring';this.rx=0;this.dy=0
+ this.frame=this.unit(0,0,'Frame');this.build()
+ this.joints.forEach(f=>f(0,true))
+ if(seed){this.load(true);for(let j=0;j<200;j++)this.step();this.hit=0}
+ }
+ unit(x,y,name,kind='fixed',z=0){
+ const D=kind==='fixed'?R.RigidBodyDesc.fixed():kind==='drive'?R.RigidBodyDesc.kinematicPositionBased():R.RigidBodyDesc.dynamic()
+ const b=this.world.createRigidBody(D.setTranslation(x,y,z));let u={b,kind,name,items:[],x,y,z}
+ this.units.push(u);return u
+ }
+ shape(u,desc,g,x,y,z=0,a=0,mat='metal',mu=.22,rot=qz(a)){
+ let h={g,x,y,z,rot,mat,mu,u};u.items.push(h)
+ if(desc){let c=this.world.createCollider(desc.setCollisionGroups(0x00010002).setTranslation(x,y,z).setRotation(rot).setFriction(mu).setRestitution(.06),u.b)
+ this.parts.set(c.handle,h);h.c=c}
+ return h
+ }
+ box(u,x,y,w,h,d=1.12,mat='metal',a=0,z=0,mu=.22){
+ return this.shape(u,R.ColliderDesc.cuboid(w/2,h/2,d/2),['box',w,h,d],x,y,z,a,mat,mu)}
+ cylinder(u,x,y,r,d=1.1,mat='gold',z=0,mu=.21){
+ return this.shape(u,R.ColliderDesc.cylinder(d/2,r),['round',r,d],x,y,z,0,mat,mu,qx(pi/2))}
+ rod(u,a,b,r,mat='gold'){
+ let A=vec(...a),B=vec(...b)
+ return this.shape(u,R.ColliderDesc.segment(A,B),['rod',a,b,r],0,0,0,0,mat,.26)
+ }
+ dot(u,x,y,r,z=.59,mat='bolt'){this.shape(u,null,['bolt',r],x,y,z,0,mat)}
+ move(u,fn){this.joints.push((t,init)=>{
+ let [x,y,a=0,axis='z']=fn(t);let rot=axis==='x'?qx(a):qz(a)
+ if(init){u.b.setTranslation(vec(x,y,u.z),true);u.b.setRotation(rot,true)}
+ u.b.setNextKinematicTranslation(vec(x,y,u.z));u.b.setNextKinematicRotation(rot)
+ })}
+ guide(x,y,w,h,z=.614){for(let s of [-1,1])this.box(this.frame,x,y,w,h,.08,s<0?'back':'glass',0,s*z)}
+ tube(x,base,count=5,width=1.09){
+ let top=base+count+.18
+ for(let s of [-1,1]){
+ let X=x+s*(width/2+.076)
+ let slots=s===1?this.i===7?[[-1.79,.55]]:this.i===2?[[-.62,-.38],[.38,.62]]:this.i===3?[[.51,.63]]:[]:[]
+ let start=base
+ for(let [l,h] of slots){
+ if(l-start>.02)this.box(this.frame,X,(start+l)/2,.152,l-start,1.2,'metal')
+ for(let z of [-.57,.57])this.box(this.frame,X,(h+l)/2,.15,h-l,.06,'rim',0,z)
+ start=h
+ }
+ this.box(this.frame,X,(start+top)/2,.152,top-start,1.2,'metal')
+ this.dot(this.frame,X,top-.18,.056,.625)
+ this.box(this.frame,X+s*.21,top+.28,.15,.8,1.2,'metal',-s*.635)
+ }
+ this.guide(x,(base+top+.64)/2,width+1.03,top-base+.64)
+ this.inlet={x,base,top,width};this.max=count+1;this.top=top+.86
+ }
+ drive(x,y,label,fn){let u=this.unit(x,y,label,'drive');this.move(u,fn);return u}
+ slider(x,y,name,force,stop,side=1,mass=.58){
+ let u=this.unit(x,y,name,'free'),b=u.b;b.setEnabledTranslations(true,false,false,true);b.lockRotations(true,true);b.setGravityScale(0,true);b.setLinearDamping(3);b.setAdditionalMass(mass,true)
+ this.forces.push(()=>{
+ let dx=side*(b.translation().x-x),v=side*b.linvel().x
+ if(dx<-.002||dx>stop+.002){b.setTranslation(vec(x+side*limit(dx,0,stop),y),true);b.setLinvel(vec(0),true)}
+ b.resetForces(false);b.addForce(vec(side*(force(max(0,dx))-9*v)),true)
+ });return u
+ }
+ build(){
+ const F=this.frame,box=this.box.bind(this),disk=this.cylinder.bind(this),drive=this.drive.bind(this)
+ let low=-3.65,cx=0,cw=2.55
+ const stack=(base,n,width)=>this.tube(0,base,n,width)
+ const pin=(y,fn)=>{
+ const u=drive(0,0,'Retaining pin',t=>[.38+.44*(1-fn(t)),y])
+ disk(u,0,0,.10,1.06);box(u,.59,0,1.18,.19,1.06,'gold');box(F,1.11,y,.45,.45,1.23,'sleeve');this.dot(F,1.11,y,.09,.65);this.dot(u,1.1,0,.066,.56)
+ }
+ if(this.i===0){
+ this.rate=.72;stack(1.67,4)
+ let u=drive(0,0,'Drum',t=>[0,0,-pi*t]),r=1.65,w=.552,b=Math.acos(w/r),outline=[]
+ 
+ // Long external arc goes around the underside of the wheel.
+ outline=[]
+ for(let j=0;j<=84;j++){let a=b-(pi+2*b)*j/84;outline.push([r*cos(a),r*sin(a)])}
+ for(let j=0;j<=24;j++){let a=pi+j*pi/24;outline.push([w*cos(a),1.132+w*sin(a)])}
+ this.shape(u,null,['profile',outline,1.10],0,0,0,0,'gold')
+ for(let k=0;k<84;k++){
+ let [x,y]=outline[k],[X,Y]=outline[k+1]
+ let p=[[x,y],[X,Y],[0,0]]
+ if(x>=w-.001&&X>=w-.001&&y>0&&Y>0)p[2]=[w,0]
+ if(x<=-w+.001&&X<=-w+.001&&y>0&&Y>0)p[2]=[-w,0]
+ this.hull(u,p)
+ }
+ // Fill the two shoulders and the curved bottom of the recess.
+ 
+ for(let k=85;k<109;k++)this.hull(u,[[outline[k][0],0],outline[k],outline[k+1],[outline[k+1][0],0]])
+ this.dot(u,0,0,.32,.62);for(let i=1;i<6;i++)this.dot(u,1.13*sin(i*pi/3),1.13*cos(i*pi/3),.14,.566,'inset')
+ for(let s of [-1,1])for(let j=0;j<28;j++){let a=-1.222+2.444*(j+.5)/28
+ box(F,s*1.782*cos(a),1.782*sin(a),.17,.162,1.19,'rim',s*a)
+ if([0,9,18,27].includes(j))this.dot(F,s*1.782*cos(a),1.782*sin(a),.062,.614)}
+ this.guide(0,0,3.5,3.4);this.seed=[0,1.105];this.span=4.45
+ }else if(this.i===1){
+ this.rate=.92;let x=-1.14;this.tube(x,.535,4)
+ let u=drive(x,0,'Shuttle',t=>[x+2.28*t,0])
+ for(let s of [-1,1]){box(u,s*1.546,0,2,1.04,1.1,'gold');this.dot(u,s*.83,0,.096,.566);this.dot(u,s*2.22,0,.096,.566)}
+ for(let s of [-1,1]){
+ let X=s*1.14,Y=-s*.623
+ for(let t of [-1,1]){
+ let A=X+t*.57,B=3.43*t
+ box(F,(A+B)/2,Y,Math.abs(A-B),.18,1.23);this.dot(F,B-t*.16,Y,.054,.633)
+ }}
+ this.guide(0,0,6.5,1.12);this.seed=[x,.004];this.span=7.87;cx=1.14;low=-2.8
+ }else if(this.i===2){
+ stack(-1,5);this.max=5;pin(.5,t=>part(t,0,.39));pin(-.5,t=>1-part(t,.58,1));this.seed=[0,.006];low=-2.72;this.span=4.7
+ }else if(this.i===3){
+ stack(.51,4);pin(.5,t=>part(t,0,.24));let u=drive(-.71,-.51,'Hinged tray',t=>[-.71,-.51,-1.19*part(t,.28,1)])
+ box(u,.78,-.086,1.72,.172,1.11,'gold');box(u,1.57,.065,.14,.15,1.11,'gold');box(u,.018,.21,.134,.52,1.1,'gold')
+ this.dot(u,0,0,.181,.63);this.dot(u,1.3,-.08,.05,.59)
+ this.guide(.3,-.84,3.5,2.7);this.seed=[0,.003];this.ox=.75;this.span=5.57;low=-3.68;cx=1.16;cw=3.42
+ }else if(this.i===4){
+ this.mode='index';this.rate=.68;let u=drive(0,.55,'Coil',t=>[0,.55,-tau*t,'x']),start=-3.17,pitch=1.36
+ let points=[];for(let j=0;j<=200;j++){
+ let a=j*tau/50,P=[start+j*pitch/50,-.655*cos(a),-.655*sin(a)]
+ points.push(P);if(j){
+ this.shape(u,R.ColliderDesc.ball(.072),['hidden'],...P,0,'gold',.31)
+ }}
+ this.shape(u,null,['coil',points,.069],0,0,0,0,'gold')
+ box(F,-.48,-.607,5.73,.214,1.38);box(F,-3.42,.25,.28,2.04,1.45,'dark')
+ this.guide(-.51,-.14,5.82,.81);this.dot(F,-3.41,.51,.118,.76)
+ this.slots=Array.from({length:4},(_,j)=>[start+pitch*(3.5-j),.045]);this.max=4;this.span=9.1;this.top=2.05;low=-2.95;cx=2.85;cw=2.48
+ }else if(this.i===5){
+ this.rate=.74;let a=-.248;let y=x=>-.518+Math.tan(a)*x
+ let u=drive(0,0,'Lift',t=>[0,2.58*t])
+ box(u,0,-.642,1.14,.243,1.1,'gold',a);box(u,0,-2.09,1.09,2.88,1.06,'gold')
+ for(let Y of [-1,-2.92])this.dot(u,0,Y,.11,.57)
+ box(F,-2.86,y(-2.86)-.104,4.68,.2,1.18,'metal',a)
+ box(F,1.48,2.58+y(1.48)-.101,1.82,.2,1.18,'metal',a)
+ box(F,.668,-.82,.19,5.44,1.18);box(F,-.65,-2.03,.17,3,1.16)
+ box(F,-5.16,1.36,.18,1.38,1.18)
+ this.guide(-1.36,1.15,7.4,4.73)
+ this.slots=Array.from({length:5},(_,j)=>[-j*1.053,y(-j*1.053)+.57]);this.max=5;this.span=10.1;this.ox=-.8;this.top=3.95;low=-3.58;cx=4.19;cw=3.94;this.ox=.36;this.span=12.15
+ }else if(this.i===6){
+ this.mode='index';this.rate=.83
+ let L=-2.83,H=2.04,r=.582,h=-1.098,len=H-L,p=(len*2+tau*r)/10
+ const at=s=>{s=(s%(p*10)+p*10)%(p*10)
+ if(s<len)return [L+s,h+r,0]
+ s-=len;if(s<pi*r)return [H+r*sin(s/r),h+r*cos(s/r),-s/r]
+ s-=pi*r;if(s<len)return [H-s,h-r,-pi]
+ s-=len;return [L-r*sin(s/r),h-r*cos(s/r),-pi-s/r]}
+ for(let X of [L,H]){
+ let u=drive(X,h,'Pulley',t=>[X,h,-t*p/r]);disk(u,0,0,r,1.05,'wheel',0,.7);this.dot(u,0,0,.19,.6)
+ for(let k=0;k<6;k++)this.dot(u,.384*cos(k*pi/3),.384*sin(k*pi/3),.071,.545,'inset')}
+ for(let j=0;j<10;j++){
+ let u=drive(0,0,'Cleat',t=>at(.04+(j+t)*p))
+ box(u,0,.143,.124,.307,1.07,'gold');this.dot(u,0,.059,.04,.56)}
+ box(F,(L+H)/2,h,len,r*2,1.05,'belt',0,0,.31)
+ box(F,L-.14,.11,.18,1.23,1.12);this.guide(-.25,-.22,6.64,1.78)
+ this.slots=Array.from({length:4},(_,j)=>[L+.04+(3.5-j)*p,.02]);this.max=4;this.span=9.17;this.top=1.76;low=-3.92;cx=3.19;cw=2.8
+ }else if(this.i===7){
+ this.mode='brake';stack(-1.8,6);this.max=5
+ let u=this.unit(1.133,-.575,'Star','free'),b=u.b
+ b.lockTranslations(true,true);b.setEnabledRotations(false,false,true,true);b.setAngularDamping(2.6);this.star=b
+ for(let i=0;i<3;i++)box(u,0,0,2.172,.148,1.055,'gold',i*pi/3)
+ for(let i=0;i<6;i++)disk(u,1.085*cos(i*pi/3),1.085*sin(i*pi/3),.074,1.055,'gold')
+ disk(u,0,0,.41,1.14,'gold');this.dot(u,0,0,.207,.614)
+ let stop=drive(0,0,'Brake',t=>[3,-.06,1.23*t])
+ box(stop,-.411,-.147,.928,.169,1.03,'metal',.343);this.dot(stop,0,0,.13,.57)
+ this.angle=0;this.goal=0;this.lock=0;this.seed=[0,.001];this.span=5.94;this.ox=.93;low=-3.48
+ }else if(this.i===8){
+ stack(.22,4)
+ for(let s of [-1,1]){
+ let u=this.slider(s*.458,-.31,'Spring lip',d=>-164-d*240,.24,s)
+ disk(u,0,0,.103,1.09,'gold');box(u,s*.197,0,.397,.195,1.04,'gold')
+ box(F,s*1,-.31,.249,.48,1.22,'sleeve');this.dot(F,s*1,-.31,.08,.637)}
+ let u=drive(0,-.6,'Pull pad',t=>[0,-.574-1.25*part(t,.09,.78)])
+ this.pad=u;this.shape(u,null,['pad'],0,0,0,0,'gold')
+ this.guide(0,-.31,1.59,1.15);this.seed=[0,.082];this.span=4.5;low=-3.2
+ }else{
+ let X=1.68;this.rate=.89;let u=drive(X,0,'Ram',t=>[X,1.393-1.47*part(t,.19,1)])
+ box(u,-.095,0,.784,1.735,1.09,'gold');this.dot(u,-.094,-.51,.125,.574)
+ box(u,-.095,1.725,.312,2.23,.79,'metal')
+ box(F,X-.09,2.39,1.14,.48,1.28,'sleeve')
+ for(let s of [-1,1])this.dot(F,X-.09+s*.369,2.39,.106,.68)
+ box(F,-1.324,-.618,4.927,.205,1.17);box(F,-1.327,.656,4.928,.193,1.17);box(F,2.274,.188,.147,.757,1.16)
+ box(F,-3.8,0,.199,1.49,1.19)
+ let catchU=drive(X,-.604,'Catch',t=>[X-.253+.93*part(t,0,.19),-.604])
+ this.catch=catchU
+ disk(catchU,0,0,.092,1.09);box(catchU,.592,0,1.188,.18,1.07,'gold')
+ let f=this.slider(-3.45,0,'Follower',d=>36-2.2*d,4.59)
+ box(f,0,0,.199,.94,1.08,'gold');this.follow=f
+ this.guide(-.75,0,6.2,1.165);this.max=5;this.span=8.2;this.top=3.53;low=-3.11;cx=X
+ }
+ this.bottom=low-.36;this.cx=cx;this.cw=cw;this.floor=low
+ box(F,cx,low-.114,cw+.19,.228,1.43,'dark')
+ for(let s of [-1,1]){box(F,cx+s*cw/2,low+.271,.14,.789,1.4,'metal',-s*.16);this.dot(F,cx+s*cw/2,low-.049,.071,.73)}
+ this.guide(cx,low+.262,cw+.13,.882,.68)
+ }
+ hull(u,p){
+ let verts=new Float32Array(p.flatMap(([x,y])=>[x,y,-.55,x,y,.55]))
+ let h=R.ColliderDesc.convexHull(verts)
+ if(h)this.shape(u,h,['hidden'],0,0,0,0,'gold')
+ }
+ ball(x,y,d=this.d){
+ const r=d/50
+ if(this.balls.some(o=>{let p=o.b.translation();return Math.hypot(p.x-x,p.y-y,p.z)<r+o.r-.006}))return false
+ let b=this.world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(x,y,.014*sin(this.seq*38.1)).setCcdEnabled(true).setAngularDamping(.2).setLinearDamping(.18))
+ let c=this.world.createCollider(R.ColliderDesc.ball(r).setMass((2*r)**3).setFriction(this.rough?.95:.29).setRestitution(.13).setCollisionGroups(0x00020003),b)
+ let o={b,r,c,id:++this.seq,born:this.time,rest:0,done:false};this.balls.push(o);this.serial++;return true
+ }
+ stock(){return this.balls.filter(o=>!o.done)}
+ drop(initial=false){
+ let r=this.d/50
+ if(this.stock().length>=this.max)return false
+ if(this.inlet){
+ let {x,top,width}=this.inlet
+ if(initial&&r*2<width&&this.seed&&this.stock().length===0)return this.ball(...this.seed)
+ if(initial&&r*2<width){
+ let l=this.stock().at(-1);return this.ball(x,l.b.translation().y+l.r+r+.016)}
+ return this.ball(x,top+.68)
+ }
+ if(this.follow){
+ let f=this.follow.b;let X=Math.min(1.69,...this.stock().map(o=>o.b.translation().x-o.r-r-.013))
+ if(X-r< -3.37||this.phase>.02)return false
+ f.setTranslation(vec(X-r-.117,0),true);f.setLinvel(vec(),true);return this.ball(X,0)
+ }
+ if(this.mode==='index'&&Math.abs(this.phase-Math.round(this.phase))>.024)return false
+ for(let [x,y] of this.slots){
+ if(this.stock().some(o=>Math.abs(o.b.translation().x-x)<r+o.r-.008))continue
+ if(this.ball(x,y+(initial||this.i===4?0:.48)))return true
+ }
+ return false
+ }
+ load(initial=false){
+ if(initial){for(let j=0;j<this.max;j++)if(!this.drop(true))break}
+ else{this.clearTray();this.batch=this.max-this.stock().length;this.timeout=this.time+3}
+ }
+ remove(o){this.world.removeRigidBody(o.b);this.balls.splice(this.balls.indexOf(o),1);if(this.grip===o)this.grip=null;if(this.jam?.o===o)this.jam=null}
+ clearTray(){this.balls.filter(o=>o.done).forEach(o=>this.remove(o))}
+ extract(){if(this.jam){this.remove(this.jam.o);this.extracted++;this.batch=0;this.stall=0;this.target=this.phase;this.cycle=null}}
+ shake(){
+ this.stall=0;this.jam=null
+ this.stock().forEach((o,i)=>o.b.applyImpulse(vec((i%2?1:-1)*1.5,3+Math.random()*2,Math.random()-.5),true))
+ }
+ start(){
+ if(this.i===7){
+ if(this.goal===this.lock){this.goal=this.lock+pi/3;this.star.setEnabledRotations(false,false,true,true)}
+ this.target=1
+ }else this.target=this.mode==='index'?Math.floor(this.phase+.0001)+1:1
+ this.held=true
+ }
+ release(){
+ this.held=false
+ if(this.i===7&&this.angle===this.lock)this.goal=this.lock;this.target=this.mode==='index'?this.phase:0
+ }
+ ret(){
+ this.held=false;this.target=this.mode==='index'?Math.max(0,Math.ceil(this.phase-.0001)-1):0
+ if(this.i===7&&this.angle===this.lock)this.goal=this.lock
+ }
+ setDrag(v){
+ if(this.i===7){if(v>.6&&!this.held)this.start();else if(v<.25)this.release();return}
+ this.target=(this.mode==='index'?this.origin:0)+v
+ }
+ progress(){return this.mode==='index'?this.phase-Math.max(0,Math.ceil(this.phase-1e-6)-1):this.phase}
+ step(){
+ this.time+=dt;this.hit*=.9
+ if(this.batch>0){
+ if(this.jam?.kind==="bridge"||this.time>this.timeout||this.stock().length>=this.max)this.batch=0
+ else if(this.time-this.lastDrop>.152&&this.drop()){this.batch--;this.lastDrop=this.time}}
+ const stroke=this.target-this.phase,dir=Math.sign(stroke)
+ let blocked=this.jam?.kind==='pinch'&&this.jam.dir===dir
+ if(this.jam?.kind==='pinch'&&dir&&this.jam.dir!==dir)this.jam=null
+ let v=blocked?0:limit(stroke,-dt*this.rate,dt*this.rate)
+ let prev=this.phase;this.phase+=v;this.moving=v
+ if(this.mode==='brake'){
+ let b=this.star
+ if(this.goal===this.lock||this.phase<.55&&this.angle===this.lock){
+ b.setEnabledRotations(false,false,false,true);b.setAngvel(vec(),true);b.setRotation(qz(this.lock),true)
+ }else{
+ b.setEnabledRotations(false,false,true,true)
+ let rot=b.rotation(),next=2*Math.atan2(rot.z,rot.w)
+ let diff=Math.atan2(sin(next-this.angle),cos(next-this.angle));this.angle+=diff
+ if(this.angle<this.lock){this.angle=this.lock;b.setRotation(qz(this.lock),true);b.setAngvel(vec(),true)}
+ if(this.angle>this.lock+.75)this.target=0
+ if(this.angle>=this.goal-.003){this.lock=this.goal;this.angle=this.goal;b.setRotation(qz(this.lock),true);b.setAngvel(vec(),true);b.setEnabledRotations(false,false,false,true);this.target=0}
+ }}
+ if(v)for(const o of this.balls)o.b.wakeUp();this.joints.forEach(f=>f(this.phase))
+ this.forces.forEach(f=>f())
+ if(this.pad){
+ if(v>0&&this.phase<.11&&!this.grip)this.grip=this.stock().find(o=>Math.abs(o.b.translation().y-.08)<.19)
+ if(this.phase>.78||this.phase<.01)this.grip=null
+ if(this.grip){let b=this.grip.b,p=b.translation(),vel=b.linvel()
+ let y=.08-1.25*part(this.phase,.09,.78)
+ b.applyImpulse(vec(-p.x*.92-vel.x*.16,limit((y-p.y)*26-vel.y*.64,-4.2,4.2),-p.z*.6),true)}
+ }
+ this.world.step()
+ this.detect(v,prev)
+ }
+ detect(v,prev){
+ let held=null
+ for(let o of [...this.balls]){
+ let p=o.b.translation(),vel=o.b.linvel(),speed=Math.hypot(vel.x,vel.y,vel.z)
+ if(p.y<this.floor-1.6||Math.abs(p.x)>9||Math.abs(p.z)>3.5){if(!o.done)this.lost++;this.remove(o);continue}
+ if(o.done){if(this.time-o.hit>1.25)this.remove(o);continue}
+ if(p.y<this.floor+.66&&Math.abs(p.x-this.cx)<this.cw/2+.04&&Math.abs(p.z)<.65){
+ o.done=true;o.hit=this.time;this.sold++;this.hit=1;if(this.jam?.o===o)this.jam=null;continue}
+ o.rest=speed<.17?o.rest+dt:0
+ let strong=0,touch=null,depth=0,point=null
+ this.world.contactPairsWith(o.c,c=>{
+ let part=this.parts.get(c.handle)
+ this.world.contactPair(o.c,c,m=>{
+ for(let k=0;k<m.numContacts();k++){
+ let j=m.contactImpulse(k)
+ if(j>2.6)this.hit=Math.max(this.hit,Math.min(.84,j/11))
+ if(part&&part.u.kind!=='fixed'){
+ if(j>strong){strong=j;touch=part.u.name;if(m.numSolverContacts())point=m.solverContactPoint(0)}
+ depth=Math.max(depth,-m.contactDist(k))
+ }
+ }
+ })
+ })
+ o.touch=touch;o.contact=point;o.depth=depth;o.imp=strong
+ if(this.inlet&&o.rest>.25&&p.y>this.inlet.top-.1&&2*o.r>this.inlet.width&&p.y<this.inlet.top+.65)
+ held={kind:'bridge',o,label:'Inlet too narrow'}
+ o.pressure=touch&&(depth>.026||strong>8)?(o.pressure||0)+1:0; if(v&&touch&&(o.pressure>=5||depth>.078)&&this.mode!=='brake')
+ held={kind:'pinch',dir:Math.sign(v),o,point,label:touch+' pinch'}
+ }
+ if(this.jam?.kind==='bridge'&&(!held||held.o!==this.jam.o))this.jam=null
+ if(held&&this.jam?.kind!=='pinch')this.jam=held
+ if(this.jam?.kind==='pinch'&&this.jam.o.depth<.017&&this.jam.o.imp<4.5&&this.jam.o.rest<.25)this.jam=null
+ if(v>0&&!this.cycle&&this.stock().length&&(this.mode==="index"||prev<.02))this.cycle={sold:this.sold,t:this.time,at:this.phase,wait:0}
+ 
+ if(this.cycle){
+ let c=this.cycle
+ if(this.sold>c.sold||!this.stock().length){this.cycle=null;if(this.jam?.kind==='stall')this.jam=null}
+ else{
+ const full=this.mode==='index'?this.phase-c.at>.965:this.mode==='brake'?this.goal>this.lock||this.angle>0:this.phase>.965
+ if(full||c.full)c.full=true
+ if(c.full)c.wait+=dt
+ if(c.wait>.92&&!this.jam){
+ let o=this.stock().sort((a,b)=>this.i===9||this.slots?b.b.translation().x-a.b.translation().x:a.b.translation().y-b.b.translation().y)[0]
+ if(o&&o.rest>.25&&(!this.inlet||o.b.translation().y<this.inlet.top))this.jam={kind:'stall',o,point:o.contact,label:(o.touch||'Feed')+' stalled'}
+ }
+ if(c.full&&this.phase<.01&&this.mode==='spring'&&c.wait>1.6)this.cycle=null
+ }}
+ if(this.jam?.kind==='stall'&&this.jam.o.rest===0)this.jam=null
+ }
+ dispose(){this.world.free()}
+}
+
+import * as T from '../highland-exposure/motion-lab/vendor/three/three.module.js'
+const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),stage=$('stage')
+const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'})
+renderer.outputColorSpace=T.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
+const scene=new T.Scene(),camera=new T.OrthographicCamera(-5,5,5,-5,.1,110)
+const V=(...p)=>new T.Vector3(...p)
+const studio=document.createElement('canvas');studio.width=512;studio.height=256
+let ctx=studio.getContext('2d'),sky=ctx.createLinearGradient(0,0,0,256)
+;['#fff','#abbac9','#364553','#748aa0','#15283e'].forEach((s,i)=>sky.addColorStop(i/4,s));ctx.fillStyle=sky;ctx.fillRect(0,0,512,256)
+for(let [x,y,w,h] of [[70,40,63,81],[154,40,9,81],[326,63,120,18],[405,104,25,65],[200,179,42,35]]){ctx.fillStyle='#fff';ctx.fillRect(x,y,w,h)}
+let env=new T.CanvasTexture(studio);env.mapping=T.EquirectangularReflectionMapping;env.colorSpace=T.SRGBColorSpace;scene.environment=env
+const key=new T.DirectionalLight(0xfff6e9,2.1),fill=new T.DirectionalLight(0xc4f3ff,1.2)
+key.position.set(-5,9,8);fill.position.set(6,3,-5);key.castShadow=true
+Object.assign(key.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:.5,far:28});key.shadow.mapSize.set(1024,1024);key.shadow.normalBias=.018;key.shadow.bias=-.0003;key.shadow.radius=2
+scene.add(key,fill,new T.HemisphereLight(0xe9fcff,0xb7c3d0,.76))
+const paint=(c,m=.2,r=.36)=>new T.MeshStandardMaterial({color:c,metalness:m,roughness:r,envMapIntensity:.66})
+const materials={gold:paint(0xff8f09,.39,.26),metal:paint(0x95b1be,.6,.275),rim:paint(0x506e83,.65,.25),dark:paint(0x153448,.42),belt:paint(0x1e3644,.14,.6),bolt:paint(0xc7dae2,.85,.22),sleeve:paint(0x355667,.36),wheel:paint(0x1f4157,.61),inset:paint(0x32281e,.4),glass:new T.MeshPhongMaterial({color:0xb9ebff,transparent:true,opacity:.037,depthWrite:false,shininess:88,side:T.DoubleSide}),back:paint(0x25485d,.4,.43),mint:paint(0x22b9ad,.3,.26),black:paint(0x0c202e,.28),red:paint(0xc63428,.26)}
+for(const n of ['back','gold','dark','metal','rim','sleeve']){
+ const mat=materials[n]
+ mat.onBeforeCompile=shader=>{
+ shader.vertexShader='varying vec3 worldPoint;\n'+shader.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nworldPoint = (modelMatrix * vec4(position, 1.0)).xyz;')
+ shader.fragmentShader='varying vec3 worldPoint;\n'+shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat elev=clamp(0.5+worldPoint.y*.135-worldPoint.x*.05,0.,1.); float stripe=dot(worldPoint,vec3(.53,.85,.1)); diffuseColor.rgb *= (0.63+0.69*elev+0.19*exp(-pow(abs(stripe-.92),2.)*2.));')
+ }
+}
+const candy=[0xf42f37,0x00b3be,0xffbd06,0x9757fa,0x91d422,0xe93088,0x178dff].map(c=>new T.MeshPhysicalMaterial({color:c,metalness:.025,roughness:.185,clearcoat:1,clearcoatRoughness:.105,envMapIntensity:.56}))
+const geoCache=new Map(),geom=(name,fn)=>{if(!geoCache.has(name))geoCache.set(name,fn());return geoCache.get(name)}
+const shapeBox=(w,h,d)=>{
+ let radius=min(.044,min(w,h,d)*.175)
+ if(min(w,h,d)<.06)return new T.BoxGeometry(w,h,d)
+ let x=w/2-radius,y=h/2-radius,r=min(radius,x*.64,y*.64),s=new T.Shape()
+ s.moveTo(-x+r,-y);s.lineTo(x-r,-y);s.quadraticCurveTo(x,-y,x,-y+r);s.lineTo(x,y-r);s.quadraticCurveTo(x,y,x-r,y);s.lineTo(-x+r,y);s.quadraticCurveTo(-x,y,-x,y-r);s.lineTo(-x,-y+r);s.quadraticCurveTo(-x,-y,-x+r,-y)
+ return new T.ExtrudeGeometry(s,{depth:d-radius*2,bevelThickness:radius,bevelSize:radius,bevelSegments:2,curveSegments:2}).translate(0,0,-d/2+radius)
+}
+const boxGeo=(w,h,d)=>geom([w,h,d].join('/'),()=>shapeBox(w,h,d))
+const cyl=(r,d,k=36)=>geom('c'+[r,d,k],()=>new T.CylinderGeometry(r,r,d,k))
+const tube=(points,r)=>new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>V(...p))),points.length*2,r,10,false)
+function mesh(parent,geo,material,x=0,y=0,z=0){
+ const m=new T.Mesh(geo,typeof material==='string'?materials[material]:material);m.position.set(x,y,z);parent.add(m)
+ m.castShadow=!m.material.transparent;m.receiveShadow=m.castShadow;return m
+}
+function box3(parent,w,h,d,mat,x,y,z){return mesh(parent,boxGeo(w,h,d),mat,x,y,z)}
+function cap(parent,x,y,z,r,d,mat,k){let v=mesh(parent,cyl(r,d,k),mat,x,y,z);v.rotation.x=pi/2;return v}
+function bolt(parent,x,y,z,r,mat='bolt'){
+ cap(parent,x,y,z,r,.068,mat==='inset'?'inset':'black')
+ if(mat!=='inset'){cap(parent,x,y,z+.026,r*.84,.073,mat,24);cap(parent,x,y,z+.069,r*.46,.01,'black',6)}
+ else cap(parent,x,y,z+.036,r*.79,.013,'dark')
+}
+function item(parent,o){
+ let [kind,a,b,d]=o.g,{x,y,z,mat}=o
+ if(kind==='hidden')return
+ if(kind==='bolt')return bolt(parent,x,y,z,a,mat)
+ if(kind==='pad'){
+ for(let s of [-1,1]){
+ let h=new T.Group();parent.add(h);h.position.set(s*.43,.155,.16);h.rotation.z=s*.67
+ mesh(h,geom('cup',()=>new T.CylinderGeometry(.135,.07,.128,24)), 'mint')
+ mesh(h,cyl(.068,.54),'bolt',0,-.304,0);bolt(h,0,-.55,.012,.12)
+ }
+ return}
+ let g
+ if(kind==='box')g=boxGeo(a,b,d)
+ if(kind==='round')g=cyl(a,b)
+ if(kind==='profile'){
+ let sh=new T.Shape(a.map(([x,y])=>new T.Vector2(x,y)));sh.closePath()
+ for(let j=1;j<6;j++){let hole=new T.Path();hole.absarc(1.13*sin(j*pi/3),1.13*cos(j*pi/3),.242,0,tau,true);sh.holes.push(hole)}
+ g=geom('drum',()=>new T.ExtrudeGeometry(sh,{depth:b-.046,bevelThickness:.023,bevelSize:.014,bevelSegments:2,curveSegments:14}).translate(0,0,-b/2+.023))
+ }
+ if(kind==='coil')g=geom('helix',()=>tube(a,b))
+ if(!g)return
+ let m=mesh(parent,g,mat,x,y,z);m.quaternion.copy(o.rot)
+ if(mat==='glass'){let edges=new T.LineSegments(geom('e'+g.uuid,()=>new T.EdgesGeometry(g,55)),glassLine);m.add(edges)}
+}
+const glassLine=new T.LineBasicMaterial({color:0x94e3ff,opacity:.34,transparent:true})
+const skins=new Map(),ballMeshes=new Map()
+let rig,model,pointerMark,az=.38,el=.16,zoom=1,dx=0,dy=0,hWorld=10,plate,spring,ring,see=false,clock=0,dirty=true
+function detail(u,p){
+ if(u.name==='Drum'){
+ for(let k=0;k<48;k++){
+ let a=tau*k/48;if(k<4||k>44)continue
+ box3(p,.013,k%4?.065:.117,.012,'inset',1.535*sin(a),1.535*cos(a),.581).rotation.z=-a
+ }
+ for(let r of [.414,.488])mesh(p,geom('tor'+r,()=>new T.TorusGeometry(r,.013,6,72)),'metal',0,0,.578)
+ }
+ if(u.name==='Coil'){
+ let disk=cap(p,-3.206,0,0,.73,.108,'gold');disk.rotation.set(0,0,pi/2)
+ let axis=cap(p,-3.55,0,0,.128,.81,'bolt');axis.rotation.set(0,0,pi/2)
+ box3(p,.132,.782,.21,'gold',-3.941,.32,0);let grip=cap(p,-4.143,.64,0,.115,.459,'dark');grip.rotation.set(0,0,pi/2)
+ }
+ if(u.name==='Shuttle')box3(p,4.96,.266,.12,'gold',0,-.344,-.62)
+ if(u.name==='Shuttle')for(let k=0;k<6;k++)box3(p,.048,.5,.014,'inset',-1.84+k*.132,0,.557)
+ if(u.name==='Lift'||u.name==='Ram')for(let k=0;k<4;k++)box3(p,.46,.043,.018,'inset',u.name==='Lift'?0:-.095,u.name==='Lift'?-1.81-.141*k:.065+.118*k,.549)
+ if(u.name==='Pulley')cap(p,0,0,.552,.278,.085,'metal')
+ if(u.name==='Follower'){
+ let pts=Array.from({length:181},(_,j)=>[j/180,.29*cos(j*tau/18),.29*sin(j*tau/18)])
+ spring=mesh(model,geom('spring',()=>tube(pts,.032)),'bolt',-3.77,0,0)}
+ if(u.name==='Spring lip'){
+ let s=Math.sign(u.x)
+ for(let k=0;k<4;k++)box3(p,.024,.169,.016,'inset',s*(.215+k*.052),0,.525)}
+}
+function assemble(){
+ if(model)scene.remove(model)
+ skins.clear();ballMeshes.clear();model=new T.Group();scene.add(model);spring=null
+ for(let u of rig.units){
+ let p=new T.Group();model.add(p);skins.set(u,p)
+ for(let h of u.items){if(h.mat!=='inset'||u.name!=='Drum')item(p,h)}
+ detail(u,p)
+ }
+ plate=new T.Group();model.add(plate)
+ let spans=[[0,.09,4.26,4.34],[0,.02,6.96,1.86],[.59,.07,2.95,2.87],[.26,-.37,3.62,2.86],[-.38,.23,6.95,2.53],[-.06,-.4,2.1,6.55],[-.39,-.88,6.53,2.98],[1.25,-.48,4.28,3.69],[0,-.13,2.99,1.89],[-.54,.18,7.06,2.18]]
+ const [x,y,w,h]=spans[rig.i]
+ box3(plate,w,h,.23,'dark',x,y,-.85);box3(plate,w-.135,h-.135,.079,'back',x,y,-.711)
+ for(let s of [-1,1])for(let t of [-1,1])bolt(plate,x+s*(w/2-.17),y+t*(h/2-.17),-.646,.083)
+ let rearX=rig.cx,baseY=rig.floor-.062,reach=Math.max(.67,y-baseY)
+ let attach=limit(rearX,x-w/2+.26,x+w/2-.26)
+ box3(plate,.2,reach+.09,.19,'rim',attach,baseY+reach/2,-1.016)
+ box3(plate,Math.abs(attach-rearX)+.75,.193,.48,'dark',(attach+rearX)/2,baseY,-.878)
+ box3(plate,.43,.23,.22,'rim',attach,baseY+.095,-.88)
+ for(let S of [-1,1])bolt(plate,rearX+S*.242,baseY,-.61,.056)
+ if(rig.inlet){
+ let {x,base,top}=rig.inlet
+ for(let j=0;j<(top-base)*4;j++){
+ let hh=base+.15+j*.25
+ if(hh>top-.34)continue
+ box3(model,j%4===0?.108:.057,.016,.012,'black',x-.617,hh,.608)}
+ }
+ for(let j=0;j<5;j++)box3(model,.039,.019,1.1,'metal',rig.cx+(j-2)*.23,rig.floor+.006,0)
+ pointerMark=mesh(model,geom('point',()=>new T.SphereGeometry(.084,12,8)),locator)
+ pointerMark.material.depthTest=false;pointerMark.renderOrder=11
+ ring=mesh(model,geom('alert',()=>new T.TorusGeometry(.642,.032,8,56)),warning)
+ ring.material.depthTest=false;ring.renderOrder=10;ring.visible=false
+ xray(see);syncScene();homeCam()
+}
+const locator=new T.MeshBasicMaterial({color:0xffffff,transparent:true});const warning=new T.MeshBasicMaterial({color:0xff2941,transparent:true})
+function xray(v){
+ see=v;$('xray').setAttribute('aria-pressed',v)
+ for(let k of ['metal','rim','back','sleeve','dark','gold','belt','wheel']){
+ let m=materials[k];m.transparent=v;m.opacity=v?(k==='gold'?.43:.135):1;m.depthWrite=!v;m.needsUpdate=true}
+ plate.visible=!v;materials.glass.visible=!v;glassLine.visible=!v;dirty=true
+}
+function syncScene(){
+ for(let [u,p] of skins){p.position.copy(u.b.translation());p.quaternion.copy(u.b.rotation())}
+ if(spring)spring.scale.x=max(.015,rig.follow.b.translation().x+3.69)
+ for(let [o,p] of ballMeshes)if(!rig.balls.includes(o)){model.remove(p);ballMeshes.delete(o)}
+ for(let o of rig.balls){
+ let m=ballMeshes.get(o)
+ if(!m){
+ m=mesh(model,geom('ball',()=>new T.SphereGeometry(1,40,26)),candy[(o.id-1)%candy.length]);m.scale.setScalar(o.r);ballMeshes.set(o,m)
+ for(let j=0;j<3;j++){let a=j*.106-.106
+ mesh(m,geom('pock',()=>new T.SphereGeometry(.022,7,5)),'bolt',sin(a)*.986,.014,cos(a)*.986)}
+ }
+ m.position.copy(o.b.translation());m.quaternion.copy(o.b.rotation())
+ }
+ if(rig.pad){let f=skins.get(rig.pad);for(let j=0;j<2;j++)f.children[j].position.x=(j?1:-1)*(.418+.38*part(rig.phase,.73,.88))}
+ pointerMark.visible=!!rig.jam?.point
+ if(pointerMark.visible)pointerMark.position.copy(rig.jam.point)
+ ring.visible=!!rig.jam
+ if(rig.jam){ring.position.copy(rig.jam.o.b.translation());ring.quaternion.copy(camera.quaternion);ring.scale.setScalar(1.06+.06*sin(clock*6))}
+}
+function homeCam(){az=rig.i===4?-.27:rig.i===7?-.19:.275;el=.168;zoom=1;dx=dy=0;cameraFit()}
+function cameraFit(){
+ let w=stage.clientWidth,h=stage.clientHeight,aspect=w/h
+ let cx=rig.ox||0,cy=(rig.top+rig.bottom)/2,ht=rig.top-rig.bottom
+ if(rig.i===4)cx=-.1;if(rig.i===6)cx=.47
+ hWorld=max(ht+1.27,(rig.span+.9)/aspect)/zoom
+ let half=hWorld/2
+ Object.assign(camera,{left:-half*aspect,right:half*aspect,top:half,bottom:-half})
+ camera.updateProjectionMatrix()
+ let target=V(cx,cy,0)
+ camera.position.set(sin(az)*cos(el),sin(el),cos(az)*cos(el)).multiplyScalar(40).add(target)
+ camera.lookAt(target);camera.translateX(dx);camera.translateY(dy)
+ dirty=true
+}
+function resize(){
+ let w=stage.clientWidth,h=stage.clientHeight
+ renderer.setPixelRatio(min(devicePixelRatio,1.85,Math.sqrt(1850000/(w*h))))
+ renderer.setSize(w,h,false);canvas.style.width='100%';canvas.style.height='100%'
+ if(rig)cameraFit()
+}
+
+let rate=1,paused=false,auto=null,motor=null,driveDrag=null,sound=false,ac,count=0,nextFx=0,cache='',msg='',until=0,wasPaused=false
+const tips=['Load 28 mm to bridge the drum inlet.','Use 28 mm to block the inlet, or reverse at half stroke.','Load five 22 mm balls. Watch the upper pin on the first press.','Try a half stroke. The ball can settle behind the lip.','Try all three sizes. Even 28 mm can pass between the turns.','Stop just below the exit and lower the lift early. A larger ball can still fit.','Reverse before the first ball rounds the pulley. Try 28 mm for comparison.','Load 22 mm balls to test a tooth jam at the star.','Try 22 mm balls. The stack can push one through the lips as you fill.','Load 28 mm balls, then press. Inspect the catch and plunger.']
+let lastJam='',jamTimer=0,still=0,grab=null
+const tell=(s)=>{msg=s;until=performance.now()+1900;dirty=true}
+const textOf=(id,v)=>{let el=$(id);if(el.textContent!==String(v))el.textContent=v}
+function change(i,seed=true){
+ i=(i+10)%10
+ if(rig)rig.dispose()
+ motor=driveDrag=auto=grab=null;still=0;lastJam='';paused=false;until=0;cache='';rig=new Rig(i,seed);rig.d=+$('diam').value
+ $('pick').value=i
+ let [name,verb,how,risk]=catalog[i]
+ document.querySelector('h1').textContent=name
+ textOf('label',name);textOf('idtag','Test '+String(i+1).padStart(2,'0')+' / 10')
+ textOf('summary',how);textOf('how',how);textOf('risk',risk+' '+tips[i])
+ textOf('gesture','Drag amber parts · Orbit on background');$('motor').classList.remove('down')
+ if(seed)$('diam').value=rig.d=25
+ history.replaceState(null,'','#'+String(i+1).padStart(2,'0'))
+ assemble();resize();ui();$('wait').hidden=true
+}
+function ui(){
+ let n=rig.stock().length,j=rig.jam,progress=limit(rig.progress(),0,1)
+ if(j){lastJam=j.label;jamTimer=performance.now()+3000}
+ let status=j?'JAM · '+j.label:paused?'Paused':performance.now()<until?msg:lastJam&&performance.now()<jamTimer?'Last jam · '+lastJam:rig.batch?'Filling…':!n?'Empty · Add balls':auto?.returning?'Returning':Math.abs(rig.moving)>.0001?Math.round(progress*100)+'% stroke':rig.held?'At stop':'Ready'
+ textOf('status',status);$('status').hidden=false;$('status').classList.toggle('jam',!!j)
+ textOf('loaded',n+'/'+rig.max);textOf('missed',rig.lost);textOf('vended',rig.sold)
+ textOf('pc',Math.round(progress*100)+'%')
+ $('rail').setAttribute('aria-valuenow',Math.round(progress*100));$('travel').style.width=(progress*100)+'%';$('thumb').style.left='calc('+progress*100+'% - '+progress*29+'px)'
+ $('unblock').disabled=!j;$('fill').disabled=$('one').disabled=n>=rig.max||!!rig.batch
+ textOf('pause',paused?'Resume':'Pause');textOf('speed',paused?'Step':rate+'×')
+ textOf('motor',auto?'Stop':catalog[rig.i][1])
+ textOf('return',rig.mode==='index'?'Reverse':'Return')
+ if(j)textOf('gesture','Try Return, Shake or Extract')
+ else if($('gesture').textContent.startsWith('Try Return'))textOf('gesture','Drag amber parts · Orbit on background')
+}
+function fx(power){
+ if(!ac||!sound||ac.state!=='running'||ac.currentTime<nextFx)return
+ nextFx=ac.currentTime+.065
+ const len=Math.floor(ac.sampleRate*.09),buf=ac.createBuffer(1,len,ac.sampleRate),d=buf.getChannelData(0),fr=480+270*Math.random()
+ for(let n=0;n<len;n++){let t=n/ac.sampleRate;d[n]=power*.35*(sin(fr*t*tau)*Math.exp(-t*75)+.68*sin(2.73*fr*t*tau)*Math.exp(-t*118)+(Math.random()-.5)*Math.exp(-t*167))}
+ let b=ac.createBufferSource();b.buffer=buf;b.connect(ac.destination);b.start()
+}
+function toggleSound(){sound=!sound;if(sound){ac=ac||new AudioContext();ac.resume();fx(.5)}
+ $('sound').setAttribute('aria-pressed',sound);textOf('sound',sound?'Sound on':'Sound off');textOf('audioToggle',sound?'Mute sound':'Enable sound')}
+$('audioToggle').onclick=$('sound').onclick=toggleSound
+function tick(){
+ rig.step()
+ if(auto){
+ if(auto.returning){if(rig.phase<.001)auto=null}
+ else if(rig.jam?.kind==='pinch'){auto=null;rig.held=false}
+ else if(rig.mode==='brake'){
+ if(rig.lock===rig.goal&&rig.phase<.02||rig.time-auto.from>2.8){auto=null;rig.held=false}
+ }else if(Math.abs(rig.target-rig.phase)<.00001){
+ if(rig.mode==='index'){auto=null;rig.release()}
+ else if((auto.dwell+=dt)>(rig.i===5?1.03:.46)){rig.release();auto.returning=true}
+ }}
+ if(rig.hit>.34){fx(rig.hit);rig.hit=0}
+}
+let last=performance.now(),elapsed=0
+function loop(now){
+ let delta=min(.09,(now-last)/1000);last=now;clock=now/1000
+ if(!paused&&!document.hidden){
+ if(still<.65||rig.jam||auto||rig.held||rig.batch||Math.abs(rig.target-rig.phase)>.00001||rig.goal>rig.lock||rig.balls.some(o=>o.done||o.rest<.32)){
+ elapsed+=delta*rate
+ while(elapsed>=dt){tick();elapsed-=dt;dirty=true}
+ if(Math.abs(rig.moving)>.0001||rig.balls.some(o=>o.done||o.rest<.25))still=0;else still+=delta
+ }else if(msg||lastJam){if(now>until)msg='';if(now>jamTimer)lastJam='';ui()}
+ }
+ if(dirty){syncScene();ui();renderer.render(scene,camera);dirty=false}
+ requestAnimationFrame(loop)
+}
+function cancel(){auto=null;motor=null;rig.held=false;rig.target=rig.phase;$('motor').classList.remove('down')}
+function operate(e){
+ if(motor!==null)return
+ e.preventDefault();if(auto){cancel();return}
+ if(e.pointerId!==undefined)$('motor').setPointerCapture(e.pointerId)
+ still=0;paused=false;motor=performance.now();rig.start();$('motor').classList.add('down');fx(.45)
+}
+function release(e){
+ if(motor===null)return
+ if(e.type!=='pointercancel'&&performance.now()-motor<250)auto={from:rig.time,dwell:0}
+ else rig.release()
+ motor=null;$('motor').classList.remove('down');dirty=true
+}
+$('motor').onpointerdown=operate;$('motor').onpointerup=$('motor').onpointercancel=release
+$('motor').oncontextmenu=e=>e.preventDefault()
+$('motor').onclick=e=>{if(!e.detail&&!e.pointerType){operate(e);release(e)}}
+$('return').onclick=()=>{cancel();rig.ret();paused=false}
+$('prev').onclick=()=>change(rig.i-1);$('next').onclick=()=>change(rig.i+1);$('pick').onchange=e=>change(+e.target.value)
+$('diam').onchange=e=>{rig.d=+e.target.value;tell(rig.stock().length>=rig.max?'Empty first to change size':'New balls · '+rig.d+' mm')}
+$('fill').onclick=()=>{paused=false;if(rig.mode==='index'&&Math.abs(rig.phase-Math.round(rig.phase))>.025||rig.follow&&rig.phase>.02){tell('Return to a stop to load');return}rig.load();dirty=true}
+$('one').onclick=()=>{paused=false;if(!rig.drop())tell('Inlet occupied · Return or wait');dirty=true}
+$('reset').onclick=()=>{
+ let [a,e,z,x,y,s,l,d]=[az,el,zoom,dx,dy,rig.sold,rig.lost,rig.d]
+ change(rig.i,false);az=a;el=e;zoom=z;dx=x;dy=y;rig.sold=s;rig.lost=l;rig.d=d;cameraFit();tell('Empty · Select a size')
+}
+$('unblock').onclick=()=>{cancel();rig.extract();rig.ret();paused=false;tell('Removed one ball')}
+$('shake').onclick=()=>{rig.shake();still=0;paused=false;tell('Shaking');fx(.52)}
+$('pause').onclick=()=>{paused=!paused;dirty=true}
+$('speed').onclick=()=>{if(paused){for(let i=0;i<3;i++)tick()}else rate=rate===1?.5:rate===.5?.25:1;dirty=true}
+function scrub(e){let bounds=$('rail').getBoundingClientRect();rig.setDrag(limit((e.clientX-bounds.x-14.5)/(bounds.width-29),0,1));dirty=true}
+$('rail').onpointerdown=e=>{e.preventDefault();cancel();driveDrag=e.pointerId;$('rail').setPointerCapture(e.pointerId);rig.origin=Math.max(0,Math.ceil(rig.phase-.0001)-1);if(rig.mode==='index'&&rig.progress()>.999&&e.clientX<$('rail').getBoundingClientRect().left+48)rig.origin=Math.round(rig.phase);scrub(e)}
+$('rail').onpointermove=e=>{if(e.pointerId===driveDrag)scrub(e)}
+$('rail').onpointerup=$('rail').onpointercancel=()=>{driveDrag=null;if(rig.i===7)rig.held=false}
+$('rail').onkeydown=e=>{if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();cancel();rig.origin=Math.floor(rig.phase);rig.setDrag(limit(rig.progress()+(e.key==='ArrowLeft'?-.05:.05),0,1))}}
+$('help').onclick=()=>{wasPaused=paused;paused=true;$('info').showModal();dirty=true};$('close').onclick=()=>$('info').close();$('info').onclose=()=>{paused=wasPaused;dirty=true}
+$('xray').onclick=()=>xray(!see);$('home').onclick=homeCam
+function magnify(f){zoom=limit(zoom*f,.65,4);cameraFit()}
+$('zoomIn').onclick=()=>magnify(1.28);$('zoomOut').onclick=()=>magnify(1/1.28)
+const pointers=new Map();let pinch=null
+const ray=new T.Raycaster()
+canvas.onpointerdown=e=>{
+ canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);pinch=null;grab=null
+ if(pointers.size!==1||e.button!==0||e.shiftKey)return
+ let rect=canvas.getBoundingClientRect()
+ ray.setFromCamera(new T.Vector2(2*(e.clientX-rect.left)/rect.width-1,1-2*(e.clientY-rect.top)/rect.height),camera)
+ let hit=ray.intersectObjects([...skins.values(),...ballMeshes.values()],true).find(h=>!h.object.material.transparent)
+ if(!hit)return
+ let root=hit.object;while(root.parent&&root.parent!==model)root=root.parent
+ let u=[...skins.keys()].find(k=>skins.get(k)===root)
+ if(u&&u.kind!=='fixed')grab={x:e.clientX,y:e.clientY,t:rig.phase,active:false}
+}
+canvas.onpointermove=e=>{
+ let old=pointers.get(e.pointerId);if(!old)return
+ let ax=e.clientX-old[0],ay=e.clientY-old[1];pointers.set(e.pointerId,[e.clientX,e.clientY])
+ if(grab&&pointers.size===1){
+ let X=e.clientX-grab.x,Y=e.clientY-grab.y
+ if(!grab.active&&Math.hypot(X,Y)<4)return
+ if(!grab.active){cancel();grab.active=true;still=0}
+ let d=Math.abs(Y)>Math.abs(X)&&[5,8,9].includes(rig.i)?(rig.i===5?-Y:Y):X
+ let u=d/min(185,stage.clientWidth*.42)
+ if(rig.i===7)rig.setDrag(Math.abs(u)*1.9)
+ else rig.target=limit(grab.t+u,0,rig.mode==='index'?Math.floor(grab.t+.00001)+1:1)
+ dirty=true;return
+ }
+ if(pointers.size>1){let [a,b]=[...pointers.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)magnify(d/pinch);pinch=d}
+ if(pointers.size>1||e.shiftKey||e.buttons===2){let f=hWorld/stage.clientHeight/pointers.size;dx=limit(dx-ax*f,-6,6);dy=limit(dy+ay*f,-6,6)}
+ else{az-=ax*.009;el=limit(el+ay*.008,-1.35,1.35)}
+ cameraFit()
+}
+canvas.onpointerup=canvas.onpointercancel=e=>{pointers.delete(e.pointerId);pinch=null;if(grab&&rig.i===7)rig.held=false;grab=null}
+canvas.onwheel=e=>{e.preventDefault();magnify(Math.exp(-e.deltaY*.0015))}
+canvas.oncontextmenu=e=>e.preventDefault()
+addEventListener('blur',()=>{if(motor!==null)release({type:'pointercancel'});pointers.clear()})
+addEventListener('keydown',e=>{if(e.target.closest('button,select,dialog')||$('info').open)return;if(e.code==='Space'&&!e.repeat)operate(e);if(e.key==='r')homeCam()})
+addEventListener('keyup',e=>{if(e.code==='Space')release(e)})
+catalog.forEach((c,i)=>$('pick').add(new Option(String(i+1).padStart(2,'0')+'   '+c[0],i)))
+new ResizeObserver(resize).observe(stage)
+change(limit(parseInt(location.hash.slice(1))||1,1,10)-1)
+requestAnimationFrame(loop)
+
+</script></body></html>
