@@ -21,33 +21,36 @@ with sync_playwright() as p:
         while time.time()-t<s:
             for g in L:g.evaluate('__pump(3)')
             time.sleep(.02)
+    # is there a picture, or only the writing on top of it? Draw once and read it back
+    LIT="()=>{const r=yard.peek('renderer'),s=yard.peek('scene'),c=yard.peek('camera');RR(s,c);const g=r.getContext(),p=new Uint8Array(4*400);let n=0;g.readPixels((g.drawingBufferWidth/2-10)|0,(g.drawingBufferHeight/2-10)|0,20,20,g.RGBA,g.UNSIGNED_BYTE,p);for(let i=0;i<1600;i+=4)n+=p[i]+p[i+1]+p[i+2];return Math.round(n/1200)+' gl'+g.getError()+' lost'+g.isContextLost()}"
+    def lit(g):print('   light',g.evaluate(LIT))
     def shot(t,L=None):
         for k,g in (L or [('a',A),('b',B)]):
-            g.evaluate("()=>{ND=false}");g.evaluate("__pump(1)");g.screenshot(path=OUT+f'lob{n[0]:02d}{k}.png');g.evaluate("()=>{ND=true}")
+            g.evaluate("()=>{ND=false}");g.evaluate("__pump(1)");lit(g);g.screenshot(path=OUT+f'lob{n[0]:02d}{k}.png');g.evaluate("()=>{ND=true}")
         print(n[0],t,[g.evaluate("()=>[yard.all.together.lob.st,yard.all.together.code,yard.all.together.peers.size,yard.all.told]") for g in(A,B)],flush=True);n[0]+=1
     K="()=>yard.all.keys.filter(k=>k.all).map(k=>[Math.round(k.x),Math.round(k.y)])"
     P0='peer=127.0.0.1:9000'
     go(A,P0);go(B,P0)
     for g in(A,B):g.evaluate("()=>{yard.all.skip();yard.all.XMAS.seen=true}")
-    run(1,[A,B])
+    run(6,[A,B])
     def tap(g,x,y):g.touchscreen.tap(x,y);run(.4,[A,B])
-    tap(A,390-162,30);shot('A pressed play together');k=A.evaluate(K);print(k);tap(A,*k[0]);run(4,[A,B]);shot('A started a yard')
-    code=A.evaluate("yard.all.together.code")
-    tap(B,390-162,30);k=B.evaluate(K);tap(B,*k[1]);shot('B keypad');print(B.evaluate(K))
-    def typ(g,c):
-        for d in c:
-            k=g.evaluate(K)[-12:];tap(g,*k['123456789X0<'.index(d)])
-    typ(B,'0000' if code!='0000' else '1111');run(8,[A,B])
-    tap(B,390-162,30);shot('nobody there: stop trying');k=B.evaluate(K);tap(B,*next(q for q in k if q[0]<120 and q[1]>100));run(.5,[A,B]);tap(B,390-162,30);k=[q for q in B.evaluate(K) if q[1]>100];tap(B,*k[1]);typ(B,code);run(7,[A,B]);shot('B typed the right number')
-    print('dist',B.evaluate("()=>{const d=yard.peek('driver');return [d.x,d.z]}"),A.evaluate("()=>{const d=yard.peek('driver');return [d.x,d.z]}"))
-    run(14,[A,B]);shot('later')
-    # A's phone sleeps 12 seconds
-    pass
-    # the line breaks
-    A.evaluate("()=>{const N=yard.all.together.N;window.__c=0;for(const k in N);}")
-    B.evaluate("()=>{}")
-    exec(open(HERE+'/together_2.py').read())
-    b=None
+    AT="n=>yard.all.ev(\"JSON.stringify(LINE.at(LINE.list.find(c=>c.n==='\"+n+\"')).foot)\")"
+    WHO="()=>yard.all.ev(\"LINE.on?'line':soul?(soul.q?.name||'Chip'):'driver '+driver.i\")"
+    import json
+    def be(g,who):p=json.loads(g.evaluate(AT,who));tap(g,p['x'],p['y'])
+    def where(g,name):return g.evaluate("n=>yard.all.ev(\"(p=>[p.x.toFixed(1),p.z.toFixed(1)].join())(herd.targets().find(q=>q.name==='\"+n+\"').root.position)\")",name)
+    tap(A,390-162,30);run(3,[A,B]);shot('A touched Play together');code=A.evaluate("yard.all.together.code")
+    be(A,'Dog');run(1,[A,B]);shot('A chose, before anybody came');print('A is',A.evaluate(WHO))
+    tap(B,390-162,30);run(2,[A,B]);tap(B,390-74,78);shot('B: got a number')
+    for d in code:
+        k=B.evaluate(K)[-12:];tap(B,*k['123456789X0<'.index(d)])
+    run(1,[A,B]);shot('B typed it');run(7,[A,B]);shot('B is in')
+    be(B,'Dog');run(1,[A,B]);print('B asked for the taken dog, is',B.evaluate(WHO))
+    be(B,'Raccoon');run(1.5,[A,B]);shot('both in');print('A is',A.evaluate(WHO),'B is',B.evaluate(WHO))
+    a0=where(B,'Dog');A.evaluate("()=>dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',code:'ArrowUp',bubbles:true}))");run(3,[A,B]);A.evaluate("()=>dispatchEvent(new KeyboardEvent('keyup',{key:'ArrowUp',code:'ArrowUp',bubbles:true}))");run(1,[A,B])
+    print('the dog as B sees it',a0,'->',where(B,'Dog'),'as A has it',where(A,'Dog'));shot('A ran')
+    A.evaluate("()=>yard.all.together.N.cut()");run(10,[A,B]);shot('line cut and back');print('A is',A.evaluate(WHO),'B is',B.evaluate(WHO))
+    B.evaluate("()=>yard.all.together.quit()");run(2,[A,B]);shot('B left')
 ps.kill()
 from PIL import Image
 import glob

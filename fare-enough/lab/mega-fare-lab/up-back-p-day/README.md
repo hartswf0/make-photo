@@ -16,7 +16,7 @@ Play: https://hartswf0.github.io/make-photo/fare-enough/lab/mega-fare-lab/up-bac
 - **Move:** the ring at the bottom left. Press an arrow and keep holding. Or touch the ground, and whoever you are goes there.
 - **JUMP** is a button. A resting thumb does nothing.
 - **Who you are** changes only at the left edge.
-- **Together:** touch Play together. One phone starts a yard, the other scans the code or joins with its four digit number. The tag at the top left shows the yard number and who is in it; the same number on both phones means the same yard. A dropped line reconnects by itself. There is no relay of our own, so some networks may still refuse; the same Wi-Fi is the safest.
+- **Together.** Touch *Play together* once. The yard opens, the code shows at the side, and the characters stand in a line in the yard: touch one and you are that one, there and then. The other phone scans the code (or touches *Got a number?* and types the four digits), sees the same line, and chooses too. Nobody waits for the other. A character your friend has is marked as taken. Four players at most. `src/line.js`; tested by `src/test/together.py`. A dropped line reconnects by itself. There is no relay of our own, so some networks may still refuse; the same Wi-Fi is the safest.
 
 ## Climbing, shadows, floors, and things to find (27 Dec 2026)
 

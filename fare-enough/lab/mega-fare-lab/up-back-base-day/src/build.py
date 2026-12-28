@@ -125,4 +125,5 @@ r(' forest.add(animals);animals.traverse(o=>',open(B+'wild.js').read().replace('
 r('Turtle:.58};','Turtle:.58,Deer:1.35,Armadillo:.55,Possum:.5};')
 s=s.replace('</style></head>','</style><meta name="ldraw-wild" content="The skeleton and the can are built from the LDraw.org Parts Library, simplified and recoloured. CC BY 4.0 / CC BY 2.0. Chris Dee [cwdee], James Jessiman, Magnus Forsberg [MagFors], Orion Pobursky [OrionP], Owen Burgoyne [C3POwen], Santeri Piippo [arezey], [PTadmin]"></head>',1) if '</style></head>' in s else s.replace('</head>','<meta name="ldraw-wild" content="The skeleton and the can are built from the LDraw.org Parts Library, simplified and recoloured. CC BY 4.0 / CC BY 2.0. Chris Dee [cwdee], James Jessiman, Magnus Forsberg [MagFors], Orion Pobursky [OrionP], Owen Burgoyne [C3POwen], Santeri Piippo [arezey], [PTadmin]"></head>',1)
 exec(open(B+'legal.py').read());s=legal(s);exec(open(B+'late.py').read());s=late(s,lambda f:open({'shade.js':B+'shade.js','more.js':B+'more.js'}[f]).read())
+exec(open(B+'line.py').read());s=line(s,lambda f:open(B+f).read())
 open(B+'../index.html','w').write(s);print(n0,len(s))

@@ -28,7 +28,7 @@ Shelves stay off the screen until the step that needs them. The phone remembers 
 | a hat drops from the sky, or goes back up | a person came, or left |
 | two coloured doors shut and open | you are now in a different place |
 
-**Together.** One phone starts a yard, the other scans the code or types four digits. The first time a friend joins, everybody rides in on one landing craft and gets out on the beach together. In the picture a friend has a halo over the head and a ring on the ground, in their colour. Out of the picture the halo sits at the rim with their face in it, an arrow that points to them and the distance. Touch it to go there. Grey means their phone is asleep. A beating halo means they are calling. The tag at the top left shows the yard number and who is in it. Touch the tag to go to a friend, call a friend, show the code or leave. A game asks everyone first: it starts when all press READY, or after 20 seconds.
+**Together.** Touch *Play together* once. The yard opens, the code shows at the side, and the characters stand in a line in the yard: touch one and you are that one, there and then. The other phone scans the code (or touches *Got a number?* and types the four digits), sees the same line, and chooses too. Nobody waits for the other. A character your friend has is marked as taken. Four players at most. `src/line.js`; tested by `src/test/together.py`. In the picture a friend has a halo over the head and a ring on the ground, in their colour. Out of the picture the halo sits at the rim with an arrow that points to them and the distance; touch it to go there. Touch the tag at the top left to go to a friend, call a friend, show the code or leave.
 
 ## Make a new edition
 
