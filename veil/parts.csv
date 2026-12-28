@@ -1,0 +1,24 @@
+﻿Applies to,Quantity per build,Component,Specification or fabrication target,Reference
+Both,1,NEBO LEO 3200 Flex,"NEB-FLT-0062. Retain the original lamp cell and controls. The model assumes a 233 mm lamp, 45 mm head and 24.8 mm grip. Measure your unit first.",https://nebo.acgbrands.com/en_US/leo-3200-flex-flashlight-1.html
+Motor,1,Actuonix L12-50-50-6-S,"6 V, 50:1, 50 mm stroke. Use the S variant with internal limits. Nominal pin spacing is 102 to 152 mm.",https://www.actuonix.com/l12-50-50-6-s
+Motor,1,Pololu 1145 holder,Four AAA cells in series. The holder measures 53 × 50 × 13 mm. Retain it in the pod with a thin fitted pad. Check the lead exit.,https://www.pololu.com/product/1145
+Motor,4,AAA alkaline cells,Matched 1.5 V cells give 6 V nominal. Do not connect this pack to the lamp or use lithium-ion cells in the AAA holder.,
+Motor,1,NKK M2023SS1W01-BE,"Maintained DPDT, ON–OFF–ON, solder lugs. NKK lists MN23SS1W01-BE as the successor. Check the actual bushing, terminal depth and DC motor rating.",https://www.nkkswitches.com/wp-content/themes/impress-blank/search/inc/part.php?part_no=M2023SS1W01-BE
+Motor,1,Littelfuse 0251.750,Axial 0.75 A fuse proposed for the pack positive lead. Insulate both ends. Verify protection with the actual cells and wiring.,https://www.littelfuse.com/assetdocs/fuse-251-datasheet?assetguid=F47A0BB7-8EDE-4679-9646-7114C3787688
+Rigid only,1,Clear sleeve stock,"57.15 mm OD, 50.8 mm ID. Use a 132 mm length and a removable matte optical sample. No moving button port. Use only with rigid sleeve designs.",https://www.usplastic.com/catalog/item.aspx?itemid=35308
+Motor,2,Retained Ø4 clevis pins,"Measured-to-fit grip, retaining clips and shims. Use smooth bearing surfaces on the motor eyes.",
+Motor,1 set,Drive pod hardware,"Two 3 × 12 mm plastic screws, six 2.5 × 8 mm lid screws and a fitted backing adapter. Confirm screws and strain relief on the actual parts.",
+Motor,1 set,Harness,"Flexible 24 AWG, heat shrink, protected jumper crossings, grommet, clips and strain relief. No lamp power tap.",
+Both,1,Plate,"270 × 100 × 6 aluminum plate, two feet, two lined rear clamps, rails mounted on the flat reference face. M3 screws through clamp mounts.",
+Both,1 set,MGN9C guides,"100 mm rail with 1 truck, 200 mm rail with 2 trucks at 57 mm centers except Bloom. 15 rail holes at 20 mm pitch total. Up to 12 block screws. Check M3 engagement and end offsets.",https://static.jlcfa.com/Serial/B03/MGN/465682260207865858.pdf
+Manual,1 set,Manual input,"Ø21 knob blank, M4 stud and locknut, offset lever, spring ball plunger, two-pocket strike strip, two shoulder stops. Determine release force by test.",
+Rack,1 set,Opposed racks,"2 × module 1 rack blanks, 24 active teeth each. 1 × 38T pinion with Ø5 axle, spacers, 2 bearings, retainers and adjustable guide cheeks.",
+Tongs,1 set,Double diamond,"8 × link 06. Use Ø3 smooth shoulders, 7 pivot stations with spacers and thrust washers, and retain each stack without squeezing it. Make the middle pin bracket rigid in pitch.",
+Bloom,1 set,Paired folding leaves,"2 × 112 × 32 mm diffusion leaves. 2 keyed hinge shafts at X −8 and Y ±35 with end bearings, two racks and two gears. Print oversize tooth coupons. Use a rigid bearing bow, slider guides and panel stops.",
+Helix,1 set,Dual helical tracks,"1 × barrel at Y −78 with 2 follower paths, one fixed axis, 2 end bearings, 2 captive rollers and brackets. Path radii nominally 13 mm. Use reliefs at both ends.",
+Piston,1 set,Paired fluid cylinders,"2 × matched double-acting cylinders with 12 mm bore, 5 mm rods and 50 mm working travel plus margin. 2 flexible lines, 4 ports, bleed fittings, bidirectional pressure protection, 1 reversing rack pair and 20T pinion. Custom circuit requires a pressure and seal specification.",
+Chain,1 set,Roller chain loop,"46 pitches of #25 chain including connecting link, 2 attachment tabs, 2 × 14T sprockets, two supported shafts and adjustment slots. Match shaft and bearing sizes to purchased sprockets.",
+Shuttle,1 set,Moving pulley pair,"2 × 18 mm pitch sheaves, 2 shoulder axles, one captive carrier at 120 mm centers, 1 closed cord, 1 fixed clamp, 1 moving clamp, take-up adjustment. Select cord by bending radius.",
+Scroll,1 set,Twin spring reels,"2 × Ø12 cores, 2 independent rewind springs rated for the chosen film, 2 sheet webs, 2 axles, end supports and 2 hem bars tied by a moving frame. Film index length 96 mm per side before clamps.",
+Flux,1 set,Magnetic follower,"4 × Ø10 × 4 mm magnets in mechanical pockets with cover plates, 2 backing plates, 1 nonmagnetic separator and 2 spacer posts. Test gap before selecting magnet grade.",
+Invert,1 set,Rolling diaphragm,"1 × low-friction pleated sleeve with inner hem radius 25.4 mm, outer hem radius 31.4 mm, 2 clamping rings, moving arm and the complete Shuttle hardware. Use fold coupons to size the fabric.",
