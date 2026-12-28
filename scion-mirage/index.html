@@ -271,7 +271,7 @@ function fresh(){
  guns:forts.map(o=>({...o,hp:54,cd:2})),boom:{hp:54,at:-1},hw:null,job:null,bullets:[],target:null,aim:'wheel',autopilot:null,events:[],log:[],seq:0,mirage:Mirage.init()};
  s.ships[4].stranded=true;s.ships[5].goal={x:12,z:-87};
  Object.assign(s.ships[1],{yaw:-1.39,x:7,z:-34,cd:5,clock:0});
- say(s,'Wadi Halfa · the Memphis run');return Watch.init(s)
+ say(s,'Wadi Halfa · the Memphis run');s.moored=Flight.parked(s);return Watch.init(s)
 }
 function event(s,type,o=s.ships[0],data={}){s.events.push({type,x:o.x,z:o.z,...data})}
 function say(s,msg){s.log.unshift({t:s.t,msg});s.log.length=min(s.log.length,14);s.seq++}
@@ -652,7 +652,7 @@ function stepKernel(s,helm=0,input={}){
   }
  }
  if(s.expedition){
-  Domains.step(s,{...input,helm});helm=0;input={};p.order=0
+  (s.expedition.v4?Flight:Domains).step(s,{...input,helm});helm=0;input={};p.order=0
  }
  if(helm)s.autopilot=null;
  if(s.pilot)Pilot.tick(s);
@@ -882,7 +882,7 @@ function step(s,input={}){
  if(!w)return;
  w.ram=body(s)?.kind==='ram';
  if(w.ladder){Watch.climb(s);return}
- if(s.expedition||Boarding.active(s)&&s.hand.hp<=0)return;
+ if(s.expedition&&s.expedition.mode!=='walk'||Boarding.active(s)&&s.hand.hp<=0)return;
  if((w.bridge!==null||w.ship!==s.ships[0].id)&&!linked(s)){
   Object.assign(w,init(),{ship:s.ships[0].id});say(s,'Line lost · rescued by the crew');return
  }
@@ -1462,7 +1462,501 @@ const Domains=(()=>{
   if(a.kind==='dive'&&a.range>34)recall(s);
   (a.kind==='air'?plane:dive)(s,a,clamp(input.helm||0,-1,1),clamp(input.f||0,-1,1))
  }
- return {launch,recall,step}
+ return {launch,recall,step,berth,plane,gap}
+})();
+
+// I-h · One shipyard, one set of hulls. The scout and the swimmer share the chart clock.
+// Chart-scale arcade flight. The sight tests the same swept path as a falling store.
+const Flight=(()=>{
+ const {min,max,abs,sin,cos,atan2,hypot,sqrt,PI}=Math;
+ const {dt,point,local,dist,bearing,clamp,wrap,depth,ss,event,say}=K;
+ const ease=(x,y,k)=>x+(y-x)*(1-Math.exp(-dt*k)),slew=(x,y,v)=>x+clamp(y-x,-dt*v,dt*v);
+ const parked=(s,sign,along)=>{
+  const p=s.ships[0],q=sign?{...point(p,sign*(p.B/2+3.45),along*p.L),sign,along}:Domains.berth(s,true);
+  if(!q)return null;
+  const b=hostile(s,q);
+  return {...q,y:.47,yaw:b?bearing(q,b):p.yaw,pitch:0,roll:0,turn:0,vy:0,speed:0,throttle:0,ammo:3,airborne:false}
+ };
+ function hostile(s,a){
+  return s.ships.filter(b=>K.active(b)&&b.side<0&&b.kind==='ram').sort((b,c)=>dist(b,a)-dist(c,a))[0]
+ }
+ function launch(s){
+  const p=s.ships[0],q=parked(s),w=s.walk;
+  if(!q||s.expedition||p.sunk||s.hw||w.below||w.ship!==p.id||w.ladder)return false;
+  s.autopilot=s.pilot=null;p.order=p.helm=0;
+  const a=s.expedition={...q,kind:'air',v4:true,age:0,mode:'walk',phase:'To plane',time:0,look:0,tilt:0,range:dist(p,q),dock:0,
+   chase:false,view:0,wet:0,turn:0,drops:[],swimmer:null,returning:false,path:[],optics:false,guide:null,land:false,lift:false,
+   landed:false,bounce:0,flash:0,delay:0,spin:0,seat:0,mark:s.lastWreck||null};
+  if(s.moored&&dist(s.moored,q)>.86){
+   a.ferry=true;Object.assign(a,{x:s.moored.x,z:s.moored.z,yaw:s.moored.yaw});a.phase='Inbound'
+  }
+  s.moored=null;Voyage.walkTo(s,{x:a.sign*.672,z:Voyage.zGate},'plane');return true
+ }
+ function stage(a,mode,phase){a.time=0;a.mode=mode;a.phase=phase}
+ function recall(s,a){
+  if(a.mode==='walk'||a.mode==='rail'){
+   Voyage.leave(s);s.moored={...parked(s,a.sign,a.along),x:a.x,z:a.z,yaw:a.yaw};
+   s.expedition=null;return
+  }
+  if(a.swimmer){a.homeAfter=true;guideSwim(s,a,'board');return}
+  if(a.returning)return;
+  a.returning=true;a.optics=false;a.guide=null;a.land=false;a.throttle=.8;a.chase=false;
+  a.tilt=a.look=0;stage(a,'home','Returning')
+ }
+ function act(s,key){
+  const a=s.expedition;if(!a?.v4)return;
+  if(key==='recall'){
+   if(a.mode==='jump'||a.mode==='mount'){a.homeAfter=true;return}
+   if(a.mode==='climb'){a.reboard=true;return}
+   recall(s,a);return
+  }
+  if(a.returning)return;
+  if(key==='near')key=tools(s).main;
+  if(key==='scope'&&a.airborne){a.optics=!a.optics;a.look=a.tilt=0;a.chase=false;return}
+  if(key==='view'){
+   a.optics=false;
+   if(a.swimmer){a.swimmer.yaw=bearing(a.swimmer,goalPoint(s,a));a.swimmer.pitch=-.32;return}
+   a.chase=!a.chase;a.look=a.tilt=0;return
+  }
+  if(key==='aboard'&&a.mode==='rail'){
+   stage(a,'climb','Boarding');event(s,'PLANK',a);return
+  }
+  if(a.swimmer){
+   const u=a.swimmer;
+   if(a.mode!=='swim')return;
+   if(key==='free'){u.route=[];a.homeAfter=false;u.auto='';return}
+   if(key==='recover'){
+    const b=hull(s,a),w=remains(s,a);
+    if(b&&w&&!w.salvaged&&atBox(u,b,s)){
+     u.reach=1;w.salvaged=true;K.money(s,260,b.name+' · logs recovered',u);event(s,'CLANK',u)
+    }
+   }else if(['wreck','exit','board','chest','hatch'].includes(key)){
+    a.homeAfter=false;guideSwim(s,a,key)
+   }
+   return
+  }
+  if(a.mode!=='pilot')return;
+  if(key==='center'){a.look=a.tilt=0;return}
+  if(key==='thrust'){
+   a.land=false;a.throttle=a.throttle>.5?0:1;a.lift=false;a.guide=null;event(s,'CLANK',a)
+  }
+  if(key==='rotate'&&!a.airborne){
+   a.throttle=1;a.lift=true;a.land=false;event(s,'BELL',a)
+  }
+  if(key==='land'&&a.drops.length){
+   a.landAfter=!a.landAfter;return
+  }
+  if(key==='land'){
+   a.guide=null;a.land=!a.land;if(!a.flash)a.optics=false;
+   a.lift=false;a.throttle=a.land?0:1;a.look=a.tilt=0;event(s,'CLANK',a)
+  }
+  if(key==='lineup'){
+   if(a.guide){a.guide=null;return}
+   const b=hostile(s,a);if(!b)return;
+   if(!a.airborne){a.guide={target:b.id,align:true};a.throttle=0;a.lift=false;return}
+   const l=local(a,b),sign=b.z>0?-1:1;
+   const z=clamp(b.z+sign*24,-90,90),x=K.channel(z).cx;
+   a.guide={target:b.id,leg:l.f>14&&abs(l.r)<6?null:{x,z}};a.land=false;a.throttle=1;
+   a.look=a.tilt=0
+  }
+  if(key==='fire'&&!a.drops.length&&a.airborne&&a.y>1.26&&a.ammo>0&&!a.delay){
+   a.drops.push(store(a));a.ammo--;a.delay=.38;a.guide=null;event(s,'PAWL',a)
+  }
+  if(key==='swim'&&!a.airborne&&a.speed<.75){
+   a.lift=a.land=false;a.speed=a.turn=a.throttle=0;a.guide=null;a.chase=false;a.look=a.tilt=0;
+   const b=hull(s,a),dir=b&&local(a,b).r<0?-1:1;
+   const q=point(a,dir*1.16,-1.22);
+   a.swimmer={...q,y:-.25,side:dir,yaw:b?bearing(q,b):wrap(a.yaw+PI),pitch:-.32,route:[],auto:'',stroke:0,effort:0,near:0,reach:0,vx:0,vz:0,vy:0};
+   stage(a,'jump','Overboard')
+  }
+ }
+ function store(a){
+  const p=point(a,[0,0,-.18,.18][a.ammo],.125);
+  return {...p,y:a.y-.252,vy:a.vy,vx:a.speed*sin(a.yaw),vz:-a.speed*cos(a.yaw),yaw:a.yaw,age:0}
+ }
+ function forecast(a){
+  const f=store(a),t=(f.vy+sqrt(max(0,f.vy**2+12*max(0,f.y-1.02))))/6;
+  return {x:f.x+t*f.vx,z:f.z+t*f.vz,t}
+ }
+ function sight(s,a){
+  let best=null;
+  const q=forecast(a);
+  for(let b of s.ships)if(K.active(b)&&b.side<0&&b.kind==='ram'){
+   const v=K.vel(b),aim={...b,x:b.x+v.x*q.t,z:b.z+v.z*q.t};
+   const {r,f}=local(a,aim),gap=Domains.gap(aim,q),d=f-a.speed*q.t;
+   const score=(d< -5?100:0)+abs(d)+abs(r)*2;
+   if(!best||score<best.score)best={b,score,d,r,ready:gap<1.31,miss:abs(r)>b.L*.47+1.2}
+  }
+  return best
+ }
+ function falling(s,a){
+  for(let i=a.drops.length-1;i>=0;i--){
+   const c=a.drops[i],old=c.y;c.age+=dt;
+   c.x+=dt*c.vx;c.z+=dt*c.vz;c.y+=dt*(c.vy-3*dt);c.vy-=6*dt;
+   let target=null;
+   if(c.y<1.02&&old>=1.02){
+    for(const b of s.ships)if(K.active(b)&&b.kind==='ram'&&b.side<0&&Domains.gap(b,c)<1.42){target=b;break}
+   }
+   if(target||c.y<=0){
+    if(target){
+     Watch.impact(s,target,c,98,false,'mine');target.hp=0;target.floodRate=1;
+     target.engineIntegrity=target.rudderIntegrity=0;target.bombed=true;target.disabled=true;
+     K.flood(s,target,depth(target.x,target.z));
+     a.mark=s.lastWreck=target.id;a.flash=4.2;a.guide=null;
+     event(s,'TORPEDO',c,{y:.84});event(s,'FIRE',c,{y:1.03});say(s,target.name+' · going down');
+     a.blast={x:c.x,z:c.z,t:s.t};
+     // Peel toward the open reach after a hit. Touching the stick overrides it.
+     const bank=K.channel(c.z),mid={x:bank.cx,z:c.z};
+     a.breakaway=wrap(a.yaw+1.93*(local(a,mid).r<0?-1:1))
+    }else{event(s,'SPLASH',c,{y:.03});a.miss=2.1;say(s,'Short of the hull · line up another run')}
+    a.drops.splice(i,1);
+    if(a.landAfter&&!a.drops.length){
+     a.landAfter=false;
+     if(a.airborne&&!a.land&&!a.returning)act(s,'land')
+    }
+   }
+  }
+ }
+ function fly(s,a,h,f){
+  const ground=!a.airborne;
+  if(abs(h)>.06||abs(f)>.1||a.guide||a.land)a.breakaway=null;
+  if(abs(h)>.06||abs(f)>.1)a.guide=null;
+  if(a.breakaway!=null){
+   const d=wrap(a.breakaway-a.yaw);h=clamp(2.26*d-.42*a.turn,-1,1);
+   if(abs(d)<.03)a.breakaway=null
+  }
+  if(a.guide){
+   let g=a.guide,b=s.ships.find(v=>v.id===g.target);
+   if(!b||!K.active(b))a.guide=null;
+   else{
+    if(g.leg&&dist(g.leg,a)<3.5)g.leg=null;
+    let err=wrap(bearing(a,g.leg||b)-a.yaw);
+    h=clamp(2.26*err-.46*a.turn,-1,1);
+    if(g.align&&abs(err)<.01&&abs(a.turn)<.03||!g.align&&!g.leg&&dist(a,b)<13)a.guide=null;
+    if(!g.align)f=clamp((5.2-a.y)*.64,-1,1)
+   }
+  }
+  if(f>.15){a.lift=true;a.land=false;a.throttle=1}
+  if(!ground&&f<-.25&&a.y<2.5){a.throttle=0;a.land=true}
+  const onStep=ss(2.3,4.65,a.speed),bank=-atan2(a.turn*a.speed,9.8);
+  const edge=point(a,0,7.5),river=K.channel(edge.z);
+  if(!ground&&!a.land&&!a.guide&&!a.bend&&(abs(edge.z)>102||abs(edge.x-river.cx)>river.w+3)){
+   const z=clamp(a.z+(abs(edge.z)>98?-Math.sign(edge.z):cos(a.yaw)>0?-1:1)*21,-90,90);
+   a.bend={x:K.channel(z).cx,z,dir:Math.sign(wrap(bearing(a,{x:K.channel(z).cx,z})-a.yaw))||1}
+  }
+  if(a.bend){
+   let err=wrap(bearing(a,a.bend)-a.yaw);
+   if(ground||abs(err)<.11)a.bend=null;
+   else h=clamp(abs(err)>2.64?a.bend.dir:err*1.8,-1,1)
+  }
+  a.turn=ease(a.turn,h*(ground?1.04-.54*onStep:1.13),5.1);
+  a.yaw=wrap(a.yaw+dt*a.turn);
+  a.roll=ease(a.roll,ground?-.041*a.turn:bank,5.2);
+  const desired=ground?5.65*a.throttle:a.land?3.19:5.87+.5*a.throttle-.62*abs(a.roll)-.4*a.vy;
+  a.speed=slew(a.speed,desired,a.speed<desired?2.65:ground?3.55:1.72);
+  if(ground&&a.speed>4.24&&a.lift&&a.throttle>.5){
+   a.airborne=true;a.landed=false;a.lift=false;a.climbing=true;a.vy=.74;event(s,'SPLASH',a,{y:.02})
+  }
+  let next=point(a,0,a.speed*dt),unsafe=false,floor=.47;
+  for(const o of [...K.statics,...s.ships]){
+   if(o.mass&&!K.active(o)||abs(o.x-next.x)+abs(o.z-next.z)>o.L+o.B+12)continue;
+   const g=Domains.gap(o,next),height=o.mass?(o.kind==='packet'?7:3.28):o.kind==='bluff'?16:o.kind==='pier'?7:o.kind==='fort'?5:1.77;
+   if(g<1.15&&a.y<height)unsafe=true;
+   floor=max(floor,height*ss(6.5,1.68,g))
+  }
+  const c=K.channel(next.z),margin=min(104-abs(next.z),c.w-abs(next.x-c.cx));
+  floor=max(floor,11*ss(7,1.4,margin));
+  if(margin<1.72||depth(next.x,next.z)<.34)unsafe=true;
+  if(!a.airborne&&unsafe&&a.speed>.025){
+   a.speed=a.throttle=0;a.guide=null;a.lift=false;a.bump=1.6;
+   event(s,'CLANK',a);next=point(a,0,0)
+  }
+  a.x=next.x;a.z=next.z;
+  if(a.airborne){
+   if(a.y>4.36||f<-.06||a.land)a.climbing=false;
+   const flaring=a.land&&a.y<1.69;
+   let vy=a.land?-min(3.5,.54+(a.y-.47)*1.33):f*4.44;
+   if(a.climbing)vy=max(vy,min(3,(4.67-a.y)*2.1));
+   if(floor>.47&&a.y<floor+1.2){
+    vy=max(vy,clamp((floor+.42-a.y)*2.3,-3.5,6));
+    if(a.land&&floor>1.7){a.land=false;a.throttle=1;a.waveOff=2.1}
+   }
+   a.vy=ease(a.vy,min(vy,(30-a.y)*1.5),4.1);
+   a.y+=a.vy*dt;
+   a.pitch=ease(a.pitch,flaring?.073:atan2(a.vy,max(6.1,a.speed))*.64+.019,5.9);
+   if(a.y<=.47){
+    a.y=.47;a.wet=1;event(s,'SPLASH',a,{y:0});
+    if((abs(a.roll)>.23||a.vy< -1.7)&&a.bounce<=0){
+     a.vy=1.69;a.bounce=1.12;a.pitch=.138;a.land=true
+    }else{
+     a.airborne=a.land=a.lift=a.optics=false;a.throttle=a.vy=0;a.landed=true;a.guide=null;a.ammo=3;
+     say(s,'Floats down · engine idle')
+    }
+   }
+  }else{
+   a.pitch=ease(a.pitch,.097*onStep-(a.wet*.048),6)
+  }
+  if(a.y<2.41&&a.land)a.optics=false;
+  a.phase=a.bend?'Turn':a.waveOff?'Go around':a.bump?'Blocked':a.bounce?'Skip':a.airborne?(a.land?'Landing':a.climbing?'Climb':'In flight'):a.landed&&!a.throttle?'Afloat':a.speed>4.24?'On step':a.speed>.18?'Taxi':'Cockpit'
+ }
+
+ // The collider and the model both attach to this transform. Settle on the keel.
+ function pose(s,b){
+  const k=ss(0,268,s.t-b.lostAt),h=b.L/9.6;
+  return {x:b.x,z:b.z,yaw:b.yaw,y:-max(.55,(b.sinkDepth||depth(b.x,b.z))-.53*h)*k,
+   pitch:sin(k*PI)*.129,roll:-sin(k*PI)*.45,k,h,w:b.B/2.81}
+ }
+ function remains(s,a){return s.wrecks.find(w=>w.source===a.mark&&w.live)}
+ function hull(s,a){return remains(s,a)&&s.ships.find(b=>b.id===a.mark&&b.sunk)}
+ function toHull(q,b,s){
+  const m=pose(s,b),v=local(m,q),p=-v.f*cos(m.pitch)+(m.y-q.y)*sin(m.pitch);
+  const y=-v.f*sin(m.pitch)+(q.y-m.y)*cos(m.pitch);
+  return {x:(v.r*cos(m.roll)+y*sin(m.roll))/m.w,y:(-v.r*sin(m.roll)+y*cos(m.roll))/m.h,z:p/m.h}
+ }
+ function world(b,s,x,y,z){
+  const m=pose(s,b),r=x*m.w*cos(m.roll)-y*m.h*sin(m.roll),d=x*m.w*sin(m.roll)+y*m.h*cos(m.roll);
+  return {...point(m,r,-(z*m.h*cos(m.pitch)+d*sin(m.pitch))),y:m.y+d*cos(m.pitch)-z*m.h*sin(m.pitch)}
+ }
+ const inside=q=>q.y<1.157&&q.y>.44&&abs(q.x)<1.024&&q.z> -2.19&&q.z<2.39;
+ function atBox(u,b,s){
+  const q=toHull(u,b,s);return inside(q)&&hypot(q.x,q.z+1.56,q.y-.67)<.83
+ }
+ function solid(s,q,b){
+  const {x,y,z}=toHull(q,b,s),r=abs(x);
+  if(r>1.5||z< -4.89||z>4.91)return false;
+  if(y<.521)return y>-.76&&r<1.41-max(0,abs(z)-3.18)*.47;
+  // Clear hatch plus the two open gun ports. Minkowski clearance includes the mask.
+  if(y>1.266){
+   if(abs(x+.233)<.082&&y<1.72&&z>.62&&z<1.53)return true;
+   if(b.kind==='ram'?hypot(x,z+.45)<.296&&y<3.16:hypot(r-.505,z+.45)<.27&&y<3.36)return true;
+   return r<.31&&z> -1.59&&z< -1.06&&y<1.71
+  }
+  if(y>1.065&&r<.156&&z>.776&&z<1.392)return false;
+  if(y>.631&&y<.928&&z>1.531&&z<1.997&&r>.724)return false;
+  if(r<.79&&z> -1.96&&z<2.146&&y<1.065)return r<.322&&z< -1.32&&z> -1.875&&y<.962;
+  const dy=max(0,1.18-y);
+  return r<.949+.72*dy&&z> -2.29-dy*.54&&z<2.48+dy*.51
+ }
+ function safe(s,q){
+  if(q.y< -depth(q.x,q.z)+.105||q.y>.123)return false;
+  for(const o of K.statics)if(Domains.gap(o,q)<.089)return false;
+  for(const b of s.ships){
+   if(dist(q,b)>6)continue;
+   if(K.active(b)){if(q.y> -1.09-.25*b.bilgeWater&&Domains.gap(b,q)<.036)return false}
+   else if(b.sunk&&s.wrecks.some(w=>w.source===b.id&&w.live)&&solid(s,q,b))return false
+  }
+  return true
+ }
+ function goalPoint(s,a){
+  const u=a.swimmer,b=hull(s,a);
+  if(!b||u.auto==='board')return a;
+  if(inside(toHull(u,b,s)))return world(b,s,0,.65,-1.56);
+  return world(b,s,0,1.18,1.085)
+ }
+ function moor(a){return {...point(a,a.swimmer.side*1.16,-1.22),y:.04}}
+ function guideSwim(s,a,key){
+  const b=hull(s,a),u=a.swimmer,w=b&&toHull(u,b,s);
+  let r=u.route=[];u.auto=key;u.stuck=0;
+  if(b&&w.y<1.27&&abs(w.x)<1.32&&abs(w.z)<2.3){
+   if(w.z< -1.29)r.push(world(b,s,w.x,.79,-1.18));
+   r.push(world(b,s,0,.78,clamp(w.z,-1.12,1.935)));
+   if(key==='chest'){r.push(world(b,s,0,.792,-.968));return}
+   r.push(world(b,s,0,.78,1.085));
+   r.push(world(b,s,0,1.86,1.085))
+  }
+  if(key==='exit')return;
+  if(key==='board'){
+   const m=moor(a);
+   if(b&&w.y<1.96&&abs(w.x)<1.5&&abs(w.z)<2.3&&r.length===0)r.push(world(b,s,0,1.87,1.085));
+   const last=r[r.length-1]||u;
+   r.push({...last,y:.042});r.push(m);
+   return
+  }
+  if(!b)return;
+  if(key!=='hatch'){
+   // Approach over the after deck, clear of funnels and the pilot house.
+   const p=world(b,s,0,1.95,1.085);
+   r.push({x:u.x,y:-.24,z:u.z},{...p,y:-.24},p)
+  }else{
+   r.push(world(b,s,0,1.82,1.085),world(b,s,0,.81,1.085))
+  }
+ }
+ function swim(s,a,h,f,rise){
+  const b=hull(s,a),u=a.swimmer,q=b&&toHull(u,b,s),indoors=q&&inside(q),manual=abs(h)+abs(f)+abs(rise)>.06;
+  if(manual){u.auto='';u.route=[];a.homeAfter=false}
+  let vx=0,vy=0,vz=0;
+  const prox=b&&dist(u,b)<2.65&&q.y<2.36;
+  if(u.route.length){
+   const v=u.route[0],d=hypot(v.x-u.x,v.y-u.y,v.z-u.z),speed=min(d*6,prox?.82:2.85);
+   if(d<.041){
+    u.route.shift();
+    if(!u.route.length){
+     if(u.auto==='board'){stage(a,'mount','On float');event(s,'BUCKET',a)}
+     if(u.auto==='wreck')u.orient=1.2;
+     if(u.auto==='hatch'||u.auto==='chest')u.orient=1.08;
+     u.auto='';u.vx=u.vy=u.vz=0
+    }
+   }else{
+    vx=(v.x-u.x)*speed/d;vy=(v.y-u.y)*speed/d;vz=(v.z-u.z)*speed/d
+   }
+  }else{
+   const k=(prox?.87:2.68)/max(1,hypot(h,f,rise));
+   vx=(f*sin(u.yaw)*cos(u.pitch)+h*cos(u.yaw))*k;
+   vz=(-f*cos(u.yaw)*cos(u.pitch)+h*sin(u.yaw))*k;
+   vy=(f*sin(u.pitch)+rise)*k*.85;
+   if(!indoors&&u.y<.03)vz-=.32*K.rapids(u.z)
+  }
+  if(manual)u.orient=0;
+  if(u.auto||u.orient>0&&!manual){
+   const goal=goalPoint(s,a),close=dist(u,goal)<1.08;
+   let yaw=bearing(u,goal),pitch=atan2((goal.y??.04)-u.y,max(.16,dist(u,goal)));
+   if(b&&close&&u.auto!=='board'&&!indoors){yaw=b.yaw;pitch=-1.31}
+   if(b&&(indoors||u.auto==='hatch'&&q.y<1.44)){
+    yaw=b.yaw;pitch=u.auto==='exit'?.68:q.z<-.5?-.23:-.068
+   }
+   if(!b||u.auto==='board'){pitch=clamp(pitch,-.42,.6)}
+   u.yaw=wrap(u.yaw+clamp(wrap(yaw-u.yaw),-dt*3.76,dt*3.76));u.pitch=ease(u.pitch,pitch,4.2);
+   u.orient=max(0,(u.orient||0)-dt)
+  }
+  let moved=0;
+  for(const [k,v] of [['x',vx],['z',vz],['y',vy]]){
+   const id='v'+k;
+   u[id]=ease(u[id],v,prox?12:8);const old=u[k];
+   u[k]+=u[id]*dt;
+   if(!safe(s,u)){u[k]=old;u[id]=0}else moved+=abs(u[k]-old)
+  }
+  if(u.auto&&moved<.0001){
+   u.stuck+=dt;if(u.stuck>.64){u.auto='';u.route=[];u.stuck=0;a.homeAfter=false;say(s,'Blocked · swim clear')}
+  }else u.stuck=0;
+  u.effort=ease(u.effort,clamp(hypot(u.vx,u.vy,u.vz)/(prox?.76:2)),5.4);
+  u.stroke+=dt*(.66+u.effort*3.94);u.near=ease(u.near,indoors?.91:prox?.38:0,6);
+  u.reach=max(0,u.reach-dt*1.1);
+  a.phase=indoors?'Inside':u.y>-.07?'Surface':'Diving'
+ }
+ function step(s,input={}){
+  const a=s.expedition,p=s.ships[0];a.age+=dt;a.time+=dt;a.range=dist(a,p);
+  for(const k of ['wet','flash','delay','miss','bounce','bump','waveOff'])a[k]=max(0,(a[k]||0)-dt);
+  a.spin+=dt*(a.swimmer?0:3+46*a.throttle+2*a.speed);
+  a.view=ease(a.view,+a.chase,7.6);
+  falling(s,a);
+  const h=clamp(input.helm||0,-1,1),f=clamp(input.f||0,-1,1);
+  if(a.returning){
+   if(a.dock){
+    a.dock+=dt;a.speed=ease(a.speed,0,5);a.throttle=0;
+    const q=parked(s,a.sign,a.along);
+    a.x=ease(a.x,q.x,3.4);a.z=ease(a.z,q.z,3.4);a.y=ease(a.y,.47,4);
+    a.roll=ease(a.roll,0,4);a.pitch=ease(a.pitch,0,4);
+    a.yaw=wrap(a.yaw+clamp(wrap(q.yaw-a.yaw),-2.4*dt,2.4*dt));
+    s.moored=q;
+    if(a.dock>=2.3){s.expedition=null;say(s,'Alongside · '+p.name)}
+   }else Domains.plane(s,a,0,0);
+   return
+  }
+  if(['walk','rail','climb'].includes(a.mode)){
+   const q=parked(s,a.sign,a.along);
+   if(a.ferry){
+    if(!a.dock){a.returning=true;Domains.plane(s,a,0,0);a.returning=false;a.phase='Inbound';return}
+    a.x=ease(a.x,q.x,5);a.z=ease(a.z,q.z,5);a.speed=ease(a.speed,0,5);
+    a.roll=ease(a.roll,0,5);a.pitch=ease(a.pitch,0,5);
+    a.yaw=wrap(a.yaw+clamp(wrap(q.yaw-a.yaw),-2.35*dt,2.35*dt));
+    if(abs(wrap(q.yaw-a.yaw))>.017||dist(a,q)>.021)return;
+    a.ferry=false;a.dock=0
+   }
+   Object.assign(a,q);
+   if(a.mode==='walk'&&!s.walk.dest){
+    stage(a,'rail','Floatplane');
+    s.walk.yaw=wrap(bearing(point(p,s.walk.x*p.B/2.81,-s.walk.z*p.L/9.6),a)-p.yaw);
+    s.walk.pitch=-.209;s.walk.pace=0
+   }
+   if(a.mode==='climb'){
+    a.seat=clamp(a.time/2.65);
+    if(a.time>2.65){stage(a,'pilot','Cockpit');event(s,'CLANK',a);if(a.reboard)recall(s,a)}
+   }
+  }else if(a.mode==='pilot')fly(s,a,h,f);
+  else if(a.mode==='jump'){
+   if(a.time>1.49){stage(a,'swim','Diving');event(s,'BUCKET',a.swimmer);if(a.homeAfter)recall(s,a)}
+  }else if(a.mode==='mount'){
+   if(a.time>1.66){
+    a.swimmer=null;stage(a,'pilot','Cockpit');event(s,'PLANK',a);
+    if(a.homeAfter){a.homeAfter=false;recall(s,a)}
+   }
+  }else if(a.mode==='swim')swim(s,a,h,f,input.rise||0)
+ }
+
+ // One context button advances the passage. Steering always breaks a guided swim or turn.
+ function tools(s){
+  const a=s.expedition,b=hull(s,a),u=a.swimmer;
+  let label='Wait',main='wait',hint='',options=[],data=abs(a.y-.47).toFixed(1)+' m · '+a.speed.toFixed(1)+' m/s';
+  const btn=(l,key,style='')=>[l,key,style],primary=(l,k,c='active')=>{label=l;main=k;return btn(l,k,c)};
+  const short=o=>o.name.replace(/^CSS (Gen. |Sterling )?/,'');
+  let ready=false;
+  if(a.returning){hint='Back to '+s.ships[0].name;options=[btn('Returning…','wait')]}
+  else if(['walk','rail'].includes(a.mode)){
+   hint=a.ferry?'Calling the plane back':a.mode==='walk'?'Walking to the rail':'Cross the plank to the float';
+   options=[btn('Back','recall'),a.mode==='rail'?primary('Climb in','aboard'):btn(a.ferry?'Inbound…':'Walking…','wait')]
+  }else if(a.mode==='swim'){
+   const q=b&&toHull(u,b,s),indoors=q&&inside(q),salvaged=remains(s,a)?.salvaged;
+   const d=b?hypot(q.x,q.z-1.085,q.y-1.8)*b.L/9.6:0;
+   data=max(0,-u.y).toFixed(1)+' m · '+(indoors?short(b):b?d.toFixed(1)+' m to hatch':dist(a,u).toFixed(1)+' m');
+   hint=indoors?(salvaged?'Log recovered · +260c':'Swim forward to the brass case'):'Left move · right look · hold ↑ ↓';
+   let c=btn('Swim','forward');
+   if(u.auto){c=primary('Free swim','free');hint=({board:'Returning to the floats',wreck:'Following the wreck marker',hatch:'Through the open hatch',exit:'Up through the hatch',chest:'Swimming to the case'})[u.auto]}
+   else if(indoors){
+    if(!salvaged){
+     const touch=atBox(u,b,s);c=touch?primary('Recover','recover'):primary('Find log','chest');
+     if(touch)hint='Recover the log · '+short(b)
+    }
+    else c=primary('Exit','exit')
+   }else if(b)c=d<.72?primary('Enter','hatch'):primary('Wreck','wreck');
+   if(!b&&!u.auto)main='board';
+   options=[btn('↓','downWater'),btn('↑','upWater'),c,btn('Plane','board')];
+   if(indoors&&!salvaged&&!u.auto)options.splice(3,0,btn('Exit','exit'))
+  }else if(a.mode==='pilot'){
+   const idle=a.speed<.75&&!a.throttle,nearby=hostile(s,a);
+   const align=btn(a.guide?'Free':'Align','lineup');
+   if(!a.airborne){
+    hint=a.bump?'Turn away from the obstacle':a.landed?'Dive from the floats or fly again':'Left steer · right look';
+    if(a.throttle){
+     options=[btn('Cut','thrust'),a.lift?btn('Lifting…','wait'):primary('Lift','rotate')];
+     hint=a.lift?'Keep the wings level':'Pull up or tap Lift'
+    }else{
+     if(nearby)options.push(align);
+     options.push(a.landed?btn('Throttle','thrust'):primary('Throttle','thrust'));
+     if(idle)options.push(a.landed?primary('Dive','swim'):btn('Dive','swim'));
+     else if(a.landed)options.push(btn('Coasting','wait'));
+     options.push(btn('Home','recall'));
+     if(!a.landed&&nearby)hint=short(nearby)+' · throttle then lift'
+    }
+   }else{
+    const r=sight(s,a);
+    ready=!!(r?.ready&&a.y>1.26&&!a.delay&&a.ammo);
+    data=(a.y-.47).toFixed(1)+' m · '+a.ammo+' bombs';
+    if(a.drops.length){
+     options=[btn(a.optics?'Pilot':'Sight','scope'),primary(a.landAfter?'Cancel landing':'Land','land')];
+     hint=a.landAfter?'Landing after impact':'Bomb away · watch the river'
+    }else if(a.land){options=[primary('Go around','land')];hint='Hold level · floats will slow you'}
+    else{
+     if(nearby&&a.ammo)options.push(align);
+     options.push(btn(a.optics?'Pilot':'Sight','scope',a.optics?'active':''));
+     const drop=a.ammo?btn(ready?'Drop!':'Drop','fire',ready?'shot':''):btn('Empty','wait');
+     if(ready){main='fire';options.push(drop)}
+     else if(a.ammo)options.push(drop);
+     options.push((a.mark&&!ready||!a.ammo)?primary('Land','land'):btn('Land','land'),btn('Home','recall'));
+     if(a.waveOff)hint=(local(a,{x:K.channel(a.z).cx,z:a.z}).r<0?'Turn left':'Turn right')+' · find open water';
+     else if(a.flash&&b)hint=short(b)+' sinking · land to dive';
+     else if(!a.ammo)hint='Land to replenish stores';
+     else if(a.guide?.leg)hint='Turning for another pass';
+     else if(a.miss)hint='Miss · align for another pass';
+     else if(ready)hint=short(r.b)+' · DROP NOW';
+     else if(r&&r.d>0&&!r.miss&&r.d<49)hint=short(r.b)+(a.optics?' · release in ':' · Sight · ')+(r.d/max(1,a.speed)).toFixed(1)+' s';
+     else if(b)hint='Land · dive to '+short(b);
+     else hint=r?'Align or steer · pull up to climb':'Left fly · right look'
+    }
+   }
+  }else{options=[btn(a.phase+'…','wait')];hint=a.mode==='jump'?'Leaving the cockpit':'Watch your footing'}
+  return {options,hint,main,ready,data}
+ }
+ return {launch,parked,act,step,pose,world,toHull,inside,solid,safe,hull,remains,tools,sight,forecast}
 })();
 
 // Pure numerical fixtures. The sixth test exercises the entire kernel.
@@ -1755,8 +2249,8 @@ const Sound=(()=>{
     const v=clamp(0,Math.abs(speed)/5.4,1), load=clamp(0,Math.abs(throttle),1);
     const slip=clamp(0,slipSpd/2.8,1), stress=clamp(0,(strain-.7)/.3,1);
     const target=(p,x,tau=.086)=>p.setTargetAtTime(x,t,tau);
-    const air=expedition?.kind==='air',sub=expedition?.kind==='dive',wind=air?Math.min(1,expedition.speed/12):0;
-    target(wake.amp.gain,below?.055+work*.029+leak*.126:air?.06+wind*.125:sub?.14:.014+.082*v);
+    const sub=expedition?.kind==='dive'||!!expedition?.swimmer,air=expedition?.kind==='air'&&!sub&&(!expedition.v4||!!expedition.seat),wind=air?Math.min(1,expedition.speed/10+.32*(expedition.throttle||0)):0;
+    target(wake.amp.gain,below?.055+work*.029+leak*.126:air?.06+wind*.125:sub?.095+.057*Math.sin(2.45*t)+.068*(expedition.swimmer?.effort||0):.014+.082*v);
     target(wake.f.frequency,below?466+work*330+leak*1133:air?978:sub?152:612+v*817);
     target(falls.f.frequency,sub?229:below?540:950);
     target(falls.amp.gain,(below?.098+.11*work:sub?.056:0)+.32*clamp(0,rapids,1),.23);
@@ -1764,8 +2258,8 @@ const Sound=(()=>{
     target(scrape.f.frequency,272+633*slip+31*Math.sin(29*t),.027);
     target(wireAmp.gain,stress*.093,.038); target(wire.frequency,195+430*stress,.029);
     boilers.forEach(({o,amp},i)=>{
-      target(o.frequency,(air?59+41*wind:sub?31:42.1+18*load+7*v)+i*.41,.28);
-      target(amp.gain,air?.012+.006*wind:sub?.004:below?.011+work*.008:.0031+.011*load+.002*v,.19);
+      target(o.frequency,(air?39+76*wind+1.5*Math.sin(t*15):sub?31:42.1+18*load+7*v)+i*.41,.28);
+      target(amp.gain,air?.008+.016*wind:sub?.004:below?.011+work*.008:.0031+.011*load+.002*v,.19);
     });
     if(lastAngle!==null&&Math.abs(wheel-lastAngle)<Math.PI*1.4){
       // Six exhaust beats and twelve paddle contacts per revolution, also in reverse.
@@ -2569,7 +3063,14 @@ water.material=new T.ShaderMaterial({uniforms:waterU,vertexShader:`varying vec3 
 });
 const clip=[new T.Plane(Y,-.012)];
 function drawRiver(){
- renderer.info.reset();cullPalms();sky.position.copy(camera.position);mirror.copy(camera);mirror.position.y=-camera.position.y;mirror.up.set(0,-1,0);
+ renderer.info.reset();
+ if(camera.position.y<.009&&S.expedition?.swimmer){
+  renderer.shadowMap.autoUpdate=false;water.visible=false;
+  const far=camera.far,background=scene.background;camera.far=24;camera.updateProjectionMatrix();scene.background=scene.fog.color;
+  renderer.render(scene,camera);camera.far=far;camera.updateProjectionMatrix();scene.background=background;
+  water.visible=true;renderer.shadowMap.autoUpdate=true;return
+ }
+ cullPalms();sky.position.copy(camera.position);mirror.copy(camera);mirror.position.y=-camera.position.y;mirror.up.set(0,-1,0);
  mirror.lookAt(look.x,-look.y,look.z);mirror.updateMatrixWorld();
  waterU.matrixR.value.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse);
  water.visible=false;renderer.clippingPlanes=clip;renderer.shadowMap.autoUpdate=false;
@@ -2938,7 +3439,7 @@ function onEvent(e){
    if(jettison.length>6)scene.remove(jettison.shift().a);
    Sound.play('CLANK');return
  }
- Sound.play(t,clamp(a.x,-1,1),clamp(1-K.dist(p,e)/60,.09,1));
+ Sound.play(t,clamp(a.x,-1,1),clamp(1-K.dist(S.expedition?.swimmer||S.expedition||p,e)/60,.09,1));
  if(t==='FIRE'||t==='DISABLED'){
   for(let k=0;k<10;k++)puff(q.clone(),0xf0e0c3,.85,1.7,V(sin(e.angle||0)*1.4+rnd()-.5,.6+rnd(),-cos(e.angle||0)+rnd()-.5));
   puff(q.clone(),0xffaa11,1.55,.16,V(),0,1)
@@ -2998,14 +3499,16 @@ function fleet(t){
   a.position.set(b.x,.019*sin(clock*1.84+b.x)-.028*(b===p?S.cargo.length:b.stores?.cargo?.length||0)-.29*b.bilgeWater-b.squatM*.17,b.z);
   a.rotation.set(b.pitch+(b.damage?.kick||0),-b.yaw,(b.damage?.roll||0)+.01*sin(clock*1.39+b.x)+b.yawRate*b.u*.025,'YXZ');a.userData.wheel.rotation.x=-b.wheel;
   if(a.userData.ram)a.userData.ram.visible=b===p?S.fit.ram:!!b.stores?.fit.ram;
-  if(b.sunk){
+  if(b.sunk&&b!==p){
+   const f=Flight.pose(S,b);a.position.y=f.y;a.rotation.set(f.pitch,-b.yaw,f.roll,'YXZ')
+  }else if(b.sunk){
    let fall=ss(0,355,(b===p?(clock-lostClock)*60:S.t-b.lostAt));
    a.position.y-=fall*max(.45,b.sinkDepth-.71);a.rotation.z+=fall*.64;a.rotation.x+=sin(fall*PI)*.34
   }
   const damage=b.damage;
   if(a.userData.lid){
    let w=S.walk,l=w.ladder;
-   a.userData.lid.rotation.z=b===p&&l?ss(0,.27,w.level)*ss(1,.87,w.level)*1.54:0;
+   a.userData.lid.rotation.z=b.sunk?1.53*ss(0,101,S.t-b.lostAt):b===p&&l?ss(0,.27,w.level)*ss(1,.87,w.level)*1.54:0;
    a.userData.lid.userData.action={key:'ladder',id:b.id};
    a.userData.panels.forEach((m,i)=>{if(m)m.visible=(damage?.zones[i===2?4:i]||0)<(i===2?12:37)})
   }
@@ -3104,7 +3607,7 @@ function spareDeck(b,a,staffed){
   }
   u={fit:mesh(idleGear,vertexMat,a,false),crates:[]};unattended.set(b.id,u)
  }
- u.fit.visible=!staffed;
+ u.fit.visible=!staffed&&!b.sunk;
  const cargo=b.stores?.cargo||[];
  while(u.crates.length<cargo.length){
   const o=mesh(cube,crateMat[0],a,false);o.position.set(...a.userData.cargoSlots[u.crates.length]);o.scale.set(.49,.46,.52);u.crates.push(o)
@@ -3163,6 +3666,11 @@ function deckObjects(t){
  });
  for(let b of S.ships)if(b.kind==='ram'&&boats.get(b.id)?.visible){
   const o=colours.get(b.id)||pennon(boats.get(b.id),b.id);
+  if(b.sunk){
+   const k=Flight.pose(S,b).k;
+   o.position.y=2.624-.37*k;o.rotation.set(.02*sin(clock+b.x),.1*sin(clock+b.z),-.35*k);continue
+  }
+  o.rotation.z=0;
   const tFlag=b.side===1?clamp((S.t-(b.claimTick??-120))/84):0;
   o.position.y=2.624-.55*sin(tFlag*PI);o.material.color.set(tFlag>=.5?0x10c7af:0xdb301b);o.rotation.y=sin(clock*2.15+b.x)*.115;o.rotation.x=.05*sin(clock*3.11+b.z)
  }
@@ -4440,9 +4948,913 @@ function battleView(t){
  for(let m of [chips,scars3,flashes3]){m.visible=m.count>0;m.instanceMatrix.needsUpdate=true}
 }
 
+// Share each rack silhouette with its moving counterpart.
+function scoutStore(b,x=0,y=0,z=0){
+ b.add(ball,0x425955,x,y,z,.051,.051,.168);
+ b.rod(0xe5b66a,V(x,y,z-.115),V(x,y,z-.092),.043);
+ b.rod(0xd6792d,V(x,y,z+.031),V(x,y,z+.056),.051);
+ b.box(0xa65c39,x,y,z+.138,.128,.008,.064);
+ b.box(0xb57642,x,y,z+.138,.008,.128,.064);
+ return b
+}
+// River scout. Eye in airframe space (0, .53, .52), looking down .095 radians.
+// The skin ends at the leather roll. The same seat and instruments are visible from the floats.
+function buildScout(){
+ const root=group(),b=new Batch(),linen=0xf2d496,scarlet=0xc12d21,navy=0x18313d,
+  iron=0x273539,brass=0xcf8333,oak=0x75412b,cream=0xffe7ad,black=0x151c1e,
+  gold=0xe3ab5c,hide=0x492318,red=0x9e3822;
+ const metal=new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,shininess:34,specular:0x3b2c1f});
+ const shaft=new T.CylinderGeometry(1,1,1,4,1,true),orb=new T.SphereGeometry(1,8,5);
+ function beam(h,a,c,r){
+  const d=c.clone().sub(a),q=new T.Quaternion().setFromUnitVectors(Y,d.clone().normalize());
+  b.add(shaft,h,(a.x+c.x)/2,(a.y+c.y)/2,(a.z+c.z)/2,r,d.length(),r,0,q)
+ }
+ function quad(h,a,c,d,e){b.face(h,a,c,d);b.face(h,a,d,e)}
+ // Station cuts are swept from one edge of the opening, round the keel, to the other.
+ // z, half-beam, depth, height of keel axis, angle removed from each half, paint
+ const runs=[[-1.03,.23,.204,-.055,0,iron],[-.87,.24,.218,-.047,0,brass],[-.77,.23,.218,-.038,0,navy],
+  [-.66,.229,.215,-.032,0,cream],[-.57,.22,.221,-.016,0,scarlet],[-.06,.222,.249,0,0,scarlet],
+  [-.053,.223,.251,0,.362,scarlet],[-.014,.224,.251,0,.74,scarlet],[.046,.223,.246,0,1.03,scarlet],[.155,.221,.235,0,1.17,scarlet],
+  [.33,.213,.224,0,1.18,cream],[.52,.196,.215,0,1.14,navy],[.636,.178,.205,.005,.96,scarlet],
+  [.705,.166,.201,.006,.59,scarlet],[.738,.154,.194,.007,0,scarlet],
+  [1.33,.055,.077,.026,0,navy],[1.48,.032,.043,.03,0,navy]];
+ const point=(i,k)=>{
+  const [z,w,h,y,cut]=runs[i],a=cut+(PI-cut)*k/10;
+  return V(w*sin(a),y+h*cos(a),z)
+ };
+ for(let i=0;i<runs.length-1;i++){
+  for(let k=0;k<20;k++){
+   const h=runs[i][5],p=point(i,k),q=point(i+1,k),r=point(i+1,k+1),s=point(i,k+1);
+   quad(p.y<-.018?C(h).multiplyScalar(.68):h,p,q,r,s);
+   if(i>=5&&i<14&&(k<4||k>=16)){
+    const inset=v=>V(v.x*.977,v.y*.979,v.z);
+    quad(k===1||k===18?0x512919:0x301e17,inset(p),inset(q),inset(r),inset(s))
+   }
+  }
+  if(i>=5&&i<14)for(const k of [0,20]){
+   const p=point(i,k),q=point(i+1,k);
+   beam(hide,p,q,.022);
+   b.add(rockG,hide,p.x,p.y,p.z,.022,.022,.022);
+   const seam=v=>V(v.x*.974,v.y+.018,v.z);
+   beam(0x9b5934,seam(p),seam(q),.003);
+   for(let j=0;j<4;j++)beam(0xe5b46e,seam(p).lerp(seam(q),j/4),seam(p).lerp(seam(q),(j+.47)/4),.00135)
+  }
+ }
+ for(const side of [-1,1]){
+  const belt=i=>V(runs[i][1]*side,runs[i][3],runs[i][0]);
+  for(let i=0;i<runs.length-1;i++)beam(brass,belt(i),belt(i+1),.007)
+ }
+ b.add(orb,navy,0,.03,1.48,.032,.043,.015);
+ // Seat, shoulder straps and a planked foot well.
+ b.box(hide,0,-.068,.322,.318,.027,.64);
+ b.box(0x301910,0,.043,-.018,.321,.317,.041);
+ b.add(orb,0x482310,0,.203,-.035,.155,.041,.025);
+ for(let s of [-1,1])b.box(0x311c16,s*.166,-.025,.32,.022,.136,.491);
+ b.add(orb,0x713621,0,-.036,.495,.161,.049,.17);
+ b.add(orb,hide,0,.086,.641,.156,.18,.057);
+ b.add(ball,0x783519,0,.098,.63,.142,.156,.055);
+ for(const s of [-1,1]){
+  b.box(0xb28b5b,.071*s,.114,.58,.032,.267,.011);
+  b.box(brass,.071*s,.053,.569,.042,.032,.012);
+  b.box(black,.071*s,.054,.561,.022,.013,.005);
+  b.box(iron,s*.069,-.034,.114,.076,.037,.095)
+ }
+ // Ten exposed cylinder heads, exhaust stubs and a rolled engine cowl.
+ for(let k=0;k<10;k++){
+  const t=(k+.5)*TAU/10,P=(r,z)=>V(r*sin(t),r*cos(t)-.055,z);
+  beam(iron,P(.072,-1.018),P(.254,-1.018),.044);
+  beam(brass,P(.222,-1.018),P(.242,-1.018),.05);
+  b.rod(iron,P(.25,-1.018),P(.261,-1.018),.049);
+  beam(0x8c4c28,P(.234,-1.018),P(.255,-.847),.016)
+ }
+ b.rod(black,V(0,-.055,-.949),V(0,-.055,-1.168),.101);
+ const blades=new Batch();
+ for(const s of [-1,1]){
+  const q=new T.Quaternion().setFromAxisAngle(Y,.13*s);
+  blades.add(ball,oak,0,s*.213,0,.039,.205,.014,0,q);
+  blades.add(orb,cream,0,s*.383,0,.029,.037,.016,0,q)
+ }
+ blades.add(ball,brass,0,0,0,.072,.072,.072);
+ const prop=blades.done(root,metal,false);
+ prop.position.set(0,-.055,-1.162);prop.rotation.z=1.19;
+ // Replace the blades with a faint swept disc at speed to avoid flashing in the sight.
+ const sweep=texture(128,g=>{
+  let grad=g.createRadialGradient(64,64,0,64,64,64);
+  for(let [x,h] of [[0,'#362620bb'],[.46,'#5b301923'],[.88,'#502d1612'],[.9,'#f8dca629'],[.98,'#ffe39f13'],[1,'#fff3d600']])grad.addColorStop(x,h);
+  g.fillStyle=grad;g.fillRect(0,0,128,128)
+ },false);
+ const blur=mesh(new T.PlaneGeometry(.84,.84),new T.MeshBasicMaterial({map:sweep,transparent:true,side:T.DoubleSide,depthWrite:false}),root,false);
+ blur.position.copy(prop.position);blur.visible=false;
+ b.add(orb,brass,0,-.055,-1.17,.068,.068,.081);
+ // Cambered wings. The upper centre section has a cutout over the pilot.
+ for(const side of [-1,1]){
+  for(let row=0;row<2;row++){
+   const w=row?2.28:2.078,y=row?.786:-.125,z=row?-.26:-.118;
+   const P=(u,t)=>{
+    const center=row?1-ss(.012,.24,u):0;
+    return V(side*w*u,y+.044*u*u+.038*sin(PI*t)+center*.035,
+     z+(t-.5)*(.76-.04*u-.158*ss(.927,1,u)-.276*center)+.079*u*u)
+   };
+   for(let i=row?0:1;i<20;i++)for(let j=0;j<6;j++){
+    let u=i/20,v=(i+1)/20,t=j/6,r=(j+1)/6;
+    const col=i>=18||i===14?scarlet:i===13?navy:j===0?0xeeb65e:i%2?linen:0xfbe0ae;
+    quad(col,P(u,t),P(v,t),P(v,r),P(u,r));
+    if(!(i%2))beam(0xbb924f,P(u,t),P(u,r),.0048);
+    if(!j)beam(oak,P(u,t),P(v,t),.0125);
+    if(j===5||j===4&&i>=9)beam(0x875026,P(u,t),P(v,t),.0075);
+    if(j===5)beam(0x6c3421,P(u,1),P(v,1),.0095)
+   }
+   // Conform the paint to the wing surface.
+   for(let [r,h,depth] of [[.234,navy,.004],[.159,cream,.006],[.088,scarlet,.008]]){
+    const patch=(a,rad)=>{
+     const u=(1.131+rad*sin(a))/w,t=.5+rad*cos(a)/(.76-.04*u),p=P(u,t);
+     p.y+=depth;return p
+    };
+    for(let k=0;k<24;k++)b.face(h,patch(0,0),patch(k*TAU/24,r),patch((k+1)*TAU/24,r))
+   }
+  }
+  for(const z of [-.366,.103]){
+   const outer=V(1.67*side,-.089,z),top=V(1.73*side,.844,z-.126),
+    foot=V((z>0?.199:.168)*side,.116,z),head=V(.437*side,.817,z-.126);
+   beam(oak,outer,top,.026);
+   b.rod(0x6a321d,foot,head,.015);
+   for(const [p,q] of [[foot,head],[head,foot],[outer,top],[top,outer]]){
+    beam(iron,p,p.clone().lerp(q,.12),.019);
+    beam(brass,p.clone().lerp(q,.102),p.clone().lerp(q,.119),.021)
+   }
+   beam(iron,outer,head,.0045);
+   beam(iron,top,V(.23*side,-.11,z),.0045);
+   b.rod(iron,V(.123*side,-.11,z-.06),V(.471*side,-.441,z+.028),.022)
+  }
+  // Float, reinforced walk strip, stirrup and hand grab.
+  b.add(orb,navy,.47*side,-.42,-.146,.135,.116,1);
+  b.add(orb,brass,.47*side,-.401,-.146,.137,.068,.985);
+  b.add(orb,navy,.47*side,-.365,-.146,.122,.065,.901);
+  b.rod(iron,V(.47*side,-.369,.525),V(.096*side,-.083,.37),.022);
+  b.rod(iron,V(.47*side,-.369,-.69),V(.096*side,-.083,-.528),.022);
+  for(let k=0;k<5;k++)b.box(k%2?oak:0xae6b37,side*.47,-.317,.34+k*.074,.147,.028,.068);
+  for(let z of [.45,.663]){
+   b.rod(brass,V(.156*side,.006,z),V(.325*side,-.153,z),.011);
+   b.rod(iron,V(.166*side,.041,z),V(.236*side,.089,z),.008)
+  }
+  b.rod(oak,V(.236*side,.089,.45),V(.236*side,.089,.663),.011);
+  b.box(brass,.323*side,-.153,.555,.084,.022,.24);
+  b.box(black,.323*side,-.14,.555,.067,.008,.206);
+  b.add(orb,linen,side*.326,.064,1.204,.494,.032,.278);
+  b.add(orb,scarlet,side*.356,.066,1.338,.408,.036,.112);
+  beam(iron,V(0,.424,1.25),V(side*.641,.07,1.237),.005)
+ }
+ b.add(ball,scarlet,0,.253,1.26,.034,.307,.214);
+ b.add(orb,cream,0,.327,1.305,.037,.071,.169);
+ b.add(orb,navy,0,.327,1.307,.039,.039,.167);
+ // A fixed ring with a separate forward bead on its optical axis.
+ const sight=z=>.53-(.52-z)*Math.tan(.095),sz=-.246,sy=sight(sz);
+ b.add(new T.TorusGeometry(.043,.0031,6,40),iron,0,sy,sz,1,1,1);
+ b.add(new T.TorusGeometry(.043,.0012,5,40),gold,0,sy,sz+.0026,1,1,1);
+ for(let i=0;i<4;i++){
+  const a=i*PI/2;
+  beam(black,V(.043*cos(a),sy+.043*sin(a),sz),V(.025*cos(a),sy+.025*sin(a),sz),.00155)
+ }
+ for(let side of [-1,1])beam(iron,V(.079*side,.207,sz),V(0,sy-.043,sz),.0045);
+ b.cyl(brass,0,sy-.049,sz,.008,.019,.008);
+ b.cyl(iron,0,(sight(-.853)+.159)/2,-.853,.0039,sight(-.853)-.159,.0039);
+ b.add(orb,0xe03c16,0,sight(-.853),-.853,.009,.009,.009);
+ // Tilt the entire instrument board toward the seat. A single dial atlas keeps fine
+ // engraved scales, screw slots and walnut grain independent of the triangle count.
+ const dash=group(root),panel=new Batch(),unit=.00035;
+ dash.position.set(0,.14,.035);dash.rotation.x=-.55;
+ const face=texture(1024,g=>{
+  g.scale(1,2);g.translate(512,256);
+  const wood=g.createLinearGradient(0,-256,0,256);
+  for(const [t,h] of [[0,'#421e12'],[.3,'#94441e'],[.72,'#653319'],[1,'#311b13']])wood.addColorStop(t,h);
+  g.fillStyle=wood;g.fillRect(-512,-256,1024,512);
+  for(let i=0;i<235;i++){
+   const y=i*2.3-260;g.beginPath();g.moveTo(-512,y);
+   g.bezierCurveTo(-175,y+24*sin(i*.131),216,y-28*cos(i*.17),512,y+12*sin(i*.145));
+   g.strokeStyle=i%3?'#200c052f':'#ffe3a722';g.lineWidth=i%4+1;g.stroke()
+  }
+  const disk=(r,col)=>{g.beginPath();g.arc(0,0,r,0,TAU);g.fillStyle=col;g.fill()};
+  const label=(txt,x,y,h,c='#ffe6b6')=>{g.fillStyle=c;g.font='bold '+h+'px Georgia,serif';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,x,y)};
+  for(let i=-1;i<=1;i++){
+   g.save();g.translate(i*330,0);
+   disk(158,'#371b0b');disk(146,'#d1964b');disk(139,'#0e161a');disk(127,i?'#18272b':'#e9ce96');
+   if(i){
+    for(let j=0;j<=30;j++){
+     g.save();g.rotate((j-15)*.151);
+     g.fillStyle=i<0&&j>=26?'#ff7543':i<0&&j>=12&&j<=21?'#88e4c5':'#fff5cf';
+     g.fillRect(j%5?-2:-4,-125,j%5?4:8,j%5?11:20);g.restore()
+    }
+    for(let j=0;j<=6;j++){
+     const az=(j-3)*.755;
+     label(j*(i<0?2.5:6),83*sin(az),-83*cos(az),25)
+    }
+    label(i<0?'M/S':'METRES',0,86,21,'#ffce86')
+   }else{
+    for(let j=0;j<48;j++){
+     g.save();g.rotate(j*TAU/48);g.fillStyle='#36241c';g.fillRect(-2,-126,4,j%3?9:17);g.restore()
+    }
+    for(let j=0;j<8;j++){
+     const az=j*TAU/8;
+     if(!(j%2))label('NESW'[j/2],84*sin(az),-84*cos(az),34,j?'#1d302d':'#af2714');
+     g.save();g.rotate(az);g.fillStyle='#916a3d';
+     g.beginPath();g.moveTo(-12,0);g.lineTo(0,j%2?-58:-39);g.lineTo(12,0);g.fill();g.restore()
+    }
+   }
+   g.restore()
+  }
+  for(let x of [-464,-160,160,464])for(let y of [-174,174]){
+   g.save();g.translate(x,y);disk(12,'#29150d');disk(9,'#e7ab61');g.fillStyle='#663b21';
+   g.rotate(cos(x*y));g.fillRect(-9,-1.8,18,3.6);g.restore()
+  }
+  label('AIR',-330,-189,31);label('HEIGHT',330,-189,31)
+ },false);
+ panel.box(hide,0,0,-.016,.36,.18,.03);
+ const rim=new T.TorusGeometry(.051,.0038,5,28),needles=[];
+ for(let i=-1;i<=1;i++){
+  const x=i*330*unit,n=new Batch();
+  panel.add(rim,brass,x,0,.001,1,1,1);
+  const tip=i?cream:0xdd321d;
+  n.face(tip,V(0,.042,0),V(-.004,0,0),V(.004,0,0));
+  n.face(i?scarlet:navy,V(0,i?-.014:-.042,0),V(.004,0,0),V(-.004,0,0));
+  n.add(orb,gold,0,0,.001,.0054,.0054,.0025);
+  const needle=n.done(dash,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}),false);
+  needle.position.set(x,0,.003);needles.push(needle)
+ }
+ for(let s of [-1,1]){
+  panel.box(brass,0,s*.084,0,.353,.004,.006);
+  panel.box(iron,s*.176,0,0,.009,.18,.01);
+ }
+ panel.done(dash,metal,false);
+ mesh(new T.PlaneGeometry(1024*unit,512*unit),new T.MeshBasicMaterial({map:face}),dash,false);
+ // A steel column, leather hand grip with release stud, and brass throttle quadrant.
+ const stickBatch=new Batch(),leverBatch=new Batch();
+ stickBatch.cyl(iron,0,.107,0,.008,.208,.008);
+ stickBatch.cyl(hide,0,.244,0,.015,.085,.015);
+ for(let i=0;i<7;i++)stickBatch.cyl(i===0||i===6?brass:0x713c20,0,.201+i*.014,0,.016,.004,.016);
+ stickBatch.add(orb,scarlet,0,.29,0,.012,.011,.012);
+ const stick=stickBatch.done(root,metal,false);stick.position.set(0,-.074,.255);
+ b.box(iron,-.141,.012,.224,.047,.065,.18);
+ b.box(brass,-.141,.048,.224,.041,.01,.176);
+ b.box(black,-.141,.054,.224,.014,.005,.155);
+ for(let j=0;j<8;j++)b.box(black,-.127,.054,.151+j*.021,.009,.005,.002);
+ leverBatch.cyl(brass,0,.061,0,.005,.132,.005);
+ leverBatch.add(ball,red,0,.132,0,.019,.019,.019);
+ const lever=leverBatch.done(root,metal,false);lever.position.set(-.141,.011,.224);
+ // Match each lit jewel on the panel to a physical store on the belly rack.
+ b.box(iron,0,-.207,-.125,.434,.043,.19);
+ const stores=[];
+ for(let i=0;i<3;i++){
+  const bomb=new Batch(),x=[0,-.18,.18][i];
+  scoutStore(bomb,x,-.252,-.125);
+  const v=V((i-1)*.027,.067,.004),jewel=v.clone().applyQuaternion(dash.quaternion).add(dash.position);
+  b.add(orb,black,jewel.x,jewel.y,jewel.z,.011,.011,.011);
+  jewel.add(V(0,0,.006).applyQuaternion(dash.quaternion));
+  bomb.add(orb,0x60ffd2,jewel.x,jewel.y,jewel.z,.0082,.0082,.0082);
+  stores.push(bomb.done(root,metal,false))
+ }
+ b.done(root,metal,true).receiveShadow=false;
+ let previous;
+ function run(a,t,fp){
+  const power=clamp(a.throttle||0,0,1),speed=abs(a.speed||0),rev=max(power,speed/14);
+  prop.rotation.z=(prop.rotation.z+clamp(t-(previous??t),0,.1)*(rev>.01||a.airborne?9+rev*39:0))%TAU;
+  previous=t;
+  blur.visible=rev>(fp?.16:.47);prop.visible=!blur.visible;
+  needles[0].rotation.z=(.5-clamp(speed/15,0,1))*4.53;
+  needles[1].rotation.z=a.yaw||0;
+  needles[2].rotation.z=(.5-clamp((a.y-.47)/36,0,1))*4.53;
+  stick.rotation.z=-.255*(a.turn||0);
+  stick.rotation.x=clamp(a.pitch||0,-.45,.45)*.42;
+  lever.rotation.x=.58-power*1.16;
+  for(let i=0;i<stores.length;i++)stores[i].visible=i<(a.ammo??3)
+ }
+ return {root,prop,run}
+}
+
+// Flooded battery. Everything is in the original hull's frame, including the hatch light.
+function makeWreckRoom(b){
+ const root=group(null),frame=new Batch(),chest=new Batch(),lid=new Batch(),sides=[-1,1];
+ root.name='Flooded battery';
+ let seed=1176;
+ const rand=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
+ const dark=0x121e23,coal=0x070f13,iron=0x35494e,steel=0x718387,patina=0x428277,brass=0xdfa65c,copper=0xb05c37,
+       oak=0x875538,wood=0x59382b,red=0xbc412a,rot=(x=0,y=0,z=0)=>new T.Quaternion().setFromEuler(new T.Euler(x,y,z,'YXZ')),
+       forward=rot(PI/2),round=new T.CylinderGeometry(1,1,1,20),ringG=new T.TorusGeometry(1,.077,5,20),link=new T.TorusGeometry(1,.15,4,10),nut=new T.CylinderGeometry(1,1,1,6);
+ const disk=(x,y,z,r,d,c,a=frame)=>a.add(r>.09?round:r>.028?tube:nut,c,x,y,z,r,d,r,0,forward);
+ const ring=(x,y,z,r,c,a=frame,q=null)=>a.add(ringG,c,x,y,z,r,r,r,0,q);
+ const bar=(x,y,z,l,h,d,angle,c,a=frame)=>a.add(cube,c,x,y,z,l,h,d,0,rot(0,0,angle));
+ const radial=(n,f)=>{for(let i=0;i<n;i++){const a=TAU*i/n;f(cos(a),sin(a),a,i)}};
+ function canvasMap(w,h,paint){
+  const c=document.createElement('canvas');c.width=w;c.height=h;
+  paint(c.getContext('2d'),w,h);
+  const t=new T.CanvasTexture(c);t.anisotropy=min(4,renderer.capabilities.getMaxAnisotropy());return t
+ }
+ // Tarred plank seams, iron dogs, a pool under each opening and contact shadows.
+ const boards=canvasMap(512,1024,(g,w,h)=>{
+  g.fillStyle='#181e1c';g.fillRect(0,0,w,h);
+  for(let x=1;x<w;x+=20){
+   let y=-rand()*290;
+   while(y<h){
+    const len=207+rand()*114;
+    g.fillStyle=['#72503c','#795441','#836447','#8d694e','#715444'][rand()*5|0];g.fillRect(x,y,19,len-1.4);
+    g.fillStyle='#ab805c';g.fillRect(x,y,1,len-2);
+    for(let i=0;i<96;i++){
+     g.fillStyle=i%2?'rgba(20,22,19,.25)':'rgba(234,212,134,.13)';
+     g.fillRect(x+1+rand()*17,y+rand()*len,.4+rand()**3,rand()**3*79)
+    }
+    for(let u of [3,14])for(let v of [4,len-5]){
+     g.fillStyle='#ba905c';g.fillRect(x+u,y+v,2,2.5);g.fillStyle='#292623';g.fillRect(x+u,y+v,2,1.8)
+    }
+    y+=len
+   }
+  }
+  g.save();g.scale(w/2.48,h/4.82);g.translate(1.24,2.34);
+  function pool(x,z,a,d,color){
+   g.save();g.translate(x,z);g.scale(a,d);
+   const fill=g.createRadialGradient(0,0,.13,0,0,1);
+   fill.addColorStop(0,color);fill.addColorStop(1,'rgba(0,0,0,0)');
+   g.fillStyle=fill;g.fillRect(-1,-1,2,2);g.restore()
+  }
+  for(let s of sides){
+   for(let z of [-2.08,-1.08,-.08,.92])pool(s*1.07,z,.63,.44,'#050c0fff');
+   pool(s*1.05,1.8,.58,.48,'#78effb60');
+   pool(s*.45,-2.1,.9,.55,'#070f0ffc');
+   pool(s*.64,2.35,.89,.37,'#05090ef0')
+  }
+  pool(.15,.84,.58,.93,'#8ff1d37a');
+  pool(0,-1.55,.62,.64,'#ff993462');
+  pool(0,-1.55,.41,.31,'#100904ff');
+  g.restore()
+ });
+ const deck=mesh(new T.PlaneGeometry(2.48,4.82).rotateX(-PI/2),new T.MeshPhongMaterial({map:boards,bumpMap:boards,bumpScale:.002,specular:0x122126}),root,false);
+ deck.position.set(0,.435,.07);
+ for(const s of sides){
+  // The inside of the sloping armour and the broken knees that used to support the roof.
+  const X=y=>s*(1.335-(y-.42)*.7);
+  for(let z of [-2.15,-1.62,-1.38,-.62,-.38,.365,.594,1.347,2.18]){
+   const snapped=(s===1&&z===-.38)||(s<0&&z===.365),y=snapped?.683:.783;
+   bar(X(y),y,z,.041,snapped?.565:.85,.06,s*.61,wood);
+   bar(X(y)-s*.019,y,z,.016,snapped?.559:.85,.041,s*.61,snapped?copper:iron);
+   if(snapped){
+    for(let i=0;i<4;i++)bar(X(.91)-s*rand()*.012,.91,z-.019+i*.013,.01,.05+rand()*.135,.012,s*(.51+rand()*.35),oak)
+   }else{
+    for(let y of [.54,.76,.986])disk(X(y),y,z+.032,.011,.009,brass)
+   }
+   frame.box(dark,1.194*s,.461,z,.222,.046,.115);
+   if(z===1.347)continue;
+   const split=z===-.38||z===.365,len=split?(z<0?.485:.284):.857,x=s*(.85-len*.5);
+   frame.box(z===.594?oak:wood,x,1.14,z,len,.072,.064);
+   frame.box(iron,x,1.106,z,len,.014,.071);
+   if(split)for(let i=0;i<6;i++)frame.box(i%2?oak:wood,s*(.85-len),1.115+rand()*.05,z+rand()*.042-.021,.046+rand()*.217,.012,.012,rand()*.16)
+  }
+  frame.box(dark,.812*s,1.137,.036,.066,.072,4.40);
+  frame.box(iron,.272*s,1.144,1.079,.055,.048,.9);
+  for(let z of [.63,1.534])frame.box(iron,s*.248,1.14,z,.48,.063,.066);
+  // Supply pipes and thimbles high against the deckhead.
+  for(let j=0;j<2;j++){
+   const x=s*(.665-.102*j),y=1.132;
+   disk(x,y,.022,.029,4.438,j?patina:copper);
+   for(let z=-2.03;z<2.2;z+=.621){
+    disk(x,y,z,.039,.04,j?iron:brass);
+    disk(x,y,z+.016,.042,.007,j?steel:dark)
+   }
+  }
+  // The upper carriages are still in place. Both lower gunports are clear.
+  for(let z of [-2.08,-1.08,-.08,.92]){
+   frame.box(dark,s*1.086,.49,z,.423,.092,.393);
+   frame.box(wood,s*1.082,.572,z,.36,.092,.361);
+   for(let k of sides){
+    frame.box(oak,1.055*s,.633,z+k*.122,.356,.133,.051);
+    frame.box(iron,1.055*s,.682,z+k*.122,.387,.024,.056);
+    frame.rod(copper,V(1.133*s,.665,z+.226*k),V(.903*s,.514,z+.15*k),.015);
+    for(let x of [.955,1.172]){
+     disk(x*s,.514,z+k*.18,.075,.046,iron);disk(x*s,.514,z+k*.208,.024,.014,brass)
+    }
+   }
+   frame.rod(dark,V(.917*s,.78,z),V(1.113*s,.78,z),.125);
+   frame.rod(iron,V(.888*s,.78,z),V(.926*s,.78,z),.109);
+   frame.add(rockG,copper,.888*s,.78,z,.022,.043,.043)
+  }
+  for(let z of [1.405,2.132]){
+   bar(X(.776),.776,z,.036,.61,.047,s*.61,oak);
+   for(let y of [.54,.77,.998])disk(X(y),y,z+.03,.012,.021,brass)
+  }
+  for(let y of [.502,1.048])disk(X(y),y,1.77,.026,.747,copper);
+  // Twin boiler ends flank a frozen feed gauge. Their iron doors are cold and unlit.
+  const x=s*.414;
+  frame.box(dark,x,.511,-2.257,.673,.144,.411);
+  disk(x,.766,-2.247,.302,.407,iron);
+  disk(x,.766,-2.045,.308,.035,dark);
+  disk(x,.766,-2.022,.275,.022,steel);
+  disk(x,.766,-2.007,.227,.014,iron);
+  ring(x,.766,-2.007,.22,patina);
+  ring(x,.766,-2.019,.295,copper);
+  radial(16,(u,v)=>disk(x+.254*u,.766+.254*v,-2.006,.014,.018,brass));
+  disk(x,.766,-1.995,.163,.017,coal);
+  ring(x,.766,-1.991,.165,dark);
+  for(let i=-3;i<=3;i++)frame.box(iron,x+i*.039,.766,-1.989,.011,.304-i*i*.011,.013);
+  for(let k of sides){
+   frame.box(dark,x,.766+.074*k,-1.984,.294,.024,.022);
+   disk(x+.128*k,.84,-1.981,.007,.006,brass)
+  }
+  frame.cyl(copper,s*.794,.769,-2.104,.048,.666,.048);
+  for(let y of [.49,.818,.936,1.063])frame.cyl(brass,s*.794,y,-2.104,.06,.023,.06);
+  frame.rod(copper,V(s*.794,1.079,-2.107),V(s*.663,1.13,-2.104),.042);
+  frame.cyl(iron,s*.094,.714,-2.121,.031,.558,.031);
+  for(let y of [.476,.815,.894])frame.cyl(copper,s*.094,y,-2.121,.039,.032,.039);
+  // Aft stores structure and stays.
+  for(let j=0;j<7;j++){
+   frame.box(j%2?oak:wood,s*(j+.5)*.123,.797,2.409,.121,.721,.048)
+  }
+  for(let y of [.485,.746,1.09])frame.box(iron,s*.431,y,2.35,.866,.053,.029);
+  bar(s*.533,.78,2.317,.071,.871,.046,-s*.78,wood);
+  frame.box(dark,s*.694,.503,2.332,.34,.109,.196);
+  for(let j=0;j<3;j++)frame.add(rockG,iron,s*(.596+j*.1),.599,2.307,.047,.047,.047)
+ }
+ function valve(x,y,z,r){
+  ring(x,y,z,r,red);disk(x,y,z,.026,.06,copper);
+  radial(6,(u,v,a)=>bar(x+u*r*.5,y+v*r*.5,z,r,.012,.012,a,red));
+  disk(x,y,z+.034,.016,.01,brass)
+ }
+ frame.cyl(copper,0,.756,-2.142,.061,.617,.061);
+ disk(0,.96,-2.108,.121,.121,dark);disk(0,.96,-2.044,.097,.012,0xe6d1a1);
+ ring(0,.96,-2.032,.101,brass);
+ for(let i=-8;i<=8;i++){
+  const a=i*.282;
+  bar(.076*sin(a),.96+.076*cos(a),-2.035,.005,i%4?.014:.027,.006,-a,dark)
+ }
+ bar(-.027,.94,-2.025,.091,.007,.006,.638,red);disk(0,.96,-2.022,.01,.01,coal);
+ valve(0,.692,-2.016,.069);
+ frame.box(iron,0,.794,2.339,.575,.688,.076);
+ frame.box(dark,0,.78,2.291,.507,.551,.026);
+ disk(0,.78,2.275,.204,.019,iron);ring(0,.78,2.266,.19,copper);
+ valve(0,.78,2.255,.131);
+ // Split boards, slipped chain, a spanner, a dropped hammer and scattered shot.
+ for(let i=0;i<27;i++){
+  const x=(rand()*.658+.225)*(i%2?1:-1),z=rand()*3.8-1.71;
+  frame.box(i%3?oak:wood,x,.442+rand()*.01,z,.019+rand()**3*.061,.009,.067+rand()**2*.346,rand()*PI)
+ }
+ for(let i=0;i<49;i++){
+  const x=(.26+.631*rand())*(i%2?1:-1),z=rand()*3.717-1.764,r=.01+rand()*.02;
+  frame.add(rockG,i%3?dark:steel,x,.435+r*.62,z,r,r*.73,r,rand()*3)
+ }
+ for(let [x,z] of [[.536,-.31],[.61,-.25],[.448,-.338],[.297,.03],[-.648,.92],[-.074,-.774]]){
+  frame.add(rockG,dark,x,.465,z,.031,.031,.031)
+ }
+ for(let i=0;i<17;i++){
+  const x=-.849+i*.031,z=-.926+sin(i*.29)*.078;
+  frame.add(link,i%5?iron:copper,x,.452,z,.024,.014,.014,0,rot(i%2?PI/2:0,-cos(i*.29)*.593))
+ }
+ for(let i=0;i<4;i++)ring(-.49,.446,.41,.092+i*.016,i%2?0xa9764f:oak,frame,forward);
+ frame.rod(oak,V(-.089,.448,.671),V(-.282,.45,.52),.012);
+ frame.box(steel,-.263,.455,.534,.039,.037,.112,-.653);
+ frame.rod(steel,V(.44,.445,.498),V(.268,.445,.704),.012);
+ ring(.27,.447,.702,.027,steel,frame,forward);
+ for(let s of sides)frame.box(steel,.435+s*.013,.447,.491+s*.013,.016,.018,.061,-.64);
+ // Pay chest. The lid rotates about its rear edge, leaving the case and nameplate behind.
+ const gold=0xffb334,light=0xffdf86,amber=0xc46a1c,hide=0x873519;
+ chest.box(0x451f16,0,.458,-1.56,.471,.039,.276);
+ chest.box(0x391b19,0,.484,-1.56,.421,.014,.213);
+ for(let s of sides){
+  const x=s*.225;
+  chest.box(hide,x,.519,-1.56,.021,.124,.265);
+  chest.box(hide,0,.519,-1.56+.128*s,.454,.124,.019);
+  for(let y of [.46,.568]){
+   chest.box(gold,0,y,-1.56+s*.131,.48,.014,.02);
+   chest.box(gold,s*.229,y,-1.56,.021,.014,.245)
+  }
+
+  for(let d of sides){
+   chest.box(amber,s*.174,.526,-1.56+d*.13,.023,.111,.021);
+   chest.box(gold,s*.174,.526,-1.56+d*.13,.009,.11,.025)
+  }
+  for(let k of sides){
+   chest.box(gold,x,.521,-1.56+k*.129,.028,.127,.026);
+   chest.box(light,x,.521,-1.56+k*.129,.006,.123,.028)
+  }
+  for(let y of [.479,.519,.554])for(let u of [.174,.225])disk(s*u,y,-1.416,.005,.009,light,chest);
+  chest.box(amber,x,.515,-1.56,.032,.017,.114);
+  for(let u of [-1,1])chest.cyl(light,x,.512,-1.56+u*.051,.012,.016,.012)
+ }
+ // A few coppers left in the felt-lined recess after the money is gone.
+ for(let i=0;i<14;i++){
+  const x=rand()*.294-.184,z=-1.493-rand()*.127;
+  chest.cyl(i%2?0xa97530:0x95542b,x,.493+rand()*.005,z,.013,.004,.013)
+ }
+ chest.box(gold,0,.516,-1.418,.302,.081,.009);
+ chest.box(0x361b10,0,.516,-1.412,.294,.073,.007);
+ for(let s of sides)for(let j of sides)disk(s*.135,.517+.024*j,-1.408,.0035,.003,light,chest);
+ // A curved strapped lid, built in hinge coordinates.
+ const rim=i=>V(0,.007+.071*sin(PI*i/14),.139*(1-cos(PI*i/14)));
+ for(let i=0;i<14;i++){
+  const p=rim(i),q=rim(i+1),length=p.distanceTo(q),a=-atan2(q.y-p.y,q.z-p.z),y=(p.y+q.y)*.5,z=(p.z+q.z)*.5;
+  lid.add(cube,i%2?0x913c1c:0x9c431e,0,y,z,.464,.011,length+.001,0,rot(a));
+  for(let s of sides){
+   for(let x of [.173,.224])lid.add(cube,x===.224?gold:light,s*x,y,z,.025,.019,length+.0025,0,rot(a));
+   const L=u=>V(s*.232,u.y,u.z);
+   lid.face(amber,L(p),L(q),V(s*.232,.005,.139));
+  }
+ }
+ for(let z of [.001,.276])lid.box(gold,0,.005,z,.473,.016,.015);
+ lid.box(amber,0,.08,.139,.143,.009,.087);
+ lid.box(0x401f14,0,.085,.139,.13,.005,.076);
+ ring(0,.089,.139,.031,light,lid,forward);
+ radial(8,(u,v,a,j)=>{
+  const r=j%2?.018:.03;
+  lid.face(light,V(-v*.005,.09,.139+u*.005),V(u*r,.09,.139+v*r),V(v*.005,.09,.139-u*.005))
+ });
+ lid.box(gold,0,.018,.275,.041,.042,.034);
+ disk(0,.019,.293,.018,.008,light,lid);disk(0,.019,.298,.007,.003,coal,lid);
+ const name=canvasMap(512,128,(g,w,h)=>{
+  g.fillStyle='#311815';g.fillRect(0,0,w,h);
+  g.lineWidth=3;g.strokeStyle='#db963f';g.strokeRect(6,6,w-12,h-12);
+  g.fillStyle='#ffe6a9';g.textAlign='center';g.textBaseline='middle';
+  g.font='bold 48px Georgia,serif';g.fillText((b.name||'Paymaster').toUpperCase(),w*.5,55,438);
+  g.fillStyle='#ffc05b';g.font='bold 21px Georgia,serif';g.fillText('✦   S H I P   L O G   ✦',w*.5,98)
+ });
+ const sign=mesh(new T.PlaneGeometry(.293,.072),new T.MeshBasicMaterial({map:name}),root,false);
+ sign.position.set(0,.516,-1.407);
+ // Surface wear in object space keeps the scratches continuous across pipe joints.
+ const wear=texture(256,g=>{
+  g.fillStyle='#e6e6df';g.fillRect(0,0,256,256);
+  for(let i=0;i<3600;i++){
+   g.fillStyle=rand()>.42?'rgba(39,44,38,.18)':'rgba(255,251,221,.38)';
+   g.fillRect(rand()*256,rand()*256,.5+rand()*1.5,1+rand()**3*51)
+  }
+ });
+ function finish(a,metal=false){
+  const {p,n,u,c}=a;
+  for(let i=0,j=0;i<p.length;i+=3,j+=2){
+   const x=p[i],y=p[i+1],z=p[i+2],nx=n[i],ny=n[i+1],nz=n[i+2];
+   let shade=metal?.86:.71+.16*ny+.1*nz-.09*nx;
+   if(!metal)shade*=.73+.25*min(1,(y-.415)*4)+.22*max(0,1-abs(z-1.24));
+   const hi=max(0,-nx*.36+ny*.63+nz*.68)**16*(metal?.46:.24);
+   for(let k=0;k<3;k++)c[i+k]=c[i+k]*shade+hi;
+   u[j]=(abs(nx)>.63?z:x)*3;u[j+1]=(abs(ny)>.63?z:y)*3
+  }
+  return a.done(root,new T.MeshPhongMaterial({map:wear,vertexColors:true,emissive:metal?0x321703:0x010405,specular:metal?0x69432a:0x282e2e,shininess:metal?46:24,side:T.DoubleSide}),false)
+ }
+ finish(frame);
+ const caseM=finish(chest,true),topM=finish(lid,true);
+ topM.position.set(0,.573,-1.7);
+ // Feathered shafts from the hatch and the two vacated ports, drawn together with the amber glint.
+ const haze=new Batch();
+ function shaft(a,b,u,v,c){
+  const edge=[-.5,-.38,-.15,.17,.4,.5],w=[0,.4,1,.95,.25,0];
+  for(let i=0;i<5;i++){
+   let p=a.clone().addScaledVector(u,edge[i]),q=a.clone().addScaledVector(u,edge[i+1]),
+       r=b.clone().addScaledVector(v,edge[i+1]),s=b.clone().addScaledVector(v,edge[i]);
+   haze.face(c,p,q,r);haze.face(c,p,r,s);
+   let j=haze.c.length-18;
+   for(let f of [w[i],w[i+1],w[i+1]*.17,w[i],w[i+1]*.17,w[i]*.17])
+    for(let k=0;k<3;k++)haze.c[j++]*=f
+  }
+ }
+ for(let i=0;i<7;i++){
+  const z=.75+i*.108;
+  shaft(V(0,1.167,z),V(.185,.436,z-.26),V(.461,0,0),V(.706,0,0),i%2?0x093236:0x051925)
+ }
+ for(let s of sides)for(let j=0;j<4;j++){
+  let y=.615+j*.108;
+  shaft(V((1.354-(y-.42)*.7)*s,y,1.77),V(.28*s,.439,1.575),V(0,0,.591),V(0,0,.852),0x0a4245)
+ }
+ const glowStart=haze.p.length/3;
+ for(let i=0;i<16;i++){
+  const p=k=>V(.42*cos(TAU*k/16),.57+.32*sin(TAU*k/16),-1.36);
+  haze.face(0xff9c27,V(0,.57,-1.359),p(i),p(i+1));
+  haze.c.fill(0,haze.c.length-6)
+ }
+ const mist=haze.done(root,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,opacity:.36}),false);
+ const dust=new T.BufferGeometry(),drift=[];
+ for(let i=0;i<161;i++)drift.push((rand()-.5)*1.82,rand(),rand()*4.33-2.09);
+ const positions=new T.Float32BufferAttribute(drift,3);
+ dust.setAttribute('position',positions);
+ const motes=new T.Points(dust,new T.PointsMaterial({color:0xb1f5e5,size:.004,transparent:true,blending:T.AdditiveBlending,opacity:.47,depthWrite:false}));
+ root.add(motes);
+ let last=-1;
+ function run(t,salvaged){
+  const dt=last<0?1:max(0,t-last);last=t;
+  topM.rotation.x=salvaged?max(-1.57,topM.rotation.x-dt*3.2):0;
+  const shine=salvaged?.09:.86+.12*sin(t*2.75);
+  caseM.material.emissiveIntensity=topM.material.emissiveIntensity=shine;
+  mist.geometry.setDrawRange(0,salvaged?glowStart:Infinity);mist.material.opacity=.34+.044*sin(t*2.3);
+  for(let i=0;i<drift.length;i+=3){
+   const f=(drift[i+1]+t*(.035+.008*(i%7)))%1;
+   positions.setXYZ(i/3,drift[i]+.018*sin(i+t*.71),.461+f*.684,drift[i+2]+.028*cos(t*.65+i))
+  }
+  positions.needsUpdate=true
+ }
+ return {root,run}
+}
+
+// First-person swimming rig. Both hands share one glove with open and cupped
+// poses. The wrist and the sleeve track independently through the catch.
+function makeDiveArms(){
+ const root=group(null),arms=[],Z=V(0,0,1),axis=V(),twist=new T.Quaternion();
+ const leather=0xaa572e,hide=0x6b321e,edge=0xde9351,navy=0x223e50,
+  steel=0x14232b,brass=0xeda64d,bronze=0x8c4923,shine=0xffdb87;
+ const cloth=new T.MeshPhongMaterial({vertexColors:true,specular:0x171c1c,shininess:19,emissive:0x050504}),
+  glove=new T.MeshPhongMaterial({vertexColors:true,specular:0x131211,shininess:23,emissive:0x0c0604,morphTargets:true,morphNormals:true}),
+  metal=new T.MeshPhongMaterial({vertexColors:true,specular:0x56412a,shininess:44,emissive:0x170d04});
+ // Sweep oval sections from fingertips to elbow. Darken the inner folds and seams.
+ function loft(b,h,rows,n=12,shape=1){
+  const p=[],tones=[],ix=[],offset=b.c.length;
+  const curve=x=>Math.sign(x)*Math.pow(abs(x),shape);
+  for(const [z,w,d,y=0,x=0,tone=1,bend=0] of rows){
+   for(let i=0;i<n;i++){
+    const a=TAU*i/n,u=curve(cos(a)),v=curve(sin(a));
+    p.push(x+u*w,y+v*d*cos(bend),z-v*d*sin(bend));
+    tones.push(tone*(.87+.13*v+.032*sin(i*18.8+z*3.17)))
+   }
+  }
+  const last=(rows.length-1)*n;
+  for(let j=0;j<last;j+=n)for(let i=0;i<n;i++){
+   const u=j+i,v=j+(i+1)%n;ix.push(u,v,v+n,u,v+n,u+n)
+  }
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();
+  b.add(g,h,0,0,0,1,1,1);
+  for(let i=0;i<ix.length;i++)for(let j=0;j<3;j++)b.c[offset+i*3+j]*=tones[ix[i]];
+  const at=i=>V().fromArray(p,3*i);
+  for(let i=1;i<n-1;i++){
+   b.face(h,at(0),at(i+1),at(i));b.face(h,at(last),at(last+i),at(last+i+1))
+  }
+ }
+ function tailor(open,cup){
+  const b=new Batch();
+  loft(b,leather,[[-10.4,4.21,1.28,.23,0,.66],[-9.4,5.02,1.92,.24,0,1.13],[-7.4,5.12,2.21,.19],[-5.3,4.84,2.46,.1],[-3.9,4.19,2.54,.08,0,.83],[-3.42,4.25,2.72,.05,0,1.06],[-2.1,3.8,2.68,0,0,.72],[-1.58,4.09,2.95],[.12,4.31,3.23],[2.3,4.08,3.13]],12,.71);
+  // Rounded finger stalls with rolled welts over each middle joint.
+  for(let i=0;i<4;i++){
+   const x=(i-1.5)*2.43,l=[8.05,8.86,8.25,6.69][i],r=[1.23,1.28,1.23,1.08][i];
+   const row=(u,w,tone)=>{
+    const angle=.07+(.33+.22*i/3+cup*1.58-open*.34)*u;
+    const bend=(.38+cup*1.51-open*.31+i*.065)*u;
+    const center=x+u*([-.61,-.12,.43,1.06][i]+open*[-1.52,-.37,.79,1.75][i]);
+    return [-8.92-u*l*(bend?sin(bend)/bend:1),r*w,r*w*1.16,.51-u*l*(bend?(1-cos(bend))/bend:0),center,tone,angle]
+   };
+   loft(b,leather,[row(1,.32,1.16),row(.96,.75,1.1),row(.88,.89,1),row(.73,.93,1.06),row(.7,.89,.67),row(.61,.91,.98),row(.47,1,1.21),row(.43,.95,.73),row(.4,.94,.64),row(.36,1,1.06),row(.2,1,1.09),row(.09,1.1,1.2),row(0,1.05,.81)],8,.8);
+  }
+  const spread=open*1.74-cup*1.4,drop=cup*2.54;
+  loft(b,leather,[[-12.58,.6,.55,-1.51-drop,-7.45-spread],[-12.12,1.16,1.11,-1.4-drop,-7.57-spread,1.16],[-11.21,1.43,1.38,-1.32-drop,-7.41-spread],[-9.86,1.56,1.47,-1.37-drop*.76,-6.87-spread*.8,1.1],[-9.57,1.54,1.32,-1.38-drop*.7,-6.73-spread*.76,.63],[-8.58,1.78,1.45,-1.37-drop*.56,-6.03-spread*.6,1.08],[-6.48,2.31,1.8,-1.19-drop*.24,-4.76-spread*.28],[-4.3,2.63,1.88,-.94,-3.04],[-2,1.6,1.45,-.73,-2.35]],10);
+  // Three stitched darts run down the back of each glove.
+  for(let i=-1;i<=1;i++){
+   const y=2.59-.18*abs(i);
+   b.rod(hide,V(i*1.6,y,-4.45),V(i*2.46,y-.29,-8.85),.16);
+   for(let k=0;k<5;k++)b.rod(edge,V(i*(1.67+.16*k),y+.148-.057*k,-4.8-.83*k),V(i*(1.77+.16*k),y+.11-.057*k,-5.27-.83*k),.078)
+  }
+  return b.geo()
+ }
+ const fingers=tailor(0,0),poses=[tailor(1,0),tailor(0,1)];
+ for(let k of ['position','normal'])fingers.morphAttributes[k]=poses.map(g=>g.attributes[k]);
+ const suit=new Batch(),ring=new Batch();
+ loft(suit,navy,[[-1.54,3.74,3.36],[.3,4.58,4.34],[4,5.29,4.92],[8.49,5.68,5.24],[10.7,5.96,5.61],[11.28,5.68,5.52,0,0,.51],[12.7,6.29,6.16,0,0,1.19],[14.9,6.06,6.04],[15.31,5.97,5.82,0,0,.65],[16.72,6.48,6.37],[24,7.3,7.1],[54,8.24,8.28],[86,9,9]],16);
+ const band=(b,c,z,r,w,dr=0)=>loft(b,c,[[z,r,r*.95],[z+w,r+dr,(r+dr)*.95]],16);
+ band(suit,hide,-1.7,4.48,4.25,.89);band(suit,steel,2.13,5.51,7.4,.53);
+ band(ring,bronze,2.27,5.63,7.02,.54);
+ band(ring,brass,2.49,5.74,1.12,.12);band(ring,shine,2.6,5.78,.24);
+ band(suit,hide,3.72,5.91,4.4,.34);band(suit,leather,4.26,5.98,3.32,.28);
+ band(ring,brass,8.28,6.36,.88);band(ring,shine,8.96,6.39,.17);
+ for(let i=-2;i<=2;i++){
+  const a=i*PI/4;ring.add(tube,brass,6.13*sin(a),5.8*cos(a),5.91,.65,.57,.65,0,new T.Quaternion().setFromAxisAngle(Z,-a))
+ }
+ const sleeves=suit.geo(),bands=ring.geo();
+ for(let sign of [-1,1]){
+  const pivot=group(root),sleeve=mesh(sleeves,cloth,pivot,false),palm=mesh(fingers,glove,pivot,false);
+  pivot.scale.set(sign,1,1);sleeve.scale.setScalar(.00315);palm.scale.setScalar(.00315);
+  const cuff=mesh(bands,metal,sleeve,false);
+  arms.push({sign,pivot,sleeve,palm,cuff})
+ }
+ // Recessed enamel pressure dial and brass retaining ring turn with the left arm.
+ const gauge=group(arms[0].sleeve);gauge.scale.x=-1;
+ gauge.position.set(0,5.39,5.68);gauge.rotation.x=.28;
+ const q=new T.Quaternion().setFromAxisAngle(V(1,0,0),.28);
+ const drum=(h,y,r,d)=>ring.add(new T.CylinderGeometry(r,r,d,32),h,0,5.39+y*cos(.28),5.68+y*sin(.28),1,1,1,0,q);
+ drum(steel,.38,4.14,1.66);drum(bronze,1.12,4.42,.81);drum(brass,1.6,4.34,.37);drum(shine,1.82,4.08,.14);drum(steel,1.91,3.78,.14);
+ arms[0].cuff.geometry=ring.geo();
+ const start=-2.29,sweep=4.58;
+ const face=texture(256,g=>{
+  g.fillStyle='#edd699';g.fillRect(0,0,256,256);g.translate(128,128);
+  g.textAlign='center';g.textBaseline='middle';g.font='bold 29px Georgia';
+  for(let i=0;i<=20;i++){
+   const a=start+sweep*i/20;
+   g.fillStyle=i>16?'#b83017':'#162532';g.save();g.rotate(a);g.fillRect(i%4?-2:-4,-126,i%4?4:8,i%4?13:26);g.restore();
+   if(!(i%4))g.fillText(i/4,77*sin(a),-77*cos(a))
+  }
+  g.fillStyle='#2f3939';g.font='bold 22px Georgia';g.fillText('DEPTH',0,69)
+ },false);
+ const glass=mesh(new T.CircleGeometry(3.55,32),new T.MeshBasicMaterial({map:face}),gauge,false);
+ glass.rotation.x=-PI/2;glass.position.y=2;
+ const pointer=new Batch();
+ pointer.box(0xcc2716,0,0,-1.09,.29,.1,3.57);
+ pointer.add(tube,0x1c2632,0,.1,0,.56,.2,.56);
+ const needle=pointer.done(gauge,new T.MeshBasicMaterial({vertexColors:true}),false);
+ needle.position.y=2.14;
+ function run(t,stroke=0,effort=0,depth=0,reach=0,near=0){
+  const portrait=max(0,min(1,(1.39-camera.aspect)/.94));
+  needle.rotation.y=-start-sweep*min(1,max(0,depth/5));
+  for(let {sign,pivot,palm,sleeve} of arms){
+   const p=stroke+sign*.13,c=cos(p),s=sin(p),r=sign>0?reach:0;
+   const swim=effort*(1-r)*(1-near*.67),bob=sin(1.65*t+.55*sign),drift=sin(.94*t-.7*sign);
+   let x=.146-.092*portrait+.006*drift+swim*(.048*s-.022*c)*(1-.43*portrait);
+   x+=portrait*swim*(.011-.014*s);
+   let y=-.102-.025*portrait+.006*bob+swim*(.018*s+.011*c);
+   let z=-.187+.003*portrait-.007*drift-swim*.054*c;
+   x=mix(x,.126-.065*portrait,near);y=mix(y,-.115-.022*portrait,near);z=mix(z,-.122,near);
+   pivot.position.set(mix(x,.045-.015*portrait,r),mix(y,-.037,r),mix(z,-.238+.089*near,r));
+   axis.set(.262-.137*portrait,-.258-.041*portrait,.02).sub(pivot.position).normalize();
+   pivot.position.x*=sign;
+   sleeve.quaternion.setFromUnitVectors(Z,axis).multiply(twist.setFromAxisAngle(Z,.54+.077*bob-.12*s*swim));
+   const yaw=.405-.185*portrait+.055*drift-swim*((.5-.19*portrait)*s+.12*c);
+   palm.rotation.set(mix(.31+.062*bob+swim*(.1*c-.28*s)+near*.36,.23,r),mix(yaw,.37-.15*portrait,r), .19+.084*bob-.46*s*swim+near*.26,'YXZ');
+   const curl=.08+.06*bob+swim*.37*max(0,-c)+.58*r*r;
+   palm.morphTargetInfluences[0]=min(1-curl,.32+.11*drift+swim*(.5+.32*c)+near*.44+r*.4);
+   palm.morphTargetInfluences[1]=curl
+  }
+ }
+ run(0,0,0,0,0,0);return {root,run}
+}
+
+// III-h · The plane, its plank and the diver are parts of the existing river scene.
+function makeFlightView(){
+ const plane=buildScout(),root=pick(plane.root,'air','scout'),rooms=new Map(),gang=pick(plank.clone(),'air','gang');
+ scene.add(gang);
+ const beam=new T.PointLight(0xffedc1,0,4.28,1.51);
+ const light=new T.PointLight(0xff9331,0,8.6,1.2);
+ scene.add(beam,light);
+ const mark=new Batch();
+ for(let i=0;i<12;i++){
+  const r=TAU*i/12,v=q=>V(.325*cos(q),.047,.325*sin(q));
+  mark.rod(i%2?0xffffff:0xff7739,v(r),v(r+TAU/12),.065)
+ }
+ mark.cyl(0x442719,0,.32,0,.016,.59,.016);
+ mark.box(0xf24a1c,.157,.526,0,.296,.172,.01);
+ const buoy=mark.done(scene,vertexMat,false);
+ const cable=mesh(tube,mat(0xfcd66b),scene,false);
+ const tbox=scoutStore(new Batch()).done(scene,vertexMat,false);
+ const stores=[];
+ const arms=makeDiveArms();gunnerView.add(arms.root);
+ const floatSide=(a,dir)=>root.localToWorld(V(dir*.47,-.312,.657));
+ let sprayMat;
+ const sprayCount=172,xyz=new T.BufferAttribute(new Float32Array(3*sprayCount),3);
+ const g=new T.BufferGeometry();g.setAttribute('position',xyz);
+ const jets=new T.Points(g,sprayMat=new T.PointsMaterial({size:.082,color:0xd1fafa,opacity:.66,transparent:true,depthWrite:false}));
+ scene.add(jets);jets.frustumCulled=false;
+ // One instanced cloud. A flash on contact gives way to displaced water and drifting soot.
+ const crown=new T.InstancedMesh(rockG,new T.MeshBasicMaterial({transparent:true,opacity:.84,depthWrite:false}),108);
+ // r128 allocates instanceColor from count on its first write, before culling.
+ const piece=new T.Object3D(),ember=C(0xffffff);
+ crown.setColorAt(0,ember);crown.frustumCulled=false;scene.add(crown);
+ function blast(a){
+  if(!a.blast||(S.t-a.blast.t)>234)return;
+  let now=(S.t-a.blast.t)/60;const origin=a.blast;
+  crown.visible=now>=0;crown.count=0;
+  for(let j=0;j<108;j++){
+   const phi=j*2.39997,w=.5+.5*sin(j*41.44),hot=j<27,soot=j>=27&&j<53,
+    age=now-(soot?.21+w*.44:.022*w);
+   if(age<=0)continue;
+   const span=hot?.63+w*.36:soot?2.38+w*.72:.73+.86*w;
+   const f=age/span;if(f>1)continue;
+   const radius=hot?.16+f*.85:soot?.46+f*1.39:.99+age*(1.16+1.42*cos(j*32));
+   const px=origin.x+radius*cos(phi)+(soot?age*.8:0),pz=origin.z+radius*sin(phi),
+    py=hot?1+f*(1.75+w):soot?1+w+age*(1+.6*w):.13+age*(5+3.75*w)-5.9*age*age;
+   if(py<0)continue;
+   const d=(hot?.47:soot?.75:.085)*(1-f)*(.57+w)*ss(0,.12,age);
+   piece.position.set(px,py,pz);piece.scale.set(d,hot||soot?d*.86:d*3.76,d);
+   piece.rotation.set(.27*cos(phi),j,-.3*sin(phi));piece.updateMatrix();
+   const color=hot?(f<.32?0xffe595:f<.68?0xfc7019:0x9e341c):soot?(j%3?0x473e37:0x706761):0xddf8ed;
+   crown.setMatrixAt(crown.count,piece.matrix);crown.setColorAt(crown.count,ember.set(color));crown.count++
+  }
+  crown.instanceMatrix.needsUpdate=true;if(crown.instanceColor)crown.instanceColor.needsUpdate=true
+ }
+
+ function effects(a,t){
+  blast(a);
+  const alpha=ss(1.09,.47,a.y)*ss(.19,3.5,a.speed);
+  if((jets.visible=alpha>.023&&!a.swimmer)){
+   sprayMat.opacity=.58*alpha;
+   for(let i=0;i<sprayCount;i++){
+    const v=(i*.7612+t*1.4)%1,side=i%2?-1:1,w=.49+(.08+v*(.57+.45*sin(i*17)))*alpha;
+    const q=K.point(a,side*w,.441-v*(1.04+a.speed*.63));
+    xyz.setXYZ(i,q.x,.012+v*(1-v)*(.52+.46*cos(i*9))*alpha,q.z)
+   }
+   xyz.needsUpdate=true
+  }
+  for(const [i,c] of a.drops.entries()){
+   if(!stores[i]){const j=tbox.clone();scene.add(j);stores.push(j)}
+   const o=stores[i];o.visible=true;o.position.set(c.x,c.y,c.z);o.quaternion.setFromUnitVectors(V(0,0,-1),V(c.vx,c.vy,c.vz).normalize())
+  }
+  if(a.blast){
+   const v=(S.t-a.blast.t)/60;
+   light.intensity=8*ss(1.45,.06,v);light.position.set(a.blast.x,1.4,a.blast.z)
+  }
+ }
+ function cameraAt(v,q,fov,n=.014){
+  camera.position.copy(v);camera.quaternion.copy(q);camera.up.copy(Y).applyQuaternion(q);
+  camera.fov=fov;camera.near=n;camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+  look.set(0,0,-4).applyQuaternion(q).add(v);
+  sun.target.position.set(v.x,0,v.z);sun.position.set(v.x-45,52,v.z+32)
+ }
+ const rot=(yaw,pitch,roll=0)=>new T.Quaternion().setFromEuler(new T.Euler(pitch,-yaw,roll,'YXZ'));
+ return function show(f,under){
+  const p=S.ships[0],t=S.t/60;
+  const a=f?.v4?f:null;
+  const rest=!p.sunk&&(!f||f.kind==='dive')&&(S.moored||Flight.parked(S));
+  crown.visible=root.visible=gang.visible=buoy.visible=cable.visible=arms.root.visible=tbox.visible=jets.visible=false;
+  light.intensity=beam.intensity=0;
+  for(let o of stores)o.visible=false;
+  for(let o of rooms.values())o.root.visible=false;
+  if(!a&&!rest)return;
+  const craft=a||rest,u=a?.swimmer;
+  const bob=ss(1.24,.47,craft.y);
+  root.visible=true;
+  root.position.set(craft.x,craft.y+.014*sin(t*3.2)*bob,craft.z);
+  root.rotation.set(craft.pitch,-craft.yaw,craft.roll+.015*cos(t*3.24)*bob,'YXZ');
+  root.updateMatrixWorld(true);
+  plane.run(craft,t,!!a&&a.seat===1&&!a.chase&&!u);
+  const end=floatSide(a,-craft.sign),start=hero.localToWorld(V(craft.sign*.748,1.19,Voyage.zGate)),d=end.clone().sub(start);
+  if(d.length()<5.6&&!S.hw&&!p.order&&abs(p.u)<.46&&(!a||!a.ferry&&(['walk','rail','climb'].includes(a.mode)||a.dock||!a.airborne&&a.range<5.25&&a.speed<.2))){
+   gang.visible=true;gang.position.copy(start);gang.quaternion.setFromUnitVectors(V(1,0,0),d.clone().normalize());
+   gang.scale.set(d.length(),1,.89)
+  }
+  if(!a)return;
+  effects(a,t);
+  const b=Flight.hull(S,a);
+  if(b){
+   const x=Flight.world(b,S,.258,1.22,1.37);
+   buoy.visible=x.y<-.15;buoy.position.set(x.x,.016*sin(3*t),x.z);
+   cable.visible=!!u&&buoy.visible;connect(cable,V(x.x,.02,x.z),V(x.x,x.y,x.z),.009)
+  }
+  if(!a.seat&&!a.returning)return;
+  const narrow=ss(1.28,.425,camera.aspect),fp=78+narrow*14;
+  const pos=root.localToWorld(V(0,.53,.52)),face=root.quaternion.clone().multiply(rot(a.look,a.tilt-.095));
+  let fov=fp;
+  const climb=a.returning?1-ss(0,2.28,a.dock):ss(0,1,a.seat);
+  if(climb<1){
+   const here=camera.position.clone(),m=ss(0,.69,climb);
+   const float=end.clone().addScaledVector(Y,.5);
+   const from=here.clone().lerp(float,m);
+   from.y+=.04*sin(m*10*PI)+.384*sin(PI*ss(.52,1,climb));
+   pos.lerp(from,1-ss(.59,1,climb));
+   const q=camera.quaternion.clone().slerp(rot(K.bearing(here,end),-.42),ss(0,.31,climb));
+   face.slerp(q,1-ss(.4,.94,climb));fov=mix(camera.fov,fp,climb)
+  }
+  if(a.view>.001){
+   const view=new T.PerspectiveCamera(),back=K.point(a,1.14,-6.8-2.1*narrow);
+   view.position.set(back.x,a.y+2.11+a.y*.39,back.z);
+   const m=K.point(a,0,2);
+   view.lookAt(m.x,a.y*.55,m.z);
+   pos.lerp(view.position,a.view);pos.y+=sin(a.view*PI)*.94;face.slerp(view.quaternion,a.view);
+   fov=mix(fp,56+narrow*23,a.view)
+  }
+  // The observation port sits between the floats. The lead goes with the rack,
+  // then the optics follow the falling store and the actual impact point.
+  if(a.optics&&a.airborne){
+   const opt=root.localToWorld(V(0,-.342,.414));
+   const drop=a.drops[0],v=drop||(a.blast&&a.flash?a.blast:Flight.forecast(a));
+   let x=v.x,z=v.z;
+   if(drop){
+    const h=Flight.forecast(a),k=ss(.04,.89,drop.age);
+    x=mix(h.x,drop.x,k);z=mix(h.z,drop.z,k)
+   }
+   const delta=K.local(a,{x,z});
+   const pitch=clamp(atan2(-max(.36,opt.y-.74),delta.f)+a.tilt,-2.97,-.084);
+   pos.copy(opt);face.copy(rot(a.yaw,pitch,.22*a.roll));
+   if(drop||a.blast&&a.flash){
+    const dir=V(x,.76,z).sub(opt).normalize(),aim=V(0,0,-1).applyQuaternion(face);
+    face.premultiply(new T.Quaternion().setFromUnitVectors(aim,dir))
+   }
+   face.multiply(rot(a.look,drop||a.blast&&a.flash?a.tilt:0));
+   fov=72+17*narrow
+  }
+  if(u){
+   const jump=a.mode==='jump'?ss(.18,1.48,a.time):a.mode==='mount'?1-ss(0,1.64,a.time):1;
+   const float=floatSide(a,u.side).addScaledVector(Y,.59);
+   pos.lerp(float,ss(0,.5,jump)).lerp(V(u.x,u.y,u.z),ss(.46,1,jump));
+   pos.y+=.268*sin(jump*PI);
+   face.slerp(rot(u.yaw,u.pitch,.021*u.effort*sin(u.stroke)),jump);
+   if(jump>.987){
+    arms.root.visible=true;
+    arms.run(t,u.stroke,u.effort,max(0,-u.y),sin(PI*u.reach),u.near)
+   }
+   for(let o of S.wrecks)if(o.live&&o.source&&K.dist(o,u)<15){
+    const ship=S.ships.find(v=>v.id===o.source),mesh=boats.get(o.source);
+    if(!ship||!mesh?.visible||!['ram','flag'].includes(ship.kind))continue;
+    if(!rooms.has(ship.id)){const room=makeWreckRoom(ship);mesh.add(room.root);rooms.set(ship.id,room)}
+    const room=rooms.get(ship.id);room.root.visible=true;room.run(t,o.salvaged)
+   }
+   if(pos.y<.009){
+    under.root.visible=true;under.update(u,t);
+    scene.fog.color.set(0x0f424a);scene.fog.density=.118;
+    sun.color.set(0xaccab1);skyLight.color.set(0x93d6c7);skyLight.groundColor.set(0x486d62);
+    beam.position.copy(pos);beam.intensity=.57+.67*ss(1.55,4.5,b?K.dist(u,b):5)
+   }
+  }
+  cameraAt(pos,face,fov,u?.012:.019)
+ }
+}
+
 // The scout and bathyscaphe are lazily built. Their transforms come from the saved simulation.
 function updateDomains(dt){
- if(!S.expedition&&!updateDomains.view)return;
+
  (updateDomains.view||(updateDomains.view=makeDomainView()))(S.ships[0].sunk?null:S.expedition,dt)
 }
 function makeDomainView(){
@@ -4460,70 +5872,6 @@ function makeDomainView(){
   }
   b.add(ball,brass,0,0,0,.19*r,.19*r,.18*r);
   let a=b.done(parent,metal,false);a.position.z=z;return a
- }
- function scout(){
-  const root=group(),b=new Batch();
-  // A tapered wooden airframe with stitched, cambered fabric panels and wire bracing.
-  const runs=[[-1.03,.23,.224],[-.87,.24,.235],[-.77,.23,.224],[-.66,.229,.222],[-.57,.22,.21],
-   [-.1,.216,.222],[.33,.188,.196],[.52,.154,.162],[.65,.14,.158],[1.33,.055,.077],[1.48,.032,.043]];
-  const vertex=(i,k)=>{let [z,w,h]=runs[i];return V(w*cos(k*PI/8),h*sin(k*PI/8)+z*.02,z)};
-  for(let i=0;i<runs.length-1;i++)for(let k=0;k<16;k++){
-   let h=[iron,brass,navy,cream,scarlet,scarlet,cream,navy,scarlet,navy][i];
-   if(k>8)h=C(h).multiplyScalar(.8);
-   let p=vertex(i,k),q=vertex(i+1,k),r=vertex(i+1,k+1),t=vertex(i,k+1);
-   b.face(h,p,q,r);b.face(h,p,r,t);
-   if(k===0||k===8)b.rod(brass,p,q,.008)
-  }
-  for(let k=0;k<10;k++){
-   const t=k*TAU/10;
-   b.rod(iron,V(0,0,-1.019),V(.265*sin(t),.265*cos(t),-1.019),.05);
-   b.rod(brass,V(.221*sin(t),.221*cos(t),-1.02),V(.239*sin(t),.239*cos(t),-1.02),.056)
-  }
-  b.rod(black,V(0,0,-.94),V(0,0,-1.17),.095);
-  b.add(ball,oak,0,.181,.236,.179,.048,.25);
-  b.add(ball,black,0,.2,.227,.143,.037,.183);
-  b.add(ball,navy,0,.255,.259,.113,.099,.099);
-  b.add(ball,0xda9260,0,.365,.231,.081,.092,.08);
-  b.add(ball,oak,0,.396,.245,.093,.087,.09);
-  b.add(ball,brass,0,.392,.234,.098,.019,.11);
-  b.rod(cream,V(0,.305,.33),V(.026,.277,.66),.032);
-  for(const side of [-1,1]){
-   for(let row=0;row<2;row++){
-    const w=row?2.28:2.078,y=row?.553:-.125,z=row?-.317:-.118;
-    const P=(u,t)=>V(side*w*u,y+.044*u*u+.038*sin(PI*t),z+(t-.5)*(.76-.04*u-.158*ss(.927,1,u))+.079*u*u);
-    for(let i=0;i<20;i++)for(let j=0;j<6;j++){
-     let u=i/20,v=(i+1)/20,t=j/6,r=(j+1)/6;
-     const col=i>=18||i===14?scarlet:i===13?navy:j===0?0xeeb65e:i%2?linen:0xfbe0ae;
-     b.face(col,P(u,t),P(v,t),P(v,r));b.face(col,P(u,t),P(v,r),P(u,r));
-     if(!(i%2))b.rod(0xbb924f,P(u,t),P(u,r),.005);
-     if(!j)b.rod(oak,P(u,t),P(v,t),.017);
-     if(j===5||j===4&&i>=9)b.rod(0x875026,P(u,t),P(v,t),.0075)
-    }
-    if(row)for(const [r,h,y0] of [[.234,navy,.643],[.159,cream,.649],[.088,scarlet,.655]]){
-     b.cyl(h,side*1.131,y0-.037,-.287,r,.008,r)
-    }
-   }
-   for(const z of [-.366,.103]){
-    b.rod(oak,V(1.67*side,-.089,z),V(1.73*side,.595,z-.182),.029);
-    b.rod(oak,V(.115*side,.11,z),V(.398*side,.57,z-.182),.024);
-    b.rod(iron,V(1.67*side,-.089,z),V(.398*side,.57,z-.182),.007);
-    b.rod(iron,V(1.73*side,.595,z-.182),V(.23*side,-.126,z),.007);
-    b.rod(iron,V(.123*side,-.11,z-.06),V(.471*side,-.441,z+.028),.026)
-   }
-   b.add(ball,navy,.47*side,-.42,-.146,.135,.116,1.00);
-   b.add(ball,brass,.47*side,-.401,-.146,.137,.068,.985);
-   b.add(ball,navy,.47*side,-.365,-.146,.122,.065,.901);
-   b.rod(iron,V(.47*side,-.369,.525),V(.096*side,-.083,.37),.022);
-   b.rod(iron,V(.47*side,-.369,-.69),V(.096*side,-.083,-.528),.022);
-   b.add(ball,linen,side*.326,.064,1.204,.494,.032,.278);
-   b.add(ball,scarlet,side*.356,.066,1.338,.408,.036,.112);
-   b.rod(iron,V(0,.424,1.25),V(side*.641,.07,1.237),.007)
-  }
-  b.add(ball,scarlet,0,.253,1.26,.034,.307,.214);
-  b.add(ball,cream,0,.327,1.305,.037,.071,.169);
-  b.add(ball,navy,0,.327,1.307,.039,.039,.167);
-  b.done(root,metal,true).receiveShadow=false;const prop=rotor(root,-1.162,.406);
-  return {root,prop}
  }
  function submersible(){
   const root=group(),b=new Batch(),glass=0x174c53;
@@ -4715,16 +6063,17 @@ function makeDomainView(){
   }
   return {root,update}
  }
- let plane=null,sub=null,under=null;
+ const show=makeFlightView();let plane=null,sub=null,under=null;
  const shot=new T.PerspectiveCamera();
  return (a,dt)=>{
   const flying=a?.kind==='air',diving=a?.kind==='dive';
-  if(flying&&!plane)plane=scout();
-  if(diving&&!sub){sub=submersible();under=riverbed()}
-  if(plane)plane.root.visible=flying;
+  if(a?.v4&&a.swimmer&&!under)under=riverbed();
+  if(flying&&!a.v4&&!plane)plane=buildScout();
+  if(diving&&!sub){sub=submersible();under ||= riverbed()}
+  if(plane)plane.root.visible=flying&&!a?.v4;
   if(sub)sub.root.visible=diving;
   if(under)under.root.visible=false;
-  if(!a)return;
+  show(a,under);if(!a||a.v4)return;
   const craft=flying?plane:sub,t=S.t/60;
   const blend=ss(0,1.09,a.age)*(1-ss(0,1,a.dock));
   const narrow=ss(1.24,.39,camera.aspect);
@@ -4839,12 +6188,20 @@ function panel(){
   const locked=wantsDeck(),reserves=S.ships.filter(b=>b.reserve&&K.active(b)&&K.dist(b,p)<20&&K.visible(p,b));
   function wantsDeck(){return !!(S.hw||S.walk.below||S.job||p.grounded||S.walk.dest||S.walk.ladder||p.sunk)}
   if(S.expedition)h+=row(button('Recall to '+p.name,'recall','','on'));
-  else h+=row(button(S.walk.below?'Up':'Below','ladder','','on',Voyage.state(S)||p.sunk),button('Floatplane','air','','',locked),button('Dive','dive','','',locked));
+  else h+=row(button(S.walk.below?'Up':'Below','ladder','','on',Voyage.state(S)||p.sunk),button('Floatplane','air','','',locked),button('Sub','dive','','',locked));
   if(!locked&&!S.expedition)for(const b of reserves)h+=row(button('Board '+b.name,'along',b.id));
   h+='<p><small>'+p.name+' · '+Math.round(p.plant.pressure*140)+' psi · '+Math.round(100*p.bilgeWater)+'% bilge · '+S.powder+' powder</small></p>';
   h+=row(button(paused?'Resume':'Pause','pause'),button('Undo','undo'),button(Sound.enabled?'Sound on':'Sound off','sound'));
   h+=row(button('Save','save'),button('Restore','restore','','',!saved),button('Restart','restart'));
-  h+='<p><small>Below deck, stoke for extra steam, pump out water or patch a breach. Launch the experimental floatplane or diving craft from the open deck. Hold arrows to steer and change height. Home returns you to this ship.</small></p>';
+  h+='<p><small>Below deck, stoke for extra steam, pump out water or patch a breach. Take the floatplane from the deck. Throttle, then Lift. Drag on the left to fly or use WASD. Look around on the right. Sight or B looks between the floats. Drop or Space releases a bomb. Align sets another pass. Land on clear water and dive from the floats. Swim with WASD, Q down, E up. Wreck follows the marker. Space uses the highlighted action while swimming. Steer to interrupt. Home returns you to this ship. The survey sub is available separately.</small></p>';
+  const records=S.wrecks.filter(w=>w.salvaged);
+  if(records.length){
+   h+='<h3>RECOVERED LOGS</h3>';
+   for(const w of records){
+    const vessel=S.ships.find(b=>b.id===w.source);
+    if(vessel)h+='<p><b>'+vessel.name+'</b> · '+vessel.sinkDepth.toFixed(1)+' m · +260c</p>'
+   }
+  }
   h+='<h3>RIVER PILOT</h3><p>Choose a heading. The ship travels under steam. Take the wheel to interrupt.</p>';
   h+=row(button('Halfa','route','halfa'),button('Memphis','route','memphis'),button('Plum Point','route','plum'));
   h+=row(button('Great Gate','route','gate'),button('Breach','route','breach','',p.z<9),button('Tabia','route','tabia','',S.boom.hp>0));
@@ -5003,6 +6360,11 @@ function perform(key,id){
  if(key==='pause')return halt();
  if(key==='undo')return undo();
  if(key==='new'){checkpoint();S=K.fresh();freshView();paint();return}
+ if(S.expedition?.v4&&!['log','market','yard'].includes(key)){
+  if(!['view','center','scope'].includes(key))checkpoint();
+  if(key==='view'&&['walk','rail','climb','jump','mount'].includes(S.expedition.mode))return;
+  if(!paused)Flight.act(S,key);paint();return
+ }
  if(key==='view'&&S.expedition)return perform('recall');
  if(key==='view'){viewAs(aboard?2:cam===2?3:-1);return}
  if(key==='log')return togglePanel();
@@ -5016,7 +6378,7 @@ function perform(key,id){
  if(key==='air'||key==='dive'){
    if(w.below||w.ship!==p.id||S.hw||S.job||p.grounded||w.dest){K.say(S,'Return topside · clear the line first');return}
    checkpoint();paused=false;aboard=true;hands.clear();keys.clear();
-   if(!Domains.launch(S,key))K.say(S,'Move to open water');paint();return
+   if(!(key==='air'?Flight.launch(S):Domains.launch(S,key)))K.say(S,'Move to open water');paint();return
  }
  if(key==='ladder'){checkpoint();paused=false;aboard=true;Watch.ladder(S);paint();return}
  if(['stoke','patch','pump'].includes(key)){paused=false;return input(key)}
@@ -5106,7 +6468,12 @@ function paint(){
  let options,hint='',role=aboard?(w.bridge!==null?'PLANK':foot?'DECK':gun?Voyage.guns[w.gun].name.toUpperCase():'HELM'):cam===3?'CHART':'LOOKOUT';
  if(p.sunk){options=[['Undo','undo','active'],['Restart','new']];hint=p.name+' lost';role='SUNK'}
  else if(paused){options=[a,['Undo','undo']];hint='Time stopped';role='PAUSED'}
- else if(S.expedition){
+ else if(S.expedition?.v4){
+   const f=S.expedition,u=f.swimmer,d=Flight.tools(S);
+   options=d.options;hint=d.hint;role=f.phase.toUpperCase();
+   $('place').textContent=u?'Diver':'Scout';$('data').textContent=d.data;
+   $('view').textContent=u?'Face':f.chase?'Cockpit':'Chase'
+ }else if(S.expedition){
    const f=S.expedition;role=f.phase.toUpperCase();$('data').textContent=abs(f.y).toFixed(1)+' m · '+Math.round(f.speed*10)/10+' m/s';
    options=f.returning?[['Returning…','wait']]:[['◀','left'],['▼','descend'],['▲','rise'],['▶','right'],['Home','recall','active']];
    hint=f.returning?'Closing on '+p.name:'Hold arrows · drag to steer'
@@ -5141,12 +6508,12 @@ function paint(){
    if(p.hp<100||p.floodRate||p.engineIntegrity<100||r.fire)options.push([r.repair>0?'Fix…':'Patch',r.repair>0?'wait':'patch']);
    hint=r.repair>0?'Shoring plates · '+Math.ceil(r.repair)+'s':r.fire?'Fire · patch for 18c':p.floodRate?'Leak · patch 18c · '+pc(p.bilgeWater)+' bilge':'Bilge '+pc(p.bilgeWater)+' · wheel '+Math.ceil(p.engineIntegrity)+'%';
  }else if(foot){
-   options=[helm,guns,['Below','ladder']];
+   options=[helm,guns,['Below','ladder']];if(!h&&!p.grounded)options.push(['Plane','air']);
    if(key!=='gun'&&(context||!q||key==='gate'||key==='plum'||key==='yard'))options.push(a);
    if(q&&key!=='yard')options.push(['Trade','market']);
    hint=fine?'WASD move · drag to look · E use':'Left thumb moves · right thumb looks'
  }else{
-   options=[['−','minus','sub'],['Stop','stop'],['+','plus','sub']];
+   options=[['−','minus','sub'],!p.order&&!h&&!S.autopilot&&!p.grounded?['Plane','air']:['Stop','stop'],['+','plus','sub']];
    if(key!=='stop')options.push(a);
    if(key!=='gun')options.push(p.z< -60&&!S.autopilot?['Below','ladder']:guns);
    options.push(walk);
@@ -5173,6 +6540,7 @@ function paint(){
  }
  if(w.below&&!S.expedition&&!paused&&S.log[0]?.t>0&&S.t-S.log[0].t<125&&!w.ladder&&(!gun||/^(Turn |Beyond |No powder|Go up|Aground|Breach|.*disabled|.*hull −|.*wheel −)/.test(S.log[0].msg)))hint=S.log[0].msg;
  $('role').textContent=role;$('news').textContent=hint;
+ $('view').disabled=!!(S.expedition?.v4&&(S.expedition.returning||!['swim','pilot'].includes(S.expedition.mode)));
  drawTools(options);
  if(!pane.hidden)panel()
 }
@@ -5196,11 +6564,18 @@ function pointerRay(x,y){
 }
 function tap(x,y){
  if(paused){halt();return}
+ if(S.expedition?.v4){
+   const a=S.expedition;
+   if(a.mode==='rail')perform('aboard');
+   else if(a.mode==='pilot')perform('center');
+   else if(a.mode==='swim'&&Flight.tools(S).main==='recover')perform('recover');
+   return
+ }
  if(S.expedition||S.walk.ladder)return;
  let hit=pointerRay(x,y),p=player(),w=S.walk;
  let point=ray.ray.intersectPlane(surface,V());
  if(hit){
-  let {key,id}=hit;
+  let {key,id}=hit;if(key==='air')return perform('air');
   if(key==='duel'){
    if(!S.duel?.guards[id]?.hp){if(Boarding.active(S))perform('aim');return}
    return perform('fire',id)
@@ -5260,7 +6635,8 @@ canvas.onpointerdown=e=>{
  if(e.pointerType==='mouse'&&e.button!==0&&e.button!==2)return;
  canvas.setPointerCapture(e.pointerId);const r=canvas.getBoundingClientRect(),x=e.clientX,y=e.clientY;
  let left=x<r.left+r.width*.47,mode='look';
- if(S.expedition)mode='expedition';
+ if(S.expedition?.v4)mode=left&&e.button!==2?'expedition':'glance';
+ else if(S.expedition)mode='expedition';
  else if(!aboard)mode='orbit';
  else if(left&&e.pointerType!=='mouse'&&S.walk.mode!=='gun')mode=moves()?'move':'turn';
  else if(e.pointerType==='mouse'&&S.walk.mode==='helm'&&y>r.top+r.height*.49&&e.button===0)mode='turn';
@@ -5278,7 +6654,11 @@ canvas.onpointermove=e=>{
  if(!v.drag&&hypot(v.dx,v.dy)<5)return;
  if(!v.drag&&v.mode==='turn')checkpoint();
  v.drag=true;
- if(v.mode==='orbit'){
+ if(v.mode==='glance'&&S.expedition?.v4){
+  const a=S.expedition,u=a.swimmer,sens=2.84/max(263,min(canvas.clientWidth,canvas.clientHeight));
+  if(u){u.orient=0;u.yaw=K.wrap(u.yaw+dx*sens);u.pitch=clamp(u.pitch-dy*sens,-1.48,1.48)}
+  else{a.look=clamp(a.look+dx*sens,-2.77,2.77);a.tilt=clamp(a.tilt-dy*sens,-1.12,1.32)}
+ }else if(v.mode==='orbit'){
   if(cam===2)goal.side-=dx*.006;
   else goal.az-=dx*.006;
   goal.el=clamp(goal.el+dy*.006,.07,1.52)
@@ -5305,6 +6685,12 @@ window.addEventListener('keydown',e=>{
  if(k==='escape'){if(!pane.hidden)togglePanel(false);else if(!aboard)viewAs(-1);else perform('walk');return}
  if(k==='l'){togglePanel();return}
  if(k==='e'&&!pane.hidden){togglePanel(false);return}
+ if(S.expedition?.v4){
+  if(['w','s','a','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)||S.expedition.swimmer&&['e','q'].includes(k))return;
+  const action={' ':S.expedition.swimmer?'near':'fire',e:'near',v:'view',p:'pause',z:'undo',x:'land',g:'swim',b:'scope',r:'lineup',t:'thrust',f:'rotate',enter:'near'}[k];
+  if(action)perform(action);return
+ }
+ if(k==='i'){perform('air');return}
  if(k===' '){perform('fire');return}
  if(!S.expedition&&/^[1-4]$/.test(k)){viewAs([-1,0,2,3][+k-1]);return}
  const a={b:'ladder',c:'guard',f:'walk',g:'gun',t:'helm',v:'view',h:'line',p:'pause',z:'undo',e:'near',q:'market',r:'next'}[k];
@@ -5319,7 +6705,7 @@ window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 function suspend(){axisHands.clear();keys.clear();hands.clear();carry=0;lastTime=0;pinch=0;if(S.t>60)paused=true;paint()}
 window.addEventListener('blur',suspend);
 document.addEventListener('visibilitychange',()=>{hidden=document.hidden;if(hidden)suspend();lastTime=0});
-const axes={left:[-1,0],right:[1,0],rise:[0,1],descend:[0,-1]},axisHands=new Map();
+const axes={left:[-1,0],right:[1,0],rise:[0,1],descend:[0,-1],upWater:[0,0,1],downWater:[0,0,-1],forward:[0,1]},axisHands=new Map();
 toolsBar.addEventListener('pointerdown',e=>{
  const k=e.target.dataset.do;
  if(!axes[k])return;
@@ -5331,9 +6717,10 @@ function control(){
  let x=held('d','arrowright')-held('a','arrowleft'),y=held('w','arrowup')-held('s','arrowdown');
  let helm=0,f=0,r=0,look=0,tilt=0;
  if(S.expedition){
-   for(let v of hands.values())if(v.drag){x+=v.dx/57;y-=v.dy/57}
-   for(let [a,b] of axisHands.values()){x+=a;y+=b}
-   return {helm:clamp(x,-1,1),f:clamp(y,-1,1)}
+   let rise=+keys.has('e')-+keys.has('q');
+   for(let v of hands.values())if(v.drag&&v.mode==='expedition'){x+=v.dx/57;y-=v.dy/57}
+   for(let [a,b,z=0] of axisHands.values()){x+=a;y+=b;rise+=z}
+   return {helm:clamp(x,-1,1),f:clamp(y,-1,1),rise:clamp(rise,-1,1)}
  }
  if(moves()){r=x;f=y}
  else if(S.walk.mode==='helm')helm=x;
@@ -5358,6 +6745,12 @@ function animate(ms=performance.now()){
  let elapsed=lastTime?clamp((ms-lastTime)/1000,.001,.25):1/60;lastTime=ms;
  if(hidden)return;
  frameBudget(elapsed);let t=paused?0:elapsed;
+ const pilot=S.expedition;
+ if(pilot?.v4&&pilot.mode==='pilot'&&pilot.airborne&&!pilot.land&&!pilot.drops.length){
+   const si=Flight.sight(S,pilot);
+   if(si&&si.ready&&pilot.ammo)t*=.34;
+   else if(pilot.flash>2.76)t*=.54
+ }
  carry+=t;const ctrl=control();
  while(carry+1e-8>=K.dt){K.stepKernel(S,ctrl.helm,ctrl);carry-=K.dt}
  clock+=t;
