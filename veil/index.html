@@ -454,6 +454,15 @@ tube(powerG,turq,-214.7,17.8,-11.9,1.62,7.5)
 plate(powerG,steel,-217,23,19,7,7,10,2)
 const switchTab=group(powerG);switchTab.position.set(-217,23,23);cyl(switchTab,amber,0,0,4,2.7,8)
 const driveTint=mat(0x3b3e38,.36,.31)
+// Cam and hydraulic versions use a deeper removable side cover.
+const riser=group(shellG)
+for(let k of [-1,1]){
+ plate(riser,iron,-120,k*18,43.8,197,3,13.8,1.4)
+ plate(riser,porcelain,-121,k*18,48.1,191,3.8,2.3,1.5)
+}
+plate(riser,chitin,-223,0,41,4,29,28,1.75)
+plate(riser,iron,-128,1,55,6,30,3,2)
+const stem=plate(thumbPad,ink,0,-11,36,8,6,14,2)
 
 function arms(I,O,x,y,a,b,z=36){
  upright(I,-11,33,z,2.25,champ);link(amber,I,-11,x,y,z,3.6,2)
@@ -637,6 +646,7 @@ function mechanisms(){
  let u=50*t,I=-123+(reverse.includes(id)?50-u:u),D=ratio[id]*u,O=-127+D
  slide.position.x=motorSlide.position.x=I;switchTab.rotation.y=(reverse.includes(id)?-1:1)*dir*.45;
  let m=show===0,core=show===2
+ let deep=id===3||id===4,lift=deep?9.5:0;riser.visible=deep;panel.position.z=motifs.position.z=thumbPad.position.z=6+lift;starDial.position.z=51.65+lift;stem.visible=deep;push.position.z=5+lift
  cut=show===1
  shellG.visible=m;frame.visible=show!==3;torch.visible=!cut&&show!==3;powerG.visible=motor&&show!==3
  tailCap.visible=m;handG.visible=!motor&&show!==3;motorG.visible=motor&&show!==3;slide.visible=show!==3
@@ -871,7 +881,7 @@ function batch(g,stop=[]){
   mesh(g,a,m)
  })
 }
-batch(shellG,[powerBox,noseG,starDial,herald]);[noseG,herald,frame,floorDisc,cask,figure].forEach(g=>batch(g))
+batch(shellG,[powerBox,noseG,starDial,herald,panel,motifs,riser]);[noseG,herald,panel,frame,floorDisc,cask,figure].forEach(g=>batch(g))
 let veils=new Map()
 function reveal(g,q){
  if(!veils.has(g)){
@@ -1012,9 +1022,9 @@ canvas.onpointerdown=e=>{
  canvas.setPointerCapture(e.pointerId);touches.set(e.pointerId,[e.clientX,e.clientY])
  if(anim)anim.free=true
  if(touches.size>1){dragStart=null;return}
- let [x,y]=point(V(slide.position.x,-11,51))
+ let top=45+thumbPad.position.z;let [x,y]=point(V(slide.position.x,-11,top))
  if(!motor&&!$('travel').disabled&&Math.hypot(x-e.offsetX,y-e.offsetY)<23){
- let [a,b]=point(V(-123,-11,51)),[c,d]=point(V(-73,-11,51))
+ let [a,b]=point(V(-123,-11,top)),[c,d]=point(V(-73,-11,top))
  if(Math.hypot(c-a,d-b)>20){dir=0;dragStart=[e.clientX,e.clientY,t,c-a,d-b]}
  }
 }
