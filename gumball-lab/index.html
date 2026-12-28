@@ -139,11 +139,18 @@ header .row{flex:none}header .row button{flex:none}#help{padding:0}
 @media(max-width:410px){#results table{font-size:13px}#results td:last-child{font-size:11.5px}#results{padding:10px}#scores td:first-child{width:35%}}
 @media(max-height:730px){#results{padding:9px}#results h2{font-size:18px}#results .eyebrow{display:none}#results p{font-size:12px;margin:6px 0}#results td,#results th{padding:4px 2px}#results #legend{font-size:12px}}
 @media(max-width:360px){nav select{font-size:12px}#results table{font-size:12px}#aux button{font-size:12px}#mix{padding:0 2px}}
+#feedControls{position:absolute;left:10px;top:9px;display:grid;justify-items:start;gap:6px;max-width:75%}
+#feedControls #status{position:static;max-width:100%}
+#lifters{padding:0 10px;font-size:13px;min-height:36px;box-shadow:0 1px 4px #0002}
+#lifters[aria-pressed=true]{background:#12534f;color:white;border-color:#418481}
+#lifters:before{content:'';display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:10px;background:#9fb4bf}
+#lifters[aria-pressed=true]:before{background:#90ffdc}
+@media(max-width:455px){#lifters{font-size:11px;min-height:34px;padding:0 7px}#feedControls{left:6px}}
 </style></head>
 <body><main id="lab">
 <header><nav><span id="brand">GUMBALL LAB</span><button id="prev" aria-label="Previous mechanism">‹</button><select id="pick" aria-label="Mechanism"></select><button id="next" aria-label="Next mechanism">›</button></nav>
 <div class="row"><button id="compare">Compare</button><button id="help" aria-label="Help">?</button></div></header>
-<section id="stage"><div id="wait">Loading physics…</div><canvas aria-label="Interactive hopper. Drag the background to orbit."></canvas><div id="tools"><button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomOut" aria-label="Zoom out">−</button><button id="home" aria-label="Reset camera">⌂</button><button id="xray" aria-pressed="false">X-ray</button><button id="focus">Gate</button></div><button id="status" hidden></button><div id="gesture"></div></section>
+<section id="stage"><div id="wait">Loading physics…</div><canvas aria-label="Interactive hopper. Drag the background to orbit."></canvas><div id="tools"><button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomOut" aria-label="Zoom out">−</button><button id="home" aria-label="Reset camera">⌂</button><button id="xray" aria-pressed="false">X-ray</button><button id="focus">Gate</button></div><div id="feedControls"><button id="status" hidden></button><button id="lifters" aria-pressed="true">Lifters on</button></div><div id="gesture"></div></section>
 <aside>
 <div id="intro"><div class="eyebrow" id="idtag"></div><h1></h1><p id="summary"></p></div>
 <div id="stats"><div><small>In rig</small><b id="loaded">0</b></div><div><small>Single</small><b id="single">0</b></div><div><small>Multi</small><b id="multi">0</b></div><div><small>Empty</small><b id="empty">0</b></div><div><small>Jams</small><b id="jams">0</b></div></div>
@@ -153,12 +160,12 @@ header .row{flex:none}header .row button{flex:none}#help{padding:0}
 <div class="row"><button id="motor">Operate</button><button id="return">Return</button><button id="repeat">Run</button></div></div>
 <div class="row" id="aux"><button id="pause">Pause</button><button id="speed">1×</button><button id="shake">Shake</button><button id="unblock" disabled>Extract</button></div>
 </aside></main>
-<dialog id="mixPanel"><div class="eyebrow">One batch · 100 balls</div><h2>Choose the mix</h2><p>Drag the two outer sizes. The rest are 25 mm. Each color tracks a diameter.</p>
+<dialog id="mixPanel"><div class="eyebrow">One batch · 100 balls</div><h2>Choose the mix</h2><p>Start with 25 mm for a baseline. Add smaller and larger balls to stress the cutoff.</p>
 <div id="strata"></div>
 <label for="small"><i class="a"></i>22 mm <b id="sa"></b></label><input type="range" id="small" min="0" max="100">
 <label><i class="b"></i>25 mm <b id="sb"></b></label>
 <label for="large"><i class="c"></i>28 mm <b id="sc"></b></label><input type="range" id="large" min="0" max="100">
-<div class="row"><button id="standard">All 25 mm</button><button id="mixed">Mixed</button></div>
+<div class="row"><button id="standard">All 25 mm</button><button id="mixed">Mixed sizes</button></div>
 <div class="row"><span id="seed"></span><button id="shuffle">Shuffle</button></div>
 <p>Dump replaces the current load and clears the counters. Keep the same shuffle to repeat the pour.</p>
 <div class="row"><button data-dismiss>Cancel</button><button id="apply">Dump 100</button></div>
@@ -171,10 +178,10 @@ header .row{flex:none}header .row button{flex:none}#help{padding:0}
 <button data-dismiss>Back to lab</button></dialog>
 <dialog id="info"><div class="eyebrow">Operating notes</div><h2 id="label"></h2><p id="how"></p><p id="risk"></p>
 <strong>Drive the mechanism</strong><p>Tap the amber control for one cycle. Hold and release it yourself or drag the stroke slider. Run repeats until a jam or an empty rig. Drag the background to orbit. Pinch to zoom and pan with two fingers.</p>
-<strong>Follow a jam</strong><p>Tap the red warning to inspect the marked ball. Use X-ray, Pause and Step. Try Return or Shake before extracting a ball. A white dot marks a measured contact when available.</p>
+<strong>Feed the stack</strong><p>The two green lifters alternate when the feed tube has space. Switch them off to test gravity alone. Compare uses the current setting. A bridge means the hopper has stopped feeding an empty tube. A pinch happens at a moving part.</p><strong>Follow a jam</strong><p>Tap the red warning to inspect the marked ball. Use X-ray, Pause and Step. Try Return or Shake before extracting a ball. A white dot marks a measured contact when available.</p>
 <strong>Read the counters</strong><p>Single, Multi and Empty count strokes by tray arrivals, including an allowance for settling. Loading a conveyor can take several empty strokes. The Compare panel runs the same pour on all ten from scratch.</p>
 <p id="totals"></p>
-<small>Rigid-body simulation with slowed gravity, prescribed drives and estimated friction. Jams are inferred from pressure, blocked flow or a stalled stroke. Real candy, springs and tolerances need bench testing.</small>
+<small>The hopper uses position-based sphere contacts. Balls enter the rigid-body simulation at the tube. The waiting stack blocks the throat but carries no load from above the transfer point. Gravity is slowed and the drives follow prescribed paths. Jams are inferred from pressure, blocked flow or a stalled stroke. Real candy, springs and tolerances need bench testing.</small>
 <button id="audioToggle">Enable sound</button><button data-dismiss>Back to lab</button></dialog>
 <script>window.addEventListener('error',e=>{let el=document.getElementById('wait');if(el&&!el.hidden)el.textContent='Could not start 3D. Reload with WebGL enabled.'});window.addEventListener('unhandledrejection',()=>{let el=document.getElementById('wait');if(el&&!el.hidden)el.textContent='Loading failed. Check the connection and reload.'})</script>
 <script type="module" id="core">
@@ -227,12 +234,12 @@ class Rig{
  if(init){u.b.setTranslation(vec(x,y,u.z),true);u.b.setRotation(rot,true)}
  u.b.setNextKinematicTranslation(vec(x,y,u.z));u.b.setNextKinematicRotation(rot)
  })}
- guide(x,y,w,h,z=.614){for(let s of [-1,1])this.box(this.frame,x,y,w,h,.08,s<0?'back':'glass',0,s*z)}
- tube(x,base,count=5,width=1.09){
+ guide(x,y,w,h,z=.648){for(let s of [-1,1])this.box(this.frame,x,y,w,h,.08,s<0?'back':'glass',0,s*z)}
+ tube(x,base,count=5,width=1.09){width=max(width,1.196)
  let top=base+count+.18
  for(let s of [-1,1]){
  let X=x+s*(width/2+.076)
- let slots=s===1?this.i===7?[[-1.79,.55]]:this.i===2?[[-.67,-.39],[.38,.62]]:this.i===3?[[.51,.63]]:[]:[]
+ let slots=s===1?this.i===7?[[-1.79,.55]]:this.i===2?[[-.67,-.39],[.425,.675]]:this.i===3?[[.51,.73]]:[]:[]
  let start=base
  for(let [l,h] of slots){
  if(l-start>.02)this.box(this.frame,X,(start+l)/2,.152,l-start,1.2,'metal')
@@ -260,17 +267,17 @@ class Rig{
  let low=-3.65,cx=0,cw=2.55
  const stack=(base,n,width)=>this.tube(0,base,n,width)
  const pin=(y,fn)=>{
- const u=drive(0,0,'Retaining pin',t=>[(y<0?.19:.325)+.61*(1-fn(t)),y])
- disk(u,0,0,.10,1.06);box(u,.59,0,1.18,.19,1.06,'gold');box(F,1.11,y,.45,.45,1.23,'sleeve');this.dot(F,1.11,y,.09,.65);this.dot(u,1.1,0,.066,.56)
+ const u=drive(0,0,'Retaining pin',t=>[(y<0?-.06:.339)+(y<0?.91:.61)*(1-fn(t)),y])
+ disk(u,0,0,.079,1.06,'gold',0,.065);box(u,.59,0,1.18,.15,1.06,'gold',0,0,.065);box(F,1.11,y,.45,.45,1.23,'sleeve');this.dot(F,1.11,y,.09,.65);this.dot(u,1.1,0,.066,.56)
  }
  if(this.i===0){
  this.rate=.72;stack(1.67,4)
- let u=drive(0,0,'Drum',t=>[0,0,-pi*t]),r=1.65,w=.552,b=Math.acos(w/r),outline=[]
+ let u=drive(0,0,'Drum',t=>[0,0,-pi*t]),r=1.65,w=.597,b=Math.acos(w/r),outline=[]
  
  // Long external arc goes around the underside of the wheel.
  outline=[]
- for(let j=0;j<=84;j++){let a=b-(pi+2*b)*j/84;outline.push([r*cos(a),r*sin(a)])}
- for(let j=0;j<=24;j++){let a=pi+j*pi/24;outline.push([w*cos(a),1.132+w*sin(a)])}
+ for(let j=0;j<=84;j++){let a=b-(pi+2*b)*j/84;let bevel=part(j,77,84);outline.push([r*cos(a),r*sin(a)-.37*bevel])}
+ for(let j=0;j<=24;j++){let a=pi+j*pi/24;outline.push([w*cos(a),1.10+w*sin(a)])}
  this.shape(u,null,['profile',outline,1.10],0,0,0,0,'gold')
  for(let k=0;k<84;k++){
  let [x,y]=outline[k],[X,Y]=outline[k+1]
@@ -288,34 +295,42 @@ class Rig{
  if([0,9,18,27].includes(j))this.dot(F,s*1.782*cos(a),1.782*sin(a),.062,.614)}
  this.guide(0,0,3.5,3.4);this.seed=[0,1.105];this.span=4.45
  }else if(this.i===1){
- this.rate=.92;let x=-1.14;this.tube(x,.535,4)
+ this.rate=.92;let x=-1.14;this.tube(x,.595,4)
  let u=drive(x,0,'Shuttle',t=>[x+2.28*t,0])
- for(let s of [-1,1]){box(u,s*1.546,0,2,1.04,1.1,'gold');this.dot(u,s*.83,0,.096,.566);this.dot(u,s*2.22,0,.096,.566)}
+ for(let s of [-1,1]){if(s===1)box(u,s*1.606,0,2,1.16,1.1,'gold')
+ else{
+ const poly=[[-2.606,-.58],[-.606,-.58],[-.606,.214],[-1.22,.58],[-2.606,.58]]
+ this.hull(u,poly);this.shape(u,null,['bevel',poly],0,0,0,0,'gold')
+ };this.dot(u,s*.83,0,.096,.566);this.dot(u,s*2.22,0,.096,.566)}
  for(let s of [-1,1]){
- let X=s*1.14,Y=-s*.623
+ let X=s*1.14,Y=-s*.682
  for(let t of [-1,1]){
- let A=X+t*.57,B=3.43*t
+ let A=X+t*.616,B=3.43*t
  box(F,(A+B)/2,Y,Math.abs(A-B),.18,1.23);this.dot(F,B-t*.16,Y,.054,.633)
  }}
  this.guide(0,0,6.5,1.12);this.seed=[x,.004];this.span=7.87;cx=1.14;low=-2.8
  }else if(this.i===2){
- stack(-1,5);this.max=5;pin(.5,t=>part(t,0,.39));pin(-.535,t=>1-part(t,.58,1));this.seed=[0,.006];low=-2.72;this.span=4.7
+ stack(-1,5);this.max=5;pin(.55,t=>part(t,0,.39));pin(-.535,t=>1-part(t,.58,1));this.seed=[0,.006];low=-2.72;this.span=4.7
  }else if(this.i===3){
- stack(.51,4);pin(.5,t=>part(t,0,.24));let u=drive(-.71,-.51,'Hinged tray',t=>[-.71,-.51,-1.19*part(t,.28,1)])
+ stack(.51,4);pin(.530,t=>part(t,0,.24));let u=drive(-.71,-.51,'Hinged tray',t=>[-.71,-.51,-1.19*part(t,.28,1)])
  box(u,.78,-.086,1.72,.172,1.11,'gold');box(u,1.57,.065,.14,.15,1.11,'gold');box(u,.018,.21,.134,.52,1.1,'gold')
  this.dot(u,0,0,.181,.63);this.dot(u,1.3,-.08,.05,.59)
  this.guide(.3,-.84,3.5,2.7);this.seed=[0,.003];this.ox=.75;this.span=5.57;low=-3.68;cx=1.16;cw=3.42
  }else if(this.i===4){
- this.mode='index';this.rate=.68;let u=drive(0,.55,'Coil',t=>[0,.55,-tau*t,'x']),start=-3.17,pitch=1.75
- let points=[];for(let j=0;j<=154;j++){
- let a=j*tau/50,P=[start+j*pitch/50,-.635*cos(a),-.635*sin(a)]
+ this.mode='index';this.rate=.68;let u=drive(0,.5,'Coil',t=>[0,.5,-tau*t,'x']),start=-3.17,pitch=1.47
+ let points=[];for(let j=0;j<=185;j++){
+ let a=j*tau/50,P=[start+j*pitch/50,-.578*cos(a),-.578*sin(a)]
  points.push(P);if(j){
  this.shape(u,R.ColliderDesc.ball(.073),['hidden'],...P,0,'gold',.31)
  }}
  this.shape(u,null,['coil',points,.069],0,0,0,0,'gold')
- box(F,-.48,-.607,5.73,.214,1.38);box(F,-3.42,.25,.28,2.04,1.45,'dark')
- this.guide(-.51,.384,5.82,1.79,.80);this.dot(F,-3.41,.51,.118,.76)
- this.tube(-2.59,1.31,2,1.18);this.slots=Array.from({length:4},(_,j)=>[start+pitch*(3.5-j),.045]);this.max=4;this.span=9.1;this.top=2.05;low=-2.95;cx=2.85;cw=2.48
+ box(F,-.48,-.607,5.73,.214,1.38)
+ box(F,.467,.912,3.627,.167,.39,'metal')
+ box(F,2.478,.912,.40,.167,1.43,'rim');box(F,-3.42,.25,.28,2.04,1.45,'dark')
+ this.guide(-.39,.41,6.1,2.15,.706)
+ box(F,3.78,-.14,.15,2.7,1.55,'rim')
+ this.guide(3.06,-.46,1.46,3.55,.81);this.dot(F,-3.41,.51,.118,.76)
+ this.tube(-2.48,1.51,2,1.27);this.slots=Array.from({length:4},(_,j)=>[start+pitch*(3.5-j),.045]);this.max=4;this.span=9.1;this.top=2.05;low=-2.95;cx=2.98;cw=2.45
  }else if(this.i===5){
  this.rate=.74;let a=-.248;let y=x=>-.518+Math.tan(a)*x
  let u=drive(0,0,'Lift',t=>[0,2.58*t])
@@ -323,11 +338,11 @@ class Rig{
  for(let Y of [-1,-2.92])this.dot(u,0,Y,.11,.57)
  box(F,-2.86,y(-2.86)-.104,4.68,.2,1.18,'metal',a)
  box(F,1.48,2.58+y(1.48)-.101,1.82,.2,1.18,'metal',a)
- box(F,.668,-.82,.19,5.44,1.18);box(F,-.65,-2.03,.17,3,1.16)
+ box(F,.688,-.82,.19,5.44,1.18);box(F,-.65,-2.03,.17,3,1.16)
  box(F,-5.16,1.36,.18,1.38,1.18)
  this.guide(-1.36,1.15,7.4,4.73)
- this.tube(-4.445,1.743,2,1.21)
- box(F,-2.15,1.166,3.48,.112,1.16,'metal',a)
+ this.tube(-4.445,1.83,2,1.21)
+ box(F,-2.15,1.248,3.48,.112,1.16,'metal',a)
  this.slots=Array.from({length:5},(_,j)=>[-j*1.053,y(-j*1.053)+.57]);this.max=5;this.span=10.1;this.ox=-.8;this.top=3.95;low=-3.58;cx=4.19;cw=3.94;this.ox=.36;this.span=12.15
  }else if(this.i===6){
  this.mode='index';this.rate=.83
@@ -359,25 +374,29 @@ class Rig{
  }else if(this.i===8){
  stack(.22,4)
  for(let s of [-1,1]){
- let u=this.slider(s*.458,-.31,'Spring lip',d=>-215-d*365,.24,s)
+ let u=this.slider(s*.458,-.31,'Spring lip',d=>-275-d*445,.24,s)
  disk(u,0,0,.103,1.09,'gold');box(u,s*.197,0,.397,.195,1.04,'gold')
  box(F,s*1,-.31,.249,.48,1.22,'sleeve');this.dot(F,s*1,-.31,.08,.637)}
  let u=drive(0,-.6,'Pull pad',t=>[0,-.574-1.25*part(t,.09,.78)])
  this.pad=u;this.shape(u,null,['pad'],0,0,0,0,'gold')
  this.guide(0,-.31,1.59,1.15);this.seed=[0,.082];this.span=4.5;low=-3.2
  }else{
- let X=1.68;this.rate=.62;let u=drive(X,0,'Ram',t=>[X,1.393-1.47*part(t,.52,1)])
+ let X=1.68;this.rate=.62;let u=drive(X,0,'Ram',t=>[X,1.54-1.62*part(t,.52,1)])
  box(u,-.095,0,.784,1.735,1.09,'gold');this.dot(u,-.094,-.51,.125,.574)
  box(u,-.095,1.725,.312,2.23,.79,'metal')
  box(F,X-.09,2.39,1.14,.48,1.28,'sleeve')
  for(let s of [-1,1])this.dot(F,X-.09+s*.369,2.39,.106,.68)
- box(F,.327,-.618,1.638,.205,1.17);box(F,.872,.656,.513,.193,1.17);box(F,2.274,.188,.147,.757,1.16)
- this.tube(.01,.56,2,1.122)
+ box(F,.327,-.618,1.638,.205,1.17);box(F,.931,.742,.443,.165,1.17);box(F,2.349,.188,.147,.757,1.16)
+ this.tube(.01,.662,2,1.215)
+ let guard=drive(.737,0,'Stop gate',t=>[.737,.18+.64*part(t,0,.096)])
+ disk(guard,0,0,.105,1.03,'gold')
+ box(guard,0,.25,.2,.50,1.03,'gold')
+ this.dot(guard,0,0,.063,.55)
  let catchU=drive(X,-.604,'Catch',t=>[X-.253+.93*part(t,.39,.52),-.604])
  this.catch=catchU
  disk(catchU,0,0,.092,1.09);box(catchU,.592,0,1.188,.18,1.07,'gold')
- let f=drive(0,0,'Follower',t=>[-.61+1.68*part(t,.03,.39),0])
- box(f,-.816,0,1.831,.94,1.08,'gold');this.follow=f
+ let f=drive(0,0,'Follower',t=>[-.832+1.816*part(t,.098,.39),0])
+ box(f,-.816,-.039,1.831,.92,1.08,'gold');this.follow=f
  box(F,-2.61,0,.18,1.23,1.21)
  this.guide(.415,0,3.92,1.165);
 this.max=5;this.span=8.2;this.top=3.53;low=-3.11;cx=X
@@ -400,7 +419,7 @@ this.max=5;this.span=8.2;this.top=3.53;low=-3.11;cx=X
  this.hx=x+bias;this.rim=top+8.27;this.top=this.rim+.5
  let w=width/2
  let section=(x,y,w,d)=>[[x-w,y,-d],[x+w,y,-d],[x+w,y,d],[x-w,y,d]]
- let a=section(x,top,w,.574),b=section(x+bias,top+3.31,3.45,2.64),c=section(x+bias,this.rim,3.45,2.64)
+ let a=section(x,top,w,.608),b=section(x+bias,top+3.31,3.45,2.64),c=section(x+bias,this.rim,3.45,2.64)
  this.edges=[a,b,c]
  for(let [A,B] of [[a,b],[b,c]])for(let j=0;j<4;j++){
  let k=(j+1)%4,poly=[A[j],A[k],B[k],B[j]],off=[[0,-.09],[.09,0],[0,.09],[-.09,0]][j]
@@ -409,6 +428,14 @@ this.max=5;this.span=8.2;this.top=3.53;low=-3.11;cx=X
  this.plates.push(poly)
  }
  this.baseTop=top
+ this.upTick=this.hungry=this.cam=this.liftL=this.liftR=this.quiet=this.bounceUntil=0
+ this.assist=true;this.bulk=[];this.pairs=new Uint8Array(10000)
+ for(let sign of [-1,1]){
+ let u=this.drive(x,top,'Lifter',()=>[x+sign*(w+.118),top+(sign<0?this.liftL:this.liftR)])
+ this.shape(u,null,['round',.115,1.52],0,-.115,0,0,'mint',0,qx(pi/2))
+ this.shape(u,null,['box',.226,1.54,1.5],0,-.88,0,0,'mint')
+ this.dot(u,0,-.115,.064,.79)
+ }
  }
  dump(small,large,seed=43){
  this.recipe=[small,100-small-large,large];this.seedNum=seed
@@ -425,10 +452,113 @@ this.max=5;this.span=8.2;this.top=3.53;low=-3.11;cx=X
  pour(){
  while(this.queue.length&&this.queue[0].at<=this.time-this.started){
  let {d,x,z}=this.queue[0]
- if(!this.ball(x,this.rim+.42,d,z))break
+ if(!this.scatter(x,this.rim+.42,d,z))break
  this.queue.shift();this.poured++;this.lastDrop=this.time
  }}
 
+ // Position-based sphere contacts above the feed tube. Units are 25 mm.
+ scatter(x,y,d,z){
+ let r=d/50
+ if(this.bulk.some(p=>(p.x-x)**2+(p.z-z)**2+(p.y-y)**2<(r+p.r)**2))return false
+ let p={x,y,z,d,r,inv:1/(8*r*r*r),vx:0,vy:0,vz:0,bulk:true}
+ p.b={translation:()=>p}
+ this.bulk.push(p)
+ return true
+ }
+ supply(){
+ if(++this.upTick%2)return
+ const h=.02,list=this.bulk,N=list.length
+ let {top:Y,x:X,width}=this.inlet,W=width/2,Z=.608
+ let highest=null
+ for(let b of this.balls){
+ if(!b.done&&b.p&&b.p.y>Y-1.75&&(!highest||b.p.y>highest.p.y))highest=b
+ }
+ let gap=!highest||highest.p.y+highest.r<Y-.17
+ if(!gap)this.hungry=0
+ else if(N)this.hungry+=h
+ let engaged=this.assist&&N&&this.hungry>.22
+ if(engaged||this.cam>0){
+ this.cam+=h*1.27
+ if(this.cam>=1)this.cam=0
+ }
+ const a=this.cam*2*pi
+ this.liftL=1.51*Math.pow(max(0,sin(a)),2)
+ this.liftR=1.51*Math.pow(min(0,sin(a)),2)
+ if(!N)return
+ if(!this.cam&&!gap&&!this.queue.length&&this.time-this.lastDrop>1.3&&this.time>this.bounceUntil&&this.quiet>30)return
+ const lx=(3.45-W-(this.hx-X))/3.31,rx=(3.45-W+(this.hx-X))/3.31,sz=(2.64-Z)/3.31
+ const al=Math.sqrt(1+lx*lx),ar=Math.sqrt(1+rx*rx),az=Math.sqrt(1+sz*sz)
+ for(let p of list){
+ p.ax=p.x;p.ay=p.y;p.az=p.z
+ p.x+=p.vx*h;p.y+=(p.vy-32*h)*h;p.z+=p.vz*h
+ }
+ // Cache broad-phase candidates for the constraint iterations.
+ let pairs=this.pairs,n=0
+ for(let i=0;i<N;i++){
+ let p=list[i]
+ for(let j=0;j<i;j++){
+ let q=list[j],dy=p.y-q.y
+ if(dy>1.56||dy< -1.56)continue
+ let dx=p.x-q.x,dz=p.z-q.z
+ if(dx*dx+dy*dy+dz*dz<2.45){pairs[n++]=i;pairs[n++]=j}
+ }}
+ for(let k=0;k<6;k++){
+ for(let j=0;j<n;j+=2){
+ let p=list[pairs[j]],q=list[pairs[j+1]],dx=p.x-q.x,dy=p.y-q.y,dz=p.z-q.z,rr=p.r+q.r,f=dx*dx+dy*dy+dz*dz
+ if(f>=rr*rr||!f)continue
+ let s=(rr/Math.sqrt(f)-1)/(p.inv+q.inv),m=s*p.inv,t=s*q.inv
+ p.x+=dx*m;p.y+=dy*m;p.z+=dz*m
+ q.x-=dx*t;q.y-=dy*t;q.z-=dz*t
+ }
+ for(let p of list){
+ let x=p.x-X,y=p.y-Y,z=p.z,r=p.r
+ if(y<4.1){
+ // Signed distance to each sloped face and the round lip at its foot.
+ for(let j=0;j<4;j++){
+ let sign=(j&1)?1:-1,u=(j<2?x:z)*sign,edge=j<2?W:Z,b=j===0?lx:j===1?rx:sz,g=j===0?al:j===1?ar:az
+ let l=u-edge
+ if(y<=0)u=min(u,edge-r)
+ else if(y+b*l>0){
+ let correction=(l-y*b+r*g)/(g*g)
+ if(correction>0){u-=correction;y+=b*correction}
+ }else if(y*y+l*l<r*r){
+ let ratio=r/Math.sqrt(l*l+y*y)
+ u=edge+l*ratio;y*=ratio
+ }
+ if(j<2)x=u*sign;else z=u*sign
+ }
+ // Opposed cam-driven lifters. A ball can ride either one or roll into the opening.
+ if(this.cam&&y<2.4){
+ for(let sign of [-1,1]){
+ let L=sign<0?this.liftL:this.liftR
+ if(!L)continue
+ let dx=x-sign*(W+.118),dy=max(0,y-L+.115),dz=z-limit(z,-.75,.75),f=dx*dx+dy*dy+dz*dz
+ if(f>0&&f<(r+.115)**2){let v=(r+.115)/Math.sqrt(f)-1;x+=dx*v;y+=dy*v;z+=dz*v}
+ }}
+ if(highest&&y<1.55){
+ let q=highest.p,dy=y+Y-q.y,dx=x+X-q.x,dz=z-q.z,R=r+highest.r
+ if(dx*dx+dz*dz<R*R&&dy<R)y=max(y,q.y-Y+Math.sqrt(R*R-dx*dx-dz*dz))
+ }
+ }
+ p.x=limit(x+X,this.hx-3.45+r,this.hx+3.45-r);p.y=y+Y;p.z=limit(z,-2.64+r,2.64-r)
+ }}
+ let motion=0
+ for(let p of list){
+ p.vx=limit((p.x-p.ax)*47,-10,10);p.vy=limit((p.y-p.ay)*49,-22,10);p.vz=limit((p.z-p.az)*47,-10,10)
+ motion=max(motion,Math.abs(p.vx)+Math.abs(p.vy)+Math.abs(p.vz))
+ }
+ this.quiet=motion<.24?this.quiet+1:0
+ if(gap||this.cam)this.quiet=0
+ let bottom=list[0]
+ for(let p of list)if(p.y<bottom.y)bottom=p
+ if(bottom.y<=Y-.075&&this.ball(bottom.x,bottom.y,bottom.d,bottom.z)){
+ this.balls[this.balls.length-1].b.setLinvel(vec(bottom.vx,bottom.vy,bottom.vz),true)
+ list.splice(list.indexOf(bottom),1);this.hungry=0;this.quiet=0
+ if(this.jam?.kind==='bridge')this.jam=null
+ }else if(!this.balls.some(o=>!o.done)&&this.hungry>(this.assist?4:.95)&&!this.jam){
+ this.flag({kind:'bridge',o:bottom,label:'Hopper bridge'})
+ }
+ }
  ball(x,y,d,z){
  const r=d/50
  if(this.balls.some(o=>{let p=o.b.translation();return Math.hypot(p.x-x,p.y-y,p.z-z)<r+o.r}))return false
@@ -436,13 +566,14 @@ this.max=5;this.span=8.2;this.top=3.53;low=-3.11;cx=X
  let c=this.world.createCollider(R.ColliderDesc.ball(r).setMass((2*r)**3).setFriction(.17).setRestitution(.078).setCollisionGroups(0x00020003),b)
  let o={b,r,c,d,id:++this.seq,born:this.time,rest:0,done:false};this.balls.push(o);this.serial++;return true
  }
- stock(){return this.balls.filter(o=>!o.done)}
- remove(o){this.world.removeRigidBody(o.b);this.balls.splice(this.balls.indexOf(o),1);if(this.grip===o)this.grip=null;if(this.jam?.o===o)this.jam=null}
+ stock(){return this.balls.filter(o=>!o.done).concat(this.bulk)}
+ remove(o){if(o.bulk){this.bulk.splice(this.bulk.indexOf(o),1);this.hungry=0;this.jam=null;this.quiet=0;return}this.world.removeRigidBody(o.b);this.balls.splice(this.balls.indexOf(o),1);if(this.grip===o)this.grip=null;if(this.jam?.o===o)this.jam=null}
  clearTray(){this.balls.filter(o=>o.done).forEach(o=>this.remove(o))}
  extract(){if(this.jam){this.remove(this.jam.o);this.extracted++;this.stall=0;this.auto=null;this.ret();this.wake()}}
  wake(){this.still=0;for(let o of this.balls)o.b.wakeUp()}
  shake(){this.wake();this.jam=null;this.shakeCount++
- for(let o of this.stock()){let p=o.b.translation(),s=o.id*5.37+this.shakeCount
+ for(let o of this.stock()){let p=o.b.translation(),s=(o.bulk?o.x+o.z:o.id)*5.37+this.shakeCount
+ if(o.bulk){o.vx+=cos(s)*3.2;o.vy+=4.8+2.2*sin(s);o.vz+=sin(s)*2.44;this.quiet=this.hungry=0;this.bounceUntil=this.time+1;continue}
  let f=p.y>this.inlet.top?1:.35
  o.b.applyImpulse(vec(cos(s)*2*f,(2.5+1.25*sin(s))*f,sin(s)*1.42*f),true)}}
  start(){
@@ -467,7 +598,7 @@ this.max=5;this.span=8.2;this.top=3.53;low=-3.11;cx=X
  progress(){return this.mode==='index'?this.phase-Math.max(0,Math.ceil(this.phase-1e-6)-1):this.phase}
  step(){
  this.time+=dt;this.hit*=.9
- this.pour()
+ this.pour();this.supply()
  const stroke=this.target-this.phase,dir=Math.sign(stroke)
  let blocked=this.jam?.kind==='pinch'&&this.jam.dir===dir
  if(this.jam?.kind==='pinch'&&dir&&this.jam.dir!==dir)this.jam=null
@@ -488,17 +619,22 @@ this.max=5;this.span=8.2;this.top=3.53;low=-3.11;cx=X
  if(v&&!this.lastV)this.wake();this.lastV=v;this.joints.forEach(f=>f(this.phase))
  this.forces.forEach(f=>f())
  if(this.pad){
- if(v>0&&this.phase<.11&&!this.grip)this.grip=this.stock().find(o=>Math.abs(o.b.translation().y-.08)<.19)
+ if(v>0&&this.phase<.11&&!this.grip)this.grip=this.balls.find(o=>!o.done&&Math.abs(o.b.translation().y-.08)<.19)
  if(this.phase>.78||this.phase<.01)this.grip=null
  if(this.grip){let b=this.grip.b,p=b.translation(),vel=b.linvel()
  let y=.08-1.25*part(this.phase,.09,.78)
- b.applyImpulse(vec(-p.x*.92-vel.x*.16,limit((y-p.y)*26-vel.y*.64,-4.2,4.2),-p.z*.6),true)}
+ b.applyImpulse(vec(-p.x*.92-vel.x*.16,limit((y-p.y)*32-vel.y*.72,-8.3,8.3),-p.z*.6),true)}
+ }
+ if(this.pad)for(let o of this.balls){
+ let p=o.b.translation(),v=o.b.linvel()
+ if(p.y>.32&&v.y<0)o.b.addForce(vec(0,-v.y*10,0),true)
  }
  this.world.step()
+ if(this.pad)for(let o of this.balls)o.b.resetForces(false)
  this.detect(v,prev)
  }
  detect(v){
- let y0=this.inlet.top,lead=null,head=null,held=null
+ let y0=this.inlet.top+.75,lead=null,head=null,held=null
  for(let o of [...this.balls]){
  let p=o.b.translation();o.p=p
  if(p.y<this.floor-1.1||Math.abs(p.x)>10||Math.abs(p.z)>4){if(!o.done)this.lost++;this.remove(o);continue}
@@ -521,14 +657,14 @@ this.max=5;this.span=8.2;this.top=3.53;low=-3.11;cx=X
  depth=Math.max(depth,-m.contactDist(k))
  }})})
  o.touch=touch;o.contact=point;o.depth=depth;o.imp=strong
- o.pressure=touch&&(depth>.037||strong>11)?(o.pressure||0)+1:0
+ o.pressure=touch&&((depth>.037||strong>11)&&speed<.45||depth>.064)?(o.pressure||0)+1:0
  if(v&&touch&&(o.pressure>=5||depth>.091)&&this.mode!=='brake')held={kind:'pinch',dir:Math.sign(v),o,point,label:touch+' pinch'}
  }
  this.lead=lead;this.head=head
- if(this.jam?.kind==='bridge'&&(lead||!head||head.rest<.1))this.jam=null
+ 
  if(this.jam?.kind==='stall'&&this.jam.o.rest===0)this.jam=null
  if(held)this.flag(held)
- if(!lead&&head&&head.rest>.65&&!this.jam)this.flag({kind:'bridge',o:head,label:head.r*2>this.inlet.width?'Oversize at neck':'Hopper bridge'})
+ if(!lead&&head&&head.rest>1.4&&!this.jam)this.flag({kind:'bridge',o:head,label:head.r*2>this.inlet.width?'Oversize at neck':'Hopper bridge'})
  this.watch()
  }
  flag(j){if(!this.jam){this.stats.jams++;this.jam=j}}
@@ -570,10 +706,10 @@ function summary(r){
  let s=r.stats
  return {i:r.i,loaded:r.poured,left:r.stock().length,total:r.sold,lost:r.lost,jam:r.jam?.label||'',...s,n:r.history.map(o=>o.n)}
 }
-function trial(i,small,big,seed,limit,report=()=>{}){
+function trial(i,small,big,seed,limit,report=()=>{},assist=true){
  const r=new Rig(i,false)
  try{
- r.dump(small,big,seed)
+ r.assist=!!assist;r.dump(small,big,seed)
  for(let k=0;k<420||r.queue.length&&k<850;k++)r.step()
  report(summary(r))
  for(let j=0;j<limit&&r.stock().length&&!r.jam;j++){
@@ -647,6 +783,9 @@ function item(parent,o){
  let g
  if(kind==='box')g=boxGeo(a,b,d)
  if(kind==='round')g=cyl(a,b)
+ if(kind==='bevel'){
+ const shape=new T.Shape(a.map(v=>new T.Vector2(...v)));shape.closePath()
+ g=geom('chamfer',()=>new T.ExtrudeGeometry(shape,{depth:1.066,bevelThickness:.017,bevelSize:.011,bevelSegments:2}).translate(0,0,-.533))}
  if(kind==='profile'){
  let sh=new T.Shape(a.map(([x,y])=>new T.Vector2(x,y)));sh.closePath()
  for(let j=1;j<6;j++){let hole=new T.Path();hole.absarc(1.13*sin(j*pi/3),1.13*cos(j*pi/3),.242,0,tau,true);sh.holes.push(hole)}
@@ -766,8 +905,8 @@ function syncScene(){
  for(let [u,p] of skins){p.position.copy(u.b.translation());p.quaternion.copy(u.b.rotation())}
  if(spring)spring.scale.x=max(.015,rig.follow.b.translation().x+.73)
  let index=0
- for(let o of rig.balls){
- tempBall.position.copy(o.b.translation());tempBall.scale.setScalar(o.r);tempBall.quaternion.copy(o.b.rotation());tempBall.updateMatrix()
+ for(let o of rig.balls.concat(rig.bulk)){
+ tempBall.position.copy(o.b.translation());tempBall.scale.setScalar(o.r);if(o.bulk)tempBall.quaternion.identity();else tempBall.quaternion.copy(o.b.rotation());tempBall.updateMatrix()
  instances.setMatrixAt(index,tempBall.matrix);instances.setColorAt(index,tints[o.d]);index++
  }
  instances.count=index;instances.instanceMatrix.needsUpdate=true;if(instances.instanceColor)instances.instanceColor.needsUpdate=true
@@ -802,14 +941,14 @@ function resize(){
 }
 
 let rate=1,paused=false,motor=null,driveDrag=null,grab=null,still=0,autoRun=false,sound=false,ac,nextFx=0,until=0,msg='',heldPause=false,lastJam='',jamTimer=0
-let small=20,large=20,seed=4,tempSeed=4
+let assist=true,small=0,large=0,seed=4,tempSeed=4
 const textOf=(id,v)=>{let el=$(id);if(el.textContent!==String(v))el.textContent=v}
 const tell=s=>{msg=s;until=performance.now()+1800;dirty=true}
 function change(i){
  i=(i+10)%10
  if(rig)rig.dispose()
  motor=driveDrag=grab=null;still=0;lastJam='';paused=false;until=0;autoRun=false;rig=new Rig(i,false)
- rig.dump(small,large,seed)
+ rig.assist=assist;rig.dump(small,large,seed)
  $('pick').value=i
  let [name,verb,how,risk]=catalog[i]
  document.querySelector('h1').textContent=name
@@ -824,8 +963,10 @@ function ui(){
  const j=rig.jam,n=rig.poured-rig.sold-rig.lost-rig.extracted,progress=limit(rig.progress(),0,1)
  if(j){lastJam=j.label;jamTimer=performance.now()+1600}
  if(viewMode===2&&!j)fitMode(1)
- let status=j?'JAM · '+j.label+' ⊕':paused?'Paused':performance.now()<until?msg:rig.queue.length?'Pouring '+rig.poured+' / 100':performance.now()<jamTimer&&lastJam?'Last · '+lastJam:!n?'Rig empty':autoRun&&rig.time<4.2?'Run queued':rig.test?'Stroke '+(rig.history.length+1):rig.time<4.2?'Settling':'Ready'
+ let status=j?'JAM · '+j.label+' ⊕':paused?'Paused':performance.now()<until?msg:rig.queue.length?'Pouring '+rig.poured+' / 100':performance.now()<jamTimer&&lastJam?'Last · '+lastJam:!n?'Rig empty':autoRun&&rig.time<4.2?'Run queued':rig.test?'Stroke '+(rig.history.length+1):rig.time<4.2?'Settling':rig.cam?'Feeding':'Ready'
  textOf('status',status);$('status').hidden=false;$('status').classList.toggle('jam',!!j)
+ textOf('lifters',assist?'Lifters on':'Lifters off')
+ $('lifters').setAttribute('aria-pressed',assist)
  textOf('loaded',n);for(let key of ['single','multi','empty','jams'])textOf(key,rig.stats[key])
  textOf('pc',Math.round(progress*100)+'%')
  $('rail').setAttribute('aria-valuenow',Math.round(progress*100));$('travel').style.width=(progress*100)+'%';$('thumb').style.left='calc('+progress*100+'% - '+progress*29+'px)'
@@ -850,7 +991,7 @@ let last=performance.now(),elapsed=0,slow=0,lightweight=false,painted=false
 function loop(now){
  let delta=min(.085,(now-last)/1000);last=now;clock=now/1000
  if(!paused&&!document.hidden&&!document.querySelector('dialog[open]')){
- let active=rig.queue.length||rig.test||rig.drag||rig.held||autoRun||Math.abs(rig.target-rig.phase)>.00001||rig.balls.some(o=>o.done)
+ let active=rig.queue.length||rig.cam||rig.test||rig.drag||rig.held||autoRun||Math.abs(rig.target-rig.phase)>.00001||rig.balls.some(o=>o.done)
  if(active)still=0
  if(still<2.65||rig.time<4.21){
  elapsed=Math.min(.105,elapsed+delta*rate)
@@ -886,6 +1027,11 @@ $('motor').oncontextmenu=e=>e.preventDefault()
 $('motor').onclick=e=>{if(!e.detail&&!e.pointerType){operate(e);release(e)}}
 $('return').onclick=()=>{cancel();rig.ret();paused=false}
 $('prev').onclick=()=>change(rig.i-1);$('next').onclick=()=>change(rig.i+1);$('pick').onchange=e=>change(+e.target.value)
+$('lifters').onclick=()=>{
+ assist=!assist;rig.assist=assist;still=0;dirty=true;rig.quiet=0
+ if(assist&&rig.jam?.kind==='bridge'){rig.jam=null;rig.hungry=.3;paused=false}
+ tell(assist?'Feed assist on':'Gravity only')
+}
 $('fill').onclick=()=>change(rig.i)
 $('repeat').onclick=()=>{if(autoRun){autoRun=false;tell('Stopping after stroke');return}
  if(rig.jam){tell('Clear jam first');fitMode(2);return}
@@ -913,9 +1059,10 @@ $('shuffle').onclick=()=>{tempSeed=tempSeed%999+1;showMix()}
 $('apply').onclick=()=>{small=+$('small').value;large=+$('large').value;seed=tempSeed;$('mixPanel').close();change(rig.i)}
 const desc='1, 2+ and 0 count strokes by balls delivered. Free counts balls delivered outside a stroke. Tap a row for details.'
 const cacheTrials=new Map()
-cacheTrials.set('20/20/4/5',{message:'Measured sample · Up to 5 strokes per rig. Test all 10 to repeat this pour.',data:[{"i":0,"loaded":100,"left":96,"total":4,"lost":0,"jam":"Hopper bridge","single":4,"multi":0,"empty":0,"jams":1,"stray":0,"n":[1,1,1,1]},{"i":1,"loaded":100,"left":96,"total":4,"lost":0,"jam":"Hopper bridge","single":4,"multi":0,"empty":0,"jams":1,"stray":0,"n":[1,1,1,1]},{"i":2,"loaded":100,"left":96,"total":4,"lost":0,"jam":"Hopper bridge","single":4,"multi":0,"empty":0,"jams":1,"stray":0,"n":[1,1,1,1]},{"i":3,"loaded":100,"left":96,"total":4,"lost":0,"jam":"Hopper bridge","single":4,"multi":0,"empty":0,"jams":1,"stray":0,"n":[1,1,1,1]},{"i":4,"loaded":100,"left":97,"total":3,"lost":0,"jam":"Hopper bridge","single":3,"multi":0,"empty":2,"jams":1,"stray":0,"n":[0,0,1,1,1]},{"i":5,"loaded":100,"left":95,"total":5,"lost":0,"jam":"Hopper bridge","single":5,"multi":0,"empty":0,"jams":1,"stray":0,"n":[1,1,1,1,1]},{"i":6,"loaded":100,"left":98,"total":2,"lost":0,"jam":"","single":2,"multi":0,"empty":3,"jams":0,"stray":0,"n":[0,0,0,1,1]},{"i":7,"loaded":100,"left":96,"total":4,"lost":0,"jam":"Hopper bridge","single":4,"multi":0,"empty":0,"jams":1,"stray":0,"n":[1,1,1,1]},{"i":8,"loaded":100,"left":96,"total":3,"lost":1,"jam":"Hopper bridge","single":1,"multi":0,"empty":0,"jams":1,"stray":2,"n":[1]},{"i":9,"loaded":100,"left":99,"total":1,"lost":0,"jam":"Follower pinch","single":1,"multi":0,"empty":1,"jams":1,"stray":0,"n":[1,0]}]})
+cacheTrials.set('20/20/4/5/1',{message:'Measured sample · Up to 5 strokes per rig. Test all 10 to repeat this pour.',data:[{"i":0,"loaded":100,"left":95,"total":5,"lost":0,"jam":"","single":5,"multi":0,"empty":0,"jams":0,"stray":0,"n":[1,1,1,1,1]},{"i":1,"loaded":100,"left":95,"total":5,"lost":0,"jam":"","single":5,"multi":0,"empty":0,"jams":0,"stray":0,"n":[1,1,1,1,1]},{"i":2,"loaded":100,"left":98,"total":2,"lost":0,"jam":"Retaining pin pinch","single":2,"multi":0,"empty":0,"jams":1,"stray":0,"n":[1,1]},{"i":3,"loaded":100,"left":93,"total":6,"lost":1,"jam":"","single":4,"multi":1,"empty":0,"jams":0,"stray":0,"n":[1,2,1,1,1]},{"i":4,"loaded":100,"left":96,"total":4,"lost":0,"jam":"","single":2,"multi":1,"empty":2,"jams":0,"stray":0,"n":[0,0,1,2,1]},{"i":5,"loaded":100,"left":99,"total":1,"lost":0,"jam":"Lift pinch","single":1,"multi":0,"empty":1,"jams":1,"stray":0,"n":[1,0]},{"i":6,"loaded":100,"left":98,"total":2,"lost":0,"jam":"","single":2,"multi":0,"empty":3,"jams":0,"stray":0,"n":[0,0,0,1,1]},{"i":7,"loaded":100,"left":98,"total":2,"lost":0,"jam":"Star stalled","single":2,"multi":0,"empty":1,"jams":1,"stray":0,"n":[1,1,0]},{"i":8,"loaded":100,"left":95,"total":5,"lost":0,"jam":"","single":5,"multi":0,"empty":0,"jams":0,"stray":0,"n":[1,1,1,1,1]},{"i":9,"loaded":100,"left":95,"total":5,"lost":0,"jam":"","single":5,"multi":0,"empty":0,"jams":0,"stray":0,"n":[1,1,1,1,1]}]})
+cacheTrials.set('0/0/4/5/1',{message:'Measured sample · Up to 5 strokes per rig. Test all 10 to repeat this pour.',data:[{"i":0,"loaded":100,"left":95,"total":5,"lost":0,"jam":"","single":5,"multi":0,"empty":0,"jams":0,"stray":0,"n":[1,1,1,1,1]},{"i":1,"loaded":100,"left":95,"total":5,"lost":0,"jam":"","single":5,"multi":0,"empty":0,"jams":0,"stray":0,"n":[1,1,1,1,1]},{"i":2,"loaded":100,"left":95,"total":5,"lost":0,"jam":"","single":5,"multi":0,"empty":0,"jams":0,"stray":0,"n":[1,1,1,1,1]},{"i":3,"loaded":100,"left":95,"total":5,"lost":0,"jam":"","single":5,"multi":0,"empty":0,"jams":0,"stray":0,"n":[1,1,1,1,1]},{"i":4,"loaded":100,"left":97,"total":3,"lost":0,"jam":"","single":1,"multi":1,"empty":3,"jams":0,"stray":0,"n":[0,0,0,1,2]},{"i":5,"loaded":100,"left":95,"total":5,"lost":0,"jam":"","single":5,"multi":0,"empty":0,"jams":0,"stray":0,"n":[1,1,1,1,1]},{"i":6,"loaded":100,"left":98,"total":2,"lost":0,"jam":"","single":2,"multi":0,"empty":3,"jams":0,"stray":0,"n":[0,0,0,1,1]},{"i":7,"loaded":100,"left":95,"total":5,"lost":0,"jam":"","single":5,"multi":0,"empty":0,"jams":0,"stray":0,"n":[1,1,1,1,1]},{"i":8,"loaded":100,"left":95,"total":5,"lost":0,"jam":"","single":5,"multi":0,"empty":0,"jams":0,"stray":0,"n":[1,1,1,1,1]},{"i":9,"loaded":100,"left":95,"total":5,"lost":0,"jam":"","single":5,"multi":0,"empty":0,"jams":0,"stray":0,"n":[1,1,1,1,1]}]})
 let worker=null,activeKey='',snapshot=null
-const keyOf=()=>[small,large,seed,$('attempts').value].join('/')
+const keyOf=()=>[small,large,seed,$('attempts').value,+assist].join('/')
 function paintRows(rows){
  $('scores').replaceChildren()
  catalog.forEach(([name],i)=>{
@@ -930,8 +1077,8 @@ function paintRows(rows){
 }
 function displayComparison(){
  let key=worker?activeKey:keyOf(),row=cacheTrials.get(key)
- let [a,c,k,len]=key.split('/')
- textOf('mixInfo',a+' × 22 mm   ·   '+(100-a-c)+' × 25 mm   ·   '+c+' × 28 mm   ·   Shuffle '+k)
+ let [a,c,k,len,mode]=key.split('/')
+ textOf('mixInfo',a+' × 22 mm   ·   '+(100-a-c)+' × 25 mm   ·   '+c+' × 28 mm   ·   Shuffle '+k+' · '+(+mode?'Lifters on':'Gravity only'))
  $('attempts').disabled=!!worker
  textOf('batch',worker?'Stop test':'Test all 10')
  textOf('batchStatus',row?.message||'Test this mix on all ten in the background. Each run stops at a jam or the stroke limit.')
@@ -943,7 +1090,7 @@ function endWorker(){worker?.terminate();worker=null;$('compare').textContent='C
 $('batch').onclick=()=>{
  if(worker){cacheTrials.get(activeKey).message='Stopped · Partial results';endWorker();return}
  let code=$('core').textContent.split('import * as T from')[0].replace('../highland-exposure/motion-lab/vendor/rapier.es.js',new URL('../highland-exposure/motion-lab/vendor/rapier.es.js',location.href).href)
- code+='\nself.onmessage=({data:p})=>{for(let i=0;i<10;i++){let r=trial(i,...p,v=>postMessage({...v,pending:true}));postMessage(r)}postMessage({done:true})};postMessage({ready:true})'
+ code+='\nself.onmessage=({data:p})=>{for(let i=0;i<10;i++){let r=trial(i,...p.slice(0,4),v=>postMessage({...v,pending:true}),p[4]);postMessage(r)}postMessage({done:true})};postMessage({ready:true})'
  let url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}))
  worker=new Worker(url,{type:'module'});setTimeout(()=>URL.revokeObjectURL(url),3000)
  activeKey=keyOf()
