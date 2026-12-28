@@ -28,6 +28,10 @@ def line(s,rd):
     r("if(!e||p.on||far(p)||p.peer)continue","if(!e||p.on||far(p)||p.peer||p.you&&!(p.been=p.been||soul?.p===p))continue")
     r("const want=!soul&&!helm","const want=!LINE.on&&!soul&&!helm",opt=True);r("if(b===h&&!cans.some(","if(b===h&&!LINE.fresh&&!cans.some(",opt=True)
     r("body.bench #aSay{bottom:auto!important","body.aLine.aLine.aLine.aLine:not(.aFilm) #aSay{top:auto!important;bottom:5%!important;left:8%!important;right:8%!important;text-align:center!important}body.bench #aSay{bottom:auto!important")
+    # one line at the start, how to go, until you have gone. After that nothing explains itself at you
+    r("if(ED.learn){if(coach<.8)coach=.8;if(coach===1)coach=2}","if(coach>0)return;",opt=True)
+    if "if(coach>0)return;" not in s:r("startAt=null;const coaching=()=>{","startAt=null;const coaching=()=>{if(coach>0)return;")
+    r("if(!cut.said&&dist(me(),p)<45){cut.said=1;tell('The line is out. Stand by it to MEND it, or watch what the train does.',5)}","",opt=True)
     # closing, or typing a friend's number, while our own yard is still being opened: drop ours
     r("let n=null;for(let i=0;i<3;i++){code=letters(5);","let n=null;const k_=++retry;for(let i=0;i<3;i++){code=letters(5);")
     r("if(n!=='taken')break}busy=false;","if(k_!==retry){if(n&&n!=='taken')n.close();return}if(n!=='taken')break}busy=false;")
