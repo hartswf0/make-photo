@@ -28,4 +28,8 @@ def line(s,rd):
     r("if(!e||p.on||far(p)||p.peer)continue","if(!e||p.on||far(p)||p.peer||p.you&&!(p.been=p.been||soul?.p===p))continue")
     r("const want=!soul&&!helm","const want=!LINE.on&&!soul&&!helm",opt=True);r("if(b===h&&!cans.some(","if(b===h&&!LINE.fresh&&!cans.some(",opt=True)
     r("body.bench #aSay{bottom:auto!important","body.aLine.aLine.aLine.aLine:not(.aFilm) #aSay{top:auto!important;bottom:5%!important;left:8%!important;right:8%!important;text-align:center!important}body.bench #aSay{bottom:auto!important")
+    # closing, or typing a friend's number, while our own yard is still being opened: drop ours
+    r("let n=null;for(let i=0;i<3;i++){code=letters(5);","let n=null;const k_=++retry;for(let i=0;i<3;i++){code=letters(5);")
+    r("if(n!=='taken')break}busy=false;","if(k_!==retry){if(n&&n!=='taken')n.close();return}if(n!=='taken')break}busy=false;")
+    r("if(busy)return;busy=true;code=c;lob.st='joining';","if(busy){if(lob.st!=='opening')return;retry++}busy=true;code=c;lob.st='joining';")
     return s
