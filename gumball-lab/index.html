@@ -87,52 +87,120 @@ aside select{font-size:15px;flex:1.25}
 @media(max-height:405px) and (orientation:landscape){aside{gap:4px}}
 @media(min-width:821px) and (max-width:1190px){aside .row>*{padding-inline:6px}}
 @media(min-width:1190px){aside .row>*{padding-inline:8px}}
+:root{--aa:#07b3bc;--bb:#ffbc2a;--cc:#ff4654}
+#compare,#repeat{color:var(--mint)}
+#status{cursor:pointer;min-height:32px;pointer-events:auto;white-space:normal;text-align:left}
+#tools #focus{font:700 12px Arial}
+#stats{gap:8px;align-items:center}#stats div{display:grid;gap:3px;text-align:center}
+#single{color:var(--mint)}#multi{color:var(--orange)}#jams{color:#ff9098}
+#load #mix{flex:1.6}#fill{color:#0d3135}
+i{display:inline-block;border-radius:50%;width:.7em;height:.7em;vertical-align:middle;box-shadow:inset 1px 1px 2px #fff8}
+i.a{background:var(--aa)}i.b{background:var(--bb);width:.82em;height:.82em}i.c{background:var(--cc);width:.94em;height:.94em}
+#mix i:not(:first-child){margin-left:5px}#mix{font-variant-numeric:tabular-nums}#motor{min-width:0;flex:1.5;font-size:18px}#repeat{min-height:65px}
+#gesture{max-width:95%;font-variant-numeric:tabular-nums}#summary{font-size:16px}
+#strata{height:13px;display:flex;overflow:hidden;border-radius:8px}
+#mixPanel label{display:block;font-size:18px;margin-top:14px}
+#mixPanel label b{float:right}
+input[type=range]{width:100%;height:32px;accent-color:var(--mint);margin:3px 0}
+#large{accent-color:var(--cc)}#small{accent-color:var(--aa)}
+#seed{font:14px monospace;margin-top:13px}
+#apply,#batch{background:var(--orange);color:#222}
+dialog{padding:19px}dialog p{font-size:15px;line-height:1.4}
+dialog .row button{padding:0 6px}
+#results{width:min(560px,97vw);padding:16px}
+#results table{width:100%;font-size:14px;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:9px 4px;text-align:center;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mint)}td:last-child{font-size:12px}
+td:first-child{max-width:135px}#scores tr{cursor:pointer}#scores tr:hover,#scores tr.active{background:#294358}
+td.bad{color:#ffa2a6}
+#batchStatus,#legend,#mixInfo{font-size:14px;margin:10px 0}
+#attempts{font-size:15px;margin-top:15px}
+@media(max-width:820px) and (orientation:portrait){
+nav button,#help{width:35px}header .row{gap:4px}#compare{font-size:14px;padding:0 7px}
+#stats{padding:0 2px 6px}#stats div{gap:0}#stats small{font-size:11px}#stats b{font-size:19px}
+#mix{font-size:14px}nav select{font-size:clamp(13px,3.9vw,17px);padding:0 1px}
+#motor,#repeat,#return{min-height:48px}
+#tools #focus{font-size:11px}
+}
+@media(max-width:370px){#results{padding:10px}#results table{font-size:12px}#compare{padding:0 4px;font-size:12px}nav button,#help{width:30px}#mix{font-size:12px}}
+@media(max-height:730px) and (orientation:landscape){#motor,#return,#repeat{min-height:43px}#tools button{min-height:35px}#stats b{font-size:16px}#stats div{gap:1px}#stats{padding:0 0 4px 0}#gesture{display:none}aside{gap:6px}}
+@media(max-height:340px) and (orientation:landscape){#stats div{display:flex}#stats small{font-size:10px}aside{gap:3px}}
+header .row{flex:none}header .row button{flex:none}#help{padding:0}
+#mix i{margin-right:3px}#mixPanel i{margin-right:7px}
+#results{max-height:96dvh;padding:13px}
+#results button,#attempts{margin-top:3px}
+#results th,#results td{padding:clamp(4px, .79vh, 9px) 3px}
+#results td:last-child{width:27%;line-height:1.13}
+#results #legend{margin:8px 0;font-size:13px}
+#results #batchStatus{min-height:2.8em}
+#results #mixInfo{font-size:13px}
+#scores{line-height:1.3}
+@media(max-width:410px){#results table{font-size:13px}#results td:last-child{font-size:11.5px}#results{padding:10px}#scores td:first-child{width:35%}}
+@media(max-height:730px){#results{padding:9px}#results h2{font-size:18px}#results .eyebrow{display:none}#results p{font-size:12px;margin:6px 0}#results td,#results th{padding:4px 2px}#results #legend{font-size:12px}}
+@media(max-width:360px){nav select{font-size:12px}#results table{font-size:12px}#aux button{font-size:12px}#mix{padding:0 2px}}
 </style></head>
 <body><main id="lab">
 <header><nav><span id="brand">GUMBALL LAB</span><button id="prev" aria-label="Previous mechanism">‹</button><select id="pick" aria-label="Mechanism"></select><button id="next" aria-label="Next mechanism">›</button></nav>
-<div class="row"><button id="sound" aria-pressed="false">Sound off</button><button id="help" aria-label="Instructions">?</button></div></header>
-<section id="stage"><div id="wait">Loading the physics engine…</div><canvas aria-label="Interactive 3D mechanism"></canvas><div id="tools"><button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomOut" aria-label="Zoom out">−</button><button id="home" aria-label="Reset camera">⌂</button><button id="xray" aria-pressed="false">X-ray</button></div><div id="status" hidden></div><div id="gesture">Drag to rotate · Pinch to zoom</div></section>
+<div class="row"><button id="compare">Compare</button><button id="help" aria-label="Help">?</button></div></header>
+<section id="stage"><div id="wait">Loading physics…</div><canvas aria-label="Interactive hopper. Drag the background to orbit."></canvas><div id="tools"><button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomOut" aria-label="Zoom out">−</button><button id="home" aria-label="Reset camera">⌂</button><button id="xray" aria-pressed="false">X-ray</button><button id="focus">Gate</button></div><button id="status" hidden></button><div id="gesture"></div></section>
 <aside>
 <div id="intro"><div class="eyebrow" id="idtag"></div><h1></h1><p id="summary"></p></div>
-<div id="stats"><div><small>Loaded</small><b id="loaded">0</b></div><div><small>Vended</small><b id="vended">0</b></div><div><small>Missed</small><b id="missed">0</b></div></div>
-<div class="control"><div class="eyebrow">Load the magazine</div><div class="row"><select id="diam" aria-label="Diameter of new balls"><option value="22">22 mm</option><option value="25" selected>25 mm</option><option value="28">28 mm</option></select><button id="one">+1</button><button id="fill">Fill</button><button id="reset">Empty</button></div></div>
+<div id="stats"><div><small>In rig</small><b id="loaded">0</b></div><div><small>Single</small><b id="single">0</b></div><div><small>Multi</small><b id="multi">0</b></div><div><small>Empty</small><b id="empty">0</b></div><div><small>Jams</small><b id="jams">0</b></div></div>
+<div class="row" id="load"><button id="mix" aria-label="Edit the 100-ball mix"><i></i>20 <i></i>60 <i></i>20</button><button id="fill">Dump 100</button></div>
 <div id="motion"><div id="travelTitle"><span class="eyebrow">Manual stroke</span><span class="mono" id="pc"></span></div>
 <div id="rail" role="slider" aria-label="Manual stroke" aria-valuemin="0" aria-valuemax="100" tabindex="0"><div id="travel"></div><div id="thumb"></div></div>
-<div class="row"><button id="motor">Operate</button><button id="return">Return</button></div></div>
+<div class="row"><button id="motor">Operate</button><button id="return">Return</button><button id="repeat">Run</button></div></div>
 <div class="row" id="aux"><button id="pause">Pause</button><button id="speed">1×</button><button id="shake">Shake</button><button id="unblock" disabled>Extract</button></div>
 </aside></main>
+<dialog id="mixPanel"><div class="eyebrow">One batch · 100 balls</div><h2>Choose the mix</h2><p>Drag the two outer sizes. The rest are 25 mm. Each color tracks a diameter.</p>
+<div id="strata"></div>
+<label for="small"><i class="a"></i>22 mm <b id="sa"></b></label><input type="range" id="small" min="0" max="100">
+<label><i class="b"></i>25 mm <b id="sb"></b></label>
+<label for="large"><i class="c"></i>28 mm <b id="sc"></b></label><input type="range" id="large" min="0" max="100">
+<div class="row"><button id="standard">All 25 mm</button><button id="mixed">Mixed</button></div>
+<div class="row"><span id="seed"></span><button id="shuffle">Shuffle</button></div>
+<p>Dump replaces the current load and clears the counters. Keep the same shuffle to repeat the pour.</p>
+<div class="row"><button data-dismiss>Cancel</button><button id="apply">Dump 100</button></div>
+</dialog>
+<dialog id="results"><div class="eyebrow">Same pour · Independent runs</div><h2>Compare all ten</h2><p id="mixInfo"></p>
+<div class="row"><select id="attempts" aria-label="Maximum strokes"><option value="5">5 strokes</option><option value="10">10 strokes</option><option value="100">100 strokes</option></select><button id="batch">Test all 10</button></div>
+<p id="batchStatus"></p>
+<table><thead><tr><th>Mechanism</th><th>1</th><th>2+</th><th>0</th><th>Free</th><th>Jam</th></tr></thead><tbody id="scores"></tbody></table>
+<p id="legend">Counts show strokes with one, multiple or zero balls in the tray. Free counts deliveries outside a stroke. A jam stops that run. Tap a row for its details.</p>
+<button data-dismiss>Back to lab</button></dialog>
 <dialog id="info"><div class="eyebrow">Operating notes</div><h2 id="label"></h2><p id="how"></p><p id="risk"></p>
-<strong>Run a test</strong><p>Tap the amber button for a full cycle, or hold and release it yourself. Drag the white knob for a partial stroke. Drag a moving part horizontally to drive it. Drag elsewhere to orbit. Pinch to zoom, or pan with two fingers.</p>
-<strong>Find a jam</strong><p>Tap Empty, choose a diameter, then tap Fill. Try Return or Shake before extracting the marked ball. X-ray reveals hidden contacts. A white dot shows the loaded contact when available. Tap Pause, then Step to advance the simulation.</p>
-<p>Diameter applies to new balls. Empty clears the balls. Switch machines to reset counters. Horizontal magazines load into free spaces at rest. A missed ball fell outside the tray.</p>
-<small>3D rigid bodies with slowed gravity. Moving drives, spring constants and clearances are approximations. The jam detector uses contact pressure and stalled motion. Check a physical prototype before fabrication.</small>
-<button id="audioToggle">Enable sound</button><button id="close">Back to the machine</button></dialog>
+<strong>Drive the mechanism</strong><p>Tap the amber control for one cycle. Hold and release it yourself or drag the stroke slider. Run repeats until a jam or an empty rig. Drag the background to orbit. Pinch to zoom and pan with two fingers.</p>
+<strong>Follow a jam</strong><p>Tap the red warning to inspect the marked ball. Use X-ray, Pause and Step. Try Return or Shake before extracting a ball. A white dot marks a measured contact when available.</p>
+<strong>Read the counters</strong><p>Single, Multi and Empty count strokes by tray arrivals, including an allowance for settling. Loading a conveyor can take several empty strokes. The Compare panel runs the same pour on all ten from scratch.</p>
+<p id="totals"></p>
+<small>Rigid-body simulation with slowed gravity, prescribed drives and estimated friction. Jams are inferred from pressure, blocked flow or a stalled stroke. Real candy, springs and tolerances need bench testing.</small>
+<button id="audioToggle">Enable sound</button><button data-dismiss>Back to lab</button></dialog>
 <script>window.addEventListener('error',e=>{let el=document.getElementById('wait');if(el&&!el.hidden)el.textContent='Could not start 3D. Reload with WebGL enabled.'});window.addEventListener('unhandledrejection',()=>{let el=document.getElementById('wait');if(el&&!el.hidden)el.textContent='Loading failed. Check the connection and reload.'})</script>
-<script type="module">
+<script type="module" id="core">
 import R from '../highland-exposure/motion-lab/vendor/rapier.es.js'
 await R.init()
 const pi=Math.PI,tau=pi*2,cos=Math.cos,sin=Math.sin,min=Math.min,max=Math.max,limit=(a,b,c)=>min(c,max(b,a)),mix=(a,b,t)=>a+(b-a)*t,part=(t,a,b)=>limit((t-a)/(b-a),0,1)
 const vec=(x=0,y=0,z=0)=>({x,y,z}),qz=a=>({x:0,y:0,z:sin(a/2),w:cos(a/2)}),qx=a=>({x:sin(a/2),y:0,z:0,w:cos(a/2)})
-const dt=1/144
+const dt=1/100
 const catalog=[
 ['Radial pocket','Turn','Turn the drum half a revolution. Watch the rim take the stack.','Watch the cutoff edge when the pocket comes back.'],
 ['Sliding aperture','Pull','Pull the block until its bore clears the fixed floor.','Look for a second ball dipping into the moving bore.'],
 ['Clock pallet','Press','Insert the top pin before drawing the bottom pin out.','Watch the gap between the pins as the stack transfers.'],
 ['Pivot cup','Tip','Close the feed pin, then tip the tray over its lip.','A short stroke can leave the ball perched on the lip.'],
-['One-turn helix','Crank','Turn the open coil one pitch. Load the empty turns from above.','Watch the last turn at the shelf edge.'],
+['One-turn helix','Crank','Crank one pitch. It takes several turns to carry the first ball to the outlet.','Watch the last turn at the shelf edge.'],
 ['Lift pocket','Lift','Raise the sloped head to the exit. Hold until the ball rolls clear.','Watch the rising edge under the next ball.'],
-['Indexed belt','Advance','Move the belt one cleat. Load empty spaces along the top run.','Look for interference where the belt bends away.'],
+['Indexed belt','Advance','Advance one cleat per stroke. The first ball must travel down the belt.','Look for interference where the belt bends away.'],
 ['Gravity star','Unlock','Release the brake. The loaded stack must turn the star itself.','Watch the tooth entering between the first two balls.'],
 ['Snap collar','Pull','Pull the lowest ball through the two spring-loaded lips.','Compare the lip opening to the diameter of the next ball.'],
-['Side ejector','Press','Push the front ball past the sliding catch. Retract to reload.','Check the gap beside the plunger as the follower advances.']
+['Side ejector','Press','The plunger opens the catch. The returning follower shuttles a fresh ball under the ram.','Check the gap beside the plunger as the follower advances.']
 ]
 class Rig{
  constructor(index,seed=true){
- this.i=index;this.world=new R.World(vec(0,-32));this.world.timestep=dt;this.world.numSolverIterations=16;this.world.numInternalPgsIterations=2
+ this.i=index;this.world=new R.World(vec(0,-32));this.world.timestep=dt;this.world.numSolverIterations=6;this.world.numInternalPgsIterations=1
  this.units=[];this.balls=[];this.joints=[];this.forces=[];this.parts=new Map();this.time=0;this.seq=0;this.sold=0;this.lost=0;this.extracted=0;this.phase=0;this.target=0;this.rate=1.1;this.held=false;this.moving=0;this.grip=null;this.stall=0;this.jam=null;this.notice='';this.cycle=null;this.hit=0;this.d=25;this.rough=false;this.batch=0;this.serial=0;this.lastDrop=-100;this.mode='spring';this.rx=0;this.dy=0
- this.frame=this.unit(0,0,'Frame');this.build()
+ this.frame=this.unit(0,0,'Frame');this.build();this.hopper()
  this.joints.forEach(f=>f(0,true))
- if(seed){this.load(true);for(let j=0;j<200;j++)this.step();this.hit=0}
  }
  unit(x,y,name,kind='fixed',z=0){
  const D=kind==='fixed'?R.RigidBodyDesc.fixed():kind==='drive'?R.RigidBodyDesc.kinematicPositionBased():R.RigidBodyDesc.dynamic()
@@ -164,7 +232,7 @@ class Rig{
  let top=base+count+.18
  for(let s of [-1,1]){
  let X=x+s*(width/2+.076)
- let slots=s===1?this.i===7?[[-1.79,.55]]:this.i===2?[[-.62,-.38],[.38,.62]]:this.i===3?[[.51,.63]]:[]:[]
+ let slots=s===1?this.i===7?[[-1.79,.55]]:this.i===2?[[-.67,-.39],[.38,.62]]:this.i===3?[[.51,.63]]:[]:[]
  let start=base
  for(let [l,h] of slots){
  if(l-start>.02)this.box(this.frame,X,(start+l)/2,.152,l-start,1.2,'metal')
@@ -173,9 +241,9 @@ class Rig{
  }
  this.box(this.frame,X,(start+top)/2,.152,top-start,1.2,'metal')
  this.dot(this.frame,X,top-.18,.056,.625)
- this.box(this.frame,X+s*.21,top+.28,.15,.8,1.2,'metal',-s*.635)
+
  }
- this.guide(x,(base+top+.64)/2,width+1.03,top-base+.64)
+ this.guide(x,(base+top)/2,width+.30,top-base)
  this.inlet={x,base,top,width};this.max=count+1;this.top=top+.86
  }
  drive(x,y,label,fn){let u=this.unit(x,y,label,'drive');this.move(u,fn);return u}
@@ -192,7 +260,7 @@ class Rig{
  let low=-3.65,cx=0,cw=2.55
  const stack=(base,n,width)=>this.tube(0,base,n,width)
  const pin=(y,fn)=>{
- const u=drive(0,0,'Retaining pin',t=>[.38+.44*(1-fn(t)),y])
+ const u=drive(0,0,'Retaining pin',t=>[(y<0?.19:.325)+.61*(1-fn(t)),y])
  disk(u,0,0,.10,1.06);box(u,.59,0,1.18,.19,1.06,'gold');box(F,1.11,y,.45,.45,1.23,'sleeve');this.dot(F,1.11,y,.09,.65);this.dot(u,1.1,0,.066,.56)
  }
  if(this.i===0){
@@ -231,23 +299,23 @@ class Rig{
  }}
  this.guide(0,0,6.5,1.12);this.seed=[x,.004];this.span=7.87;cx=1.14;low=-2.8
  }else if(this.i===2){
- stack(-1,5);this.max=5;pin(.5,t=>part(t,0,.39));pin(-.5,t=>1-part(t,.58,1));this.seed=[0,.006];low=-2.72;this.span=4.7
+ stack(-1,5);this.max=5;pin(.5,t=>part(t,0,.39));pin(-.535,t=>1-part(t,.58,1));this.seed=[0,.006];low=-2.72;this.span=4.7
  }else if(this.i===3){
  stack(.51,4);pin(.5,t=>part(t,0,.24));let u=drive(-.71,-.51,'Hinged tray',t=>[-.71,-.51,-1.19*part(t,.28,1)])
  box(u,.78,-.086,1.72,.172,1.11,'gold');box(u,1.57,.065,.14,.15,1.11,'gold');box(u,.018,.21,.134,.52,1.1,'gold')
  this.dot(u,0,0,.181,.63);this.dot(u,1.3,-.08,.05,.59)
  this.guide(.3,-.84,3.5,2.7);this.seed=[0,.003];this.ox=.75;this.span=5.57;low=-3.68;cx=1.16;cw=3.42
  }else if(this.i===4){
- this.mode='index';this.rate=.68;let u=drive(0,.55,'Coil',t=>[0,.55,-tau*t,'x']),start=-3.17,pitch=1.36
- let points=[];for(let j=0;j<=200;j++){
- let a=j*tau/50,P=[start+j*pitch/50,-.655*cos(a),-.655*sin(a)]
+ this.mode='index';this.rate=.68;let u=drive(0,.55,'Coil',t=>[0,.55,-tau*t,'x']),start=-3.17,pitch=1.75
+ let points=[];for(let j=0;j<=154;j++){
+ let a=j*tau/50,P=[start+j*pitch/50,-.635*cos(a),-.635*sin(a)]
  points.push(P);if(j){
- this.shape(u,R.ColliderDesc.ball(.072),['hidden'],...P,0,'gold',.31)
+ this.shape(u,R.ColliderDesc.ball(.073),['hidden'],...P,0,'gold',.31)
  }}
  this.shape(u,null,['coil',points,.069],0,0,0,0,'gold')
  box(F,-.48,-.607,5.73,.214,1.38);box(F,-3.42,.25,.28,2.04,1.45,'dark')
- this.guide(-.51,-.14,5.82,.81);this.dot(F,-3.41,.51,.118,.76)
- this.slots=Array.from({length:4},(_,j)=>[start+pitch*(3.5-j),.045]);this.max=4;this.span=9.1;this.top=2.05;low=-2.95;cx=2.85;cw=2.48
+ this.guide(-.51,.384,5.82,1.79,.80);this.dot(F,-3.41,.51,.118,.76)
+ this.tube(-2.59,1.31,2,1.18);this.slots=Array.from({length:4},(_,j)=>[start+pitch*(3.5-j),.045]);this.max=4;this.span=9.1;this.top=2.05;low=-2.95;cx=2.85;cw=2.48
  }else if(this.i===5){
  this.rate=.74;let a=-.248;let y=x=>-.518+Math.tan(a)*x
  let u=drive(0,0,'Lift',t=>[0,2.58*t])
@@ -258,6 +326,8 @@ class Rig{
  box(F,.668,-.82,.19,5.44,1.18);box(F,-.65,-2.03,.17,3,1.16)
  box(F,-5.16,1.36,.18,1.38,1.18)
  this.guide(-1.36,1.15,7.4,4.73)
+ this.tube(-4.445,1.743,2,1.21)
+ box(F,-2.15,1.166,3.48,.112,1.16,'metal',a)
  this.slots=Array.from({length:5},(_,j)=>[-j*1.053,y(-j*1.053)+.57]);this.max=5;this.span=10.1;this.ox=-.8;this.top=3.95;low=-3.58;cx=4.19;cw=3.94;this.ox=.36;this.span=12.15
  }else if(this.i===6){
  this.mode='index';this.rate=.83
@@ -274,8 +344,8 @@ class Rig{
  let u=drive(0,0,'Cleat',t=>at(.04+(j+t)*p))
  box(u,0,.143,.124,.307,1.07,'gold');this.dot(u,0,.059,.04,.56)}
  box(F,(L+H)/2,h,len,r*2,1.05,'belt',0,0,.31)
- box(F,L-.14,.11,.18,1.23,1.12);this.guide(-.25,-.22,6.64,1.78)
- this.slots=Array.from({length:4},(_,j)=>[L+.04+(3.5-j)*p,.02]);this.max=4;this.span=9.17;this.top=1.76;low=-3.92;cx=3.19;cw=2.8
+ box(F,L-.14,.11,.18,1.23,1.12);this.guide(-.25,-.02,6.64,1.42);box(F,.367,.655,4.13,.14,1.15)
+ this.tube(-2.32,.613,2,1.25);this.slots=Array.from({length:4},(_,j)=>[L+.04+(3.5-j)*p,.02]);this.max=4;this.span=9.17;this.top=1.76;low=-3.92;cx=3.19;cw=2.8
  }else if(this.i===7){
  this.mode='brake';stack(-1.8,6);this.max=5
  let u=this.unit(1.133,-.575,'Star','free'),b=u.b
@@ -289,26 +359,28 @@ class Rig{
  }else if(this.i===8){
  stack(.22,4)
  for(let s of [-1,1]){
- let u=this.slider(s*.458,-.31,'Spring lip',d=>-164-d*240,.24,s)
+ let u=this.slider(s*.458,-.31,'Spring lip',d=>-215-d*365,.24,s)
  disk(u,0,0,.103,1.09,'gold');box(u,s*.197,0,.397,.195,1.04,'gold')
  box(F,s*1,-.31,.249,.48,1.22,'sleeve');this.dot(F,s*1,-.31,.08,.637)}
  let u=drive(0,-.6,'Pull pad',t=>[0,-.574-1.25*part(t,.09,.78)])
  this.pad=u;this.shape(u,null,['pad'],0,0,0,0,'gold')
  this.guide(0,-.31,1.59,1.15);this.seed=[0,.082];this.span=4.5;low=-3.2
  }else{
- let X=1.68;this.rate=.89;let u=drive(X,0,'Ram',t=>[X,1.393-1.47*part(t,.19,1)])
+ let X=1.68;this.rate=.62;let u=drive(X,0,'Ram',t=>[X,1.393-1.47*part(t,.52,1)])
  box(u,-.095,0,.784,1.735,1.09,'gold');this.dot(u,-.094,-.51,.125,.574)
  box(u,-.095,1.725,.312,2.23,.79,'metal')
  box(F,X-.09,2.39,1.14,.48,1.28,'sleeve')
  for(let s of [-1,1])this.dot(F,X-.09+s*.369,2.39,.106,.68)
- box(F,-1.324,-.618,4.927,.205,1.17);box(F,-1.327,.656,4.928,.193,1.17);box(F,2.274,.188,.147,.757,1.16)
- box(F,-3.8,0,.199,1.49,1.19)
- let catchU=drive(X,-.604,'Catch',t=>[X-.253+.93*part(t,0,.19),-.604])
+ box(F,.327,-.618,1.638,.205,1.17);box(F,.872,.656,.513,.193,1.17);box(F,2.274,.188,.147,.757,1.16)
+ this.tube(.01,.56,2,1.122)
+ let catchU=drive(X,-.604,'Catch',t=>[X-.253+.93*part(t,.39,.52),-.604])
  this.catch=catchU
  disk(catchU,0,0,.092,1.09);box(catchU,.592,0,1.188,.18,1.07,'gold')
- let f=this.slider(-3.45,0,'Follower',d=>36-2.2*d,4.59)
- box(f,0,0,.199,.94,1.08,'gold');this.follow=f
- this.guide(-.75,0,6.2,1.165);this.max=5;this.span=8.2;this.top=3.53;low=-3.11;cx=X
+ let f=drive(0,0,'Follower',t=>[-.61+1.68*part(t,.03,.39),0])
+ box(f,-.816,0,1.831,.94,1.08,'gold');this.follow=f
+ box(F,-2.61,0,.18,1.23,1.21)
+ this.guide(.415,0,3.92,1.165);
+this.max=5;this.span=8.2;this.top=3.53;low=-3.11;cx=X
  }
  this.bottom=low-.36;this.cx=cx;this.cw=cw;this.floor=low
  box(F,cx,low-.114,cw+.19,.228,1.43,'dark')
@@ -320,47 +392,59 @@ class Rig{
  let h=R.ColliderDesc.convexHull(verts)
  if(h)this.shape(u,h,['hidden'],0,0,0,0,'gold')
  }
- ball(x,y,d=this.d){
+ hopper(){
+ let {x,top,width}=this.inlet
+ this.max=100;this.poured=0;this.shakeCount=0;this.still=0;this.queue=[];this.next=0;this.plates=[]
+ this.stats={single:0,multi:0,empty:0,jams:0,stray:0};this.history=[];this.test=null;this.auto=null
+ let bias=this.slots?1.34:0
+ this.hx=x+bias;this.rim=top+8.27;this.top=this.rim+.5
+ let w=width/2
+ let section=(x,y,w,d)=>[[x-w,y,-d],[x+w,y,-d],[x+w,y,d],[x-w,y,d]]
+ let a=section(x,top,w,.574),b=section(x+bias,top+3.31,3.45,2.64),c=section(x+bias,this.rim,3.45,2.64)
+ this.edges=[a,b,c]
+ for(let [A,B] of [[a,b],[b,c]])for(let j=0;j<4;j++){
+ let k=(j+1)%4,poly=[A[j],A[k],B[k],B[j]],off=[[0,-.09],[.09,0],[0,.09],[-.09,0]][j]
+ let verts=poly.concat(poly.map(([x,y,z])=>[x+off[0],y,z+off[1]]))
+ this.shape(this.frame,R.ColliderDesc.convexHull(new Float32Array(verts.flat())),['hidden'],0,0,0,0,'glass',.088)
+ this.plates.push(poly)
+ }
+ this.baseTop=top
+ }
+ dump(small,large,seed=43){
+ this.recipe=[small,100-small-large,large];this.seedNum=seed
+ let rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
+ let sizes=Array.from({length:100},(_,j)=>j<small?22:j>=100-large?28:25)
+ for(let j=99;j>0;j--){let k=Math.floor(rnd()*(j+1));[sizes[k],sizes[j]]=[sizes[j],sizes[k]]}
+ this.queue=sizes.map((d,j)=>{
+ let k=j-4
+ if(k<0)return {d,x:this.inlet.x+.036*(rnd()-.5),z:0,at:j*.124}
+ return {d,x:this.hx+(k%5-2)*1.25+.10*(rnd()-.5),z:(Math.floor(k/5)%4-1.5)*1.21+.06*(rnd()-.5),at:.635+Math.floor(k/20)*.29+(k%20)*.003}
+ })
+ this.started=this.time;this.still=0
+ }
+ pour(){
+ while(this.queue.length&&this.queue[0].at<=this.time-this.started){
+ let {d,x,z}=this.queue[0]
+ if(!this.ball(x,this.rim+.42,d,z))break
+ this.queue.shift();this.poured++;this.lastDrop=this.time
+ }}
+
+ ball(x,y,d,z){
  const r=d/50
- if(this.balls.some(o=>{let p=o.b.translation();return Math.hypot(p.x-x,p.y-y,p.z)<r+o.r-.006}))return false
- let b=this.world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(x,y,.014*sin(this.seq*38.1)).setCcdEnabled(true).setAngularDamping(.2).setLinearDamping(.18))
- let c=this.world.createCollider(R.ColliderDesc.ball(r).setMass((2*r)**3).setFriction(this.rough?.95:.29).setRestitution(.13).setCollisionGroups(0x00020003),b)
- let o={b,r,c,id:++this.seq,born:this.time,rest:0,done:false};this.balls.push(o);this.serial++;return true
+ if(this.balls.some(o=>{let p=o.b.translation();return Math.hypot(p.x-x,p.y-y,p.z-z)<r+o.r}))return false
+ let b=this.world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(x,y,z).setCcdEnabled(false).setAngularDamping(.2).setLinearDamping(.18))
+ let c=this.world.createCollider(R.ColliderDesc.ball(r).setMass((2*r)**3).setFriction(.17).setRestitution(.078).setCollisionGroups(0x00020003),b)
+ let o={b,r,c,d,id:++this.seq,born:this.time,rest:0,done:false};this.balls.push(o);this.serial++;return true
  }
  stock(){return this.balls.filter(o=>!o.done)}
- drop(initial=false){
- let r=this.d/50
- if(this.stock().length>=this.max)return false
- if(this.inlet){
- let {x,top,width}=this.inlet
- if(initial&&r*2<width&&this.seed&&this.stock().length===0)return this.ball(...this.seed)
- if(initial&&r*2<width){
- let l=this.stock().at(-1);return this.ball(x,l.b.translation().y+l.r+r+.016)}
- return this.ball(x,top+.68)
- }
- if(this.follow){
- let f=this.follow.b;let X=Math.min(1.69,...this.stock().map(o=>o.b.translation().x-o.r-r-.013))
- if(X-r< -3.37||this.phase>.02)return false
- f.setTranslation(vec(X-r-.117,0),true);f.setLinvel(vec(),true);return this.ball(X,0)
- }
- if(this.mode==='index'&&Math.abs(this.phase-Math.round(this.phase))>.024)return false
- for(let [x,y] of this.slots){
- if(this.stock().some(o=>Math.abs(o.b.translation().x-x)<r+o.r-.008))continue
- if(this.ball(x,y+(initial||this.i===4?0:.48)))return true
- }
- return false
- }
- load(initial=false){
- if(initial){for(let j=0;j<this.max;j++)if(!this.drop(true))break}
- else{this.clearTray();this.batch=this.max-this.stock().length;this.timeout=this.time+3}
- }
  remove(o){this.world.removeRigidBody(o.b);this.balls.splice(this.balls.indexOf(o),1);if(this.grip===o)this.grip=null;if(this.jam?.o===o)this.jam=null}
  clearTray(){this.balls.filter(o=>o.done).forEach(o=>this.remove(o))}
- extract(){if(this.jam){this.remove(this.jam.o);this.extracted++;this.batch=0;this.stall=0;this.target=this.phase;this.cycle=null}}
- shake(){
- this.stall=0;this.jam=null
- this.stock().forEach((o,i)=>o.b.applyImpulse(vec((i%2?1:-1)*1.5,3+Math.random()*2,Math.random()-.5),true))
- }
+ extract(){if(this.jam){this.remove(this.jam.o);this.extracted++;this.stall=0;this.auto=null;this.ret();this.wake()}}
+ wake(){this.still=0;for(let o of this.balls)o.b.wakeUp()}
+ shake(){this.wake();this.jam=null;this.shakeCount++
+ for(let o of this.stock()){let p=o.b.translation(),s=o.id*5.37+this.shakeCount
+ let f=p.y>this.inlet.top?1:.35
+ o.b.applyImpulse(vec(cos(s)*2*f,(2.5+1.25*sin(s))*f,sin(s)*1.42*f),true)}}
  start(){
  if(this.i===7){
  if(this.goal===this.lock){this.goal=this.lock+pi/3;this.star.setEnabledRotations(false,false,true,true)}
@@ -383,9 +467,7 @@ class Rig{
  progress(){return this.mode==='index'?this.phase-Math.max(0,Math.ceil(this.phase-1e-6)-1):this.phase}
  step(){
  this.time+=dt;this.hit*=.9
- if(this.batch>0){
- if(this.jam?.kind==="bridge"||this.time>this.timeout||this.stock().length>=this.max)this.batch=0
- else if(this.time-this.lastDrop>.152&&this.drop()){this.batch--;this.lastDrop=this.time}}
+ this.pour()
  const stroke=this.target-this.phase,dir=Math.sign(stroke)
  let blocked=this.jam?.kind==='pinch'&&this.jam.dir===dir
  if(this.jam?.kind==='pinch'&&dir&&this.jam.dir!==dir)this.jam=null
@@ -403,7 +485,7 @@ class Rig{
  if(this.angle>this.lock+.75)this.target=0
  if(this.angle>=this.goal-.003){this.lock=this.goal;this.angle=this.goal;b.setRotation(qz(this.lock),true);b.setAngvel(vec(),true);b.setEnabledRotations(false,false,false,true);this.target=0}
  }}
- if(v)for(const o of this.balls)o.b.wakeUp();this.joints.forEach(f=>f(this.phase))
+ if(v&&!this.lastV)this.wake();this.lastV=v;this.joints.forEach(f=>f(this.phase))
  this.forces.forEach(f=>f())
  if(this.pad){
  if(v>0&&this.phase<.11&&!this.grip)this.grip=this.stock().find(o=>Math.abs(o.b.translation().y-.08)<.19)
@@ -415,62 +497,99 @@ class Rig{
  this.world.step()
  this.detect(v,prev)
  }
- detect(v,prev){
- let held=null
+ detect(v){
+ let y0=this.inlet.top,lead=null,head=null,held=null
  for(let o of [...this.balls]){
- let p=o.b.translation(),vel=o.b.linvel(),speed=Math.hypot(vel.x,vel.y,vel.z)
- if(p.y<this.floor-1.6||Math.abs(p.x)>9||Math.abs(p.z)>3.5){if(!o.done)this.lost++;this.remove(o);continue}
- if(o.done){if(this.time-o.hit>1.25)this.remove(o);continue}
- if(p.y<this.floor+.66&&Math.abs(p.x-this.cx)<this.cw/2+.04&&Math.abs(p.z)<.65){
- o.done=true;o.hit=this.time;this.sold++;this.hit=1;if(this.jam?.o===o)this.jam=null;continue}
- o.rest=speed<.17?o.rest+dt:0
+ let p=o.b.translation();o.p=p
+ if(p.y<this.floor-1.1||Math.abs(p.x)>10||Math.abs(p.z)>4){if(!o.done)this.lost++;this.remove(o);continue}
+ if(o.done){if(this.time-o.hit>.8)this.remove(o);continue}
+ if(p.y<this.floor+.70&&Math.abs(p.x-this.cx)<this.cw/2+.04&&Math.abs(p.z)<.65){
+ o.done=true;o.hit=this.time;this.sold++;this.hit=1;if(!this.test)this.stats.stray++;if(this.jam?.o===o)this.jam=null;continue}
+ if(p.y>y0+2.4)continue
+ let vel=o.b.linvel(),speed=Math.hypot(vel.x,vel.y,vel.z)
+ o.rest=speed<.23?o.rest+dt:0
+ if(p.y>y0-.1 || (o.r*2>this.inlet.width && p.y>y0-.58)){if(!head||p.y<head.p.y)head=o;continue}
+ if(!lead||(this.slots||this.follow?p.x>lead.p.x:p.y<lead.p.y))lead=o
  let strong=0,touch=null,depth=0,point=null
  this.world.contactPairsWith(o.c,c=>{
- let part=this.parts.get(c.handle)
+ let q=this.parts.get(c.handle)
+ if(!q||q.u.kind==='fixed')return
  this.world.contactPair(o.c,c,m=>{
  for(let k=0;k<m.numContacts();k++){
  let j=m.contactImpulse(k)
- if(j>2.6)this.hit=Math.max(this.hit,Math.min(.84,j/11))
- if(part&&part.u.kind!=='fixed'){
- if(j>strong){strong=j;touch=part.u.name;if(m.numSolverContacts())point=m.solverContactPoint(0)}
+ if(j>strong){strong=j;touch=q.u.name;if(m.numSolverContacts())point=m.solverContactPoint(0)}
  depth=Math.max(depth,-m.contactDist(k))
- }
- }
- })
- })
+ }})})
  o.touch=touch;o.contact=point;o.depth=depth;o.imp=strong
- if(this.inlet&&o.rest>.25&&p.y>this.inlet.top-.1&&2*o.r>this.inlet.width&&p.y<this.inlet.top+.65)
- held={kind:'bridge',o,label:'Inlet too narrow'}
- o.pressure=touch&&(depth>.026||strong>8)?(o.pressure||0)+1:0; if(v&&touch&&(o.pressure>=5||depth>.078)&&this.mode!=='brake')
- held={kind:'pinch',dir:Math.sign(v),o,point,label:touch+' pinch'}
+ o.pressure=touch&&(depth>.037||strong>11)?(o.pressure||0)+1:0
+ if(v&&touch&&(o.pressure>=5||depth>.091)&&this.mode!=='brake')held={kind:'pinch',dir:Math.sign(v),o,point,label:touch+' pinch'}
  }
- if(this.jam?.kind==='bridge'&&(!held||held.o!==this.jam.o))this.jam=null
- if(held&&this.jam?.kind!=='pinch')this.jam=held
- if(this.jam?.kind==='pinch'&&this.jam.o.depth<.017&&this.jam.o.imp<4.5&&this.jam.o.rest<.25)this.jam=null
- if(v>0&&!this.cycle&&this.stock().length&&(this.mode==="index"||prev<.02))this.cycle={sold:this.sold,t:this.time,at:this.phase,wait:0}
- 
- if(this.cycle){
- let c=this.cycle
- if(this.sold>c.sold||!this.stock().length){this.cycle=null;if(this.jam?.kind==='stall')this.jam=null}
- else{
- const full=this.mode==='index'?this.phase-c.at>.965:this.mode==='brake'?this.goal>this.lock||this.angle>0:this.phase>.965
- if(full||c.full)c.full=true
- if(c.full)c.wait+=dt
- if(c.wait>.92&&!this.jam){
- let o=this.stock().sort((a,b)=>this.i===9||this.slots?b.b.translation().x-a.b.translation().x:a.b.translation().y-b.b.translation().y)[0]
- if(o&&o.rest>.25&&(!this.inlet||o.b.translation().y<this.inlet.top))this.jam={kind:'stall',o,point:o.contact,label:(o.touch||'Feed')+' stalled'}
- }
- if(c.full&&this.phase<.01&&this.mode==='spring'&&c.wait>1.6)this.cycle=null
- }}
+ this.lead=lead;this.head=head
+ if(this.jam?.kind==='bridge'&&(lead||!head||head.rest<.1))this.jam=null
  if(this.jam?.kind==='stall'&&this.jam.o.rest===0)this.jam=null
+ if(held)this.flag(held)
+ if(!lead&&head&&head.rest>.65&&!this.jam)this.flag({kind:'bridge',o:head,label:head.r*2>this.inlet.width?'Oversize at neck':'Hopper bridge'})
+ this.watch()
+ }
+ flag(j){if(!this.jam){this.stats.jams++;this.jam=j}}
+ begin(){if(!this.test)this.test={start:this.time,sold:this.sold,lost:this.lost,origin:this.phase,extent:0,history:[]}}
+ fire(){this.begin();this.start();this.auto={dwell:0,from:this.time}}
+ finish(){
+ let t=this.test;if(!t)return
+ let n=this.sold-t.sold,miss=this.lost-t.lost
+ if(!n&&this.lead&&this.lead.rest>.29&&t.extent>.9&&!this.jam){
+ let o=this.lead
+ if(this.mode!=='index'||Math.abs(o.p.x-t.front)<.12)this.flag({kind:'stall',o,point:o.contact,label:(o.touch||'Feed')+' stalled'})
+ }
+ this.stats[n===0?'empty':n===1?'single':'multi']++
+ this.history.push({n,miss,jam:this.jam?.label||'',extent:t.extent})
+ this.test=null;this.auto=null
+ }
+ watch(){
+ let c=this.test;if(!c)return
+ if(c.front==null)c.front=this.lead?.p.x
+ c.extent=max(c.extent,Math.abs(this.phase-c.origin))
+ let a=this.auto
+ if(a){
+ if(this.jam?.kind==='pinch'){this.auto=null;this.held=false}
+ else if(a.returning){if(this.phase<.001)this.auto=null}
+ else if(this.mode==='brake'){
+ if(this.lock===this.goal&&this.phase<.02||this.time-a.from>2.7){this.auto=null;this.held=false}
+ }else if(Math.abs(this.target-this.phase)<.00001){
+ if(this.mode==='index'){this.auto=null;this.release()}
+ else if((a.dwell+=dt)>(this.i===5?1.07:.42)){this.release();a.returning=true}
+ }}
+ let end=!this.auto&&!this.held&&(!this.moving||this.jam?.kind==='pinch')&&(!this.drag)
+ c.wait=end?(c.wait||0)+dt:0
+ if(c.wait>(this.mode==='index'?.86:.67))this.finish()
  }
  dispose(){this.world.free()}
+}
+
+function summary(r){
+ let s=r.stats
+ return {i:r.i,loaded:r.poured,left:r.stock().length,total:r.sold,lost:r.lost,jam:r.jam?.label||'',...s,n:r.history.map(o=>o.n)}
+}
+function trial(i,small,big,seed,limit,report=()=>{}){
+ const r=new Rig(i,false)
+ try{
+ r.dump(small,big,seed)
+ for(let k=0;k<420||r.queue.length&&k<850;k++)r.step()
+ report(summary(r))
+ for(let j=0;j<limit&&r.stock().length&&!r.jam;j++){
+ r.fire()
+ for(let k=0;k<630&&r.test;k++)r.step()
+ if(r.test)r.finish()
+ report(summary(r))
+ }
+ return summary(r)
+ }finally{r.dispose()}
 }
 
 import * as T from '../highland-exposure/motion-lab/vendor/three/three.module.js'
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),stage=$('stage')
 const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'})
-renderer.outputColorSpace=T.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
+renderer.outputColorSpace=T.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
 const scene=new T.Scene(),camera=new T.OrthographicCamera(-5,5,5,-5,.1,110)
 const V=(...p)=>new T.Vector3(...p)
 const studio=document.createElement('canvas');studio.width=512;studio.height=256
@@ -479,8 +598,8 @@ let ctx=studio.getContext('2d'),sky=ctx.createLinearGradient(0,0,0,256)
 for(let [x,y,w,h] of [[70,40,63,81],[154,40,9,81],[326,63,120,18],[405,104,25,65],[200,179,42,35]]){ctx.fillStyle='#fff';ctx.fillRect(x,y,w,h)}
 let env=new T.CanvasTexture(studio);env.mapping=T.EquirectangularReflectionMapping;env.colorSpace=T.SRGBColorSpace;scene.environment=env
 const key=new T.DirectionalLight(0xfff6e9,2.1),fill=new T.DirectionalLight(0xc4f3ff,1.2)
-key.position.set(-5,9,8);fill.position.set(6,3,-5);key.castShadow=true
-Object.assign(key.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:.5,far:28});key.shadow.mapSize.set(1024,1024);key.shadow.normalBias=.018;key.shadow.bias=-.0003;key.shadow.radius=2
+key.position.set(-6,15,9);fill.position.set(6,3,-5);key.castShadow=true
+Object.assign(key.shadow.camera,{left:-9,right:9,top:13,bottom:-9,near:.25,far:35});key.shadow.mapSize.set(768,768);key.shadow.normalBias=.018;key.shadow.bias=-.0003;key.shadow.radius=2
 scene.add(key,fill,new T.HemisphereLight(0xe9fcff,0xb7c3d0,.76))
 const paint=(c,m=.2,r=.36)=>new T.MeshStandardMaterial({color:c,metalness:m,roughness:r,envMapIntensity:.66})
 const materials={gold:paint(0xff8f09,.39,.26),metal:paint(0x95b1be,.6,.275),rim:paint(0x506e83,.65,.25),dark:paint(0x153448,.42),belt:paint(0x1e3644,.14,.6),bolt:paint(0xc7dae2,.85,.22),sleeve:paint(0x355667,.36),wheel:paint(0x1f4157,.61),inset:paint(0x32281e,.4),glass:new T.MeshPhongMaterial({color:0xb9ebff,transparent:true,opacity:.037,depthWrite:false,shininess:88,side:T.DoubleSide}),back:paint(0x25485d,.4,.43),mint:paint(0x22b9ad,.3,.26),black:paint(0x0c202e,.28),red:paint(0xc63428,.26)}
@@ -539,6 +658,44 @@ function item(parent,o){
  if(mat==='glass'){let edges=new T.LineSegments(geom('e'+g.uuid,()=>new T.EdgesGeometry(g,55)),glassLine);m.add(edges)}
 }
 const glassLine=new T.LineBasicMaterial({color:0x94e3ff,opacity:.34,transparent:true})
+let instances,viewMode=0
+const shell=new T.MeshPhongMaterial({color:0x56b5d5,transparent:true,opacity:.086,depthWrite:false,side:T.DoubleSide,shininess:88,specular:0x244250})
+const hopperEdge=new T.MeshStandardMaterial({color:0x47677c,metalness:.66,roughness:.24})
+const hardWhite=new T.MeshBasicMaterial({color:0xeeffff,transparent:true,opacity:.65})
+const gum=new T.MeshPhysicalMaterial({roughness:.15,clearcoat:1,clearcoatRoughness:.10,envMapIntensity:.52})
+const tints={22:new T.Color(0x00b3c3),25:new T.Color(0xffb009),28:new T.Color(0xf5304b)}
+const tempBall=new T.Object3D()
+function drawTank(){
+ if(instances)instances.dispose()
+ instances=new T.InstancedMesh(geom('gum',()=>new T.SphereGeometry(1,24,16)),gum,100)
+ instances.instanceMatrix.setUsage(T.DynamicDrawUsage);instances.frustumCulled=false
+ instances.castShadow=true;instances.receiveShadow=true;model.add(instances)
+ let bin=new T.Group();model.add(bin)
+ function strip(a,b,d,m){
+ let u=V(...a),v=V(...b),ray=v.clone().sub(u),c=u.clone().lerp(v,.5)
+ let g=mesh(bin,cyl(d,ray.length()+.019,10),m,c.x,c.y,c.z)
+ g.quaternion.setFromUnitVectors(V(0,1,0),ray.normalize())
+ }
+ for(let [j,p] of rig.plates.entries()){
+ let g=geom('wall'+rig.i+'/'+j,()=>{
+ let geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(p.flat(),3));geo.setIndex([0,1,2,0,2,3]);geo.computeVertexNormals();return geo})
+ let panel=mesh(bin,g,shell);panel.renderOrder=3
+ strip(p[0],p[3],.023,hardWhite)
+ }
+ for(let [k,level] of rig.edges.entries()){
+ for(let j=0;j<4;j++){
+ let a=level[j],b=level[(j+1)%4]
+ strip(a,b,[.081,.034,.082][k],k===1?hardWhite:hopperEdge)
+ if(k===2){strip([a[0],a[1]-.122,a[2]],[b[0],b[1]-.122,b[2]],.023,'mint')
+ mesh(bin,cyl(.126,.24,12),'dark',a[0],a[1]-.04,a[2])}
+ }}
+ for(let j=0;j<=14;j++)box3(bin,j%5===0?.39:.168,.026,.026,'dark',rig.hx-3.12,rig.rim-.38-.295*j,2.66)
+}
+function fitMode(m){
+ viewMode=m;dx=dy=0;zoom=1;textOf('focus',m?'All':'Gate');cameraFit()
+}
+
 const skins=new Map(),ballMeshes=new Map()
 let rig,model,pointerMark,az=.38,el=.16,zoom=1,dx=0,dy=0,hWorld=10,plate,spring,ring,see=false,clock=0,dirty=true
 function detail(u,p){
@@ -560,7 +717,7 @@ function detail(u,p){
  if(u.name==='Pulley')cap(p,0,0,.552,.278,.085,'metal')
  if(u.name==='Follower'){
  let pts=Array.from({length:181},(_,j)=>[j/180,.29*cos(j*tau/18),.29*sin(j*tau/18)])
- spring=mesh(model,geom('spring',()=>tube(pts,.032)),'bolt',-3.77,0,0)}
+ spring=mesh(model,geom('spring',()=>tube(pts,.032)),'bolt',-2.54,0,0)}
  if(u.name==='Spring lip'){
  let s=Math.sign(u.x)
  for(let k=0;k<4;k++)box3(p,.024,.169,.016,'inset',s*(.215+k*.052),0,.525)}
@@ -596,41 +753,40 @@ function assemble(){
  pointerMark.material.depthTest=false;pointerMark.renderOrder=11
  ring=mesh(model,geom('alert',()=>new T.TorusGeometry(.642,.032,8,56)),warning)
  ring.material.depthTest=false;ring.renderOrder=10;ring.visible=false
- xray(see);syncScene();homeCam()
+ drawTank();xray(see);syncScene();homeCam()
 }
 const locator=new T.MeshBasicMaterial({color:0xffffff,transparent:true});const warning=new T.MeshBasicMaterial({color:0xff2941,transparent:true})
 function xray(v){
  see=v;$('xray').setAttribute('aria-pressed',v)
  for(let k of ['metal','rim','back','sleeve','dark','gold','belt','wheel']){
  let m=materials[k];m.transparent=v;m.opacity=v?(k==='gold'?.43:.135):1;m.depthWrite=!v;m.needsUpdate=true}
- plate.visible=!v;materials.glass.visible=!v;glassLine.visible=!v;dirty=true
+ plate.visible=!v;shell.visible=!v;materials.glass.visible=!v;glassLine.visible=!v;dirty=true
 }
 function syncScene(){
  for(let [u,p] of skins){p.position.copy(u.b.translation());p.quaternion.copy(u.b.rotation())}
- if(spring)spring.scale.x=max(.015,rig.follow.b.translation().x+3.69)
- for(let [o,p] of ballMeshes)if(!rig.balls.includes(o)){model.remove(p);ballMeshes.delete(o)}
+ if(spring)spring.scale.x=max(.015,rig.follow.b.translation().x+.73)
+ let index=0
  for(let o of rig.balls){
- let m=ballMeshes.get(o)
- if(!m){
- m=mesh(model,geom('ball',()=>new T.SphereGeometry(1,40,26)),candy[(o.id-1)%candy.length]);m.scale.setScalar(o.r);ballMeshes.set(o,m)
- for(let j=0;j<3;j++){let a=j*.106-.106
- mesh(m,geom('pock',()=>new T.SphereGeometry(.022,7,5)),'bolt',sin(a)*.986,.014,cos(a)*.986)}
+ tempBall.position.copy(o.b.translation());tempBall.scale.setScalar(o.r);tempBall.quaternion.copy(o.b.rotation());tempBall.updateMatrix()
+ instances.setMatrixAt(index,tempBall.matrix);instances.setColorAt(index,tints[o.d]);index++
  }
- m.position.copy(o.b.translation());m.quaternion.copy(o.b.rotation())
- }
- if(rig.pad){let f=skins.get(rig.pad);for(let j=0;j<2;j++)f.children[j].position.x=(j?1:-1)*(.418+.38*part(rig.phase,.73,.88))}
+ instances.count=index;instances.instanceMatrix.needsUpdate=true;if(instances.instanceColor)instances.instanceColor.needsUpdate=true
+  if(rig.pad){let f=skins.get(rig.pad);for(let j=0;j<2;j++)f.children[j].position.x=(j?1:-1)*(.418+.38*part(rig.phase,.73,.88))}
  pointerMark.visible=!!rig.jam?.point
  if(pointerMark.visible)pointerMark.position.copy(rig.jam.point)
  ring.visible=!!rig.jam
  if(rig.jam){ring.position.copy(rig.jam.o.b.translation());ring.quaternion.copy(camera.quaternion);ring.scale.setScalar(1.06+.06*sin(clock*6))}
 }
-function homeCam(){az=rig.i===4?-.27:rig.i===7?-.19:.275;el=.168;zoom=1;dx=dy=0;cameraFit()}
+function homeCam(){viewMode=0;textOf('focus','Gate');az=rig.i===4?-.27:rig.i===7?-.19:.275;el=.168;zoom=1;dx=dy=0;cameraFit()}
 function cameraFit(){
  let w=stage.clientWidth,h=stage.clientHeight,aspect=w/h
- let cx=rig.ox||0,cy=(rig.top+rig.bottom)/2,ht=rig.top-rig.bottom
- if(rig.i===4)cx=-.1;if(rig.i===6)cx=.47
- hWorld=max(ht+1.27,(rig.span+.9)/aspect)/zoom
- let half=hWorld/2
+ let left=Math.min((rig.ox||0)-rig.span/2,rig.hx-3.65),right=Math.max((rig.ox||0)+rig.span/2,rig.hx+3.65)
+ let cx=(left+right)*.5,cy=(rig.top+rig.bottom)/2,ht=rig.top-rig.bottom
+ let span=right-left+2.04
+ if(viewMode===1){cx=rig.ox||0;cy=(Math.min(rig.baseTop,2)+rig.bottom)*.5;ht=Math.min(rig.baseTop,2)-rig.bottom;span=rig.span+.72}
+ if(viewMode===2&&rig.jam){let p=rig.jam.o.b.translation();cx=p.x;cy=p.y;ht=4.7;span=4.46}
+ hWorld=max(ht+1.54,span/aspect)/zoom
+  let half=hWorld/2
  Object.assign(camera,{left:-half*aspect,right:half*aspect,top:half,bottom:-half})
  camera.updateProjectionMatrix()
  let target=V(cx,cy,0)
@@ -640,44 +796,169 @@ function cameraFit(){
 }
 function resize(){
  let w=stage.clientWidth,h=stage.clientHeight
- renderer.setPixelRatio(min(devicePixelRatio,1.85,Math.sqrt(1850000/(w*h))))
+ renderer.setPixelRatio(min(devicePixelRatio,lightweight?1:1.65,Math.sqrt(1400000/(w*h))))
  renderer.setSize(w,h,false);canvas.style.width='100%';canvas.style.height='100%'
  if(rig)cameraFit()
 }
 
-let rate=1,paused=false,auto=null,motor=null,driveDrag=null,sound=false,ac,count=0,nextFx=0,cache='',msg='',until=0,wasPaused=false
-const tips=['Load 28 mm to bridge the drum inlet.','Use 28 mm to block the inlet, or reverse at half stroke.','Load five 22 mm balls. Watch the upper pin on the first press.','Try a half stroke. The ball can settle behind the lip.','Try all three sizes. Even 28 mm can pass between the turns.','Stop just below the exit and lower the lift early. A larger ball can still fit.','Reverse before the first ball rounds the pulley. Try 28 mm for comparison.','Load 22 mm balls to test a tooth jam at the star.','Try 22 mm balls. The stack can push one through the lips as you fill.','Load 28 mm balls, then press. Inspect the catch and plunger.']
-let lastJam='',jamTimer=0,still=0,grab=null
-const tell=(s)=>{msg=s;until=performance.now()+1900;dirty=true}
+let rate=1,paused=false,motor=null,driveDrag=null,grab=null,still=0,autoRun=false,sound=false,ac,nextFx=0,until=0,msg='',heldPause=false,lastJam='',jamTimer=0
+let small=20,large=20,seed=4,tempSeed=4
 const textOf=(id,v)=>{let el=$(id);if(el.textContent!==String(v))el.textContent=v}
-function change(i,seed=true){
+const tell=s=>{msg=s;until=performance.now()+1800;dirty=true}
+function change(i){
  i=(i+10)%10
  if(rig)rig.dispose()
- motor=driveDrag=auto=grab=null;still=0;lastJam='';paused=false;until=0;cache='';rig=new Rig(i,seed);rig.d=+$('diam').value
+ motor=driveDrag=grab=null;still=0;lastJam='';paused=false;until=0;autoRun=false;rig=new Rig(i,false)
+ rig.dump(small,large,seed)
  $('pick').value=i
  let [name,verb,how,risk]=catalog[i]
  document.querySelector('h1').textContent=name
- textOf('label',name);textOf('idtag','Test '+String(i+1).padStart(2,'0')+' / 10')
- textOf('summary',how);textOf('how',how);textOf('risk',risk+' '+tips[i])
- textOf('gesture','Drag amber parts · Orbit on background');$('motor').classList.remove('down')
- if(seed)$('diam').value=rig.d=25
+ textOf('label',name);textOf('idtag','Mechanism '+String(i+1).padStart(2,'0')+' / 10')
+ textOf('summary',how);textOf('how',how);textOf('risk',risk)
+ $('mix').innerHTML='Mix  <i class="a"></i> '+small+' <i class="b"></i> '+(100-small-large)+' <i class="c"></i> '+large+' ▾'
+ $('motor').classList.remove('down')
  history.replaceState(null,'','#'+String(i+1).padStart(2,'0'))
  assemble();resize();ui();$('wait').hidden=true
 }
 function ui(){
- let n=rig.stock().length,j=rig.jam,progress=limit(rig.progress(),0,1)
- if(j){lastJam=j.label;jamTimer=performance.now()+3000}
- let status=j?'JAM · '+j.label:paused?'Paused':performance.now()<until?msg:lastJam&&performance.now()<jamTimer?'Last jam · '+lastJam:rig.batch?'Filling…':!n?'Empty · Add balls':auto?.returning?'Returning':Math.abs(rig.moving)>.0001?Math.round(progress*100)+'% stroke':rig.held?'At stop':'Ready'
+ const j=rig.jam,n=rig.poured-rig.sold-rig.lost-rig.extracted,progress=limit(rig.progress(),0,1)
+ if(j){lastJam=j.label;jamTimer=performance.now()+1600}
+ if(viewMode===2&&!j)fitMode(1)
+ let status=j?'JAM · '+j.label+' ⊕':paused?'Paused':performance.now()<until?msg:rig.queue.length?'Pouring '+rig.poured+' / 100':performance.now()<jamTimer&&lastJam?'Last · '+lastJam:!n?'Rig empty':autoRun&&rig.time<4.2?'Run queued':rig.test?'Stroke '+(rig.history.length+1):rig.time<4.2?'Settling':'Ready'
  textOf('status',status);$('status').hidden=false;$('status').classList.toggle('jam',!!j)
- textOf('loaded',n+'/'+rig.max);textOf('missed',rig.lost);textOf('vended',rig.sold)
+ textOf('loaded',n);for(let key of ['single','multi','empty','jams'])textOf(key,rig.stats[key])
  textOf('pc',Math.round(progress*100)+'%')
  $('rail').setAttribute('aria-valuenow',Math.round(progress*100));$('travel').style.width=(progress*100)+'%';$('thumb').style.left='calc('+progress*100+'% - '+progress*29+'px)'
- $('unblock').disabled=!j;$('fill').disabled=$('one').disabled=n>=rig.max||!!rig.batch
+ $('unblock').disabled=!j
  textOf('pause',paused?'Resume':'Pause');textOf('speed',paused?'Step':rate+'×')
- textOf('motor',auto?'Stop':catalog[rig.i][1])
+ textOf('motor',rig.auto?'Stop':catalog[rig.i][1])
  textOf('return',rig.mode==='index'?'Reverse':'Return')
- if(j)textOf('gesture','Try Return, Shake or Extract')
- else if($('gesture').textContent.startsWith('Try Return'))textOf('gesture','Drag amber parts · Orbit on background')
+ textOf('repeat',autoRun?'Stop':'Run')
+ $('repeat').setAttribute('aria-pressed',autoRun)
+ textOf('gesture',j?'Tap jam to inspect · Shake or Extract':rig.time<5?'Drag to rotate · Pinch to zoom':'Tray '+rig.sold+'   ·   Free '+rig.stats.stray+'   ·   Missed '+rig.lost+'   ·   Out '+rig.extracted)
+}
+function tick(){
+ if(autoRun&&rig.time>=4.2-1e-7&&!rig.test&&!rig.queue.length){
+ if(rig.jam||!rig.stock().length)autoRun=false
+ else rig.fire()
+ }
+ rig.step()
+ if(rig.jam)autoRun=false
+ if(rig.hit>.34){fx(rig.hit);rig.hit=0}
+}
+let last=performance.now(),elapsed=0,slow=0,lightweight=false,painted=false
+function loop(now){
+ let delta=min(.085,(now-last)/1000);last=now;clock=now/1000
+ if(!paused&&!document.hidden&&!document.querySelector('dialog[open]')){
+ let active=rig.queue.length||rig.test||rig.drag||rig.held||autoRun||Math.abs(rig.target-rig.phase)>.00001||rig.balls.some(o=>o.done)
+ if(active)still=0
+ if(still<2.65||rig.time<4.21){
+ elapsed=Math.min(.105,elapsed+delta*rate)
+ let before=rig.time,budget=performance.now()+19
+ while(elapsed>=dt){tick();elapsed-=dt;dirty=true;if(performance.now()>budget)break}
+ if(!active)still+=rig.time-before
+ }else if(msg||lastJam||rig.jam){if(now>until)msg='';if(now>jamTimer)lastJam='';ui()}
+ }
+ if(!lightweight&&painted&&dirty&& !document.hidden){
+ slow=delta>.061?slow+1:Math.max(0,slow-2)
+ if(slow>=8){lightweight=true;renderer.shadowMap.enabled=false;resize()}
+ }
+ painted=dirty
+ if(dirty){syncScene();ui();renderer.render(scene,camera);dirty=false}
+ requestAnimationFrame(loop)
+}
+function cancel(){autoRun=false;rig.auto=null;motor=null;rig.held=false;rig.target=rig.phase;$('motor').classList.remove('down');dirty=true;still=0}
+function operate(e){
+ if(motor!==null)return
+ e.preventDefault();if(rig.auto){cancel();return}
+ if(e.pointerId!==undefined)$('motor').setPointerCapture(e.pointerId)
+ if(rig.test&&!rig.held&&!rig.drag&&rig.test.wait)rig.finish()
+ still=0;autoRun=false;paused=false;motor=e.timeStamp;rig.begin();rig.start();$('motor').classList.add('down');fx(.45)
+}
+function release(e){
+ if(motor===null)return
+ if(e.type!=='pointercancel'&&e.timeStamp-motor<260)rig.auto={from:rig.time,dwell:0}
+ else rig.release()
+ motor=null;$('motor').classList.remove('down');dirty=true
+}
+$('motor').onpointerdown=operate;$('motor').onpointerup=$('motor').onpointercancel=release
+$('motor').oncontextmenu=e=>e.preventDefault()
+$('motor').onclick=e=>{if(!e.detail&&!e.pointerType){operate(e);release(e)}}
+$('return').onclick=()=>{cancel();rig.ret();paused=false}
+$('prev').onclick=()=>change(rig.i-1);$('next').onclick=()=>change(rig.i+1);$('pick').onchange=e=>change(+e.target.value)
+$('fill').onclick=()=>change(rig.i)
+$('repeat').onclick=()=>{if(autoRun){autoRun=false;tell('Stopping after stroke');return}
+ if(rig.jam){tell('Clear jam first');fitMode(2);return}
+ paused=false;still=0;autoRun=true}
+$('unblock').onclick=()=>{cancel();rig.extract();paused=false;tell('Removed one ball')}
+$('shake').onclick=()=>{rig.shake();still=0;paused=false;tell('Shaking');fx(.52)}
+$('pause').onclick=()=>{paused=!paused;dirty=true}
+$('speed').onclick=()=>{if(paused){for(let i=0;i<3;i++)tick()}else rate=rate===1?2:rate===2?.5:rate===.5?.25:1;dirty=true}
+$('status').onclick=()=>{if(rig.jam)fitMode(viewMode===2?0:2)}
+$('focus').onclick=()=>fitMode(viewMode===0?1:0)
+$('help').onclick=()=>{
+ textOf('totals','Tray '+rig.sold+' · Off-cycle '+rig.stats.stray+' · Missed '+rig.lost+' · Extracted '+rig.extracted+' · Strokes '+rig.history.length)
+ $('info').showModal()}
+document.querySelectorAll('[data-dismiss]').forEach(el=>el.onclick=()=>el.closest('dialog').close())
+function showMix(){
+ let a=+$('small').value,c=+$('large').value,b=100-a-c
+ textOf('sa',a);textOf('sb',b);textOf('sc',c);textOf('seed','Shuffle '+tempSeed)
+ $('strata').style.background='linear-gradient(90deg,var(--aa) '+a+'%,var(--bb) '+a+'% '+(100-c)+'%,var(--cc) '+(100-c)+'%)'
+}
+$('mix').onclick=()=>{tempSeed=seed;$('small').value=small;$('large').value=large;showMix();$('mixPanel').showModal()}
+for(let id of ['small','large'])$(id).oninput=()=>{let other=$(id==='large'?'small':'large');other.value=min(+other.value,100-$(id).value);showMix()}
+$('standard').onclick=()=>{$('small').value=$('large').value=0;showMix()}
+$('mixed').onclick=()=>{$('small').value=$('large').value=20;showMix()}
+$('shuffle').onclick=()=>{tempSeed=tempSeed%999+1;showMix()}
+$('apply').onclick=()=>{small=+$('small').value;large=+$('large').value;seed=tempSeed;$('mixPanel').close();change(rig.i)}
+const desc='1, 2+ and 0 count strokes by balls delivered. Free counts balls delivered outside a stroke. Tap a row for details.'
+const cacheTrials=new Map()
+cacheTrials.set('20/20/4/5',{message:'Measured sample · Up to 5 strokes per rig. Test all 10 to repeat this pour.',data:[{"i":0,"loaded":100,"left":96,"total":4,"lost":0,"jam":"Hopper bridge","single":4,"multi":0,"empty":0,"jams":1,"stray":0,"n":[1,1,1,1]},{"i":1,"loaded":100,"left":96,"total":4,"lost":0,"jam":"Hopper bridge","single":4,"multi":0,"empty":0,"jams":1,"stray":0,"n":[1,1,1,1]},{"i":2,"loaded":100,"left":96,"total":4,"lost":0,"jam":"Hopper bridge","single":4,"multi":0,"empty":0,"jams":1,"stray":0,"n":[1,1,1,1]},{"i":3,"loaded":100,"left":96,"total":4,"lost":0,"jam":"Hopper bridge","single":4,"multi":0,"empty":0,"jams":1,"stray":0,"n":[1,1,1,1]},{"i":4,"loaded":100,"left":97,"total":3,"lost":0,"jam":"Hopper bridge","single":3,"multi":0,"empty":2,"jams":1,"stray":0,"n":[0,0,1,1,1]},{"i":5,"loaded":100,"left":95,"total":5,"lost":0,"jam":"Hopper bridge","single":5,"multi":0,"empty":0,"jams":1,"stray":0,"n":[1,1,1,1,1]},{"i":6,"loaded":100,"left":98,"total":2,"lost":0,"jam":"","single":2,"multi":0,"empty":3,"jams":0,"stray":0,"n":[0,0,0,1,1]},{"i":7,"loaded":100,"left":96,"total":4,"lost":0,"jam":"Hopper bridge","single":4,"multi":0,"empty":0,"jams":1,"stray":0,"n":[1,1,1,1]},{"i":8,"loaded":100,"left":96,"total":3,"lost":1,"jam":"Hopper bridge","single":1,"multi":0,"empty":0,"jams":1,"stray":2,"n":[1]},{"i":9,"loaded":100,"left":99,"total":1,"lost":0,"jam":"Follower pinch","single":1,"multi":0,"empty":1,"jams":1,"stray":0,"n":[1,0]}]})
+let worker=null,activeKey='',snapshot=null
+const keyOf=()=>[small,large,seed,$('attempts').value].join('/')
+function paintRows(rows){
+ $('scores').replaceChildren()
+ catalog.forEach(([name],i)=>{
+ let r=rows[i],tr=document.createElement('tr')
+ let data=r?[name,r.single,r.multi,r.empty,r.stray,r.jam|| (r.pending?'Running':'Clear')]:[name,'·','·','·','·','—']
+ for(let x of data){let cell=document.createElement('td');cell.textContent=x;tr.appendChild(cell)}
+ if(r?.jam)tr.lastChild.className='bad'
+ if(r?.pending)tr.className='active'
+ if(r){tr.tabIndex=0;tr.onclick=()=>{textOf('legend',name+' · '+r.loaded+' poured · '+r.total+' delivered · '+r.lost+' missed · '+r.left+' left. Tray arrivals by stroke · '+(r.n.join(', ')||'No stroke')+'. '+(r.jam||'No stop detected.'))};tr.onkeydown=e=>{if(e.key==='Enter')tr.click()}}
+ $('scores').appendChild(tr)
+ })
+}
+function displayComparison(){
+ let key=worker?activeKey:keyOf(),row=cacheTrials.get(key)
+ let [a,c,k,len]=key.split('/')
+ textOf('mixInfo',a+' × 22 mm   ·   '+(100-a-c)+' × 25 mm   ·   '+c+' × 28 mm   ·   Shuffle '+k)
+ $('attempts').disabled=!!worker
+ textOf('batch',worker?'Stop test':'Test all 10')
+ textOf('batchStatus',row?.message||'Test this mix on all ten in the background. Each run stops at a jam or the stroke limit.')
+ textOf('legend',desc);paintRows(row?.data||[])
+}
+$('compare').onclick=()=>{displayComparison();$('results').showModal()}
+$('attempts').onchange=displayComparison
+function endWorker(){worker?.terminate();worker=null;$('compare').textContent='Compare';displayComparison()}
+$('batch').onclick=()=>{
+ if(worker){cacheTrials.get(activeKey).message='Stopped · Partial results';endWorker();return}
+ let code=$('core').textContent.split('import * as T from')[0].replace('../highland-exposure/motion-lab/vendor/rapier.es.js',new URL('../highland-exposure/motion-lab/vendor/rapier.es.js',location.href).href)
+ code+='\nself.onmessage=({data:p})=>{for(let i=0;i<10;i++){let r=trial(i,...p,v=>postMessage({...v,pending:true}));postMessage(r)}postMessage({done:true})};postMessage({ready:true})'
+ let url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}))
+ worker=new Worker(url,{type:'module'});setTimeout(()=>URL.revokeObjectURL(url),3000)
+ activeKey=keyOf()
+ let row={message:'Starting the same 100-ball pour on each machine…',data:[]}
+ cacheTrials.set(activeKey,row);displayComparison()
+ worker.onmessage=({data:r})=>{
+ if(r.ready){worker.postMessage(activeKey.split('/').map(Number));return}
+ if(r.done){row.message='Finished · Up to '+$('attempts').value+' strokes each. First jam ends a run.';endWorker();return}
+ row.data[r.i]=r
+ row.message=(r.i+1)+' / 10 · '+catalog[r.i][0]+' · '+r.n.length+' strokes tested'
+ $('compare').textContent=(r.i+1)+'/10'
+ if($('results').open){textOf('batchStatus',row.message);paintRows(row.data)}
+ }
+ worker.onerror=()=>{row.message='Test interrupted. Reload to retry.';endWorker()}
+
 }
 function fx(power){
  if(!ac||!sound||ac.state!=='running'||ac.currentTime<nextFx)return
@@ -687,69 +968,13 @@ function fx(power){
  let b=ac.createBufferSource();b.buffer=buf;b.connect(ac.destination);b.start()
 }
 function toggleSound(){sound=!sound;if(sound){ac=ac||new AudioContext();ac.resume();fx(.5)}
- $('sound').setAttribute('aria-pressed',sound);textOf('sound',sound?'Sound on':'Sound off');textOf('audioToggle',sound?'Mute sound':'Enable sound')}
-$('audioToggle').onclick=$('sound').onclick=toggleSound
-function tick(){
- rig.step()
- if(auto){
- if(auto.returning){if(rig.phase<.001)auto=null}
- else if(rig.jam?.kind==='pinch'){auto=null;rig.held=false}
- else if(rig.mode==='brake'){
- if(rig.lock===rig.goal&&rig.phase<.02||rig.time-auto.from>2.8){auto=null;rig.held=false}
- }else if(Math.abs(rig.target-rig.phase)<.00001){
- if(rig.mode==='index'){auto=null;rig.release()}
- else if((auto.dwell+=dt)>(rig.i===5?1.03:.46)){rig.release();auto.returning=true}
- }}
- if(rig.hit>.34){fx(rig.hit);rig.hit=0}
-}
-let last=performance.now(),elapsed=0
-function loop(now){
- let delta=min(.09,(now-last)/1000);last=now;clock=now/1000
- if(!paused&&!document.hidden){
- if(still<.65||rig.jam||auto||rig.held||rig.batch||Math.abs(rig.target-rig.phase)>.00001||rig.goal>rig.lock||rig.balls.some(o=>o.done||o.rest<.32)){
- elapsed+=delta*rate
- while(elapsed>=dt){tick();elapsed-=dt;dirty=true}
- if(Math.abs(rig.moving)>.0001||rig.balls.some(o=>o.done||o.rest<.25))still=0;else still+=delta
- }else if(msg||lastJam){if(now>until)msg='';if(now>jamTimer)lastJam='';ui()}
- }
- if(dirty){syncScene();ui();renderer.render(scene,camera);dirty=false}
- requestAnimationFrame(loop)
-}
-function cancel(){auto=null;motor=null;rig.held=false;rig.target=rig.phase;$('motor').classList.remove('down')}
-function operate(e){
- if(motor!==null)return
- e.preventDefault();if(auto){cancel();return}
- if(e.pointerId!==undefined)$('motor').setPointerCapture(e.pointerId)
- still=0;paused=false;motor=performance.now();rig.start();$('motor').classList.add('down');fx(.45)
-}
-function release(e){
- if(motor===null)return
- if(e.type!=='pointercancel'&&performance.now()-motor<250)auto={from:rig.time,dwell:0}
- else rig.release()
- motor=null;$('motor').classList.remove('down');dirty=true
-}
-$('motor').onpointerdown=operate;$('motor').onpointerup=$('motor').onpointercancel=release
-$('motor').oncontextmenu=e=>e.preventDefault()
-$('motor').onclick=e=>{if(!e.detail&&!e.pointerType){operate(e);release(e)}}
-$('return').onclick=()=>{cancel();rig.ret();paused=false}
-$('prev').onclick=()=>change(rig.i-1);$('next').onclick=()=>change(rig.i+1);$('pick').onchange=e=>change(+e.target.value)
-$('diam').onchange=e=>{rig.d=+e.target.value;tell(rig.stock().length>=rig.max?'Empty first to change size':'New balls · '+rig.d+' mm')}
-$('fill').onclick=()=>{paused=false;if(rig.mode==='index'&&Math.abs(rig.phase-Math.round(rig.phase))>.025||rig.follow&&rig.phase>.02){tell('Return to a stop to load');return}rig.load();dirty=true}
-$('one').onclick=()=>{paused=false;if(!rig.drop())tell('Inlet occupied · Return or wait');dirty=true}
-$('reset').onclick=()=>{
- let [a,e,z,x,y,s,l,d]=[az,el,zoom,dx,dy,rig.sold,rig.lost,rig.d]
- change(rig.i,false);az=a;el=e;zoom=z;dx=x;dy=y;rig.sold=s;rig.lost=l;rig.d=d;cameraFit();tell('Empty · Select a size')
-}
-$('unblock').onclick=()=>{cancel();rig.extract();rig.ret();paused=false;tell('Removed one ball')}
-$('shake').onclick=()=>{rig.shake();still=0;paused=false;tell('Shaking');fx(.52)}
-$('pause').onclick=()=>{paused=!paused;dirty=true}
-$('speed').onclick=()=>{if(paused){for(let i=0;i<3;i++)tick()}else rate=rate===1?.5:rate===.5?.25:1;dirty=true}
+ textOf('audioToggle',sound?'Mute sound':'Enable sound')}
+$('audioToggle').onclick=toggleSound
 function scrub(e){let bounds=$('rail').getBoundingClientRect();rig.setDrag(limit((e.clientX-bounds.x-14.5)/(bounds.width-29),0,1));dirty=true}
-$('rail').onpointerdown=e=>{e.preventDefault();cancel();driveDrag=e.pointerId;$('rail').setPointerCapture(e.pointerId);rig.origin=Math.max(0,Math.ceil(rig.phase-.0001)-1);if(rig.mode==='index'&&rig.progress()>.999&&e.clientX<$('rail').getBoundingClientRect().left+48)rig.origin=Math.round(rig.phase);scrub(e)}
+$('rail').onpointerdown=e=>{e.preventDefault();cancel();rig.begin();rig.drag=true;driveDrag=e.pointerId;$('rail').setPointerCapture(e.pointerId);rig.origin=Math.max(0,Math.ceil(rig.phase-.0001)-1);if(rig.mode==='index'&&rig.progress()>.999&&e.clientX<$('rail').getBoundingClientRect().left+48)rig.origin=Math.round(rig.phase);scrub(e)}
 $('rail').onpointermove=e=>{if(e.pointerId===driveDrag)scrub(e)}
-$('rail').onpointerup=$('rail').onpointercancel=()=>{driveDrag=null;if(rig.i===7)rig.held=false}
-$('rail').onkeydown=e=>{if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();cancel();rig.origin=Math.floor(rig.phase);rig.setDrag(limit(rig.progress()+(e.key==='ArrowLeft'?-.05:.05),0,1))}}
-$('help').onclick=()=>{wasPaused=paused;paused=true;$('info').showModal();dirty=true};$('close').onclick=()=>$('info').close();$('info').onclose=()=>{paused=wasPaused;dirty=true}
+$('rail').onpointerup=$('rail').onpointercancel=()=>{driveDrag=null;rig.drag=false;if(rig.i===7)rig.held=false}
+$('rail').onkeydown=e=>{if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();cancel();rig.begin();rig.origin=Math.floor(rig.phase);rig.setDrag(limit(rig.progress()+(e.key==='ArrowLeft'?-.05:.05),0,1))}}
 $('xray').onclick=()=>xray(!see);$('home').onclick=homeCam
 function magnify(f){zoom=limit(zoom*f,.65,4);cameraFit()}
 $('zoomIn').onclick=()=>magnify(1.28);$('zoomOut').onclick=()=>magnify(1/1.28)
@@ -772,7 +997,7 @@ canvas.onpointermove=e=>{
  if(grab&&pointers.size===1){
  let X=e.clientX-grab.x,Y=e.clientY-grab.y
  if(!grab.active&&Math.hypot(X,Y)<4)return
- if(!grab.active){cancel();grab.active=true;still=0}
+ if(!grab.active){cancel();rig.begin();rig.drag=true;grab.active=true;still=0}
  let d=Math.abs(Y)>Math.abs(X)&&[5,8,9].includes(rig.i)?(rig.i===5?-Y:Y):X
  let u=d/min(185,stage.clientWidth*.42)
  if(rig.i===7)rig.setDrag(Math.abs(u)*1.9)
@@ -784,11 +1009,11 @@ canvas.onpointermove=e=>{
  else{az-=ax*.009;el=limit(el+ay*.008,-1.35,1.35)}
  cameraFit()
 }
-canvas.onpointerup=canvas.onpointercancel=e=>{pointers.delete(e.pointerId);pinch=null;if(grab&&rig.i===7)rig.held=false;grab=null}
+canvas.onpointerup=canvas.onpointercancel=e=>{pointers.delete(e.pointerId);rig.drag=false;pinch=null;if(grab&&rig.i===7)rig.held=false;grab=null}
 canvas.onwheel=e=>{e.preventDefault();magnify(Math.exp(-e.deltaY*.0015))}
 canvas.oncontextmenu=e=>e.preventDefault()
 addEventListener('blur',()=>{if(motor!==null)release({type:'pointercancel'});pointers.clear()})
-addEventListener('keydown',e=>{if(e.target.closest('button,select,dialog')||$('info').open)return;if(e.code==='Space'&&!e.repeat)operate(e);if(e.key==='r')homeCam()})
+addEventListener('keydown',e=>{if(e.target.closest('button,select,dialog')||document.querySelector('dialog[open]'))return;if(e.code==='Space'&&!e.repeat)operate(e);if(e.key==='r')homeCam()})
 addEventListener('keyup',e=>{if(e.code==='Space')release(e)})
 catalog.forEach((c,i)=>$('pick').add(new Option(String(i+1).padStart(2,'0')+'   '+c[0],i)))
 new ResizeObserver(resize).observe(stage)
