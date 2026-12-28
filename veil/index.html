@@ -18,8 +18,8 @@ footer{width:min(680px,100%);align-self:center;padding-top:7px}footer .tabs{marg
 @media(max-width:680px){header small,#read .hint{display:none}strong{font-size:18px}.tabs button,button{padding:0 9px}header .tabs button{font-size:13px}#choose{min-width:min(215px,59vw)}#tools button{padding:0 8px}#cap{max-width:calc(100vw - 36px);font-size:13px;margin-bottom:36px}#cap:empty{display:none}#read{font-size:10px;letter-spacing:0}footer button{font-size:14px}#fire{width:94px}}
 @media(max-height:680px){header{padding-bottom:4px}nav{margin-top:4px}footer{padding:0}button{min-height:37px}.tabs button{min-height:32px}#travel{height:36px}#cap{display:none}h1{font-size:24px}#read .hint{display:none}}
 @media(max-height:510px) and (orientation:landscape){main{display:grid;grid-template-rows:46px 1fr auto;grid-template-columns:1fr 310px;padding:6px 12px}header{grid-column:1/3}nav{grid-column:2;grid-row:2}#window{grid-row:2/4;grid-column:1;margin:0}#tools{right:8px}#read{left:3px}#choose{min-width:185px}footer button{font-size:13px;padding:0 8px}}
-</style></head><body>
-<main><header><div><strong>VEIL</strong> <small>NEBO &nbsp; / &nbsp; FIELD SERIES &nbsp; III</small></div><div class="row"><div class="tabs" id="inputs"><button>Motor</button><button>Manual</button></div><button id="info" aria-label="Field notes">i</button></div></header>
+#guide{color:var(--accent);font-size:14px;display:inline-flex;align-items:center;min-height:40px;text-decoration:underline;text-underline-offset:4px}@media(max-width:389px){#guide{font-size:12px}.tabs button{padding-inline:6px}strong{letter-spacing:.22em}}@media(max-width:345px){strong{font-size:14px}.row{gap:4px}#info{min-width:34px}}@media(max-width:795px){header small{display:none}}</style></head><body>
+<main><header><div><strong>VEIL</strong> <small>NEBO &nbsp; / &nbsp; FIELD SERIES &nbsp; III</small></div><div class="row"><a id="guide" href="dry-sea/">Field guide</a><div class="tabs" id="inputs"><button>Motor</button><button>Manual</button></div><button id="info" aria-label="Field notes">i</button></div></header>
 <nav><button id="prev" aria-label="Previous instrument" style="font-size:24px">‹</button><button id="choose" aria-label="All ten instruments"><small id="index"></small><h1 id="title"></h1></button><button id="next" aria-label="Next instrument" style="font-size:24px">›</button></nav>
 <div id="window"><canvas id="v" aria-label="Orbit the 3D instrument. Pinch to zoom."></canvas>
 <div id="read"><div id="cap"></div><b id="status"></b><div class="hint">DRAG TO ORBIT &nbsp; / &nbsp; PINCH TO ZOOM</div></div>
@@ -933,6 +933,7 @@ function setView(k){
 }
 function tabs(n,s){Array.from($(n).children).forEach((a,i)=>{a.classList.toggle('sel',i===s);a.setAttribute('aria-pressed',i===s)})}
 function display(){
+ $('guide').href='dry-sea/#'+String(id===8?(mode===3?11:1):id===9?2:id+3).padStart(2,'0')+'/story';
  let [name,type,title,desc,tint]=styles[id],head=mode===3,locked=head||pending===3||!!anim||motor&&!pack
  document.body.style.setProperty('--accent','#'+tint.toString(16).padStart(6,'0'))
  $('index').textContent=String(id+1).padStart(2,'0')+' / 10   ·   '+type+'   ▾';$('title').textContent=name
