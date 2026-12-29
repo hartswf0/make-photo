@@ -1,0 +1,722 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Set Down · The last clear rectangle</title><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><meta name="theme-color" content="#f6f3e9">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{--ink:#142f2c;--hot:#fc5427;--bg:#f6f3e9;--line:#cbcfc3;background:var(--bg);color:var(--ink);margin:0;font:15px Arial,sans-serif}main{height:100dvh;display:flex;flex-direction:column;overflow:hidden;padding-top:env(safe-area-inset-top);max-width:1500px;margin:auto}button,input{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}button{background:none;font-weight:700;border:0;padding:0 10px;min-height:42px;border-radius:10px;white-space:nowrap}button:active{transform:scale(.96)}button:disabled{opacity:.35}button:hover:not(:disabled){background-color:#122f2911}button.fill,.on,.on:hover,button.fill:hover{background:var(--ink)!important;color:white}button.hot,button.hot:hover{background:var(--hot);color:#171909}.line,header,.row{display:flex;align-items:center;gap:6px}.row,header{justify-content:space-between}header{padding:8px 18px 6px;z-index:1}h1,h2,h3,p{margin:0}h1{font-family:Georgia,serif;font-weight:500;letter-spacing:-2px;font-size:clamp(30px,4.7vh,52px);line-height:1}h1 i{display:inline-block;width:16px;height:16px;border:5px solid var(--hot);border-radius:50%;margin-left:4px}header button,.outline{border:1px solid #b7bdb3;font-size:14px}small,.num{font:700 11px/1.4 monospace;letter-spacing:.05em;text-transform:uppercase}#stage{flex:1;position:relative;min-height:0;isolation:isolate;background:radial-gradient(ellipse at 50% 52%,#e4dfcc88,transparent 68%)}canvas{width:100%;height:100%;touch-action:none;cursor:grab;display:block}#tools,#scale{position:absolute;top:0;display:flex;gap:4px;align-items:center}#tools{left:14px}#scale{right:14px}#stage button{background:#fffdf5e8;border-radius:30px;box-shadow:0 1px 3px #122f291c;font-size:13px;min-width:40px;min-height:39px}#scale button{font-size:19px}#markers{position:absolute;inset:0;pointer-events:none;overflow:hidden}#markers button{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);background:#142f2cef;color:white;min-height:32px;padding:0 9px;font-size:12px}#hint{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);background:#fffdf4ef;border-radius:16px;padding:7px 12px;white-space:nowrap;font-weight:bold;font-size:13px;pointer-events:none;max-width:98%;overflow:hidden;text-overflow:ellipsis}#hint.bad{background:#8b2714;color:white}
+footer{width:min(100%,800px);margin:0 auto;padding:0 14px calc(10px + env(safe-area-inset-bottom));z-index:2;background:var(--bg)}
+#strip{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;padding:4px 0}
+#strip button{min-width:0;display:grid;justify-items:center;font-size:clamp(11px,2.95vw,14px);padding:6px 0;gap:3px;border:1px solid var(--line)}
+#strip button.on{border-color:var(--ink)}#strip svg{width:min(100%,50px);height:26px;overflow:visible}
+#action{max-width:100%;padding:0 9px;min-height:36px;font-size:13px}#subtitle{font-size:14px;font-weight:bold;flex:1;min-width:0}
+#readout{padding:8px 0 4px;border-top:1px solid var(--line);margin-top:4px}#day{font:bold 22px/1 monospace;letter-spacing:-1px;flex-shrink:0}
+#msg{font-size:13px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:1;text-align:left;min-height:30px;padding:0 4px}
+#scrub{width:100%;margin:0;accent-color:var(--hot);height:28px;display:block}
+#playback{display:flex;gap:5px}#playback button{flex:1;min-width:0;padding:0 5px;font-size:14px;border:1px solid var(--line);min-height:45px}#playback #month{flex:1.4;border-color:transparent}#playback #play{border-color:transparent}
+dialog{border:0;padding:0 18px 24px;background:var(--bg);color:var(--ink);width:min(96vw,580px);max-height:90dvh;border-radius:18px;overscroll-behavior:contain}dialog::backdrop{background:#14251fd1}dialog .head{position:sticky;top:0;background:var(--bg);padding:12px 0;z-index:1;border-bottom:1px solid var(--line)}h2{font:30px Georgia;letter-spacing:-1px}h3{margin:20px 0 6px}dialog p{font-size:14px;line-height:1.42;margin:10px 0}dialog button{font-size:14px}dialog .entry{display:block;text-align:left;white-space:normal;width:100%;border-bottom:1px solid var(--line);border-radius:0;padding:10px 2px}dialog .entry span{display:block;font-size:13px;font-weight:400;margin:4px 0;line-height:1.4}dialog .row{flex-wrap:wrap}#body>svg{display:block;width:100%;margin:10px 0}#body .choice{display:flex;gap:4px;flex-wrap:wrap;margin:10px 0}#body .choice button{flex:1;border:1px solid var(--line)}.metric{font:bold 16px monospace;color:#97401b}#body .entry.active{background:#ffe2cd}.mini{font:13px monospace;line-height:1.5}#body .plots{display:flex;gap:5px}.plots svg{width:49%}
+@media(min-width:950px) and (min-aspect-ratio:1.28){main{display:grid;grid-template-columns:1fr 405px;grid-template-rows:auto 1fr;padding:14px}header{grid-column:1/-1}#stage{height:100%}footer{align-self:center;padding:18px 12px}#strip{grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}#strip button{height:70px;padding:10px 0}#strip svg{height:30px}#readout{margin-top:12px}#msg{white-space:normal;line-height:1.38}#playback{margin-top:6px}}
+@media(max-height:730px){header{padding:4px 10px}footer{padding:0 9px max(4px,env(safe-area-inset-bottom))}#strip button{padding:4px 0}#strip svg{height:20px}#readout{padding:2px 0 0}#hint{font-size:12px}#scrub{height:21px}#playback button{min-height:39px}}
+@media(max-width:380px){header button{font-size:12px;padding:0 7px}h1{font-size:28px}#subtitle,#action,#msg,#playback button{font-size:12px}#day{font-size:18px}#tools{left:6px}#scale{right:6px}#stage button{font-size:12px;padding:0 8px;min-width:35px}}
+@media(orientation:landscape) and (max-height:550px){main{display:grid;grid-template-columns:1fr min(45vw,370px);grid-template-rows:auto 1fr}header{grid-column:1/-1;padding:1px 10px}footer{align-self:center}#strip button{font-size:10px}#subtitle,#action,#msg,#playback button{font-size:12px}#day{font-size:17px}#tools{left:4px}#scale{right:4px}#stage button{min-height:34px;min-width:34px;padding:0 8px}#hint{font-size:11px}}
+h1{white-space:nowrap}#msg{white-space:normal;line-height:1.2}header{padding-inline:12px}header button{padding-inline:8px} @media(max-width:510px){h1{font-size:clamp(23px,7.35vw,34px);letter-spacing:-1.5px}header{padding-inline:10px}h1 i{width:12px;height:12px;border-width:4px}header button{font-size:13px;padding-inline:7px}}@media(max-width:355px){header .line{gap:3px}header button{padding:0 5px;font-size:12px}}
+#upcoming{position:absolute;bottom:40px;left:50%;transform:translateX(-50%);font-size:12px;white-space:nowrap}#upcoming:empty{display:none}
+#hint{max-width:96%}#msg{height:34px}#readout{min-height:40px} #stage button:active{opacity:.85}
+@media(min-width:950px) and (min-aspect-ratio:1.28){#upcoming{left:auto;right:6px;top:10px;bottom:auto;transform:none}#scale{top:auto;bottom:0}}
+@media(max-height:750px),(max-width:360px){#upcoming{display:none}}
+</style></head><body>
+<main>
+<header><h1>Set Down<i></i></h1><div class="line"><button id="undo" disabled>Undo</button><button id="list">Items</button><button class="fill" id="compare">Compare</button></div></header>
+<section id="stage">
+<canvas id="room" aria-label="Workshop in 3D. Drag furniture to slide. Drag empty floor to orbit."></canvas>
+<div id="markers"></div><div id="tools"><button id="plan">Plan</button><button id="test">Fit sheet</button><button id="pins">Counts</button></div>
+<div id="scale"><button id="less" aria-label="Zoom out">−</button><button id="more" aria-label="Zoom in">+</button></div>
+<div id="upcoming"></div><div id="hint">Drag furniture · Orbit on empty floor</div></section>
+<footer>
+<div id="strip"></div>
+<div class="row"><div id="subtitle"></div><button id="action" class="outline"></button><button id="design" class="outline">Study</button></div>
+<div id="readout" class="row"><div id="day"></div><button id="msg"></button><button id="log" aria-label="Event log" style="min-height:32px;font-size:20px">≡</button></div>
+<input type="range" id="scrub" min="0" value="0" aria-label="Scrub the month by event">
+<div id="playback"><button id="play" class="fill">Play</button><button id="step">Drop</button><button id="next">+ Day</button><button id="week">+ Week</button><button class="hot" id="month">Month »</button></div>
+</footer></main>
+<dialog id="panel"><div class="head row"><h2 id="heading"></h2><button id="close" class="fill">Close</button></div><div id="body"></div></dialog>
+<script src="../field-plates/three.js"></script>
+<script>
+// World units are centimetres. x runs right, z runs toward the open wall.
+const names=['Plain','Pocket','Dock','Leaf','File','Trough','Route'],
+ subtitles=['Unchanged table','Catch mail at the edge','Park the repair intact','Fold the idle half','Stand papers upright','Keep small parts together','Move the return cart'],
+ fixtures={
+ table:[227,212,160,90,76,'Worktable'],desk:[112,38,144,66,74,'Desk'],chair:[104,120,52,52,46,'Chair'],
+ bench:[332,38,158,66,90,'Bench'],shelf:[26,207,44,134,102,'Shelf'],store:[427,162,56,108,134,'Cabinet'],cart:[387,340,68,54,78,'Return cart']
+},home=Object.fromEntries(Object.entries(fixtures).map(([k,[x,z,w,h,y,n]])=>[k,{x,z,w,h,y,n}]))
+const cp=a=>JSON.parse(JSON.stringify(a)), clamp=(n,l,h)=>Math.max(l,Math.min(n,h)),ids=Object.keys(home)
+const rect=(x,z,w,h)=>({x,z,w,h}), hit=(a,b,m=0)=>Math.abs(a.x-b.x)*2<a.w+b.w+2*m-.001&&Math.abs(a.z-b.z)*2<a.h+b.h+2*m-.001
+function blocked(p,L,k){
+ if(p.x<p.w/2||p.x>460-p.w/2||p.z<p.h/2||p.z>420-p.h/2)return 'Wall'
+ if(hit(p,rect(160,373,102,94)))return 'Door swing'
+ let f=ids.find(i=>i!==k&&hit(p,L[i],2))
+ return f?L[f].n:''
+}
+function route(L){
+ let l=cp(L),C=l.cart,win=C,d=Infinity
+ for(let x=35;x<=425;x+=5)for(let z=270;z<=390;z+=5){
+ let p={...C,x,z},v=Math.hypot(x-250,z-374)
+ if(v<d&&!blocked(p,l,'cart')){d=v;win=p}
+ }
+ l.cart=win;return l
+}
+const kinds={
+ letter:[25,18,1,'Mail'],box:[39,28,22,'Parcel'],cable:[19,18,4,'Cable'],kit:[32,22,12,'Parts bin'],paper:[30,23,2,'Proofs'],tape:[12,12,5,'Tape'],tool:[21,10,5,'Driver'],book:[24,18,5,'Book'],tin:[13,12,14,'Ink tin'],bolt:[10,9,3,'Fittings'],roll:[47,13,13,'Poster'],pad:[35,26,3,'Sketchbook']
+}
+function calendar(seed){
+ let a=[{d:0,op:'open'}],s=seed+7143
+ function rand(){s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}
+ for(let d=1;d<=30;d++){
+ let ev=(op,k='',from='entry',label='')=>a.push({d,op,k,from,label})
+ if(d===2)ev('washer')
+ if(d===1){ev('in','letter','entry','Call reminder');ev('in','box','entry','Lens parcel')}
+ else{
+ if(d===6)ev('in','kit','bench','Second project')
+ if(d===8)ev('in','cable','bench','Borrowed cable')
+ if(d===13)ev('in','roll','entry','Long print')
+ if(d===24)ev('in','box','entry','Large delivery')
+ let burst=d>=11&&d<=14
+ for(let j=0;j<(burst?5:2);j++){
+ let list=burst?['box','book','letter','kit','roll','tape']:['letter','letter','cable','paper','tape','tool','bolt','tin','book','pad','box','bolt']
+ let k=list[Math.floor(rand()*list.length)]
+ ev('in',k,['letter','box','book','roll'].includes(k)||rand()<.38?'entry':rand()<.72?'bench':'desk')
+ }}
+ if([4,10,17,25].includes(d))ev('seat')
+ if(d===5)ev('call')
+ if(d===21)ev('return')
+ ev('work')
+ ev('reset')
+ }
+ return a
+}
+// Shortest walking distances for a 40 cm proxy. A support has to be reachable from an aisle.
+function routes(L){
+ let fields={},N=46*42,open=new Uint8Array(N),pt=i=>({x:(i%46)*10+5,z:Math.floor(i/46)*10+5})
+ for(let i=0;i<N;i++){let p=pt(i);open[i]=p.x>=20&&p.z>=20&&p.x<=440&&p.z<=400&&!ids.some(k=>hit({...p,w:40,h:40},L[k]))}
+ function field(src){
+ let D=new Float32Array(N).fill(1e5),q=[],start=0,best=Infinity
+ for(let i=0;i<N;i++)if(open[i]){let p=pt(i),d=Math.hypot(p.x-src.x,p.z-src.z);if(d<best){start=i;best=d}}
+ if(best<100){q.push(start);D[start]=0}
+ for(let i=0;i<q.length;i++)for(let j of [q[i]-1,q[i]+1,q[i]-46,q[i]+46])if(open[j]&&D[j]>D[q[i]]+10){D[j]=D[q[i]]+10;q.push(j)}
+ return D
+ }
+ for(let f of ['entry','bench','desk'])fields[f]=field(f==='entry'?{x:160,z:395}:{x:L[f].x,z:L[f].z+L[f].h/2+24})
+ let cache={}
+ return function(k,src){
+ if(cache[k+src])return cache[k+src]
+ let b=L[k],R={cost:1e5}
+ for(let i=0;i<N;i++)if(open[i]&&fields.entry[i]<1e5){
+ let p=pt(i),dx=Math.max(0,Math.abs(p.x-b.x)-b.w/2),dz=Math.max(0,Math.abs(p.z-b.z)-b.h/2)
+ if(Math.hypot(dx,dz)>47)continue
+ let v=fields[src][i]+(src==='entry'?.32*fields.desk[i]:0)
+ if(v<R.cost)R={cost:v,...p}
+ }
+ return cache[k+src]=R
+ }
+}
+function zones(S){
+ let a=[],t=S.mode,on=S.alt
+ function add(id,parent,x,z,w,h,dy,n){a.push({id,parent,x,z,w,h,y:S.L[parent].y+dy,n})}
+ add('table','table',t===3&&on?-40:0,0,t===3&&on?76:156,86,0,'Worktable')
+ if(t===1)add('pocket','table',-46,29,54,24,2,'Pocket')
+ if(t===4)add(on?'ridge':'file','table',-56,23,34,38,1,on?'Cover':'File')
+ if(t===5)add('trough','table',8,35,112,14,1,'Trough')
+ add('desk','desk',27,5,83,48,0,'Desk')
+ add('bench','bench',-12,5,123,48,0,'Bench')
+ add('chair','chair',0,3,44,39,0,'Chair')
+ add('shelf','shelf',0,8,38,102,0,'Shelf')
+ add('store','store',0,0,48,98,0,'Cabinet top')
+ add('cart','cart',0,0,62,48,0,'Return cart')
+ add('drawer','store',0,0,47,94,-72,'Deep storage')
+ return a
+}
+function init(L,mode,policy){
+ let S={L,mode,policy,alt:mode===2||mode===3,items:[],removed:[],starts:0,tried:0,misses:0,moves:0,spills:[],days:[],ops:0,hidden:0,t:0,d:0,log:[],drops:{},delivered:0,first:'',seat:0}
+ S.items.push({id:0,k:'repair',n:'Shutter + washer',w:58,h:38,x:-45,z:-20,y:mode===2?49:76,loc:mode===2?'bay':'table',p:'table',d:0,t:0,why:'Repair in progress · six parts on one board'})
+ return S
+}
+function obstacles(S,Z,except){
+ let a=S.items.filter(i=>i.loc===Z.id&&i!==except)
+ if(Z.id==='table')for(let q of zones(S))if(q.parent==='table'&&q.id!=='table')a.push({...q,w:q.w+2,h:q.h+2})
+ return a
+}
+function pack(S,Z,w,h,except,probe=false){
+ const obs=obstacles(S,Z,except)
+ let best=null
+ for(let rot of Z.id==="file"?[0]:[0,1]){
+ let W=rot?h:w,H=rot?w:h
+ if(W>Z.w||H>Z.h)continue
+ let X=Z.x-Z.w/2+W/2,U=Z.x+Z.w/2-W/2,Y=Z.z-Z.h/2+H/2,V=Z.z+Z.h/2-H/2
+ let xs=[X,U,...obs.map(o=>o.x+(o.w+W)/2+1)],zs=[V,Y,...obs.map(o=>o.z-(o.h+H)/2-1)]
+ for(let z of zs)for(let x of xs){
+ if(x>U||z<Y)continue
+ let p=rect(x,z,W,H),blocks=obs.filter(o=>hit(p,o,.45))
+ if(!blocks.length)return {...p,rot,blocks}
+ if(probe&&(!best||blocks.length<best.blocks.length||blocks.length===best.blocks.length&&blocks[0].id>0&&!(best.blocks[0].id>0)))best={...p,rot,blocks}
+ }
+ }
+ return best
+}
+function sheet(S,big=false){
+ let z=zones(S)[0];z={...z,x:0,w:156}
+ let fit=pack(S,z,big?124:90,big?66:55,null,true)
+ let access=S.walk('table','entry').cost<1e5
+ return {...fit,ok:access&&!fit.blocks.length,access,reason:!access?'No approach':fit.blocks.map(b=>b.n).join(', ')||'Clear'}
+}
+function control(S){
+ let b=S.items[0]
+ if(S.walk('table','entry').cost>=1e5)return 'No approach to table'
+ if(S.mode===2){
+ if(S.alt&&S.items.some(i=>i.loc==='table'&&hit(i,b)))return 'Board landing occupied'
+ b.y=S.alt?76:49;b.loc=S.alt?'table':'bay'
+ }else if(S.mode===3){
+ if(!S.alt&&S.items.some(i=>i.loc==='table'&&i.x+i.w/2>0))return 'Clear the right half first'
+ }else if(S.mode===4){
+ if(S.items.some(i=>i.loc==='file'))return 'File still holds papers'
+ }else return 'Fixed design'
+ S.alt=!S.alt;S.ops++;return ''
+}
+function offer(S,item,src,reset=false){
+ let opts=[],special='',why='',M=S.mode
+ let small=['tool','bolt','tin','tape','cable'].includes(item.k),paper=['letter','paper'].includes(item.k)
+ for(let Z of zones(S)){
+ if(Z.id==='drawer'&&item.k==='box'&&reset||Z.id==='ridge'||Z.id==='drawer'&&!reset||Z.id===item.loc||reset&&!['drawer','cart','shelf'].includes(Z.id))continue
+ let r=S.walk(Z.parent,src)
+ let bin=['pocket','file','trough'].includes(Z.id)
+ if(bin&&!(Z.id==='file'?paper:Z.id==='trough'?small:src==='entry'))continue
+ let file=Z.id==='file',p=pack(S,Z,item.W,file?6:item.H,item)
+ if(!p||r.cost>=1e5){
+ if(bin){special=Z.n;why=r.cost>=1e5?'out of reach':Math.min(item.W,item.H)>Math.min(Z.w,Z.h)?'too wide':'full'}
+ continue}
+ let effort=({drawer:210,chair:65,store:84,shelf:19,cart:4,bench:3,desk:22,table:0,file:12,pocket:0,trough:0})[Z.id]
+ let score=r.cost+effort
+ if(Z.parent==='table')score+=Math.hypot(p.x+S.L.table.x-r.x,p.z+S.L.table.z-r.z)*.26
+ if(bin)score-=Z.id==='trough'?220:155
+ if(S.policy){
+ if(Z.id==='table'||Z.id==='chair')score+=130
+ if(Z.id==='shelf'||Z.id==='drawer')score-=80
+ if(small&&Z.id==='bench'||paper&&Z.id==='desk')score-=90
+ }
+ if(reset)score=Z.id==='drawer'?0:Z.id==='shelf'?1:2
+ opts.push({Z,p,r,score,file})
+ }
+ opts.sort((a,b)=>a.score-b.score)
+ if(opts.length){
+ let {Z,p,r,file}=opts[0]
+ let alt=opts[1],why1=special?special+' '+why+' · ':''
+ if(special&&!reset)S.spills.push({d:S.d,t:S.t,n:item.n,to:Z.n,why:why1})
+ return {approach:[r.x,r.z],alt:alt?{name:alt.Z.n,x:S.L[alt.Z.parent].x+alt.p.x,z:S.L[alt.Z.parent].z+alt.p.z,y:alt.Z.y,w:alt.p.w,h:alt.p.h}:null,x:p.x,z:p.z,w:p.w,h:p.h,rot:p.rot,y:Z.y,loc:Z.id,p:Z.parent,standing:file,why:why1+(reset?'Reset from '+place(item):src+' · '+Math.round(r.cost)+' route cost'+(alt?' · beats '+alt.Z.n+' by '+Math.round(alt.score-opts[0].score):' · only fit'))}
+ }
+ if(reset)return null
+ // A spill can occupy the floor or stay outside. Keep the door clear.
+ let deck=S.items.filter(i=>i.p==='floor')
+ for(let z=380;z>28;z-=12)for(let x of [85,260,320,35,400,150,200]){
+ let f=rect(x,z,item.W,item.H)
+ if(!blocked(f,S.L,'')&&!deck.some(i=>hit(i,f,2)))return {...f,p:'floor',loc:'floor',y:0,why:'No reachable surface fits'}
+ }
+ return {...rect(0,0,item.W,item.H),p:'outside',loc:'outside',y:0,why:'Room full · held at entry'}
+}
+function place(i){return ({table:'Worktable',bay:'Board bay',drawer:'Deep storage',floor:'Floor',outside:'Outside',pocket:'Pocket',file:'File',trough:'Trough',store:'Cabinet top'})[i.loc]||home[i.p].n}
+function run(L,mode,policy,events,end,actions=[],walk=routes(L)){
+ let S=init(L,mode,policy);S.walk=walk
+ let log=(msg,id,kind='')=>{S.msg=msg;S.focus=id;S.log.push({msg,id,t:S.t,d:S.d,kind})}
+ let fail=msg=>{if(!S.first)S.first='D'+S.d+' · '+msg}
+ let remove=(i,why)=>{S.items.splice(S.items.indexOf(i),1);S.removed.push({...i,out:S.d,reason:why});S.moves++}
+ for(let t=0;t<=end;t++){
+ let {op,d,k,from,label}=events[t];S.d=d;S.t=t
+ if(op==='open')log('Phone rings. Mail + parcel in hand.',0)
+ if(op==='in'){
+ let [W,H,h,n]=kinds[k],i={id:t,k,W,H,n:label||n,d,t,from}
+ Object.assign(i,offer(S,i,from));i.first=place(i);i.initial=i.why;S.items.push(i);S.delivered++
+ S.drops[i.loc]=(S.drops[i.loc]||0)+1
+ log(i.n+' → '+place(i),t,'in')
+ }
+ if(op==='washer'&&S.walk('table','entry').cost>=1e5){fail('Washer inaccessible');log('Washer blocked · no approach',0)}else if(op==='washer'){S.moves+=S.alt&&mode===2?2:1;log('Washer found on the '+place(S.items[0]).toLowerCase()+'.',0)}
+ if(op==='seat'&&S.walk('chair','entry').cost>=1e5){S.seat++;fail('Chair inaccessible');log('Seat blocked · no approach')}else if(op==='seat'){
+ let a=S.items.filter(i=>i.loc==='chair')
+ if(a.length){S.seat++;fail('Visitor · chair blocked')}
+ log(a.length?'Visitor blocked by '+a[0].n:'Visitor has a seat.',a[0]?.id,'visit')
+ }
+ if(op==='call'||op==='return'){
+ let i=S.items.find(i=>i.n===(op==='call'?'Call reminder':'Borrowed cable'))
+ if(i){let hidden=i.loc==='drawer'||i.loc==='outside'||i.p!=='floor'&&S.walk(i.p,'entry').cost>=1e5
+ if(hidden){S.hidden++;fail('Hidden '+i.n);log(i.n+' missed · out of sight',i.id)}
+ else{remove(i,op);log(op==='call'?'Reminder seen · call made':'Cable returned',i.id)}
+ }else log('Already handled')
+ }
+ if(op==='work'){
+ let big=d===22||d===29,fit=sheet(S,big);S.tried++
+ if(mode===3&&S.alt&&fit.access){S.alt=false;S.ops++}
+ if(fit.ok)S.starts++;else{S.misses++;fail('Sheet · '+fit.reason)}
+ S.days.push({d,t,ok:fit.ok,why:fit.reason,count:S.items.length,big})
+ log((big?'124 × 66':'90 × 55')+(fit.ok?' cm drawing fits':' blocked · '+fit.reason),fit.blocks[0]?.id,'work')
+ }
+ if(op==='reset'){
+ let missed=d>=11&&d<=17,done=0
+ if(!missed){
+ let pending=S.items.slice(1),important=['table','file','pocket','trough','floor','chair','outside']
+ let recovery=(d===18||d===26)
+ if(!S.days.at(-1).ok||recovery)pending.sort((a,b)=>Number(important.includes(b.loc))-Number(important.includes(a.loc)))
+ for(let i of pending){
+ if(done===(recovery?7:2))break
+ if(i.n==='Call reminder'&&d<5&&!policy&&i.loc==='table'){if(d-i.d<2)continue;let dest=offer(S,i,'entry',true);if(dest){Object.assign(i,dest,{moved:d,prev:place(i)});S.moves++;done++}continue}
+ if(['Borrowed cable','Call reminder','Second project'].includes(i.n)&&d<=(i.n==='Borrowed cable'?21:7))continue
+ let due=({letter:4,box:3,cable:11,paper:6,tape:15,tool:13,kit:18,book:17,tin:20,pad:13,bolt:20,roll:9})[i.k]
+ if(i.p!=='floor'&&i.p!=='outside'&&S.walk(i.p,'entry').cost>=1e5)continue
+ if(d-i.d>=due){remove(i,'used or taken out');done++}
+ else if(d-i.d>=2&&['table','chair','floor','outside','file','pocket','trough'].includes(i.loc)){
+ let dest=offer(S,i,'entry',true)
+ if(dest){let prev=place(i);Object.assign(i,dest,{moved:d,prev});S.moves++;done++}
+ }
+ }}
+ if(mode===3&&!S.alt&&!missed)control(S)
+ log((missed?'Reset skipped':done+' handled')+' · '+(S.days.at(-1).ok?'drawing fit':'drawing blocked'),null,missed?'skip':'reset')
+ }
+ for(let a of actions)if(a===t){let err=control(S);log(err||'Mechanism changed',0,'switch')}
+ }
+ return S
+}
+const $=id=>document.getElementById(id),T=THREE,V=T.Vector3,stage=$('stage'),canvas=$('room')
+const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,preserveDrawingBuffer:true})
+renderer.setPixelRatio(Math.min(devicePixelRatio,2.2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
+const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,1,2500),sun=new T.DirectionalLight(0xffefcf,2.02)
+sun.position.set(465,760,-130);sun.target.position.set(220,0,220);scene.add(sun,sun.target,new T.HemisphereLight(0xfff9ef,0xf1d7bf,1.93))
+sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-405,right:405,top:405,bottom:-405,near:1,far:1550});sun.shadow.mapSize.set(1536,1536);sun.shadow.bias=-.00035;sun.shadow.normalBias=.55;sun.shadow.radius=3
+const geo={b:new T.BoxGeometry(),c:new T.CylinderGeometry(.5,.5,1,24),s:new T.SphereGeometry(.5,12,8),r:new T.TorusGeometry(.43,.07,8,28)}
+geo.r.rotateX(Math.PI/2)
+const mat=new T.MeshStandardMaterial({roughness:.87}),tmp=new T.Object3D()
+const ink=0x263a37,white=0xfff8df,wood=0xd49754,oak=0xe9b976,edge=0x975532,red=0xee4820,sea=0x3f7970,dark=0x1f4644,blue=0x375eb0,mustard=0xf7b627,gray=0x96a39c,paper=0xfff9e9
+const paint=[red,sea,mustard,white,blue,0xeca88b,0x752f31],pick=i=>paint[Math.abs(i)%paint.length]
+let entryObject,group,batch,cx,cz,tag,objects={},items3=[],walls=[]
+function begin(x=0,z=0){
+ group=new T.Group();group.position.set(x,0,z);batch={b:[],s:[],c:[],r:[]};cx=cz=0;tag=null
+}
+function part(g,x,y,z,w,h,d,c,rx=0,ry=0,rz=0){
+ tmp.position.set(x+cx,y,z+cz);tmp.rotation.set(rx,ry,rz);tmp.scale.set(w,h,d);tmp.updateMatrix()
+ batch[g].push([tmp.matrix.clone(),c,tag])
+}
+function finishGroup(k){
+ for(let key of Object.keys(batch)){
+ let a=batch[key];if(!a.length)continue
+ let o=new T.InstancedMesh(geo[key],mat,a.length);o.castShadow=o.receiveShadow=true;o.userData={k,tags:a.map(v=>v[2])}
+ a.forEach(([m,c],i)=>{o.setMatrixAt(i,m);o.setColorAt(i,new T.Color(c))});group.add(o)
+ }
+ scene.add(group);return group
+}
+function dispose(g){if(!g)return;scene.remove(g);g.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.userData.own){o.geometry.dispose();o.material.dispose()}})}
+const box=(...a)=>part('b',...a),cy=(x,y,z,w,h,c,rx=0,rz=0)=>part('c',x,y,z,w,h,w,c,rx,0,rz),orb=(...a)=>part('s',...a),ring=(x,y,z,w,c)=>part('r',x,y,z,w,w*.55,w,c)
+function plant(x,y,z,s){
+ cy(x,y+8*s,z,21*s,16*s,0xb5542f);cy(x,y+15*s,z,24*s,4*s,0xd47042);cy(x,y+17*s,z,20*s,1,ink)
+ for(let j=0;j<14;j++){
+ let a=2.4*j,r=(j%4+1)*2.9*s
+ orb(x+Math.sin(a)*r,y+(28+(j%5)*3)*s,z+Math.cos(a)*r,s*9,s*(25+j%3*5),s*5,[0x2d613e,0x53934d,0x91aa44][j%3],.28+r*.05,a,.23)
+ }}
+const occlusion=(()=>{
+ let a=document.createElement('canvas');a.width=a.height=128
+ let c=a.getContext('2d'),g=c.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(55,28,12,.53)');g.addColorStop(.55,'rgba(55,28,12,.29)');g.addColorStop(1,'rgba(55,28,12,0)');c.fillStyle=g;c.fillRect(0,0,128,128)
+ return new T.MeshBasicMaterial({map:new T.CanvasTexture(a),transparent:true,depthWrite:false})
+})(),shadowPlane=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2)
+function shade(g,w,h,y=0){
+ let a=new T.Mesh(shadowPlane,occlusion);a.position.y=y+.07;a.scale.set(w,1,h);a.raycast=()=>{};g.add(a)
+}
+function frame(){
+ begin()
+ box(230,-9,210,464,16,424,0xa76840);box(230,-2,210,461,3,421,0xad7448)
+ for(let i=0;i<21;i++){
+ let a=0,j=0;while(a<460){let w=Math.min(460-a,j===0?42+((i*67)%123):138)
+ box(a+w/2,-.86,i*20+10,w-.4,1.6,19.65,[0xe8bd88,0xe7b980,0xeec993,0xe6bc85,0xebc38e][(i*7+j*3)%5]);a+=w;j++}}
+ box(160,.4,418,102,1,5,ink)
+ for(let i=0;i<18;i++){
+ let a=i*.0873;box(110+96*Math.cos(a),.25,420-96*Math.sin(a),1.3,.4,5,0xa97846,0,a)
+ }
+ box(110,1,372,4,2,96,0xa56734);box(159,-11,423,100,9,7,red)
+ for(let x of [4,456])box(x,2,210,7,4,420,0xf1d9b3)
+ for(let x of [55,334])box(x,2,417,x===55?102:246,5,6,0xf1d9b3)
+ finishGroup()
+ // Window wall, with deep reveals, sill and slatted header
+ begin()
+ for(let [x,y,w,h] of [[18,95,40,190],[328,95,272,190],[115,45,154,90],[115,185,154,10]])box(x,y,-5,w,h,10,0x89aaa0)
+ box(230,190,-5,468,5,13,dark);box(230,7,1,460,14,3,0x4c7469)
+ box(115,134,-10,153,87,1,0xfffce2)
+ for(let x of [52,83,114,163,175]){orb(x,107+x%21,-8,27,34,1,0xc2dca2);orb(x+5,113+x%19,-7,18,28,1,0xabca81)}
+ for(let x of [39,89,141,191])box(x,135,-2,4,90,9,white)
+ for(let y of [91,143,179])box(115,y,-2,158,4,9,white)
+ box(115,90,4,165,6,22,oak)
+ plant(174,93,5,.7)
+ for(let i=0;i<3;i++)box(115,181-i*4,4,166,2,8,wood,-.3)
+ // tool board
+ box(335,139,2,164,79,5,edge);box(335,139,5,161,76,2,0xce8a50)
+ for(let x=260;x<414;x+=10)for(let y=107;y<178;y+=10)cy(x,y,6.3,2,1,0x945433,Math.PI/2)
+ for(let j=0;j<7;j++){let x=271+j*11
+ box(x,142+j%3*5,10,2,31,2,ink);cy(x,126+j%3*5,10,6,16,pick(j));box(x,161+j%3*5,10,5,5,3,gray)}
+ for(let x of [364,394]){box(x,137,11,6,39,5,oak,0,0,.08);box(x-2,157,11,26,10,8,ink)}
+ box(233,136,2,29,44,4,white);box(233,151,4,29,9,2,red)
+ for(let j=0;j<4;j++)box(233,121+j*6,4,20,1,2,gray)
+ walls.push(finishGroup())
+ begin()
+ box(-5,95,210,10,190,425,0xbcd0b8);box(-5,190,210,12,5,427,dark);box(1,6,210,4,12,420,sea)
+ for(let z of [103,312]){
+ box(3,119,z,6,83,63,ink);box(6,119,z,2,78,58,white)
+ cy(8,128,z,41,1,z===103?red:mustard,0,Math.PI/2)
+ for(let i=0;i<5;i++)box(9,92+i*5,z,1,3,42-i*3,dark)
+ }
+ box(6,149,208,14,5,114,wood)
+ for(let i=0;i<11;i++)box(7,162+i%3*2,167+i*5,11,22+i%3*4,4.7,pick(i))
+ plant(7,151,246,.64)
+ walls.push(finishGroup())
+}
+function legs(w,h,y,c=ink){for(let x of [-w/2+6,w/2-6])for(let z of [-h/2+6,h/2-6]){
+ box(x,y/2,z,6,y,6,c);box(x,2,z,6.2,4,6.2,ink)
+}}
+function furniture(k,S){
+ let {x,z,w,h,y}=S.L[k];begin(x,z)
+ if(k==='table'){
+ let m=S.mode,short=m===3,fold=short&&S.alt
+ if(short)cx=-40
+ legs(short?80:160,90,72,dark);box(0,67,0,(short?80:160)-10,10,82,wood)
+ box(0,73,0,short?80:160,6,90,oak);cx=0
+ if(short){
+ if(fold){box(4,37,0,5,68,90,wood);box(8,9,0,3,12,90,edge);box(4,72,0,7,7,90,edge)}
+ else{box(40,73,0,79.5,6,90,wood);for(let j of [-35,35])box(72,35,j,5,70,5,ink)}
+ for(let j of [-32,32])box(0,76,j,6,1,10,ink)
+ }
+ if(m===2){box(-40,47,0,70,4,83,sea);for(let x of [-71,-8])box(x,55,0,3,15,83,dark)}
+ if(m===4){box(27,45,10,40,3,47,ink);box(27,51,10,34,9,38,red)}
+ if(m===4&&S.alt)for(let s of [-1,1])box(-56+s*9,86,23,26,2,38,red,0,0,-s*.81)
+ if(m===4&&!S.alt){
+ box(-56,76.5,23,34,1,38,red)
+ for(let i=0;i<=5;i++)box(-56,83,42-i*7,34,14,.6,red)
+ }
+ if(m===1||m===5){let q=zones(S)[1],a=m===1?10:5
+ box(q.x,76.65,q.z,q.w,1.3,q.h,0xb63617)
+ for(let s of [-1,1]){box(q.x+s*(q.w/2+.6),76+a/2,q.z,1.2,a,q.h+2,red);box(q.x,76+a/2,q.z+s*(q.h/2+.6),q.w,a,1.2,red)}}
+ for(let j=0;j<24;j++)box(-76+j*3,76.13,43.5,.35,.2,j%5?1.6:3,edge)
+ }
+ if(k==='chair'){
+ cy(0,21,0,7,40,ink);for(let i=0;i<5;i++){
+ let a=i*1.257;box(11*Math.cos(a),8,11*Math.sin(a),22,4,4,ink,0,-a);cy(21*Math.cos(a),4,21*Math.sin(a),8,5,ink,Math.PI/2)}
+ box(0,41,0,46,10,44,red);box(0,60,23,7,42,4,dark);box(0,75,23,47,29,6,red);box(0,81,19,25,3,2,0xc23511)
+ }
+ if(k==='desk'||k==='bench'){
+ legs(w,h,y-4,k==='bench'?edge:ink);box(0,y-3,0,w,6,h,k==='desk'?wood:oak)
+ if(k==='bench'){
+ for(let z of [-26,26])box(0,20,z,145,6,5,edge)
+ box(0,23,0,150,5,54,wood)
+ for(let x of [-49,0,49]){box(x,40,0,44,28,48,x?sea:mustard);box(x,44,24,17,6,1,ink);box(x,54,0,45,3,49,dark)}
+ cy(63,98,14,17,16,red);for(let j=0;j<6;j++)cy(58+j*2,109,14+j%3,2,17+j%4*3,pick(j),0,j*.15-.35)
+ }else{
+ box(-44,76,0,43,3,28,gray);box(-44,91,-15,43,29,3,ink,-.14);box(-44,91,-13,39,25,1,0x214651,-.14)
+ for(let j=0;j<5;j++)box(-52+j%3,98-j*3,-13+j*.43,15-j,1,1,pick(j))
+ for(let j=0;j<4;j++)box(-44,77.8,-9+j*3,38,.5,2,ink)
+ cy(-60,76,-23,18,4,dark);cy(-60,104,-23,3,56,dark);box(-45,131,-23,34,3,4,red,0,0,-.17)
+ cy(-29,124,-23,17,12,red);cy(-29,118,-23,15,2,white)
+ }}
+ if(k==='shelf'||k==='store'){
+ box(0,y-3,0,w,6,h,oak)
+ if(k==='shelf'){
+ plant(0,y,-55,.76);for(let z of [-64,64])box(0,50,z,w,100,5,wood)
+ for(let y of [5,37,69]){box(0,y,0,w,4,h,wood)
+ for(let j=0;j<15;j++){let z=-55+j*7,a=17+(j*7+y)%12
+ box(2,y+a/2+2,z,32,a,6.8,pick(j+y));box(18.2,y+9,z,1,2,5,white)}}
+ }else{
+ box(0,65,0,w-2,130,h-2,sea);for(let j=0;j<5;j++){box(0,16+25*j,53,53,23,3,dark);box(0,16+25*j,55,21,4,3,oak);box(0,10+25*j,55,13,4,1,white)}
+ 
+ }}
+ if(k==='cart'){
+ legs(w,h,y,sea);for(let j of [12,42,76]){box(0,j,0,w,4,h,red);box(0,j+3,-25,w,6,3,0xaf3519)}
+ for(let x of [-27,27])for(let z of [-19,19])cy(x,6,z,12,6,ink,Math.PI/2)
+ for(let j=0;j<5;j++)box(-14,46+j*4,4,31,3.8,35,pick(j))
+ }
+ objects[k]=finishGroup(k);shade(objects[k],w*1.65,h*1.66)
+}
+function drawItem(i,S){
+ let b=S.L[i.p]||{x:0,z:0},x=b.x+i.x,z=b.z+i.z,y=i.y
+ if(i.p==='outside'||i.loc==='drawer')return
+ begin(x,z);tag=i.id
+ let c=pick(i.id),w=i.W,h=i.H
+ switch(i.k){
+ case 'repair':
+ box(0,y+1,0,58,2,38,0x18504c)
+ for(let j=-4;j<=4;j++)box(j*6,y+2.1,0,.24,.15,35,sea)
+ cy(-9,y+4,0,32,4,ink);ring(-9,y+6,0,31,wood)
+ for(let j=0;j<6;j++){let a=j*1.047;orb(-9+Math.cos(a)*8,y+6.2,Math.sin(a)*8,10,2,17,j%2?0xd58741:edge,0,-a+.52)}
+ cy(-9,y+7,0,9,2,ink);ring(15,y+3,7,10,mustard);box(16,y+4,-9,19,4,4,red,0,-.4)
+ break
+ case 'letter':case 'paper':case 'book':case 'pad':
+ if(i.standing){box(0,y+9,0,w,18,3,white);box(-6,y+14,1.8,7,4,.5,red);break}
+ let a=kinds[i.k][2];box(0,y+a/2,0,w,a,h,white);box(0,y+a,0,w,.75,h,a>2?c:paper)
+ box(-w*.22,y+a+.6,0,1.5,.5,h,gray);box(w*.31,y+a+.6,-h*.25,5,.5,4,a>2?white:red)
+ for(let j=0;j<3;j++)box(2,y+a+.6,j*1.5,7,.5,.6,ink)
+ break
+ case 'box':box(0,y+11,0,w,22,h,0xc18a53);box(0,y+11,0,6,22.5,h+.4,0xefc886);box(10,y+22.4,0,10,.5,15,white);box(10,y+23,-4,7,.5,3,ink);break
+ case 'cable':for(let j=0;j<3;j++)ring(0,y+1+j,0,13+j*2,ink);box(6,y+4,4,5,4,7,red);break
+ case 'roll':cy(0,y+6,0,12,47,white,0,Math.PI/2);cy(0,y+6,0,12.4,6,red,0,Math.PI/2);break
+ case 'tool':box(0,y+2,0,20,3,3,gray);cy(4,y+3,0,7,12,red,0,Math.PI/2);break
+ case 'kit':box(0,y+6,0,31,12,21,c);box(0,y+12,0,32,2,22,ink);box(0,y+14,0,16,3,5,white);break
+ case 'bolt':for(let j=-1;j<=1;j++){cy(j*3,y+1,0,2,8,ink,Math.PI/2);box(j*3,y+1,3,3,3,2,gray)}break
+ case 'tin':cy(0,y+7,0,12,14,c);cy(0,y+14,0,12,1,ink);cy(0,y+7,0,12.3,5,white);break
+ default:ring(0,y+2,0,12,mustard);ring(0,y+3,0,12,red)
+ }
+ let g=finishGroup(i.p);if(i.rot)g.rotation.y=Math.PI/2;g.userData.i=i;items3.push(g);shade(g,w*1.5||92,h*1.5||60,y)
+}
+function entry(){
+ dispose(entryObject);entryObject=null
+ if(t>1)return
+ begin(160,396)
+ box(0,81,0,39,22,28,0xc68744);box(0,81,0,6,22.6,28.4,0xf9cd88);box(10,92.5,0,10,.5,15,white)
+ if(!t){box(-5,94,-2,25,1,18,white,0,.16);box(3,95,-7,5,.5,4,red)}
+ for(let j of [-1,1]){
+ box(17*j,71,11,10,9,24,0xc87a48,-.24)
+ for(let f=0;f<4;f++)box(20*j,76,1+3*f,3.5,10,2.8,0xe69b65,.22)
+ box(18*j,65,28,14,14,18,blue,-.28)
+ }
+ entryObject=finishGroup()
+}
+const paths=['','M7 14h14v7H7z','M7 8h16v8H7zM7 24h17','M25 6v16m2-14h14v12H27z','M8 18V8l6 4V5l5 4v10H8z','M12 17h28v4H12z','M15 13h24m-6-5 6 5-6 5M8 20v-8']
+$('strip').innerHTML=names.map((n,i)=>'<button data-m="'+i+'"><svg viewBox="0 0 50 28"><rect x="4" y="4" width="42" height="20" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="'+paths[i]+'" fill="'+([1,2,4,5].includes(i)?'#fa5724':'none')+'" stroke="#fc5623" stroke-width="2"/></svg>'+n+'</button>').join('')
+let base=cp(home),mode=0,policy=0,seed=1,events=calendar(seed),end=events.length-1,t=0,actions=[],S,undo=[],timer,plan=false,yaw=.38,pitch=.865,zoom=1,panX=0,panZ=0,testing=false,pins=false,marker,ghost,drag,selected,travel,cache=new Map(),movedCart=null
+const layout=m=>m===6?(movedCart?{...base,cart:movedCart}:route(base)):base
+function walkFor(L){let key=JSON.stringify(L);if(cache.size>8)cache.clear();if(!cache.has(key))cache.set(key,routes(cp(L)));return cache.get(key)}
+function simulate(m=mode,idx=t,p=policy){let L=layout(m);return run(L,m,p,events,idx,m===mode?actions:[],walkFor(L))}
+function state(){return cp({base,mode,policy,seed,t,actions,movedCart})}
+function remember(){undo.push(state());if(undo.length>45)undo.shift()}
+function restore(o){({base,mode,policy,seed,t,actions,movedCart}=o);events=calendar(seed);end=events.length-1;refresh()}
+function save(){if(new URLSearchParams(location.search).has('day'))return;try{localStorage.setItem('set-down-v2',JSON.stringify(state()))}catch{}}
+let width=1,height=1,unit=1
+function camera(){
+ let ang=plan?0:yaw,v=plan?Math.PI/2-.0001:pitch,dir=new V(Math.sin(ang)*Math.cos(v),Math.sin(v),Math.cos(ang)*Math.cos(v))
+ walls[0].visible=!plan&&dir.z>-.025;walls[1].visible=!plan&&dir.x>-.025
+ let a=Math.abs(Math.cos(ang)),b=Math.abs(Math.sin(ang)),w=(474*a+435*b),h=(435*a+474*b)*Math.sin(v)+(plan?0:200*Math.cos(v))
+ unit=Math.min((width-15)/w,(height-76)/h)*zoom
+ let center=new V(230+panX,plan?0:69,211+panZ)
+ cam.position.copy(center).addScaledVector(dir,1080);cam.lookAt(center)
+ cam.left=-width/(2*unit);cam.right=-cam.left;cam.top=height/(2*unit);cam.bottom=-cam.top;cam.updateProjectionMatrix();cam.updateMatrixWorld()
+ render()
+}
+function size(){width=stage.clientWidth;height=stage.clientHeight;renderer.setSize(width,height,false);camera()}
+function project(x,y,z){let p=new V(x,y,z).project(cam);return [(p.x+1)*width/2,(1-p.y)*height/2]}
+function render(){
+ renderer.render(scene,cam)
+ if(pins&&S)for(let b of $('markers').children){let f=S.L[b.dataset.k],[x,z]=project(f.x,f.y+16,f.z);b.style.left=x+'px';b.style.top=z+'px'}
+}
+function overlay(x,y,z,w,h,c,alpha=.35){
+ let g=new T.Group(),geo=new T.BoxGeometry(w,.8,h),mat=new T.MeshBasicMaterial({color:c,transparent:true,opacity:alpha,depthTest:false})
+ let o=new T.Mesh(geo,mat);o.userData.own=true;o.renderOrder=4;g.add(o)
+ let line=new T.LineSegments(new T.EdgesGeometry(geo),new T.LineBasicMaterial({color:c,transparent:true,depthTest:false}));line.userData.own=true;line.renderOrder=6;g.add(line);g.position.set(x,y,z);scene.add(g);return g
+}
+function hint(m,bad=false){$('hint').textContent=m;$('hint').className=bad?'bad':''}
+function showMark(){
+ dispose(marker);marker=null;preview()
+ let f=S.L.table,i=S.items.find(a=>a.id===selected)
+ if(testing){
+ let q=sheet(S,[22,29].includes(S.d))
+ marker=overlay(f.x+q.x,79,f.z+q.z,q.w,q.h,q.ok?0x008658:0xff3014,.42)
+ hint(q.ok?(mode===3&&S.alt?'Fits after extending leaf':'Drawing fits · '+q.w+' × '+q.h+' cm'):'Blocked · '+q.reason,!q.ok)
+ }else if(i&&i.p!=='outside'){
+ let b=S.L[i.p]||{x:0,z:0};marker=overlay(b.x+i.x,i.y+2,b.z+i.z,i.w+5,i.h+5,0xffec27,.5)
+ hint(i.n+' · '+place(i)+' · day '+i.d)
+ }else hint(t===0?'Drag furniture · Orbit on empty floor':S.items.length+' groups · '+(S.tried?S.starts+'/'+S.tried+' clear starts':'no drawing yet')+' · tap to inspect')
+}
+function draw(){
+ for(let o of [...Object.values(objects),...items3])dispose(o)
+ items3=[];entry();for(let k of ids)furniture(k,S)
+ for(let i of S.items)drawItem(i,S)
+ $('markers').innerHTML=pins?ids.map(k=>'<button data-k="'+k+'">'+S.L[k].n+' · '+S.items.filter(i=>i.p===k).length+'</button>').join(''):''
+ showMark();render()
+}
+function refresh(animate=false){
+ S=simulate();draw()
+ $('undo').disabled=!undo.length;$('scrub').max=end;$('scrub').value=t
+ $('day').textContent='DAY '+String(S.d).padStart(2,'0')
+ $('msg').textContent=S.msg;$('list').textContent='Items '+S.items.length
+ $('step').textContent=t===0?'Drop':'Step'
+ $('month').textContent=t===end?'Rewind':'Month »'
+ for(let b of $('strip').children)b.className=+b.dataset.m===mode?'on':''
+ $('subtitle').textContent=subtitles[mode]
+ $('action').hidden=![2,3,4].includes(mode)
+ $('action').textContent=mode===2?(S.alt?'Lift out':'Dock'):mode===3?(S.alt?'Extend':'Fold'):(S.alt?'File':'Cover')
+ save()
+ if(animate&&events[t].op==='in'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+ let g=items3.find(o=>o.userData.i.id===t);if(!g)return
+ let target=g.position.clone(),f=S.L[events[t].from],a=f?new V(f.x,0,f.z):new V(160,0,408),start=performance.now()
+ function fly(now){if(g.parent!==scene)return
+ let u=clamp((now-start)/310,0,1)
+ let q=g.userData.i,via=q.approach?new V(q.approach[0],0,q.approach[1]):target
+ if(u<.66)g.position.lerpVectors(a,via,u/.66);else g.position.lerpVectors(via,target,(u-.66)/.34)
+ g.position.y=(1-u)*((t<=2?85:115)-q.y)+Math.sin(Math.PI*u)*45
+ render();if(u<1)requestAnimationFrame(fly)}
+ fly(start)
+ }}
+function stop(){clearTimeout(timer);timer=null;$('play').textContent='Play'}
+function go(j,anim=true){selected=null;t=clamp(+j,0,end);refresh(anim)}
+function seek(j){stop();$('panel').close();go(j)}
+function toDay(d){return events.findLastIndex(e=>e.d<=d)}
+function jump(d){seek(toDay(S.d+d))}
+function play(){if(timer)return stop();if(t===end)go(0);$('play').textContent='Pause'
+ function tick(){go(t+1);if(t===end)return stop();timer=setTimeout(tick,events[t].op==='in'?520:260)}
+ tick()}
+function change(m){stop();$('panel').close();if(m===mode)return;remember();mode=m;actions=[];selected=null;refresh();if(!testing)hint(subtitles[m]+' · replayed to day '+S.d)}
+$('strip').onclick=e=>{let b=e.target.closest('button');if(b)change(+b.dataset.m)}
+$('action').onclick=()=>{stop();let trial={...S,items:cp(S.items)},err=control(trial);if(err)return hint(err,true)
+ remember();actions=actions.filter(i=>i<=t);actions.push(t);refresh()}
+$('undo').onclick=()=>{stop();if(undo.length)restore(undo.pop())}
+$('play').onclick=play;$('step').onclick=()=>seek(t===end?0:t+1);$('next').onclick=()=>jump(1);$('week').onclick=()=>jump(7)
+$('month').onclick=()=>seek(t===end?0:end);$('scrub').oninput=e=>seek(e.target.value)
+$('pins').onclick=()=>{pins=!pins;$('pins').classList.toggle('on',pins);draw()}
+$('markers').onclick=e=>{if(e.target.dataset.k)inventory(e.target.dataset.k)}
+$('test').onclick=()=>{testing=!testing;selected=null;$('test').classList.toggle('on',testing);showMark();render()}
+$('plan').onclick=()=>{plan=!plan;$('plan').textContent=plan?'3D':'Plan';zoom=1;panX=panZ=0;camera()}
+function scale(n){zoom=clamp(zoom*n,.8,3);if(zoom<=1)panX=panZ=0;camera()}
+$('more').onclick=()=>scale(1.24);$('less').onclick=()=>scale(.806)
+canvas.onwheel=e=>{e.preventDefault();scale(Math.exp(-.0015*e.deltaY))}
+const ray=new T.Raycaster(),pointers=new Map()
+function cast(e){let r=canvas.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-r.left)/width*2-1,1-(e.clientY-r.top)/height*2),cam)
+ return ray.ray.intersectPlane(new T.Plane(new V(0,1,0),0),new V())}
+function span(){let [a,b]=[...pointers.values()];return Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY))}
+canvas.onpointerdown=e=>{
+ stop();canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e)
+ if(pointers.size>1){if(drag?.moving)draw();dispose(ghost);ghost=null;drag={pinch:span(),zoom};return}
+ let start=cast(e),h=ray.intersectObjects([...items3,...Object.values(objects)],true)[0],k=h?.object.userData.k
+ drag={k,i:h?.object.userData.tags[h.instanceId],start,px:e.clientX,py:e.clientY,yaw,pitch,panX,panZ,prev:S.L[k]};canvas.style.cursor='grabbing'
+}
+canvas.onpointermove=e=>{
+ if(!drag||!pointers.has(e.pointerId))return
+ pointers.set(e.pointerId,e)
+ if(drag.pinch){if(pointers.size===2)scale(drag.zoom*span()/drag.pinch/zoom);return}
+ let dx=e.clientX-drag.px,dy=e.clientY-drag.py
+ if(!drag.moving&&Math.hypot(dx,dy)<5)return
+ drag.moving=true
+ let k=drag.k,b=S.L[k],v=cast(e).sub(drag.start)
+ if(!b){
+ if(plan||zoom>1.2){panX=clamp(panX-v.x,-210,210);panZ=clamp(panZ-v.z,-210,210)}
+ else{yaw=drag.yaw-dx*.007;pitch=clamp(drag.pitch+dy*.005,.38,1.42)}camera();return}
+ let pos={...b,x:Math.round((b.x+v.x)/5)*5,z:Math.round((b.z+v.z)/5)*5},last=drag.prev
+ let steps=Math.ceil(Math.hypot(pos.x-last.x,pos.z-last.z)/2)||1,err=''
+ for(let j=1;j<=steps&&!err;j++)err=blocked({...b,x:last.x+(pos.x-last.x)*j/steps,z:last.z+(pos.z-last.z)*j/steps},S.L,k)
+ if(!err&&mode===6&&k!=='cart'&&hit(pos,base.cart,2))err='Plain cart position'
+ drag.err=err;if(!err){
+ drag.prev=pos
+ objects[k].position.set(pos.x,0,pos.z)
+ for(let o of items3){let i=o.userData.i;if(i.p===k)o.position.set(pos.x+i.x,0,pos.z+i.z)}
+ }
+ dispose(ghost);ghost=overlay(pos.x,b.y+1,pos.z,b.w,b.h,err?0xff3215:0x26b979)
+ hint(err?'Blocked · '+err:b.n+' · '+pos.x+', '+pos.z+' cm',!!err);render()
+}
+function release(e){
+ pointers.delete(e.pointerId);if(!drag)return
+ let d=drag;drag=null;canvas.style.cursor='grab';dispose(ghost);ghost=null
+ if(d.pinch||e.type==='pointercancel'){draw();return}
+ if(d.moving&&S.L[d.k]){
+ if(d.err){draw();hint('Blocked · '+d.err,true);return}
+ remember();if(mode===6&&d.k==='cart')movedCart=d.prev
+ else {base[d.k]=d.prev;if(d.k==="cart"||movedCart&&blocked(movedCart,base,"cart"))movedCart=null}
+ selected=null;refresh();if(!testing)hint(d.prev.n+' moved · replayed to day '+S.d)
+ }else if(!d.moving){if(d.i!=null)itemPanel(d.i);else if(d.k)inventory(d.k);else{selected=null;showMark();render()}}
+}
+canvas.onpointerup=canvas.onpointercancel=release
+let previews=[]
+function preview(){
+ previews.forEach(dispose);previews=[]
+ let text=''
+ if(t<=1&&!testing&&selected==null){
+ let next=simulate(mode,t+1).items.at(-1),b=S.L[next.p]
+ if(b){
+ let alt=next.alt
+ if(alt)previews.push(overlay(alt.x,alt.y+1,alt.z,alt.w,alt.h,0x3368be,.26))
+ previews.push(overlay(b.x+next.x,next.y+2,b.z+next.z,next.w,next.h,0xff4818,.57))
+ text='<b style="color:#a32e06">Next · '+place(next)+'</b>'+(alt?' &nbsp; <span style="color:#184793">or '+alt.name+'</span>':'')
+ }}
+ $('upcoming').innerHTML=text
+}
+function openScene(){
+ let params=new URLSearchParams(location.search)
+ if(params.has('day')){
+  let m=names.findIndex(n=>n.toLowerCase()===(params.get('design')||'plain').toLowerCase())
+  mode=Math.max(m,0);policy=+(params.get('policy')==='protect')
+  t=toDay(clamp(parseInt(params.get('day'))||0,0,30))
+  pins=params.get('counts')==='1';$('pins').classList.toggle('on',pins);refresh();return
+ }
+ try{let q=localStorage.getItem('set-down-v2');if(q)return restore(JSON.parse(q))}catch{}
+ refresh()
+}
+function panel(heading,html){stop();$('heading').textContent=heading;$('body').innerHTML=html;$('panel').showModal();$('panel').scrollTop=0}
+$('close').onclick=()=>$('panel').close()
+function inventory(k){
+ let a=S.items.filter(i=>!k||i.p===k)
+ panel(k?S.L[k].n:'Where it went','<p>'+a.length+' groups here · '+S.removed.length+' left the room. Select one to follow it.</p><div class="choice"><button onclick="inventory()">All</button><button onclick="journal()">History</button><button onclick="compare()">Compare</button></div>'+a.slice().sort((i,j)=>place(i).localeCompare(place(j))).map(i=>'<button class="entry" onclick="itemPanel('+i.id+')">'+place(i)+' · '+i.n+'<span>Day '+i.d+' · '+(i.prev?'from '+i.prev:i.why)+'</span></button>').join('')+(k?'<p>Drag this piece to change its position, then the same month plays out in the new layout.</p>':''))
+}
+function itemPanel(id){
+ let i=S.items.find(i=>i.id===id);if(!i)return
+ panel(i.n,'<h3>'+place(i)+' · '+(S.d-i.d)+' days in room</h3><p>'+i.w+' × '+i.h+' cm footprint · group '+i.id+'</p><p>Day '+i.d+' · '+(i.first||place(i))+'<br>'+(i.initial||i.why)+'</p>'+(i.moved?'<p>Day '+i.moved+' · '+i.why+' → '+place(i)+'</p>':'')+(id===0?'<p>Shutter, copper leaves, driver and brass washer stay on a single mat. In Dock, the loaded board slides under the table.</p>':'')+'<div class="choice"><button onclick="locate('+id+')">Locate</button><button onclick="seek('+Math.max(0,i.t-1)+')">Before drop</button><button onclick="seek('+i.t+')">At drop</button></div>')
+}
+function locate(id){$('panel').close();selected=id;testing=false;$('test').classList.remove('on');zoom=1;panX=panZ=0;showMark();camera()}
+function journal(){
+ panel('Event history','<p>Jump to any event. Scrub forward to watch the rest.</p>'+S.log.slice().reverse().map(e=>'<button class="entry" onclick="seek('+e.t+')">D'+e.d+' · '+e.msg+'</button>').join(''))
+}
+$('list').onclick=()=>inventory();$('msg').onclick=$('log').onclick=journal
+const studies=[
+ ['160 × 90 cm top · 76 cm high','Leave the shutter on its 58 × 38 cm mat. Put down the mail, then the parcel. Check the first sheet that fails.','Mark a 90 × 55 cm rectangle in low-tack tape. Watch which object crosses the line first. Remove the tape if it gets mistaken for a storage boundary.'],
+ ['54 × 24 cm inside · 10 cm lip','Drop letters into the open pocket on the approach side. A 39 × 28 cm parcel cannot fit. Once the pocket fills, the next item competes for other space.','Try a shallow cardboard tray with one hand full. Measure the remaining writing depth and the largest envelope. Remove it if the tray blocks more starts than it saves.'],
+ ['58 × 38 cm mat · 70 × 83 cm bay at 49 cm','Dock the entire shutter board in a dedicated empty bay. Lift it back only when its exact patch is free. The board stays level. Count the extra handling needed to retrieve the washer.','Try a lipped tray on an empty shelf. Check hand clearance, knee height, access around the table and the proposed support before fitting hardware. Reject it if the tray must tilt or displaces another project.'],
+ ['80 × 90 cm fixed · 80 × 90 cm leaf','Open for drawing. Fold only with the entire right half clear. The model reserves the whole footprint at all times. On nights without a reset the leaf stays out.','Mark the hinge line with tape and use a cardboard outline. Allow the full 80 cm extension. A real leaf needs a retracting support and a divided or sliding panel for floor clearance. Reject a design if anything must be swept aside first.'],
+ ['34 × 38 cm file · five slots at 7 cm pitch','Stand sheets in the slots. When empty, swap the file for a pitched cover with the same footprint. The inactive insert parks below the top. Watch for parts accumulating at the foot.','Fold a removable card ridge. Check forearm space and how mail is retrieved. Remove if the pile shifts to the floor.'],
+ ['112 × 14 cm trough · 5 cm rim','Small parts ride in the removable channel. A 19 × 18 cm coil cannot fit. Inspect what spills past the rim and the usable depth behind it.','Place a spare tray along the near edge. Measure elbow and lap clearance. Try a loose sleeve, crumbs and a long cable by hand. Remove if reaching across it catches fabric.'],
+ ['68 × 54 cm cart · 78 cm high','Bring the existing cart to the approach side of the door. The table is unchanged. The door swing must stay open. Drag the cart to vary the intercept.','Move an existing bin to the first free patch beside the door. Verify the route with a loaded parcel. Return it if it narrows passage or steals a seat.']
+]
+const countBy=(arr,get)=>arr.reduce((o,i)=>{let k=get(i);o[k]=(o[k]||0)+1;return o},{})
+function tally(obj){return Object.entries(obj).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+' '+v).join(' · ')||'None'}
+function plot(s){
+ let r=(x,z,w,h,c)=>'<rect x="'+(x-w/2)+'" y="'+(z-h/2)+'" width="'+w+'" height="'+h+'" fill="'+c+'" stroke="#142f2c" stroke-width="1.6"/>'
+ return '<svg viewBox="-6 -6 472 438">'+r(230,210,460,420,'#e9dfcc')+ids.map(k=>{let b=s.L[k];return r(b.x,b.z,b.w,b.h,k==='table'?'#fffaf0':'#9cb9a9')}).join('')+s.items.map(i=>{let b=s.L[i.p]||{x:0,z:0};return i.loc==='outside'?'':r(i.x+b.x,i.z+b.z,i.w,i.h,i.id===0?'#143b38':i.loc==='drawer'?'#4b56a6':'#f96129')}).join('')+'<path d="M110 420v-96a96 96 0 0 1 96 96" fill="none" stroke="#162f2c" stroke-width="3" stroke-dasharray="6 4"/></svg>'
+}
+function drawing(s){
+ let m=s.mode,red='#ff5b28',ink='#173733',A='<svg viewBox="0 0 348 153" xmlns="http://www.w3.org/2000/svg"><g stroke="'+ink+'" fill="none" stroke-width="1.25">',r=(x,y,w,h,c='none')=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'"/>'
+ let text=(x,y,t)=>'<text x="'+x+'" y="'+y+'" font-size="10" fill="'+ink+'" stroke="none" font-family="monospace">'+t+'</text>'
+ A+=text(8,11,'PLAN  /  CM')+text(196,11,'FRONT  /  CM')+r(8,30,160,90,'#e5ca99')+r(194,54,144,5,'#e5ca99')+r(199,59,4,65,ink)+r(327,59,4,65,ink)
+ let mount=(x,z,w,h,a)=>r(88+x-w/2,75+z-h/2,w,h,red)+r(266+.9*(x-w/2),54-a,.9*w,a,red)
+ if(m===1)A+=mount(-46,29,54,24,10)
+ if(m===2)A+=r(205,79,63,4,red)+r(209,68,52,11,'#fcc08a')
+ if(m===3)A+='<path d="M88 30v90M266 54v70M338 54a72 72 0 0 1-72 72" stroke="'+red+'" stroke-width="2" stroke-dasharray="4 2"/>'
+ if(m===4)A+=mount(-56,23,34,38,14)+'<path d="M200 64h44v8h-44Z" fill="'+red+'"/>'
+ if(m===5)A+=mount(8,35,112,14,5)
+ if(m===6)A+=r(84,124,68,24,red)+text(88,140,'CART ↓')+r(250,51,62,3,red)
+ for(let i of s.items.filter(i=>i.p==='table'&&i.loc!=='bay')){
+ A+=r(88+i.x-i.w/2,75+i.z-i.h/2,i.w,i.h,i.id===0?ink:'#fff6d9')
+ let y=i.standing?18:i.id===0?8:kinds[i.k][2]
+ A+=r(266+.9*(i.x-i.w/2),54-y,i.w*.9,y,i.id===0?ink:'#fff6d9')
+ }
+ return A+text(8,25,'160 × 90')+text(197,141,'76 high')+'</g></svg>'
+}
+function study(){
+ let a=studies[mode],q=simulate(mode,end),spill=q.spills[0],f=q.days.find(d=>!d.ok),t1=f?.t||end
+ panel(names[mode]+' study','<p><b>'+a[0]+'</b></p>'+drawing(simulate(mode,t1))+'<small>Loaded example · day '+events[t1].d+' · schematic</small><p>'+a[1]+'</p><h3>First blocked drawing</h3><p>'+(f?'Day '+f.d+' · '+f.why:'No blocked starts in 30 days')+'</p>'+(spill?'<button class="entry" onclick="seek('+spill.t+')">D'+spill.d+' · '+spill.n+' → '+spill.to+'<span>'+spill.why+' inspect drop</span></button>':'')+'<div class="choice"><button onclick="seek(0)">Day 0</button><button onclick="testing=true;document.getElementById(\'test\').classList.add(\'on\');seek('+t1+')">Show sheet</button></div><h3>Reversible trial</h3><p>'+a[2]+'</p><p>Concept dimensions only. Load, joinery, pinch points, sleeve snags and real reach require physical testing.</p>')
+}
+$('design').onclick=study
+function compare(){
+ let runs=names.map((n,i)=>simulate(i,end)),other=names.map((n,i)=>simulate(i,end,1-policy)),s=runs[mode],opt=1-policy
+ let begin=simulate(mode,0),best=Math.max(...runs.map(q=>q.starts))
+ let grid=runs.map((q,j)=>{
+ let fail=q.days.find(f=>!f.ok)
+ return '<button class="entry '+(mode===j?'active':'')+'" onclick="change('+j+');seek('+end+')"><div class="row"><b>'+names[j]+'</b><div class="metric">'+q.starts+'/30 · '+other[j].starts+'/30</div></div><div style="display:flex;gap:2px;margin:5px 0">'+q.days.map(f=>'<i style="flex:1;height:'+(f.ok?'10px':'5px')+';background:'+(f.ok?'#147264':'#f66e39')+'"></i>').join('')+'</div><span>'+q.moves+' handling actions · '+q.seat+' missed seats · '+(fail?'Sheet fails D'+fail.d:'No blocked sheets')+'</span></button>'
+ }).join('')
+ let notes=[],picks=runs.map((q,i)=>q.starts===best?names[i]:null).filter(Boolean).join(' / ')
+ for(let j=0;j<7;j++)for(let k=j+1;k<7;k++)if((runs[j].starts-runs[k].starts)*(other[j].starts-other[k].starts)<0)notes.push(names[j]+' and '+names[k]+' reverse order when habits change.')
+ let last=s.items.filter(i=>i.id).sort((a,b)=>a.d-b.d)[0]
+ let plain=runs[0],div=s.log.find(i=>i.kind==='in'&&plain.log.find(j=>j.t===i.t)?.msg!==i.msg)
+ let dest=countBy(s.items,place)
+ let details='<h3>'+names[mode]+' · day 0 / day 30</h3><div class="plots">'+plot(begin)+plot(s)+'</div><p>Orange shows remaining items. Blue marks deep storage. Dark green is the shutter.</p><p><b>'+s.delivered+' came in + 1 repair − '+s.removed.length+' out = '+s.items.length+' groups.</b></p><p>'+tally(dest)+'</p><p>First drops · '+tally(countBy([...s.items,...s.removed].filter(i=>i.id),i=>i.first))+'</p><p>First failure · '+(s.first||'None in 30 days')+'<br>Oldest arrival · '+(last?last.n+' from D'+last.d+' on '+place(last):'none')+'<br>'+s.misses+' blocked starts · '+s.hidden+' missed reminders or returns · '+s.ops+' mechanism changes.</p>'
+ if(mode!==0)details+=div?'<button class="entry" onclick="seek('+Math.max(0,div.t-1)+')">Replay first different drop · D'+div.d+'<span>'+div.msg+' vs '+plain.log.find(j=>j.t===div.t).msg+'</span></button>':'<p>First drops match Plain.</p>'
+ details+='<h3>Stress points</h3>'+s.log.filter(e=>e.kind==='visit'||e.kind==='skip'&&e.d===11||e.d===22&&e.kind==='work'||e.d===21&&events[e.t].op==='return'||e.d===5&&events[e.t].op==='call').map(e=>'<button class="entry" onclick="seek('+e.t+')">D'+e.d+' · '+e.msg+'</button>').join('')
+ panel('30 days · all designs','<p>Same room and arrivals. Choose how the maker puts things down.</p><div class="choice"><button class="'+(!policy?'on':'')+'" onclick="setPolicy(0)">Least effort</button><button class="'+(policy?'on':'')+'" onclick="setPolicy(1)">Protect work</button></div><p><b>Clear drawing starts</b> · '+(policy?'protected / least effort':'least effort / protected')+'<br>Tall marks fit. Short marks fail. Tap a row to visit day 30.</p>'+grid+'<p>Most clear starts · <b>'+picks+'</b>. '+(notes[0]||'No strict ranking reversal in this run.')+'</p>'+details+'<h3>Replay this experiment</h3><div class="choice"><button onclick="saveRun()">Export JSON</button><button onclick="newMonth()">New arrivals</button><button onclick="resetAll()">Reset room</button></div><p>Fictional 4.6 × 4.2 m workshop · seed '+seed+'. Edits rerun the calendar from day zero. Switching designs clears manual mechanism overrides. The active design includes your toggles.</p><p>Entry, bench and desk trips use a 10 cm walking grid, a 40 cm body and 47 cm reach to a support edge. The score combines walking, extra handling and storage preference. Protect work adds a penalty for using the chair or table. First available packing uses two orientations. No stacking. A blocked drawing is deferred.</p><p>Each evening the maker handles up to two older groups, prioritizing blocked work. Days 11–17 skip the reset. Days 18 and 26 allow up to seven transfers. A second project starts on day 6, deliveries surge on days 11–14 and days 22 and 29 need a 124 × 66 cm sheet. Other drawings need 90 × 55 cm. Storage capacity is modeled as one layer per surface. Each transfer or retrieval counts once. The board bay adds a lift. Floor deposits reserve floor space for other drops but do not redirect walks. This models choices, not observed habits.</p>')
+}
+function setPolicy(p){remember();policy=p;refresh();compare()}
+function newMonth(){remember();seed++;events=calendar(seed);end=events.length-1;actions=[];t=end;refresh();compare()}
+function resetAll(){remember();$('panel').close();mode=policy=t=0;seed=1;events=calendar(seed);end=events.length-1;base=cp(home);movedCart=null;actions=[];selected=null;testing=pins=plan=false;zoom=1;panX=panZ=0;yaw=.38;pitch=.865;$('pins').className=$('test').className='';$('plan').textContent='Plan';refresh();camera()}
+function saveRun(){
+ let a=document.createElement('a'),runs=names.flatMap((_,i)=>[simulate(i,end,0),simulate(i,end,1)])
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({version:2,scene:state(),events,names,runs},null,1)],{type:'application/json'}))
+ a.download='set-down-'+seed+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)
+}
+$('compare').onclick=compare
+frame();size();new ResizeObserver(size).observe(stage);openScene()</script></body></html>
