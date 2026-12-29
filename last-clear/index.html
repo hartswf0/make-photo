@@ -20,18 +20,53 @@ h1{white-space:nowrap}#msg{white-space:normal;line-height:1.2}header{padding-inl
 #hint{max-width:96%}#msg{height:34px}#readout{min-height:40px} #stage button:active{opacity:.85}
 @media(min-width:950px) and (min-aspect-ratio:1.28){#upcoming{left:auto;right:6px;top:10px;bottom:auto;transform:none}#scale{top:auto;bottom:0}}
 @media(max-height:750px),(max-width:360px){#upcoming{display:none}}
+#stage #trails{font-size:13px}
+#lines,#tags{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
+#tags button.tag{font-size:13px;position:absolute;transform:translate(-50%,-100%);pointer-events:auto;touch-action:none;background:#142f2c;color:white;min-height:34px;min-width:35px;padding:0 10px;border:2px solid #fff9ec;box-shadow:0 2px 7px #162e2e44}
+#tags .tag:after{position:absolute;content:'';left:50%;top:100%;border:6px solid transparent;border-top-color:#142f2c;transform:translateX(-50%)}
+#tags .tag i{color:#ffac77;font-style:normal}
+#tags button.spot{background:#ffdc86;color:#1e2d24}
+#tags button.spot:after{border-top-color:#ffdc86}
+#handbar,#trailbar{padding:9px 0}
+#handbar .line,#trailbar .line{margin:6px 0}
+#handbar button,#trailbar button{border:1px solid var(--line);flex:1;min-height:40px;font-size:13px;padding:0 7px}
+#handbar h3,#trailbar h3{margin:0;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#handbar p,#trailbar p{font-size:13px;margin:5px 0;line-height:1.25}
+#trailbar .ribbon{display:flex;gap:3px;align-items:flex-end;height:23px}
+.ribbon span{flex:1;background:#2e746a;min-height:2px}
+#panel{padding-bottom:14px}
+#body .stackHead{display:flex;align-items:center;gap:6px;justify-content:space-between;margin-top:10px}
+#body .stackHead span{font:13px monospace}
+#body .layers{display:block;width:100%;height:auto;max-height:390px;background:#edeadd;border-radius:12px;margin:5px 0}
+.layers g[role=button]{cursor:pointer;outline-offset:1px}
+#body .takebar{display:grid;grid-template-columns:1fr 1fr;position:sticky;bottom:-14px;background:var(--bg);padding:8px 0 12px;gap:5px;border-top:1px solid var(--line);z-index:2}
+#body .takebar button{padding:0 4px;min-height:45px}
+#body .detail{background:#e6eadd;border-radius:10px;padding:11px;margin:7px 0;line-height:1.4;font-size:14px}
+#body .chips{display:flex;gap:6px;margin:6px 0;flex-wrap:wrap}
+#body .chips button{flex:1;background:#ede8d9;padding:0 7px}
+#body .part{display:flex;align-items:center;gap:9px;text-align:left;white-space:normal;width:100%;border:1px solid #cecaba;margin:4px 0;padding:6px}
+#body .part.selected{background:#ffdec1;border-color:#ee5826}
+#body .part svg{width:46px;height:42px;flex:none}
+#body .part small{display:block;font-size:11px;text-transform:none;font-weight:500;letter-spacing:0}
+#body .part b{margin-left:auto;padding:5px;font-size:17px}
+#body input{border:1px solid var(--line);background:white;padding:11px;width:100%;font:16px Arial;border-radius:8px;margin:10px 0}
+#body .timeline{border-left:2px solid #58796d;padding-left:14px;margin:12px 0}
+#body .timeline button{position:relative;display:block;text-align:left;white-space:normal;padding:5px 0}
+.timeline button:before{content:'';position:absolute;left:-20px;top:17px;background:#eb562b;border-radius:50%;width:10px;height:10px}
+@media(max-width:375px){#stage button,#stage #trails{padding:0 6px;font-size:12px}#stage #scale button:not(#trails){min-width:31px}#stage #tools,#stage #scale{gap:3px}#body .chips button{font-size:12px}h2{font-size:25px}}
+@media(max-height:720px){#handbar,#trailbar{padding:0}#trailbar .ribbon{display:none}}
 </style></head><body>
 <main>
 <header><h1>Set Down<i></i></h1><div class="line"><button id="undo" disabled>Undo</button><button id="list">Items</button><button class="fill" id="compare">Compare</button></div></header>
 <section id="stage">
 <canvas id="room" aria-label="Workshop in 3D. Drag furniture to slide. Drag empty floor to orbit."></canvas>
-<div id="markers"></div><div id="tools"><button id="plan">Plan</button><button id="test">Fit sheet</button><button id="pins">Counts</button></div>
-<div id="scale"><button id="less" aria-label="Zoom out">−</button><button id="more" aria-label="Zoom in">+</button></div>
+<svg id="lines" aria-hidden="true"></svg><div id="tags"></div><div id="markers"></div><div id="tools"><button id="plan">Plan</button><button id="test">Fit sheet</button><button id="pins">Piles</button></div>
+<div id="scale"><button id="trails">Trails</button><button id="less" aria-label="Zoom out">−</button><button id="more" aria-label="Zoom in">+</button></div>
 <div id="upcoming"></div><div id="hint">Drag furniture · Orbit on empty floor</div></section>
 <footer>
-<div id="strip"></div>
+<div id="handbar" hidden></div><div id="trailbar" hidden></div><div id="designs"><div id="strip"></div>
 <div class="row"><div id="subtitle"></div><button id="action" class="outline"></button><button id="design" class="outline">Study</button></div>
-<div id="readout" class="row"><div id="day"></div><button id="msg"></button><button id="log" aria-label="Event log" style="min-height:32px;font-size:20px">≡</button></div>
+</div><div id="readout" class="row"><div id="day"></div><button id="msg"></button><button id="log" aria-label="Event log" style="min-height:32px;font-size:20px">≡</button></div>
 <input type="range" id="scrub" min="0" value="0" aria-label="Scrub the month by event">
 <div id="playback"><button id="play" class="fill">Play</button><button id="step">Drop</button><button id="next">+ Day</button><button id="week">+ Week</button><button class="hot" id="month">Month »</button></div>
 </footer></main>
@@ -73,7 +108,7 @@ function calendar(seed){
  if(d===1){ev('in','letter','entry','Call reminder');ev('in','box','entry','Lens parcel')}
  else{
  if(d===6)ev('in','kit','bench','Second project')
- if(d===8)ev('in','cable','bench','Borrowed cable')
+ if(d===8)ev('in','cable','bench','Studio cable')
  if(d===13)ev('in','roll','entry','Long print')
  if(d===24)ev('in','box','entry','Large delivery')
  let burst=d>=11&&d<=14
@@ -133,7 +168,8 @@ function zones(S){
 }
 function init(L,mode,policy){
  let S={L,mode,policy,alt:mode===2||mode===3,items:[],removed:[],starts:0,tried:0,misses:0,moves:0,spills:[],days:[],ops:0,hidden:0,t:0,d:0,log:[],drops:{},delivered:0,first:'',seat:0}
- S.items.push({id:0,k:'repair',n:'Shutter + washer',w:58,h:38,x:-45,z:-20,y:mode===2?49:76,loc:mode===2?'bay':'table',p:'table',d:0,t:0,why:'Repair in progress · six parts on one board'})
+ S.history=[];S.manual=0;S.skips=0
+ S.items.push({parts:kitParts,W:58,H:38,id:0,k:'repair',n:'Repair mat · 8',w:58,h:38,x:mode===2?-40:-45,z:mode===2?0:-20,y:mode===2?49:76,loc:mode===2?'bay':'table',p:'table',d:0,t:0,why:'Mixed repair in progress'})
  return S
 }
 function obstacles(S,Z,except){
@@ -168,7 +204,10 @@ function control(S){
  let b=S.items[0]
  if(S.walk('table','entry').cost>=1e5)return 'No approach to table'
  if(S.mode===2){
+ if(b.p!=='table'||!['bay','table'].includes(b.loc))return 'Return the mat to the worktable'
+ if(!S.alt&&Math.max(...layers(b).map(v=>v.top))>12.5)return 'Board too tall for bay'
  if(S.alt&&S.items.some(i=>i.loc==='table'&&hit(i,b)))return 'Board landing occupied'
+ if(!S.alt){b.x=-40;b.z=0;b.w=58;b.h=38;b.rot=0}
  b.y=S.alt?76:49;b.loc=S.alt?'table':'bay'
  }else if(S.mode===3){
  if(!S.alt&&S.items.some(i=>i.loc==='table'&&i.x+i.w/2>0))return 'Clear the right half first'
@@ -218,7 +257,7 @@ function offer(S,item,src,reset=false){
  return {...rect(0,0,item.W,item.H),p:'outside',loc:'outside',y:0,why:'Room full · held at entry'}
 }
 function place(i){return ({table:'Worktable',bay:'Board bay',drawer:'Deep storage',floor:'Floor',outside:'Outside',pocket:'Pocket',file:'File',trough:'Trough',store:'Cabinet top'})[i.loc]||home[i.p].n}
-function run(L,mode,policy,events,end,actions=[],walk=routes(L)){
+function run(L,mode,policy,events,end,actions=[],walk=routes(L),edits=[]){
  let S=init(L,mode,policy);S.walk=walk
  let log=(msg,id,kind='')=>{S.msg=msg;S.focus=id;S.log.push({msg,id,t:S.t,d:S.d,kind})}
  let fail=msg=>{if(!S.first)S.first='D'+S.d+' · '+msg}
@@ -228,22 +267,49 @@ function run(L,mode,policy,events,end,actions=[],walk=routes(L)){
  if(op==='open')log('Phone rings. Mail + parcel in hand.',0)
  if(op==='in'){
  let [W,H,h,n]=kinds[k],i={id:t,k,W,H,n:label||n,d,t,from}
+ i.owner=k==='cable'?'Shared':['bolt','kit'].includes(k)?'Unknown':'Mine';i.project=label==='Studio cable'?'Return':label==='Call reminder'?'Personal':['letter','paper'].includes(k)?'Mail':['tape','tool','bolt','kit'].includes(k)?'Workshop':'Unsorted'
+ i.due=label==='Studio cable'?'Day 21':label==='Call reminder'?'Day 5':'Unscheduled'
  Object.assign(i,offer(S,i,from));i.first=place(i);i.initial=i.why;S.items.push(i);S.delivered++
  S.drops[i.loc]=(S.drops[i.loc]||0)+1
  log(i.n+' → '+place(i),t,'in')
  }
- if(op==='washer'&&S.walk('table','entry').cost>=1e5){fail('Washer inaccessible');log('Washer blocked · no approach',0)}else if(op==='washer'){S.moves+=S.alt&&mode===2?2:1;log('Washer found on the '+place(S.items[0]).toLowerCase()+'.',0)}
+ if(op==='washer'){
+ let i=ownerFor(S,-4)
+ if(!i||!eligible(S,i)){fail('Washer inaccessible');log('Washer blocked · no approach',-4)}
+ else{let n=above(i,-4).length;S.moves+=1+n*2+Number(i.loc==='bay');log('Washer · '+place(i)+' · '+n+' layers above',-4)}
+ }
  if(op==='seat'&&S.walk('chair','entry').cost>=1e5){S.seat++;fail('Chair inaccessible');log('Seat blocked · no approach')}else if(op==='seat'){
  let a=S.items.filter(i=>i.loc==='chair')
  if(a.length){S.seat++;fail('Visitor · chair blocked')}
  log(a.length?'Visitor blocked by '+a[0].n:'Visitor has a seat.',a[0]?.id,'visit')
  }
  if(op==='call'||op==='return'){
- let i=S.items.find(i=>i.n===(op==='call'?'Call reminder':'Borrowed cable'))
+ let i=S.items.find(i=>parts(i).some(q=>q.n===(op==='call'?'Call reminder':'Studio cable')))
+ if(i?.parts){
+ let target=parts(i).find(q=>q.n===(op==='call'?'Call reminder':'Studio cable'))
+ if(above(i,target.id).length||i.loc==='drawer'||i.loc==='bay'||!eligible(S,i)){
+ S.hidden++;fail('Grouped reminder or return');log('Check the '+i.n,target.id)
+ }else{
+ let rest=parts(i).filter(p=>p.id!==target.id)
+ S.items[S.items.indexOf(i)]=form(rest,i)
+ S.removed.push({...target,out:d,reason:op});S.moves++;log(target.n+' handled',target.id)
+ }
+ i=null
+ }
+ if(op==='call'||op==='return'){
+ let id=op==='call'?-6:-7,b=ownerFor(S,id)
+ if(b&&(b.loc==='drawer'||b.loc==='bay'||above(b,id).length||!eligible(S,b))){S.hidden++;fail(id===-6?'Call token hidden':'Lou’s cable buried');log(id===-6?'Missed call · token hidden':'Cable still buried',id,'miss')}
+ else if(b&&id===-7){
+ let rest=parts(b).filter(q=>q.id!==id)
+ if(!rest.length)remove(b,'Returned to Lou')
+ else{S.removed.push({...atom(member(S,id)),out:d,reason:'Returned to Lou'});S.items[S.items.indexOf(b)]=form(rest,b);S.moves++}
+ log('Returned cable to Lou',id,'exit');record(S,S.msg,'return')
+ }
+ }
  if(i){let hidden=i.loc==='drawer'||i.loc==='outside'||i.p!=='floor'&&S.walk(i.p,'entry').cost>=1e5
  if(hidden){S.hidden++;fail('Hidden '+i.n);log(i.n+' missed · out of sight',i.id)}
  else{remove(i,op);log(op==='call'?'Reminder seen · call made':'Cable returned',i.id)}
- }else log('Already handled')
+ }
  }
  if(op==='work'){
  let big=d===22||d===29,fit=sheet(S,big);S.tried++
@@ -260,8 +326,9 @@ function run(L,mode,policy,events,end,actions=[],walk=routes(L)){
  if(!S.days.at(-1).ok||recovery)pending.sort((a,b)=>Number(important.includes(b.loc))-Number(important.includes(a.loc)))
  for(let i of pending){
  if(done===(recovery?7:2))break
+ if(i.parts||i.id<=0||i.moved===d)continue
  if(i.n==='Call reminder'&&d<5&&!policy&&i.loc==='table'){if(d-i.d<2)continue;let dest=offer(S,i,'entry',true);if(dest){Object.assign(i,dest,{moved:d,prev:place(i)});S.moves++;done++}continue}
- if(['Borrowed cable','Call reminder','Second project'].includes(i.n)&&d<=(i.n==='Borrowed cable'?21:7))continue
+ if(['Studio cable','Call reminder','Second project'].includes(i.n)&&d<=(i.n==='Studio cable'?21:7))continue
  let due=({letter:4,box:3,cable:11,paper:6,tape:15,tool:13,kit:18,book:17,tin:20,pad:13,bolt:20,roll:9})[i.k]
  if(i.p!=='floor'&&i.p!=='outside'&&S.walk(i.p,'entry').cost>=1e5)continue
  if(d-i.d>=due){remove(i,'used or taken out');done++}
@@ -273,9 +340,174 @@ function run(L,mode,policy,events,end,actions=[],walk=routes(L)){
  if(mode===3&&!S.alt&&!missed)control(S)
  log((missed?'Reset skipped':done+' handled')+' · '+(S.days.at(-1).ok?'drawing fit':'drawing blocked'),null,missed?'skip':'reset')
  }
- for(let a of actions)if(a===t){let err=control(S);log(err||'Mechanism changed',0,'switch')}
+ record(S,S.msg,op)
+ for(let a of actions)if(a===t){let err=control(S);log(err||'Mechanism changed',0,'switch');record(S,S.msg,'switch')}
+ for(let a of edits)if(a.t===t){
+ if(a.kind==='switch'){let err=control(S);log(err||'Mechanism changed',0,'switch');record(S,S.msg,'switch')}
+ else applyEdit(S,a,log)
+ }
  }
  return S
+}
+// An occupied footprint is a carrier. Each member retains its own stable id.
+// The first carrier is a repair mat with spatially distinct overlaps.
+Object.assign(kinds,{repair:[58,38,8,'Shutter mat'],washer:[9,9,2,'Washer'],screw:[5,10,2,'Screw'],token:[9,9,4,'Reminder'],stack:[0,0,0,'Pile']})
+const kitParts=[
+ ['repair','Shutter on mat','Repair','Mine','Ongoing',0,0],
+ ['tool','Red driver','Repair','Mine','Today',16,-12],
+ ['screw','Pivot screw','Repair','Mine','Today',-26,-8],
+ ['screw','Spare screw','Unsorted','Unknown','Unknown',-26,7],
+ ['washer','Brass washer','Repair','Mine','Day 2',13,7],
+ ['letter','Unopened letter','Mail','Unknown','Unscheduled',18,8],
+ ['token','Call Mum','Personal','Mine','Day 5',-12,0],
+ ['cable','Borrowed cable','Return','Lou','Day 21',17,8]
+].map(([k,n,project,owner,due,dx,dz],j)=>({k,n,id:-j||0,project,owner,due,dx,dz,d:0,t:0,W:j===5?21:kinds[k][0],H:kinds[k][1]}))
+function parts(i){return i.parts||[i]}
+function atomCount(s){return s.items.reduce((n,i)=>n+parts(i).length,0)}
+function ownerFor(s,id){return s.items.find(a=>parts(a).some(p=>p.id===id))}
+function member(s,id){let a=ownerFor(s,id);return a&&parts(a).find(p=>p.id===id)}
+function atom(i){
+ if(i.parts)throw Error('nested carrier')
+ let {id,k,n,W,H,t,d,initial,first,from,project,owner,due,dx,dz}=i
+ return {id,k,n,W,H,t,d,initial,first,from,project,owner,due,dx,dz}
+}
+function layers(i){
+ let stack=[]
+ for(let p of parts(i)){
+ let native=i.k==='repair'&&p.id<=0,dx=native?p.dx||0:0,dz=native?p.dz||0:0
+ let r=rect(dx,dz,p.W,p.H),under=stack.filter(o=>hit(o,r))
+ let base=Math.max(0,...under.map(o=>o.top))
+ // Only the shutter itself rises above the 2 cm mat.
+ if(i.k==='repair'&&p.id!==0&&Math.hypot(Math.max(0,Math.abs(dx+9)-p.W/2),Math.max(0,Math.abs(dz)-p.H/2))<16)base=Math.max(8,base)
+ let top=base+(p.id===0?2:kinds[p.k][2])+(p.k==='letter'||p.k==='book'||p.k==='paper'||p.k==='pad'?1.2:.5)
+ stack.push({...p,...r,base,top})
+ }
+ return stack
+}
+function above(i,id){
+ let a=layers(i),n=a.findIndex(q=>q.id===id)
+ if(n<0)return []
+ let chain=[a[n]]
+ for(let j=n+1;j<a.length;j++)if(chain.some(q=>hit(a[j],q)))chain.push(a[j])
+ return chain.slice(1).reverse()
+}
+function form(ps,old){
+ let first=ps[0],a={...old,...atom(first)}
+ delete a.parts
+ if(ps.length>1||first.id===0){
+ a.parts=ps.map(atom)
+ a.k=first.id===0?'repair':'stack'
+ a.W=Math.max(...ps.map(i=>i.W));a.H=Math.max(...ps.map(i=>i.H))
+ let group=[...new Set(ps.map(i=>i.project))]
+ a.n=(a.k==='repair'?'Repair mat':group.length===1?group[0]+' pile':'Mixed pile')+' · '+ps.length
+ }
+ a.w=a.rot?a.H:a.W;a.h=a.rot?a.W:a.H
+ return a
+}
+function locationOf(s,i){
+ let b=s.L[i.p]||{x:0,z:0}
+ return {p:i.p,loc:i.loc,x:i.x+b.x,z:i.z+b.z,y:i.y,name:place(i)}
+}
+function ledger(s){
+ let a={}
+ for(let i of s.items){
+ let u=locationOf(s,i)
+ for(let p of parts(i))a[p.id]={...u,id:p.id,n:p.n,root:i.id}
+ }
+ return a
+}
+const doorstep={x:160,z:414,y:12,p:'door',name:'Door'}
+function record(s,description,kind){
+ let a=ledger(s),old=s.last||{}
+ for(let id in {...a,...old}){
+ let before=old[id],after=a[id],p=after||before
+ if(before&&after&&before.loc===after.loc&&before.root===after.root&&before.x===after.x&&before.z===after.z)continue
+ let item=member(s,p.id),f=s.L[item?.from]
+ let from=before||(s.t===0?after:f?{...f,p:item.from,name:f.n}:doorstep)
+ let to=after||{...doorstep,name:'Left room'}
+ s.history.push({d:s.d,t:s.t,id:p.id,n:p.n,from,to,kind:!after?'exit':!before?s.t===0?'start':'arrival':kind,why:description})
+ }
+ s.last=a
+}
+function eligible(s,i){return !s.L[i.p]||s.walk(i.p,'entry').cost<1e5}
+function destination(s,cmd,load,remaining){
+ let {loc,x,z}=cmd
+ let f={...s,items:remaining}
+ if(loc==='floor'){
+ for(let [w,h,r] of [[load.W,load.H,0],[load.H,load.W,1]]){
+ let pos=rect(x,z,w,h)
+ if(!blocked(pos,s.L,'')&&!remaining.some(i=>i.loc==='floor'&&hit(i,pos,1)))return {...pos,y:0,p:'floor',loc,rot:r}
+ }
+ return {error:'Floor occupied or in door swing'}
+ }
+ let zone=zones(s).find(q=>q.id===loc)
+ if(!zone||loc==='ridge')return {error:'Unavailable surface'}
+ if(s.walk(zone.parent,'entry').cost>=1e5)return {error:'No approach'}
+ if(loc==='file'&&!['letter','paper'].includes(load.k))return {error:'File accepts single papers'}
+ if(loc==='drawer'&&Math.max(...layers(load).map(p=>p.top))>20)return {error:'Too tall for drawer'}
+ let filled=obstacles(f,zone),file=loc==='file',best=Infinity,choice
+ for(let rot of file?[0]:[0,1]){
+ let w=rot?load.H:load.W,h=file?6:rot?load.W:load.H
+ if(w>zone.w||h>zone.h)continue
+ let X=zone.x-zone.w/2+w/2,U=zone.x+zone.w/2-w/2,Y=zone.z-zone.h/2+h/2,V=zone.z+zone.h/2-h/2
+ let xs=[clamp(x,X,U),X,U,...filled.flatMap(q=>[q.x-(q.w+w)/2-1,q.x+(q.w+w)/2+1])],zs=[clamp(z,Y,V),Y,V,...filled.flatMap(q=>[q.z-(q.h+h)/2-1,q.z+(q.h+h)/2+1])]
+ for(let a of xs)for(let b of zs){
+ if(a<X||a>U||b<Y||b>V)continue
+ let v=Math.hypot(a-x,b-z)+rot*.25
+ if(v>=best)continue
+ let r=rect(a,b,w,h)
+ if(filled.some(q=>hit(r,q,.4)))continue
+ best=v;choice={...r,y:zone.y,rot,loc,p:zone.parent,standing:file}
+ }
+ }
+ return choice||{error:'No free patch on '+zone.n}
+}
+function attempt(s,cmd){
+ let chosen=new Set(cmd.ids),take=[],remain=[],cost=0
+ for(let i of s.items){
+ let group=parts(i),moving=group.filter(p=>chosen.has(p.id))
+ if(!moving.length){remain.push(i);continue}
+ if(!eligible(s,i))return {error:'Source out of reach'}
+ if(i.loc==='bay'&&moving.length!==group.length)return {error:'Lift the board from the bay first'}
+ if(moving.some(p=>p.id===0)&&moving.length!==group.length)return {error:'Take the loaded mat together'}
+ let left=group.filter(p=>!chosen.has(p.id))
+ cost+=1+new Set(moving.flatMap(p=>above(i,p.id).filter(q=>!chosen.has(q.id)).map(q=>q.id))).size*2
+ if(left.length)remain.push(form(left,i))
+ take.push(...moving)
+ }
+ if(!take.length||take.length!==chosen.size)return {error:'Item no longer here'}
+ let dest=cmd.join==null?null:remain.find(i=>i.id===cmd.join)
+ if(cmd.join!=null&&!dest)return {error:'Pile has moved'}
+ if(dest&&['file','bay','drawer'].includes(dest.loc))return {error:'Open surface needed'}
+ if(dest&&!eligible(s,dest))return {error:'No approach'}
+ if(dest&&chosen.has(0))return {error:'Set the mat on a clear patch'}
+ take.sort((a,b)=>Number(b.id===0)-Number(a.id===0))
+ let item=form(dest?[...parts(dest),...take]:take,{rot:0})
+ if(item.k==='repair'&&(item.W>58||item.H>38))return {error:'Wider than the mat'}
+ if(Math.max(...layers(item).map(v=>v.top))>52)return {error:'Pile exceeds 52 cm'}
+ if(dest)remain.splice(remain.indexOf(dest),1)
+ let spot=destination(s,dest?{loc:dest.loc,x:dest.x,z:dest.z}:cmd,item,remain)
+ if(spot.error)return spot
+ Object.assign(item,spot,{why:'Moved by you',moved:s.d,prev:place(ownerFor(s,take[0].id))})
+ if(item.id===0)remain.unshift(item);else remain.push(item)
+ let label=(take.length>1?take.length+' pieces':take[0].n)+(dest?' stacked on ':' → ')+(dest?dest.n:place(item))
+ return {remain,item,cost,label}
+}
+function applyEdit(s,a,log){
+ let err
+ if(a.kind==='slide'){
+ let next={...s.L[a.key],x:a.x,z:a.z}
+ err=blocked(next,s.L,a.key)
+ if(!err&&s.items.some(i=>i.p==='floor'&&hit(i,next,1)))err='Floor occupied'
+ if(!err){s.L={...s.L,[a.key]:next};s.walk=walkFor(s.L);log(next.n+' moved',null,'slide')}
+ }else{
+ let result=attempt(s,a);err=result.error
+ if(!err){s.items=result.remain;s.moves+=result.cost;s.manual+=result.cost
+ if(a.ids.includes(0)&&s.mode===2)s.alt=false
+ log(result.label,a.ids[0],'hand')}
+ }
+ if(err){s.skips++;log('Move skipped · '+err,null,'skipped')}
+ record(s,s.msg,a.kind)
 }
 const $=id=>document.getElementById(id),T=THREE,V=T.Vector3,stage=$('stage'),canvas=$('room')
 const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,preserveDrawingBuffer:true})
@@ -433,7 +665,10 @@ function furniture(k,S){
 function drawItem(i,S){
  let b=S.L[i.p]||{x:0,z:0},x=b.x+i.x,z=b.z+i.z,y=i.y
  if(i.p==='outside'||i.loc==='drawer')return
- begin(x,z);tag=i.id
+ begin(x,z);let root=i
+ for(let p of layers(root)){
+ let i={...p,standing:root.standing}
+ tag=p.id;cx=p.x;cz=p.z;y=root.y+p.base
  let c=pick(i.id),w=i.W,h=i.H
  switch(i.k){
  case 'repair':
@@ -441,7 +676,11 @@ function drawItem(i,S){
  for(let j=-4;j<=4;j++)box(j*6,y+2.1,0,.24,.15,35,sea)
  cy(-9,y+4,0,32,4,ink);ring(-9,y+6,0,31,wood)
  for(let j=0;j<6;j++){let a=j*1.047;orb(-9+Math.cos(a)*8,y+6.2,Math.sin(a)*8,10,2,17,j%2?0xd58741:edge,0,-a+.52)}
- cy(-9,y+7,0,9,2,ink);ring(15,y+3,7,10,mustard);box(16,y+4,-9,19,4,4,red,0,-.4)
+ cy(-9,y+7,0,9,2,ink)
+ break
+ case 'washer':ring(0,y+1,0,9,mustard);break
+ case 'screw':cy(0,y+1,0,2,9,gray,Math.PI/2);box(0,y+1,4,5,2,2,ink);break
+ case 'token':cy(0,y+2,0,9,4,red);box(0,y+4,0,5,.5,2,white)
  break
  case 'letter':case 'paper':case 'book':case 'pad':
  if(i.standing){box(0,y+9,0,w,18,3,white);box(-6,y+14,1.8,7,4,.5,red);break}
@@ -458,7 +697,8 @@ function drawItem(i,S){
  case 'tin':cy(0,y+7,0,12,14,c);cy(0,y+14,0,12,1,ink);cy(0,y+7,0,12.3,5,white);break
  default:ring(0,y+2,0,12,mustard);ring(0,y+3,0,12,red)
  }
- let g=finishGroup(i.p);if(i.rot)g.rotation.y=Math.PI/2;g.userData.i=i;items3.push(g);shade(g,w*1.5||92,h*1.5||60,y)
+ }
+ let w=i.W,h=i.H;let g=finishGroup(i.p);if(i.rot)g.rotation.y=Math.PI/2;g.userData.i=i;items3.push(g);shade(g,w*1.5||92,h*1.5||60,y)
 }
 function entry(){
  dispose(entryObject);entryObject=null
@@ -475,14 +715,14 @@ function entry(){
 }
 const paths=['','M7 14h14v7H7z','M7 8h16v8H7zM7 24h17','M25 6v16m2-14h14v12H27z','M8 18V8l6 4V5l5 4v10H8z','M12 17h28v4H12z','M15 13h24m-6-5 6 5-6 5M8 20v-8']
 $('strip').innerHTML=names.map((n,i)=>'<button data-m="'+i+'"><svg viewBox="0 0 50 28"><rect x="4" y="4" width="42" height="20" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="'+paths[i]+'" fill="'+([1,2,4,5].includes(i)?'#fa5724':'none')+'" stroke="#fc5623" stroke-width="2"/></svg>'+n+'</button>').join('')
-let base=cp(home),mode=0,policy=0,seed=1,events=calendar(seed),end=events.length-1,t=0,actions=[],S,undo=[],timer,plan=false,yaw=.38,pitch=.865,zoom=1,panX=0,panZ=0,testing=false,pins=false,marker,ghost,drag,selected,travel,cache=new Map(),movedCart=null
+let edits=[],carry=null,tracking=null,trails=false,pileTab=0,opened=null,chosen=[],lastQuery='',tagNodes=[],base=cp(home),mode=0,policy=0,seed=1,events=calendar(seed),end=events.length-1,t=0,actions=[],S,undo=[],timer,plan=false,yaw=.38,pitch=.865,zoom=1,panX=0,panZ=0,testing=false,pins=false,marker,ghost,drag,selected,travel,cache=new Map(),movedCart=null
 const layout=m=>m===6?(movedCart?{...base,cart:movedCart}:route(base)):base
 function walkFor(L){let key=JSON.stringify(L);if(cache.size>8)cache.clear();if(!cache.has(key))cache.set(key,routes(cp(L)));return cache.get(key)}
-function simulate(m=mode,idx=t,p=policy){let L=layout(m);return run(L,m,p,events,idx,m===mode?actions:[],walkFor(L))}
-function state(){return cp({base,mode,policy,seed,t,actions,movedCart})}
+function simulate(m=mode,idx=t,p=policy){let L=layout(m);return run(L,m,p,events,idx,m===mode?actions:[],walkFor(L),edits.filter(a=>a.kind!=="switch"||a.mode===m))}
+function state(){return cp({base,mode,policy,seed,t,actions,movedCart,edits})}
 function remember(){undo.push(state());if(undo.length>45)undo.shift()}
-function restore(o){({base,mode,policy,seed,t,actions,movedCart}=o);events=calendar(seed);end=events.length-1;refresh()}
-function save(){if(new URLSearchParams(location.search).has('day'))return;try{localStorage.setItem('set-down-v2',JSON.stringify(state()))}catch{}}
+function restore(o){({base,mode,policy,seed,t,actions,movedCart,edits}=o);edits=edits||[];events=calendar(seed);end=events.length-1;refresh()}
+function save(){try{localStorage.setItem('set-down-v3'+(new URLSearchParams(location.search).has('day')?location.search:''),JSON.stringify(state()))}catch{}}
 let width=1,height=1,unit=1
 function camera(){
  let ang=plan?0:yaw,v=plan?Math.PI/2-.0001:pitch,dir=new V(Math.sin(ang)*Math.cos(v),Math.sin(v),Math.cos(ang)*Math.cos(v))
@@ -497,7 +737,7 @@ function camera(){
 function size(){width=stage.clientWidth;height=stage.clientHeight;renderer.setSize(width,height,false);camera()}
 function project(x,y,z){let p=new V(x,y,z).project(cam);return [(p.x+1)*width/2,(1-p.y)*height/2]}
 function render(){
- renderer.render(scene,cam)
+ renderer.render(scene,cam);if(S)decorate()
  if(pins&&S)for(let b of $('markers').children){let f=S.L[b.dataset.k],[x,z]=project(f.x,f.y+16,f.z);b.style.left=x+'px';b.style.top=z+'px'}
 }
 function overlay(x,y,z,w,h,c,alpha=.35){
@@ -508,28 +748,28 @@ function overlay(x,y,z,w,h,c,alpha=.35){
 function hint(m,bad=false){$('hint').textContent=m;$('hint').className=bad?'bad':''}
 function showMark(){
  dispose(marker);marker=null;preview()
- let f=S.L.table,i=S.items.find(a=>a.id===selected)
- if(testing){
+ let f=S.L.table,i=ownerFor(S,selected)
+ if(pins&&!testing){hint('Tap a count · Gather by project or open a pile')}else if(testing){
  let q=sheet(S,[22,29].includes(S.d))
  marker=overlay(f.x+q.x,79,f.z+q.z,q.w,q.h,q.ok?0x008658:0xff3014,.42)
  hint(q.ok?(mode===3&&S.alt?'Fits after extending leaf':'Drawing fits · '+q.w+' × '+q.h+' cm'):'Blocked · '+q.reason,!q.ok)
  }else if(i&&i.p!=='outside'){
  let b=S.L[i.p]||{x:0,z:0};marker=overlay(b.x+i.x,i.y+2,b.z+i.z,i.w+5,i.h+5,0xffec27,.5)
  hint(i.n+' · '+place(i)+' · day '+i.d)
- }else hint(t===0?'Drag furniture · Orbit on empty floor':S.items.length+' groups · '+(S.tried?S.starts+'/'+S.tried+' clear starts':'no drawing yet')+' · tap to inspect')
+ }else hint(t===0?'Tap a pile to open · Drag to move':atomCount(S)+' items · '+(S.tried?S.starts+'/'+S.tried+' clear starts':'no drawing yet')+' · tap to inspect')
 }
 function draw(){
  for(let o of [...Object.values(objects),...items3])dispose(o)
  items3=[];entry();for(let k of ids)furniture(k,S)
  for(let i of S.items)drawItem(i,S)
- $('markers').innerHTML=pins?ids.map(k=>'<button data-k="'+k+'">'+S.L[k].n+' · '+S.items.filter(i=>i.p===k).length+'</button>').join(''):''
- showMark();render()
+ $('markers').innerHTML=pins?ids.map(k=>'<button data-k="'+k+'">'+S.L[k].n+' · '+S.items.filter(i=>i.p===k).reduce((n,i)=>n+parts(i).length,0)+'</button>').join(''):''
+ showMark();bars();render()
 }
 function refresh(animate=false){
  S=simulate();draw()
  $('undo').disabled=!undo.length;$('scrub').max=end;$('scrub').value=t
  $('day').textContent='DAY '+String(S.d).padStart(2,'0')
- $('msg').textContent=S.msg;$('list').textContent='Items '+S.items.length
+ $('msg').textContent=S.msg;$('list').textContent='Find '+atomCount(S)
  $('step').textContent=t===0?'Drop':'Step'
  $('month').textContent=t===end?'Rewind':'Month »'
  for(let b of $('strip').children)b.className=+b.dataset.m===mode?'on':''
@@ -549,22 +789,22 @@ function refresh(animate=false){
  fly(start)
  }}
 function stop(){clearTimeout(timer);timer=null;$('play').textContent='Play'}
-function go(j,anim=true){selected=null;t=clamp(+j,0,end);refresh(anim)}
+function go(j,anim=true){carry=null;selected=tracking;t=clamp(+j,0,end);refresh(anim)}
 function seek(j){stop();$('panel').close();go(j)}
 function toDay(d){return events.findLastIndex(e=>e.d<=d)}
 function jump(d){seek(toDay(S.d+d))}
 function play(){if(timer)return stop();if(t===end)go(0);$('play').textContent='Pause'
  function tick(){go(t+1);if(t===end)return stop();timer=setTimeout(tick,events[t].op==='in'?520:260)}
  tick()}
-function change(m){stop();$('panel').close();if(m===mode)return;remember();mode=m;actions=[];selected=null;refresh();if(!testing)hint(subtitles[m]+' · replayed to day '+S.d)}
+function change(m){stop();$('panel').close();if(m===mode)return;remember();carry=null;mode=m;actions=[];selected=null;refresh();if(!testing)hint(subtitles[m]+' · replayed to day '+S.d)}
 $('strip').onclick=e=>{let b=e.target.closest('button');if(b)change(+b.dataset.m)}
 $('action').onclick=()=>{stop();let trial={...S,items:cp(S.items)},err=control(trial);if(err)return hint(err,true)
- remember();actions=actions.filter(i=>i<=t);actions.push(t);refresh()}
-$('undo').onclick=()=>{stop();if(undo.length)restore(undo.pop())}
+ commitEdit({kind:'switch',mode})}
+$('undo').onclick=()=>{stop();cancelHand(false);if(undo.length)restore(undo.pop())}
 $('play').onclick=play;$('step').onclick=()=>seek(t===end?0:t+1);$('next').onclick=()=>jump(1);$('week').onclick=()=>jump(7)
 $('month').onclick=()=>seek(t===end?0:end);$('scrub').oninput=e=>seek(e.target.value)
-$('pins').onclick=()=>{pins=!pins;$('pins').classList.toggle('on',pins);draw()}
-$('markers').onclick=e=>{if(e.target.dataset.k)inventory(e.target.dataset.k)}
+$('pins').onclick=()=>{stop();if(carry||trails)cancelHand(false);pins=!pins;$('pins').classList.toggle('on',pins);draw()}
+$('markers').onclick=e=>{if(e.target.dataset.k)groupList(e.target.dataset.k)}
 $('test').onclick=()=>{testing=!testing;selected=null;$('test').classList.toggle('on',testing);showMark();render()}
 $('plan').onclick=()=>{plan=!plan;$('plan').textContent=plan?'3D':'Plan';zoom=1;panX=panZ=0;camera()}
 function scale(n){zoom=clamp(zoom*n,.8,3);if(zoom<=1)panX=panZ=0;camera()}
@@ -578,6 +818,12 @@ canvas.onpointerdown=e=>{
  stop();canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e)
  if(pointers.size>1){if(drag?.moving)draw();dispose(ghost);ghost=null;drag={pinch:span(),zoom};return}
  let start=cast(e),h=ray.intersectObjects([...items3,...Object.values(objects)],true)[0],k=h?.object.userData.k
+ let id=h?.object.userData.tags[h.instanceId],i=ownerFor(S,id)
+ let handle=e.target.closest('[data-pile]');if(handle)i=ownerFor(S,+handle.dataset.pile)
+ if(carry||i){
+ drag={pick:carry?.ids||parts(i).map(p=>p.id),i:i?.id,px:e.clientX,py:e.clientY,start,armed:!!carry}
+ return
+ }
  drag={k,i:h?.object.userData.tags[h.instanceId],start,px:e.clientX,py:e.clientY,yaw,pitch,panX,panZ,prev:S.L[k]};canvas.style.cursor='grabbing'
 }
 canvas.onpointermove=e=>{
@@ -587,6 +833,7 @@ canvas.onpointermove=e=>{
  let dx=e.clientX-drag.px,dy=e.clientY-drag.py
  if(!drag.moving&&Math.hypot(dx,dy)<5)return
  drag.moving=true
+ if(drag.pick){dragLoad(e);return}
  let k=drag.k,b=S.L[k],v=cast(e).sub(drag.start)
  if(!b){
  if(plan||zoom>1.2){panX=clamp(panX-v.x,-210,210);panZ=clamp(panZ-v.z,-210,210)}
@@ -594,7 +841,8 @@ canvas.onpointermove=e=>{
  let pos={...b,x:Math.round((b.x+v.x)/5)*5,z:Math.round((b.z+v.z)/5)*5},last=drag.prev
  let steps=Math.ceil(Math.hypot(pos.x-last.x,pos.z-last.z)/2)||1,err=''
  for(let j=1;j<=steps&&!err;j++)err=blocked({...b,x:last.x+(pos.x-last.x)*j/steps,z:last.z+(pos.z-last.z)*j/steps},S.L,k)
- if(!err&&mode===6&&k!=='cart'&&hit(pos,base.cart,2))err='Plain cart position'
+ if(!err&&S.items.some(i=>i.p==='floor'&&hit(i,pos,1)))err='Floor occupied'
+ if(!err&&!t&&!edits.length&&mode===6&&k!=='cart'&&hit(pos,base.cart,2))err='Plain cart position'
  drag.err=err;if(!err){
  drag.prev=pos
  objects[k].position.set(pos.x,0,pos.z)
@@ -603,12 +851,31 @@ canvas.onpointermove=e=>{
  dispose(ghost);ghost=overlay(pos.x,b.y+1,pos.z,b.w,b.h,err?0xff3215:0x26b979)
  hint(err?'Blocked · '+err:b.n+' · '+pos.x+', '+pos.z+' cm',!!err);render()
 }
+// The capture ends over the canvas. A touch click must not reach a freshly opened dialog.
+function absorbTap(e){
+ let veto=event=>{
+ if(event.detail&&Math.hypot(e.clientX-event.clientX,e.clientY-event.clientY)<8){
+ event.preventDefault();event.stopImmediatePropagation()
+ }
+ document.removeEventListener('click',veto,true)
+ }
+ document.addEventListener('click',veto,true)
+ setTimeout(()=>document.removeEventListener('click',veto,true),180)
+}
 function release(e){
  pointers.delete(e.pointerId);if(!drag)return
  let d=drag;drag=null;canvas.style.cursor='grab';dispose(ghost);ghost=null
  if(d.pinch||e.type==='pointercancel'){draw();return}
+ absorbTap(e)
+ if(d.pick){
+ if(!d.moving&&!d.armed){openPile(d.i);return}
+ let u=landing(e,d.pick)
+ if(u.result.error){draw();hint(u.result.error,true);return}
+ dropLoad(u.cmd);return
+ }
  if(d.moving&&S.L[d.k]){
  if(d.err){draw();hint('Blocked · '+d.err,true);return}
+ if(t>0||edits.length){commitEdit({kind:'slide',key:d.k,x:d.prev.x,z:d.prev.z});return}
  remember();if(mode===6&&d.k==='cart')movedCart=d.prev
  else {base[d.k]=d.prev;if(d.k==="cart"||movedCart&&blocked(movedCart,base,"cart"))movedCart=null}
  selected=null;refresh();if(!testing)hint(d.prev.n+' moved · replayed to day '+S.d)
@@ -619,7 +886,7 @@ let previews=[]
 function preview(){
  previews.forEach(dispose);previews=[]
  let text=''
- if(t<=1&&!testing&&selected==null){
+ if(!carry&&!trails&&t<=1&&!testing&&selected==null){
  let next=simulate(mode,t+1).items.at(-1),b=S.L[next.p]
  if(b){
  let alt=next.alt
@@ -630,27 +897,19 @@ function preview(){
  $('upcoming').innerHTML=text
 }
 function openScene(){
- let params=new URLSearchParams(location.search)
+ let params=new URLSearchParams(location.search);trails=params.has('trails')
  if(params.has('day')){
+  try{let data=localStorage.getItem('set-down-v3'+location.search);if(data)return restore(JSON.parse(data))}catch{}
   let m=names.findIndex(n=>n.toLowerCase()===(params.get('design')||'plain').toLowerCase())
   mode=Math.max(m,0);policy=+(params.get('policy')==='protect')
   t=toDay(clamp(parseInt(params.get('day'))||0,0,30))
   pins=params.get('counts')==='1';$('pins').classList.toggle('on',pins);refresh();return
  }
- try{let q=localStorage.getItem('set-down-v2');if(q)return restore(JSON.parse(q))}catch{}
+ try{let q=localStorage.getItem('set-down-v3')||localStorage.getItem('set-down-v2');if(q)return restore(JSON.parse(q))}catch{}
  refresh()
 }
 function panel(heading,html){stop();$('heading').textContent=heading;$('body').innerHTML=html;$('panel').showModal();$('panel').scrollTop=0}
 $('close').onclick=()=>$('panel').close()
-function inventory(k){
- let a=S.items.filter(i=>!k||i.p===k)
- panel(k?S.L[k].n:'Where it went','<p>'+a.length+' groups here · '+S.removed.length+' left the room. Select one to follow it.</p><div class="choice"><button onclick="inventory()">All</button><button onclick="journal()">History</button><button onclick="compare()">Compare</button></div>'+a.slice().sort((i,j)=>place(i).localeCompare(place(j))).map(i=>'<button class="entry" onclick="itemPanel('+i.id+')">'+place(i)+' · '+i.n+'<span>Day '+i.d+' · '+(i.prev?'from '+i.prev:i.why)+'</span></button>').join('')+(k?'<p>Drag this piece to change its position, then the same month plays out in the new layout.</p>':''))
-}
-function itemPanel(id){
- let i=S.items.find(i=>i.id===id);if(!i)return
- panel(i.n,'<h3>'+place(i)+' · '+(S.d-i.d)+' days in room</h3><p>'+i.w+' × '+i.h+' cm footprint · group '+i.id+'</p><p>Day '+i.d+' · '+(i.first||place(i))+'<br>'+(i.initial||i.why)+'</p>'+(i.moved?'<p>Day '+i.moved+' · '+i.why+' → '+place(i)+'</p>':'')+(id===0?'<p>Shutter, copper leaves, driver and brass washer stay on a single mat. In Dock, the loaded board slides under the table.</p>':'')+'<div class="choice"><button onclick="locate('+id+')">Locate</button><button onclick="seek('+Math.max(0,i.t-1)+')">Before drop</button><button onclick="seek('+i.t+')">At drop</button></div>')
-}
-function locate(id){$('panel').close();selected=id;testing=false;$('test').classList.remove('on');zoom=1;panX=panZ=0;showMark();camera()}
 function journal(){
  panel('Event history','<p>Jump to any event. Scrub forward to watch the rest.</p>'+S.log.slice().reverse().map(e=>'<button class="entry" onclick="seek('+e.t+')">D'+e.d+' · '+e.msg+'</button>').join(''))
 }
@@ -702,21 +961,315 @@ function compare(){
  }).join('')
  let notes=[],picks=runs.map((q,i)=>q.starts===best?names[i]:null).filter(Boolean).join(' / ')
  for(let j=0;j<7;j++)for(let k=j+1;k<7;k++)if((runs[j].starts-runs[k].starts)*(other[j].starts-other[k].starts)<0)notes.push(names[j]+' and '+names[k]+' reverse order when habits change.')
- let last=s.items.filter(i=>i.id).sort((a,b)=>a.d-b.d)[0]
+ let last=s.items.filter(i=>i.id>0).sort((a,b)=>a.d-b.d)[0]
  let plain=runs[0],div=s.log.find(i=>i.kind==='in'&&plain.log.find(j=>j.t===i.t)?.msg!==i.msg)
- let dest=countBy(s.items,place)
- let details='<h3>'+names[mode]+' · day 0 / day 30</h3><div class="plots">'+plot(begin)+plot(s)+'</div><p>Orange shows remaining items. Blue marks deep storage. Dark green is the shutter.</p><p><b>'+s.delivered+' came in + 1 repair − '+s.removed.length+' out = '+s.items.length+' groups.</b></p><p>'+tally(dest)+'</p><p>First drops · '+tally(countBy([...s.items,...s.removed].filter(i=>i.id),i=>i.first))+'</p><p>First failure · '+(s.first||'None in 30 days')+'<br>Oldest arrival · '+(last?last.n+' from D'+last.d+' on '+place(last):'none')+'<br>'+s.misses+' blocked starts · '+s.hidden+' missed reminders or returns · '+s.ops+' mechanism changes.</p>'
+ let dest=countBy(s.items.flatMap(i=>parts(i).map(()=>i)),place)
+ let details='<h3>'+names[mode]+' · day 0 / day 30</h3><div class="plots">'+plot(begin)+plot(s)+'</div><p>Orange shows remaining items. Blue marks deep storage. Dark green is the shutter.</p><p><b>'+s.delivered+' came in + 8 original − '+s.removed.length+' out = '+atomCount(s)+' items. '+s.skips+' skipped edits.</b></p><p>'+tally(dest)+'</p><p>First drops · '+tally(countBy([...s.items,...s.removed].filter(i=>i.id>0),i=>i.first))+'</p><p>First failure · '+(s.first||'None in 30 days')+'<br>Oldest arrival · '+(last?last.n+' from D'+last.d+' on '+place(last):'none')+'<br>'+s.misses+' blocked starts · '+s.hidden+' missed reminders or returns · '+s.ops+' mechanism changes.</p>'
  if(mode!==0)details+=div?'<button class="entry" onclick="seek('+Math.max(0,div.t-1)+')">Replay first different drop · D'+div.d+'<span>'+div.msg+' vs '+plain.log.find(j=>j.t===div.t).msg+'</span></button>':'<p>First drops match Plain.</p>'
  details+='<h3>Stress points</h3>'+s.log.filter(e=>e.kind==='visit'||e.kind==='skip'&&e.d===11||e.d===22&&e.kind==='work'||e.d===21&&events[e.t].op==='return'||e.d===5&&events[e.t].op==='call').map(e=>'<button class="entry" onclick="seek('+e.t+')">D'+e.d+' · '+e.msg+'</button>').join('')
- panel('30 days · all designs','<p>Same room and arrivals. Choose how the maker puts things down.</p><div class="choice"><button class="'+(!policy?'on':'')+'" onclick="setPolicy(0)">Least effort</button><button class="'+(policy?'on':'')+'" onclick="setPolicy(1)">Protect work</button></div><p><b>Clear drawing starts</b> · '+(policy?'protected / least effort':'least effort / protected')+'<br>Tall marks fit. Short marks fail. Tap a row to visit day 30.</p>'+grid+'<p>Most clear starts · <b>'+picks+'</b>. '+(notes[0]||'No strict ranking reversal in this run.')+'</p>'+details+'<h3>Replay this experiment</h3><div class="choice"><button onclick="saveRun()">Export JSON</button><button onclick="newMonth()">New arrivals</button><button onclick="resetAll()">Reset room</button></div><p>Fictional 4.6 × 4.2 m workshop · seed '+seed+'. Edits rerun the calendar from day zero. Switching designs clears manual mechanism overrides. The active design includes your toggles.</p><p>Entry, bench and desk trips use a 10 cm walking grid, a 40 cm body and 47 cm reach to a support edge. The score combines walking, extra handling and storage preference. Protect work adds a penalty for using the chair or table. First available packing uses two orientations. No stacking. A blocked drawing is deferred.</p><p>Each evening the maker handles up to two older groups, prioritizing blocked work. Days 11–17 skip the reset. Days 18 and 26 allow up to seven transfers. A second project starts on day 6, deliveries surge on days 11–14 and days 22 and 29 need a 124 × 66 cm sheet. Other drawings need 90 × 55 cm. Storage capacity is modeled as one layer per surface. Each transfer or retrieval counts once. The board bay adds a lift. Floor deposits reserve floor space for other drops but do not redirect walks. This models choices, not observed habits.</p>')
+ panel('30 days · all designs','<button class="outline" onclick="flowPanel()">Where things go by day</button><p>Same room and arrivals. Choose how the maker puts things down.</p><div class="choice"><button class="'+(!policy?'on':'')+'" onclick="setPolicy(0)">Least effort</button><button class="'+(policy?'on':'')+'" onclick="setPolicy(1)">Protect work</button></div><p><b>Clear drawing starts</b> · '+(policy?'protected / least effort':'least effort / protected')+'<br>Tall marks fit. Short marks fail. Tap a row to visit day 30.</p>'+grid+'<p>Most clear starts · <b>'+picks+'</b>. '+(notes[0]||'No strict ranking reversal in this run.')+'</p>'+details+'<h3>Replay this experiment</h3><div class="choice"><button onclick="saveRun()">Export JSON</button><button onclick="newMonth()">New arrivals</button><button onclick="resetAll()">Reset room</button></div><p>Fictional 4.6 × 4.2 m workshop · seed '+seed+'. Furniture placed at the start sets the initial layout. Later moves apply at their recorded time. A skipped move means its item or destination became unavailable. Switching designs clears manual mechanism overrides. The active design includes your toggles.</p><p>Entry, bench and desk trips use a 10 cm walking grid, a 40 cm body and 47 cm reach to a support edge. The score combines walking, extra handling and storage preference. Protect work adds a penalty for using the chair or table. First available packing uses two orientations. Manual piles reserve their widest combined footprint. Resets leave bundled parts together. A blocked drawing is deferred.</p><p>Each evening the maker handles up to two older groups, prioritizing blocked work. Days 11–17 skip the reset. Days 18 and 26 allow up to seven transfers. A second project starts on day 6, deliveries surge on days 11–14 and days 22 and 29 need a 124 × 66 cm sheet. Other drawings need 90 × 55 cm. Storage capacity is modeled as one layer per surface. A buried retrieval also counts lifting and replacing covering items. The board bay adds a lift. Floor deposits reserve floor space for other drops but do not redirect walks. This models choices, not observed habits.</p>')
 }
 function setPolicy(p){remember();policy=p;refresh();compare()}
-function newMonth(){remember();seed++;events=calendar(seed);end=events.length-1;actions=[];t=end;refresh();compare()}
-function resetAll(){remember();$('panel').close();mode=policy=t=0;seed=1;events=calendar(seed);end=events.length-1;base=cp(home);movedCart=null;actions=[];selected=null;testing=pins=plan=false;zoom=1;panX=panZ=0;yaw=.38;pitch=.865;$('pins').className=$('test').className='';$('plan').textContent='Plan';refresh();camera()}
+function newMonth(){remember();edits=[];tracking=carry=null;seed++;events=calendar(seed);end=events.length-1;actions=[];t=end;refresh();compare()}
+function resetAll(){remember();$('panel').close();edits=[];carry=tracking=null;trails=false;mode=policy=t=0;seed=1;events=calendar(seed);end=events.length-1;base=cp(home);movedCart=null;actions=[];selected=null;testing=pins=plan=false;zoom=1;panX=panZ=0;yaw=.38;pitch=.865;$('pins').className=$('test').className='';$('plan').textContent='Plan';refresh();camera()}
 function saveRun(){
  let a=document.createElement('a'),runs=names.flatMap((_,i)=>[simulate(i,end,0),simulate(i,end,1)])
- a.href=URL.createObjectURL(new Blob([JSON.stringify({version:2,scene:state(),events,names,runs},null,1)],{type:'application/json'}))
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({version:3,scene:state(),events,names,runs},null,1)],{type:'application/json'}))
  a.download='set-down-'+seed+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)
 }
 $('compare').onclick=compare
+// Editing is part of the event stream. Rewinding alone never discards a move.
+function commitEdit(a){
+ stop();remember();edits.push({...a,t});selected=null;refresh()
+}
+function cancelHand(r=true){carry=null;selected=null;tracking=null;trails=false;if(r)draw()}
+function startHand(list){
+ stop();$('panel').close()
+ if(!list.length)return
+ let source=ownerFor(S,list[0])
+ if(list.includes(0)&&parts(ownerFor(S,0)).some(p=>!list.includes(p.id))){
+ source=ownerFor(S,0)
+ return panel('The mat is loaded','<p>The repair pieces share a mat with other objects. To keep the rest in place, pick up only loose parts. To lift the mat, take everything on it.</p><div class="choice"><button onclick="openPile(0)">Choose parts</button><button class="fill" onclick="startHand(parts(ownerFor(S,0)).map(p=>p.id))">Move mat</button></div>')
+ }
+ if(!source)return
+ if(source.loc==='bay'&&list.length!==parts(source).length){hint('Lift out the board first',true);return}
+ carry={ids:[...list]};testing=pins=false;selected=source.id
+ $('test').classList.remove('on');$('pins').classList.remove('on')
+ draw();hint('Tap a landing or another item to stack')
+}
+function dropLoad(cmd){
+ let r=attempt(S,cmd)
+ if(r.error){hint(r.error,true);return}
+ $('panel').close()
+ carry=null;tracking=cmd.ids[0];trails=true;selected=null
+ commitEdit(cmd);hint(r.label+' · '+r.cost+' handling action'+(r.cost===1?'':'s'))
+}
+function floorPoint(y){
+ let v=ray.ray.intersectPlane(new T.Plane(new V(0,1,0),-y),new V())
+ return {x:Math.round(v.x),z:Math.round(v.z)}
+}
+function landing(e,load){
+ cast(e)
+ let targets=ray.intersectObjects([...items3,...Object.values(objects)],true)
+ let targ=targets.find(o=>!load.includes(o.object.userData.tags[o.instanceId])&&!parts(o.object.parent.userData.i||{}).some(p=>load.includes(p.id)))
+ let k=targ?.object.userData.k,join=targ?.object.parent.userData.i?.id
+ let f=S.L[k],q=floorPoint(f?.y||0),x=q.x-(f?.x||0),z=q.z-(f?.z||0)
+ let zone=zones(S).findLast(a=>a.parent===k&&a.id!=='drawer'&&Math.abs(x-a.x)<=a.w/2&&Math.abs(z-a.z)<=a.h/2)
+ let cmd={kind:'hand',ids:load,loc:zone?.id||k||'floor',x,z,join}
+ if(!f&&join==null)cmd.loc='floor'
+ let result=attempt(S,cmd)
+ return {cmd,result,q}
+}
+function dragLoad(e){
+ let {cmd,result,q}=landing(e,drag.pick),b=result.item,c=b&&S.L[b.p],bad=result.error
+ dispose(ghost)
+ if(b){
+ let X=(c?.x||0)+b.x,Z=(c?.z||0)+b.z
+ ghost=overlay(X,b.y+2,Z,b.w,b.h,0x1faf89,.52)
+ }else ghost=overlay(q.x,S.L[cmd.loc]?.y||0,q.z,31,23,0xf4572b,.5)
+ let u=floorPoint(128)
+ for(let o of items3){
+ let i=o.userData.i
+ if(!parts(i).every(p=>drag.pick.includes(p.id)))continue
+ o.position.set(u.x,128-i.y,u.z)
+ }
+ hint(bad||result.label,!!bad);render()
+}
+function handLanding(loc){
+ let z=zones(S).find(q=>q.id===loc)
+ return {kind:'hand',ids:carry.ids,loc,x:z?.x||0,z:z?.z||0}
+}
+function placeList(){
+ let choices=zones(S).filter(z=>z.id!=='ridge').map(z=>{
+ let r=attempt(S,handLanding(z.id))
+ return '<button class="entry" '+(r.error?'disabled':'')+' onclick="dropLoad(handLanding(\''+z.id+'\'))">'+z.n+'<span>'+(r.error||'Fits · '+r.item.w+' × '+r.item.h+' cm')+'</span></button>'
+ }).join('')
+ panel('Set down',choices)
+}
+function pos(i){let b=S.L[i.p]||{x:0,z:0};return project(b.x+i.x,i.y+Math.min(42,Math.max(...layers(i).map(p=>p.top)))+3,b.z+i.z)}
+function decorate(){
+ let tags=$('tags'),lines=$('lines');tags.innerHTML=''
+ if(!drag&&!testing&&!pins&&!carry){
+ for(let i of S.items.filter(i=>i.parts&&i.loc!=='drawer')){
+ let [x,y]=pos(i)
+ if(x<0||x>width||y<0||y>height)continue
+ let b=document.createElement('button')
+ b.dataset.pile=i.id;b.className='tag';b.style.left=clamp(x,47,width-47)+'px';b.style.top=clamp(y-3,72,height-26)+'px'
+ b.innerHTML='<i>'+i.parts.length+'</i> · '+(i.id===0?'Open':'pile')
+ b.onpointerdown=canvas.onpointerdown
+ b.onclick=e=>{if(e.detail===0)openPile(i.id)}
+ tags.append(b)
+ }}
+ if(carry&&!drag){
+ for(let k of ids){
+ let b=S.L[k],cmd=handLanding(k),r=attempt(S,cmd)
+ if(r.error)continue
+ let [x,y]=project(b.x,b.y+9,b.z)
+ let a=document.createElement('button');a.className='tag spot';a.textContent=b.n;a.style.left=x+'px';a.style.top=y+'px';a.onclick=()=>dropLoad(cmd);tags.append(a)
+ }}
+ if(trails&&!drag&&!carry)paintTrails(lines);else if(pins&&!drag&&!carry)projectMap(lines);else lines.innerHTML=''
+}
+function trailData(){
+ return S.history.filter(e=>e.kind!=='start'&&(tracking==null||tracking===e.id))
+}
+function paintTrails(el){
+ let history=trailData(),focus=tracking!=null
+ let groups=new Map()
+ for(let e of history){
+ let key=focus?e.t+'|'+groups.size:e.from.p+'>'+e.to.p+'|'+e.kind
+ let prev=groups.get(key)
+ groups.set(key,{...e,count:(prev?.count||0)+1})
+ }
+ let list=[...groups.values()].sort((a,b)=>b.t-a.t)
+ if(!focus)list=list.slice(0,9)
+ let result='',colors=['#ed461e','#17659b','#225d52']
+ for(let [idx,e] of list.reverse().entries()){
+ let c=colors[['hand','slide','switch'].includes(e.kind)?0:e.kind==='arrival'?1:2]
+ let [x,y]=project(e.from.x,e.from.y+6,e.from.z),[u,v]=project(e.to.x,e.to.y+6,e.to.z)
+ let len=Math.hypot(u-x,v-y),a=(x+u)/2,b=(y+v)/2-Math.min(90,26+len*.37)
+ if(len<7)a+=33
+ let D='M'+x+' '+y+' Q'+a+' '+b+' '+u+' '+v
+ let w=focus?3:Math.min(6,1.5+Math.sqrt(e.count))
+ let X=(x+2*a+u)/4,Y=(y+2*b+v)/4
+ let msg=focus?'D'+e.d:e.count
+ result+='<g fill="'+c+'"><path d="'+D+'" fill="none" stroke="#fffdf1" stroke-width="'+(w+2)+'"/><path d="'+D+'" stroke="'+c+'" stroke-width="'+w+'" fill="none"/><circle cx="'+x+'" cy="'+y+'" r="3" fill="white" stroke="'+c+'"/><path d="M0 0L-12 -6V6Z" transform="translate('+u+' '+v+') rotate('+Math.atan2(v-b,u-a)*180/Math.PI+')"/><circle cx="'+X+'" cy="'+Y+'" r="'+(focus?13:10)+'"/><text x="'+X+'" y="'+(Y+4)+'" font-size="11" text-anchor="middle" fill="white" font-weight="bold">'+msg+'</text></g>'
+ }
+ if(focus){
+ let parent=ownerFor(S,tracking)
+ if(parent){let [x,y]=pos(parent);result+='<circle cx="'+x+'" cy="'+y+'" r="15" fill="none" stroke="#fff" stroke-width="6"/><circle cx="'+x+'" cy="'+y+'" r="15" fill="none" stroke="#f25421" stroke-width="3"/>'}
+ }
+ el.innerHTML=result
+}
+function bars(){
+ $('designs').hidden=!!carry||trails
+ $('handbar').hidden=!carry;$('trailbar').hidden=!trails||!!carry
+ $('trails').classList.toggle('on',trails)
+ if(carry){
+ let label=carry.ids.length===1?member(S,carry.ids[0])?.n:carry.ids.length+' pieces'
+ $('handbar').innerHTML='<h3>Holding · '+label+'</h3><p>Tap a yellow label, an empty patch, or another item to make a pile.</p><div class="line"><button onclick="cancelHand()">Cancel</button><button class="fill" onclick="placeList()">All landings</button></div>'
+ }else if(trails){
+ let rows=trailData(),last=rows.at(-1),focused=tracking!=null,current=ownerFor(S,tracking)
+ let title=focused?(current?.parts&&current.id===tracking?current.n:member(S,tracking)?.n||last?.n||'Awaiting arrival')+' · '+(current?place(current):last?'Gone':''):'Where things went'
+ let moves=Array.from({length:31},(_,d)=>rows.filter(e=>e.d===d).length),peak=Math.max(1,...moves)
+ $('trailbar').innerHTML='<h3>'+title+'</h3><p>'+(focused?(last?'D'+last.d+' · '+last.from.name+' → '+last.to.name:'No transfers yet'):'<b style="color:#ba3411">You</b> · <b style="color:#17659b">Arrivals</b> · <b>Routine</b> · latest routes by count')+'</p><div class="ribbon">'+moves.map((n,d)=>'<span style="height:'+Math.max(2,23*n/peak)+'px;background:'+(d===S.d?'#ec4b21':d>S.d?'#deded4':'#28665d')+'"></span>').join('')+'</div><div class="line"><button onclick="cancelHand()">Room</button>'+(focused?'<button onclick="follow(null)">All trails</button>':'<button onclick="flowPanel()">By day</button>')+'<button class="fill" onclick="trailLog()">History '+rows.length+'</button></div>'
+ if(!testing)hint(focused?'Scrub time to follow · Tap Room to finish':'Arrows show transfers · bars show moves per day')
+ }
+}
+function follow(id){
+ stop();$('panel').close();carry=null;tracking=id;trails=true;testing=pins=false;selected=null
+ $('test').classList.remove('on');$('pins').classList.remove('on');draw()
+}
+$('trails').onclick=()=>{stop();if(trails)cancelHand();else follow(null)}
+function trailLog(){
+ let rows=trailData(),points=rows.slice().reverse()
+ panel('Transfers','<p>One row per item moved. Arrows link actual endpoints, including furniture moves. Select an event to follow that piece.</p><div class="timeline">'+points.map(e=>'<button onclick="seek('+e.t+');follow('+e.id+')">D'+e.d+' · '+e.n+'<br><small>'+e.from.name+' → '+e.to.name+' · '+e.kind+'</small></button>').join('')+'</div>'+(points.length?'':'Advance time or move an object.'))
+}
+const hues={Repair:'#1f6459',Return:'#ed5728',Mail:'#416eb0',Personal:'#c58d11',Workshop:'#326c59',Unsorted:'#766559'}
+function symbol(p){
+ let c=hues[p.project]||'#1c4338'
+ let marks={
+ repair:'<rect x="-22" y="-15" width="44" height="30" rx="3" fill="#21594e"/><circle r="13" fill="#e39447"/><circle r="6" fill="#142f2c"/>',
+ token:'<circle r="13" fill="#f65b2e"/><path d="M-6 0H6" stroke="white" stroke-width="3"/>',
+ screw:'<path d="M-3 -9H3V16H-3Z" fill="#9bafaf"/><path d="M-8 -14H8V-7H-8Z" fill="#2b3d3b"/><path d="M-3 -3L3 -5M-3 3L3 1M-3 9L3 7"/>',
+ cable:'<g fill="none" stroke="#24332e" stroke-width="3"><ellipse rx="16" ry="14"/><ellipse rx="11" ry="9"/><path d="M10 6L17 13"/></g><path d="M14 6H21V16H14Z" fill="#ff5526"/>',
+ tool:'<path d="M-20 0H0" stroke="#253532" stroke-width="4"/><rect x="-3" y="-5" width="23" height="10" rx="3" fill="#f65b2c"/>',
+ letter:'<path d="M-19 -13H19V13H-19Z" fill="#fff9df"/><path d="M-19 -13L0 2L19 -13" fill="none"/><path d="M8 -10H16V-4H8Z" fill="#f65b2c"/>',
+ washer:'<circle r="12" stroke="#c58b1d" stroke-width="6" fill="none"/><circle r="15" fill="none"/>',
+ box:'<rect x="-16" y="-14" width="32" height="28" fill="#c88c57"/><path d="M0 -14V14" stroke="#fae6b6" stroke-width="7"/>'
+ }
+ return '<g stroke="#173630" stroke-width="1.25">'+(marks[p.k]||'<rect x="-14" y="-17" width="28" height="34" fill="'+c+'"/><path d="M-8 -9H9M-8 -5H9" stroke="white"/>')+'</g>'
+}
+function buttonPart(p,action,sub='',sel=false){
+ return '<button data-item="'+p.id+'" class="part '+(sel?'selected':'')+'" onclick="'+action+'"><svg viewBox="-24 -22 48 44">'+symbol(p)+'</svg><span>'+p.n+'<small>'+sub+'</small></span><b>'+(sel?'✓':'›')+'</b></button>'
+}
+function layerView(i){
+ let a=layers(i),svg='',left=58,spacing=35
+ for(let j=0;j<a.length;j++){
+ let p=a[j],y=25+(a.length-1-j)*spacing,x=left+p.x*1.47,Y=y+p.z*.27,w=p.W*1.52,h=p.H*.51,sel=chosen.includes(p.id),c=hues[p.project]||'#545d55'
+ svg+='<g role="button" tabindex="0" aria-label="'+p.n+'" onclick="togglePart('+p.id+')" onkeydown="if(event.key===\'Enter\')this.dispatchEvent(new Event(\'click\'))"><rect x="0" y="'+(y-17)+'" width="330" height="34" rx="6" fill="'+(sel?'#ffd7b0':'transparent')+'"/><g transform="translate('+x+' '+Y+')"><rect transform="skewX(-27)" x="'+(-w/2-3)+'" y="'+(-h/2-3)+'" width="'+(w+6)+'" height="'+(h+6)+'" fill="'+c+'" fill-opacity=".18" stroke="'+c+'" rx="3"/><g transform="skewX(-23) scale(.72 .54)">'+symbol(p)+'</g></g><path d="M'+(x+w/2+6)+' '+Y+'L118 '+y+'H131" stroke="'+c+'" fill="none"/><circle cx="131" cy="'+y+'" r="3" fill="'+c+'"/><text x="140" y="'+(y+4)+'" font-size="13" font-weight="700" fill="#15342d">'+p.n+'</text><circle cx="311" cy="'+y+'" r="10" fill="'+(sel?'#163b34':'#fffdf4')+'" stroke="#899689"/><text x="311" y="'+(y+4)+'" text-anchor="middle" fill="'+(sel?'white':'#2c4c44')+'" font-size="13">'+(sel?'✓':'+')+'</text></g>'
+ }
+ return '<svg class="layers" viewBox="0 0 330 '+(a.length*spacing+15)+'">'+svg+'</svg>'
+}
+function openPile(id,focus=null){
+ let i=ownerFor(S,id);if(!i)return
+ if(!i.parts){itemPanel(id);return}
+ opened=i.id;chosen=focus!=null?[focus]:[];pileTab=0
+ panel('Inside the pile','');pileBody()
+}
+function togglePart(id){
+ if(chosen.includes(id))chosen=chosen.filter(x=>x!==id)
+ else{if(id===0)chosen=[];chosen=chosen.filter(x=>x!==0);chosen.push(id)}
+ pileBody()
+}
+function pileBody(){
+ let i=ownerFor(S,opened);if(!i)return
+ let all=parts(i),part=member(S,chosen.at(-1)),holding=chosen.includes(0),upper=[...new Set(chosen.flatMap(id=>above(i,id).map(v=>v.id)))].filter(id=>!chosen.includes(id))
+ let sorted=[...all].sort((a,b)=>pileTab===1?a.project.localeCompare(b.project):when(a)-when(b))
+ let view=pileTab||all.length>10?sorted.map(p=>buttonPart(p,'togglePart('+p.id+')',pileTab===1?p.project+' · '+p.owner:p.due+' · '+p.project,chosen.includes(p.id))).join(''):layerView(i)
+ let info=part?'<div class="detail"><b>'+part.n+'</b> · '+part.owner+' · '+part.due+'<br>'+(holding?'The mat carries everything on it.':upper.length?'Lift '+upper.map(j=>member(S,j).n).join(' → ')+', then replace. '+(1+upper.length*2)+' actions.':'Clear to lift.')+'<br><button class="outline" onclick="follow('+part.id+')">Follow</button> <button class="outline" onclick="itemPanel('+part.id+')">Details</button></div>':'<p>Pick one or more pieces. The top layer is shown first.</p>'
+ let bay=i.loc==='bay'
+ $('body').innerHTML='<div class="stackHead"><b>'+place(i)+'</b><span>'+all.length+' pieces · '+i.w+' × '+i.h+' cm</span></div><div class="chips">'+['Layers','Project','Needed'].map((a,j)=>'<button class="'+(j===pileTab?'on':'')+'" onclick="pileTab='+j+';pileBody()">'+a+'</button>').join('')+'</div>'+view+info+
+ '<div class="takebar"><button class="outline" onclick="startHand(parts(ownerFor(S,opened)).map(p=>p.id))">Move all '+all.length+'</button>'+(bay?'<button class="fill" onclick="document.getElementById(\'panel\').close();document.getElementById(\'action\').click()">Lift board</button>':'<button class="fill" '+(!chosen.length||holding?'disabled':'')+' onclick="startHand(chosen)">Pick up '+(chosen.length&&!holding?chosen.length:'')+'</button>')+'</div>'
+}
+function when(p){return p.due==='Today'?0:parseInt(p.due?.split(' ')[1])||99}
+function inventory(k){
+ lastQuery=''
+ panel(k?S.L[k].n:'Find a thing','<input id="query" type="search" autocomplete="off" aria-label="Find by item, project, owner or place" placeholder="Washer, cable, Lou, cart…" oninput="findThings(this.value)"><div id="found"></div>')
+ searchParent=k;findThings('')
+}
+let searchParent=null
+function findThings(q){
+ lastQuery=q
+ let pool=S.items.filter(i=>!searchParent||i.p===searchParent)
+ let idsHere=pool.flatMap(i=>parts(i).map(p=>p.id))
+ let matches=idsHere.filter(id=>{let p=member(S,id),i=ownerFor(S,id);return [p.n,p.project,p.owner,p.due,place(i),p.id,kinds[p.k][3],p.k,p.k==='screw'?'fastener bolt':p.k==='token'?'reminder phone call':p.k==='letter'?'envelope post':''].join(' ').toLowerCase().includes(q.trim().toLowerCase())})
+ let current=matches.map(id=>{
+ let p=member(S,id),i=ownerFor(S,id),a=above(i,p.id)
+ return buttonPart(p,i.parts?'openPile('+i.id+','+p.id+')':'itemPanel('+id+')',place(i)+' · '+(i.parts?a.length+' above':p.project)+' · '+p.owner+' · #'+p.id)
+ }).join('')
+ let gone=!searchParent&&q?S.removed.filter(i=>i.n.toLowerCase().includes(q.toLowerCase())).map(p=>'<button class="entry" onclick="follow('+p.id+')">'+p.n+' · left D'+p.out+'</button>').join(''):''
+ $('found').innerHTML='<div class="row"><b>'+matches.length+' here</b><button onclick="follow(null)">Trails</button>'+(searchParent?'<button onclick="inventory()">All items</button>':'<button onclick="journal()">Events</button>')+'</div>'+(matches.length>1?'<button class="outline" id="bundle">Pick up these '+matches.length+'</button>':'')+current+gone+(current||gone?'':'<p>No matching pieces here.</p>')
+ if($('bundle'))$('bundle').onclick=()=>startHand(matches)
+}
+function itemPanel(id){
+ let i=ownerFor(S,id),p=member(S,id);if(!i)return
+ let stack=above(i,id),rows=S.history.filter(e=>e.id===id)
+ panel(p.n,'<p><b>'+place(i)+'</b> · '+p.W+' × '+p.H+' cm · #'+p.id+'</p><p>'+p.project+' · '+p.owner+' · '+p.due+'</p>'+(i.parts?'<button class="outline" onclick="openPile('+i.id+','+id+')">Open pile · '+parts(i).length+'</button>':'')+'<div class="detail">'+(stack.length?'Lift first · '+stack.map(a=>a.n).join(' → '):'On top')+'<br>'+(p.initial||i.why)+'</div><div class="choice"><button onclick="locate('+id+')">Locate</button><button onclick="follow('+id+')">Follow</button><button class="fill" onclick="startHand('+(id===0?'parts(ownerFor(S,0)).map(p=>p.id)':'['+id+']')+')">Pick up</button></div><h3>Journey</h3><div class="timeline">'+rows.map(e=>'<button onclick="seek('+e.t+');follow('+id+')">D'+e.d+' · '+(e.kind==='start'?'Started on '+e.to.name:e.from.name+' → '+e.to.name)+'<br><small>'+e.kind+'</small></button>').join('')+'</div><button onclick="seek('+Math.max(0,p.t-1)+')">Before drop</button><button onclick="seek('+p.t+')">At drop</button>')
+}
+function locate(id){$('panel').close();selected=id;tracking=null;trails=false;testing=false;$('test').classList.remove('on');zoom=1;panX=panZ=0;draw();camera();hint(member(S,id).n+' · '+place(ownerFor(S,id)))}
+// A project contour groups nearby loose items for inspection. No state changes
+// until the user lifts the chosen pieces and sets them down together.
+function clusters(s){
+ let out=[]
+ for(let z of zones(s)){
+ if(['drawer','file'].includes(z.id))continue
+ let loose=s.items.filter(i=>!i.parts&&i.loc===z.id)
+ let sets={}
+ for(let a of loose){
+ let label=a.project==='Unsorted'?a.k:a.project
+ let batch=sets[label]||[]
+ let h=kinds[a.k][2]+2
+ if(!batch.length||batch.length>=6||h+batch.reduce((n,b)=>n+kinds[b.k][2]+2,0)>50){batch=[];sets[label]=batch;out.push(batch)}
+ batch.push(a)
+ }}
+ return out.filter(a=>a.length>1)
+}
+function projectMap(el){
+ let c=clusters(S),markup=''
+ for(let batch of c){
+ let color=hues[batch[0].project]||'#7b4024'
+ for(let i of batch){
+ let b=locationOf(S,i),path=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,z])=>project(b.x+x*i.w/2,b.y+4,b.z+z*i.h/2).join(',')).join(' ')
+ markup+='<polygon points="'+path+'" fill="'+color+'" fill-opacity=".24" stroke="white" stroke-width="3"/><polygon points="'+path+'" fill="none" stroke="'+color+'" stroke-width="2"/>'
+ }}
+ el.innerHTML=markup
+}
+function groupList(k){
+ let batches=clusters(S).filter(b=>b[0].p===k),piles=S.items.filter(i=>i.p===k&&i.parts)
+ if(!batches.length&&!piles.length){inventory(k);return}
+ panel(S.L[k].n,'<p>Pick up a pile or gather loose things that share a project. Gathering stacks them when you set them down.</p>'+piles.map(i=>'<button class="entry" onclick="openPile('+i.id+')">'+i.n+'<span>Open pile · '+place(i)+'</span></button>').join('')+batches.map(batch=>'<button class="entry" onclick="openBatch(['+batch.map(i=>i.id)+'])">'+(batch[0].project==='Unsorted'?kinds[batch[0].k][3]:batch[0].project)+' · '+batch.length+' loose<span>'+batch.map(i=>i.n).join(' · ')+'</span></button>').join('')+'<button class="outline" onclick="inventory(\''+k+'\')">All items here</button>')
+}
+function openBatch(a){
+ let people=a.map(id=>member(S,id))
+ panel('Gather loose items','<p>'+place(ownerFor(S,a[0]))+' · '+people.length+' items · '+people.reduce((sum,i)=>sum+i.W*i.H,0)+' cm² occupied before stacking.</p>'+people.map(p=>buttonPart(p,'itemPanel('+p.id+')',p.project+' · '+p.owner+' · #'+p.id)).join('')+'<div class="choice"><button class="fill" onclick="startHand(['+a+'])">Pick up all '+a.length+'</button></div>')
+}
+// Reconstruct counts from the movement ledger, including entries and exits.
+// A surface move changes world position without adding another object.
+function daily(s){
+ let positions={},result=[],j=0
+ for(let d=0;d<=30;d++){
+ while(j<s.history.length&&s.history[j].d<=d){
+ let e=s.history[j++]
+ if(e.kind==='exit')delete positions[e.id];else positions[e.id]=e.to.p
+ }
+ result.push(countBy(Object.values(positions),p=>p))
+ }
+ return result
+}
+function flowPanel(){
+ let current=simulate(mode,end),days=daily(current),initial=layout(mode),controlRun=run(initial,mode,policy,events,end,[],walkFor(initial)),baseline=daily(controlRun)
+ let places=[...ids,'floor','outside'].filter(p=>days.some((d,j)=>d[p]||baseline[j][p]))
+ let max=Math.max(1,...days.flatMap(d=>Object.values(d)))
+ let palette=['#edf0e8','#cbddd1','#91bdae','#438777','#194d44']
+ let lines=places.map((k,index)=>{
+ let y=34+index*23,items=days.map((day,j)=>{
+ let n=day[k]||0,c=palette[Math.ceil(n/max*4)]
+ return '<rect x="'+(78+j*8)+'" y="'+y+'" width="7" height="19" rx="1.5" fill="'+c+'"/>'
+ }).join('')
+ return '<text x="1" y="'+(y+13)+'">'+(home[k]?.n||k)+'</text>'+items
+ }).join('')
+ let H=42+places.length*23
+ panel('Where it builds up','<p>Items on each surface at the end of each day. Darker cells hold more, up to '+max+'. Tap a column or slide to inspect.</p><svg id="heat" style="touch-action:none;cursor:pointer" viewBox="0 0 330 '+H+'" fill="#1c342f" font-size="11">'+[0,7,14,21,30].map(n=>'<text x="'+(82+8*n)+'" y="23" text-anchor="middle">'+n+'</text>').join('')+lines+'<rect id="now" x="78" y="30" width="9" height="'+(H-33)+'" fill="none" stroke="#f5521d" stroke-width="2"/></svg><input type="range" id="flowTime" min="0" max="30" aria-label="Day of month"><div id="snapshot"></div><p>Change compares your layout with the same calendar and initial furniture, without recorded pickups, slides or mechanism changes. Future days are projections.</p>')
+ function inspect(d){
+ d=clamp(d,0,30)
+ $('flowTime').value=d;$('now').setAttribute('x',77+8*d)
+ let rows=places.map(k=>{
+ let n=days[d][k]||0,delta=n-(baseline[d][k]||0)
+ return '<div class="row" style="padding:5px 2px;border-bottom:1px solid #d8d9cb"><b style="flex:1">'+(home[k]?.n||k)+'</b><span>'+n+'</span><b style="text-align:right;width:70px;color:'+(delta?'#9d4119':'#637670')+'">'+(delta>0?'+':'')+delta+'</b></div>'
+ }).join('')
+ $('snapshot').innerHTML='<div class="row"><h3>Day '+d+'</h3><button class="fill" onclick="seek(toDay('+d+'));follow(null)">Visit day '+d+'</button></div><div class="row"><small style="flex:1">Support</small><small>Items</small><small style="width:70px;text-align:right">Change</small></div>'+rows
+ }
+ $('heat').onpointerdown=e=>{let r=$('heat').getBoundingClientRect();inspect(Math.round(((e.clientX-r.left)*330/r.width-82)/8))}
+ $('flowTime').oninput=e=>inspect(+e.target.value);inspect(S.d)
+}
 frame();size();new ResizeObserver(size).observe(stage);openScene()</script></body></html>
