@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Set Down · The last clear rectangle</title><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><meta name="theme-color" content="#f6f3e9">
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Set Down · Just for now</title><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><meta name="theme-color" content="#f6f3e9">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{--ink:#142f2c;--hot:#fc5427;--bg:#f6f3e9;--line:#cbcfc3;background:var(--bg);color:var(--ink);margin:0;font:15px Arial,sans-serif}main{height:100dvh;display:flex;flex-direction:column;overflow:hidden;padding-top:env(safe-area-inset-top);max-width:1500px;margin:auto}button,input{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}button{background:none;font-weight:700;border:0;padding:0 10px;min-height:42px;border-radius:10px;white-space:nowrap}button:active{transform:scale(.96)}button:disabled{opacity:.35}button:hover:not(:disabled){background-color:#122f2911}button.fill,.on,.on:hover,button.fill:hover{background:var(--ink)!important;color:white}button.hot,button.hot:hover{background:var(--hot);color:#171909}.line,header,.row{display:flex;align-items:center;gap:6px}.row,header{justify-content:space-between}header{padding:8px 18px 6px;z-index:1}h1,h2,h3,p{margin:0}h1{font-family:Georgia,serif;font-weight:500;letter-spacing:-2px;font-size:clamp(30px,4.7vh,52px);line-height:1}h1 i{display:inline-block;width:16px;height:16px;border:5px solid var(--hot);border-radius:50%;margin-left:4px}header button,.outline{border:1px solid #b7bdb3;font-size:14px}small,.num{font:700 11px/1.4 monospace;letter-spacing:.05em;text-transform:uppercase}#stage{flex:1;position:relative;min-height:0;isolation:isolate;background:radial-gradient(ellipse at 50% 52%,#e4dfcc88,transparent 68%)}canvas{width:100%;height:100%;touch-action:none;cursor:grab;display:block}#tools,#scale{position:absolute;top:0;display:flex;gap:4px;align-items:center}#tools{left:14px}#scale{right:14px}#stage button{background:#fffdf5e8;border-radius:30px;box-shadow:0 1px 3px #122f291c;font-size:13px;min-width:40px;min-height:39px}#scale button{font-size:19px}#markers{position:absolute;inset:0;pointer-events:none;overflow:hidden}#markers button{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);background:#142f2cef;color:white;min-height:32px;padding:0 9px;font-size:12px}#hint{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);background:#fffdf4ef;border-radius:16px;padding:7px 12px;white-space:nowrap;font-weight:bold;font-size:13px;pointer-events:none;max-width:98%;overflow:hidden;text-overflow:ellipsis}#hint.bad{background:#8b2714;color:white}
 footer{width:min(100%,800px);margin:0 auto;padding:0 14px calc(10px + env(safe-area-inset-bottom));z-index:2;background:var(--bg)}
@@ -55,21 +55,105 @@ h1{white-space:nowrap}#msg{white-space:normal;line-height:1.2}header{padding-inl
 .timeline button:before{content:'';position:absolute;left:-20px;top:17px;background:#eb562b;border-radius:50%;width:10px;height:10px}
 @media(max-width:375px){#stage button,#stage #trails{padding:0 6px;font-size:12px}#stage #scale button:not(#trails){min-width:31px}#stage #tools,#stage #scale{gap:3px}#body .chips button{font-size:12px}h2{font-size:25px}}
 @media(max-height:720px){#handbar,#trailbar{padding:0}#trailbar .ribbon{display:none}}
+.game{display:none!important}
+.playing #stage>*:not(.game):not(canvas),.playing #labHead,.playing #labFoot{display:none!important}
+.playing #gameHead{display:flex!important}
+.playing #gameFoot,.playing #board{display:block!important}
+#gameHead{border-bottom:1px solid var(--line);padding:10px 16px}
+#gameHead a,.playLink{min-height:40px;display:flex;align-items:center;padding:0 12px;font-weight:700;border-radius:10px;border:1px solid var(--line);color:var(--ink);font-size:14px;text-decoration:none}
+#gameHead button{background:var(--ink);color:white}
+#labHead .playLink{background:var(--hot);color:#1c2017;border:none}
+#labHead h1{margin-right:auto;margin-left:6px}
+#board,#mapG,#hotspots{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
+#stage #board button{pointer-events:auto;touch-action:none;box-shadow:0 2px 4px #25322721}
+#cameraG{position:absolute;top:9px;right:10px;display:flex;align-items:center;gap:4px}
+#stage #zin,#stage #zout{font-size:19px;min-width:36px}
+#stage #board .move{position:absolute;transform:translate(-50%,-100%);line-height:1;min-height:36px;padding:0 11px;border:2px solid #fff9ef;font-size:13px;background:#153e37;color:white;font-weight:700;animation:taggin .17s ease-out}
+#stage #board .move::after{content:"";position:absolute;top:100%;left:50%;transform:translate(-50%,0);border:6px solid transparent;border-top-color:var(--tag,#153e37)}
+#stage #board .move.lit{background:#f74514;--tag:#f74514;color:#fff}
+#stage #board .move.goal{background:#ffdc79;--tag:#ffdc79;color:#202a24}
+#stage #board .move.here{background:white;--tag:white;color:#153e37}
+#clue{position:absolute;top:18px;left:14px;max-width:50%;letter-spacing:.09em;font:700 11px/1.4 monospace;text-transform:uppercase}
+#ticker{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);width:max-content;max-width:97%;padding:7px 13px;background:#fffcf4fa;font-size:13px;text-align:center;font-weight:700;border-radius:16px;line-height:1.3}
+#ticker.ouch{color:white;background:#a7371d}
+#ticker.yes{color:white;background:#1b6952}
+#gameFoot{padding:12px 17px max(14px,env(safe-area-inset-bottom));border-top:1.5px solid var(--ink)}
+#track{font:700 12px/1.4 monospace;letter-spacing:.06em;text-transform:uppercase}
+#steps{display:flex;align-items:center;gap:4px}
+#steps i{background:var(--hot);border:1px solid #e24118;border-radius:3px;width:13px;height:13px}
+#steps i.spent{background:transparent;border:1px solid #9d9c8f}
+#commission{font:normal clamp(30px,4.4vh,46px)/1.03 Georgia,serif;letter-spacing:-.05em;margin:6px 0}
+#ask{font-size:15px;line-height:1.28;min-height:2.56em}
+#foresight{font-size:13px;line-height:1.28;background:#e6e6d8;padding:7px 9px;border-left:3px solid #7b8976;margin:7px 0;min-height:31px}
+#foresight b{color:#814022}
+#tasks{gap:5px;margin:7px 0}
+#tasks button{flex:1;padding:5px 6px;border:1px solid #96a69a;border-radius:9px;font-size:13px;white-space:normal;line-height:1.1}
+#tasks button.key{background:#ffdf87;border-color:#e2bc59}
+#tasks button.ok{color:#176048;background:#d7e6d5;border-color:#d7e6d5}
+#actionsG{display:grid;grid-template-columns:.78fr 1fr 1.68fr;gap:6px}
+#actionsG button{min-height:49px;border:1px solid var(--line);background:#fffdf7;padding:0 5px}
+#actionsG #doG{background:var(--ink);color:white;border-color:transparent}
+#actionsG #doG.good{background:var(--hot);color:#201b14}
+#gameFoot button:disabled{cursor:default}
+#gameFoot button:focus-visible,#board button:focus-visible{outline:3px solid #e44012}
+#board #ticker:empty{display:none}
+#panel .gameTitle{font:32px/1.1 Georgia;letter-spacing:-.03em;margin-top:16px}
+#panel .pointer{color:#9c401c}
+#panel .new{background:#ffdf87}
+#panel .scoreline{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+@keyframes taggin{from{opacity:0}to{opacity:1}}
+@media(max-width:480px){
+#labHead h1{font-size:20px;letter-spacing:-1px}#labHead{padding:5px 6px;gap:3px}#labHead .line{gap:3px}#labHead button,#labHead .playLink{font-size:12px;padding:0 6px}#gameHead h1{font-size:32px}#gameHead{padding:6px 12px}#gameHead a{font-size:13px;padding:0 9px}
+}
+@media(max-height:740px){
+#gameFoot{padding:7px 12px max(7px,env(safe-area-inset-bottom))}#commission{font-size:28px;margin:4px 0}#ask{font-size:14px}#foresight{margin:5px 0;padding:6px;font-size:12px}#tasks{margin:5px 0}#tasks button{min-height:37px;font-size:12px}#actionsG button{min-height:43px;font-size:14px}#gameHead{padding:4px 10px}#ticker{font-size:12px;padding:5px 9px}
+}
+@media(min-width:950px) and (min-aspect-ratio:1.28),(orientation:landscape) and (max-height:550px){
+#gameFoot{padding:16px 12px}#commission{margin:13px 0}#ask{font-size:17px}#foresight{padding:11px;margin:14px 0}#tasks{margin-bottom:12px}#gameHead{grid-column:1/-1}
+}
+@media(orientation:landscape) and (max-height:550px){
+#gameFoot{padding:5px 8px}#commission{margin:5px 0;font-size:26px}#ask{font-size:13px}#foresight{margin:5px 0;padding:5px}#tasks{margin:4px 0}#actionsG button{min-height:39px}#stage #board .move{min-height:30px;font-size:12px}#ticker{font-size:11px}
+}
+@media(max-width:355px){#gameHead h1{font-size:26px}#gameHead a,#gameHead button{font-size:12px}#labHead h1{display:none}#stage #board .move{font-size:12px;padding:0 7px}#clue{font-size:10px}#track{font-size:11px}}
+#stage #board .move{z-index:1}
+#stage #board .move::after{left:calc(50% + var(--arrow,0px))}
+#stage #board .move.point::after{display:none}
+#gameFoot #foresight{display:block;width:100%;text-align:left;font-weight:400;color:var(--ink);opacity:1;border-radius:0}
+#gameFoot #foresight:enabled b{text-decoration:underline;text-underline-offset:2px}
+@media(prefers-reduced-motion:reduce){#stage #board .move{animation:none}}
 </style></head><body>
 <main>
-<header><h1>Set Down<i></i></h1><div class="line"><button id="undo" disabled>Undo</button><button id="list">Items</button><button class="fill" id="compare">Compare</button></div></header>
+<header id="labHead"><a class="playLink" href="?play">Play</a><h1>Set Down<i></i></h1><div class="line"><button id="undo" disabled>Undo</button><button id="list">Items</button><button class="fill" id="compare">Compare</button></div></header>
+<header id="gameHead" class="game">
+<h1>Set Down<i></i></h1>
+<div class="line"><button id="chapters">Stories</button><a href="?lab" title="Open the thirty-day simulation">Free play</a></div>
+</header>
 <section id="stage">
 <canvas id="room" aria-label="Workshop in 3D. Drag furniture to slide. Drag empty floor to orbit."></canvas>
+<div class="game" id="board">
+<svg id="mapG" aria-hidden="true"></svg>
+<div id="hotspots"></div>
+<div id="cameraG"><button id="topView">Plan</button><button aria-label="Zoom out" id="zout">−</button><button aria-label="Zoom in" id="zin">+</button></div>
+<div id="clue"></div><div id="ticker" role="status"></div>
+</div>
 <svg id="lines" aria-hidden="true"></svg><div id="tags"></div><div id="markers"></div><div id="tools"><button id="plan">Plan</button><button id="test">Fit sheet</button><button id="pins">Piles</button></div>
 <div id="scale"><button id="trails">Trails</button><button id="less" aria-label="Zoom out">−</button><button id="more" aria-label="Zoom in">+</button></div>
 <div id="upcoming"></div><div id="hint">Drag furniture · Orbit on empty floor</div></section>
-<footer>
+<footer id="labFoot">
 <div id="handbar" hidden></div><div id="trailbar" hidden></div><div id="designs"><div id="strip"></div>
 <div class="row"><div id="subtitle"></div><button id="action" class="outline"></button><button id="design" class="outline">Study</button></div>
 </div><div id="readout" class="row"><div id="day"></div><button id="msg"></button><button id="log" aria-label="Event log" style="min-height:32px;font-size:20px">≡</button></div>
 <input type="range" id="scrub" min="0" value="0" aria-label="Scrub the month by event">
 <div id="playback"><button id="play" class="fill">Play</button><button id="step">Drop</button><button id="next">+ Day</button><button id="week">+ Week</button><button class="hot" id="month">Month »</button></div>
-</footer></main>
+</footer><footer id="gameFoot" class="game">
+<div id="track" class="row"><span id="which"></span><span id="steps"></span></div>
+<h2 id="commission"></h2>
+<p id="ask"></p>
+<button id="foresight"></button>
+<div id="tasks" class="line"></div>
+<div id="actionsG"><button id="backG">Undo</button><button id="redoG">Rewind</button><button id="doG">Try it</button></div>
+</footer>
+</main>
 <dialog id="panel"><div class="head row"><h2 id="heading"></h2><button id="close" class="fill">Close</button></div><div id="body"></div></dialog>
 <script src="../field-plates/three.js"></script>
 <script>
@@ -737,6 +821,7 @@ function camera(){
 function size(){width=stage.clientWidth;height=stage.clientHeight;renderer.setSize(width,height,false);camera()}
 function project(x,y,z){let p=new V(x,y,z).project(cam);return [(p.x+1)*width/2,(1-p.y)*height/2]}
 function render(){
+ if(playMode){renderer.render(scene,cam);adorn();return}
  renderer.render(scene,cam);if(S)decorate()
  if(pins&&S)for(let b of $('markers').children){let f=S.L[b.dataset.k],[x,z]=project(f.x,f.y+16,f.z);b.style.left=x+'px';b.style.top=z+'px'}
 }
@@ -1272,4 +1357,762 @@ function flowPanel(){
  $('heat').onpointerdown=e=>{let r=$('heat').getBoundingClientRect();inspect(Math.round(((e.clientX-r.left)*330/r.width-82)/8))}
  $('flowTime').oninput=e=>inspect(+e.target.value);inspect(S.d)
 }
-frame();size();new ResizeObserver(size).observe(stage);openScene()</script></body></html>
+// JUST FOR NOW. The saved position contains the room and the past only.
+// A promise tests its geometry on demand. No per-level "solved" switches.
+const nights = (()=>{
+const spot={a:'Fixed top',b:'Leaf',chair:'Chair',cart:'Cart',bench:'Bench',desk:'Desk',shelf:'Shelf',store:'Cabinet'}
+const stock={
+ mat:['Repair',58,38,12],proof:['Proofs',39,27,9],ink:['Ink',34,26,15],pack:['Packing',40,30,15],book:['Albums',35,26,14],crate:['Crate',76,48,38],print:['Drawing',65,44,2],tools:['Tools',48,34,17],parts:['Parts',37,26,14]
+}
+const cap={a:34,b:34,chair:24,cart:30,bench:40,desk:25,shelf:26,store:24}
+const episodes=[
+ {name:'Just for now',w:88,budget:[3,3,4],at:{a:['mat'],b:['proof'],desk:['book'],shelf:['ink'],store:['parts']}},
+ {name:'Wet ink',w:92,budget:[4,4,4],at:{a:['mat','proof'],b:['ink'],chair:['parts'],cart:['book'],shelf:['tools']}},
+ {name:'Last pickup',w:96,budget:[4,3,5],at:{a:['proof','ink'],b:['mat'],cart:['tools'],chair:['book'],shelf:['parts']}}
+]
+function start(ch=0){
+ const L=cp(home)
+ Object.assign(L.table,{x:200,z:225});Object.assign(L.bench,{x:320,z:35})
+ Object.assign(L.chair,{x:75,z:330});Object.assign(L.cart,{x:332,z:304})
+ Object.assign(L.shelf,{x:25,z:212});Object.assign(L.store,{x:425,z:190})
+ if(ch===1){L.cart.x=335;L.cart.z=237;L.chair.z=120;L.chair.x=90}
+ if(ch===2){L.cart.x=314;L.cart.z=311;L.chair.z=230;L.table.z=215}
+ let stacks={};for(let k in spot)stacks[k]=[...(episodes[ch].at[k]||[])]
+ return {ch,L,stacks,day:0,left:episodes[ch].budget[0],fold:false,returned:false,story:[],past:{},slips:[]}
+}
+function parent(k){return k==='a'||k==='b'?'table':k}
+function rects(s,k){
+ let p=s.L[parent(k)],r={...p}
+ if(k==='table'&&s.fold){r.x-=37;r.w=86}
+ if(k==='a'||k==='b'){r.x+=k==='a'?-40:40;r.w=80}
+ return r
+}
+function pad(s,k){
+ let b=rects(s,k)
+ if(k==='desk'){b.x+=27;b.w=81;b.h=50;b.z+=5}
+ if(k==='bench'){b.x-=12;b.w=122;b.h=53;b.z+=4}
+ if(k==='shelf'){b.z+=13;b.h=100}
+ if(k==='chair'){b.h=41;b.w=46;b.z-=2}
+ return b
+}
+function top(s,k){return s.stacks[k]?.at(-1)}
+function has(s,item){return Object.keys(spot).find(k=>s.stacks[k].includes(item))}
+function heightAt(s,k){return s.stacks[k].reduce((a,n)=>a+stock[n][3],0)}
+function legal(s,from,to){
+ let item=top(s,from),dest=pad(s,to)
+ if(!item||item==='crate'||item==='print')return 'That stays in place'
+ if(to===from)return 'Choose another surface'
+ if(to==='b'&&s.fold)return 'The leaf is folded'
+ if(['print','crate'].includes(top(s,to)))return 'Keep the '+stock[top(s,to)][0].toLowerCase()+' clear'
+ if(s.stacks[to].length>=2)return 'Two layers already'
+ let [n,w,h,y]=stock[item]
+ if(!(w<=dest.w&&h<=dest.h||h<=dest.w&&w<=dest.h))return n+' won’t fit on the '+spot[to].toLowerCase()
+ if(heightAt(s,to)+y>cap[to])return 'Too high for the '+spot[to].toLowerCase()
+ if(item==='mat'&&s.stacks[to].length)return 'The repair needs a flat base'
+ if(item==='mat'&&to==='store')return 'Keep the repair below shoulder height'
+ return ''
+}
+const door=rect(160,373,102,94)
+const slides=['chair','cart','table','shelf','store']
+function clash(s,k,p){
+ if(p.x-p.w/2<0||p.x+p.w/2>460||p.z-p.h/2<0||p.z+p.h/2>420)return 'Wall'
+ if(hit(p,door))return 'Door swing'
+ for(let f of ids)if(k!==f&&hit(p,rects(s,f),2))return s.L[f].n
+ return ''
+}
+function clear(s,k,a,b){
+ let n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/2)),off=rects(s,k)
+ for(let j=1;j<=n;j++){
+ let r=clash(s,k,{...off,x:off.x-s.L[k].x+a.x+(b.x-a.x)*j/n,z:a.z+(b.z-a.z)*j/n})
+ if(r)return r
+ }
+ return ''
+}
+function hinge(s){
+ if(!s.fold&&s.stacks.b.length)return 'Empty the leaf before folding'
+ if(s.fold){let e=clash(s,'table',s.L.table);if(e)return e+' blocks the leaf'}
+ return ''
+}
+const grid=5
+// The crate travels flat, including a grip margin, on a 5 cm lattice.
+// Flood from the door. If blocked, show a least-obstructed route and name the culprit.
+function path(s){
+ let w=episodes[s.ch].w,h=78,A=93,N=A*85,mask=new Uint16Array(N),begin=160/5+76*A,goal=320/5+24*A
+ const xy=i=>({x:(i%A)*grid,z:Math.floor(i/A)*grid})
+ for(let j=0;j<ids.length;j++){
+ let b=rects(s,ids[j])
+ for(let z=Math.max(0,Math.floor((b.z-(b.h+h)/2)/5)+1);z<85&&z*5<b.z+(b.h+h)/2;z++)
+ for(let x=Math.max(0,Math.floor((b.x-(b.w+w)/2)/5)+1);x<A&&x*5<b.x+(b.w+w)/2;x++)mask[z*A+x]|=1<<j
+ }
+ let dist=new Int32Array(N).fill(9999999),prev=new Int32Array(N).fill(-1),q=[begin],inQ=new Uint8Array(N)
+ dist[begin]=0
+ for(let j=0;j<q.length;j++){
+ let a=q[j];inQ[a]=0
+ for(let b of [a-A,a+1,a-1,a+A]){
+ let x=(b%A)*grid,z=Math.floor(b/A)*grid
+ if(x<w/2||x>460-w/2||z<h/2||z>420-h/2||dist[a]+1>=dist[b])continue
+ let d=dist[a]+1+(mask[b]?500:0)
+ if(d<dist[b]){dist[b]=d;prev[b]=a;if(!inQ[b]){inQ[b]=1;q.push(b)}}
+ }}
+ let nodes=[]
+ for(let a=goal;a>=0;a=prev[a])nodes.push({...xy(a),mask:mask[a]})
+ nodes.reverse()
+ let fail=nodes.findIndex(v=>v.mask),blocker=fail<0?'':ids.find((k,j)=>nodes[fail].mask&(1<<j))
+ return {nodes,fail,blocker,ok:fail<0,w,h}
+}
+function overflow(s){
+ // The courier sets packing down on the nearest usable surface at the door.
+ let fake={...s,stacks:{...s.stacks,entry:['pack']}}
+ let room=['chair','cart','b','desk','shelf','store'].filter(k=>!legal(fake,'entry',k))
+ return room.sort((a,b)=>{let dist=k=>Math.hypot(pad(s,k).x-160,pad(s,k).z-390);return dist(a)-dist(b)})[0]
+}
+function seat(s){let a=s.L.chair,d=s.L.desk;return Math.abs(a.x-d.x)<=30&&a.z>=100&&a.z<=147}
+function check(s){
+ let fail=[],p=null,k=has(s,'mat')
+ if(s.day===0){
+ for(let b of ['a','b'])if(top(s,b))fail.push({k:b,msg:stock[top(s,b)][0]+' under the drawing'})
+ if(s.fold)fail.push({k:'table',msg:'Open the leaf for the full sheet'})
+ }else if(s.day===1){
+ if(top(s,'bench'))fail.push({k:'bench',msg:stock[top(s,'bench')][0]+' on the bench'})
+ p=path(s);if(!p.ok)fail.push({k:p.blocker,msg:s.L[p.blocker].n+' blocks the crate'})
+ if(!overflow(s))fail.push({k:'cart',msg:'Leave room for the packing'})
+ }else{
+ if(!s.returned)fail.push({k,msg:top(s,k)==='mat'?'Take Lou’s cable from the repair':stock[top(s,k)][0]+' over the cable'})
+ if(top(s,'chair'))fail.push({k:'chair',msg:stock[top(s,'chair')][0]+' on the seat'})
+ if(!seat(s))fail.push({k:'chair',msg:'Roll the chair to the desk'})
+ }
+ return {ok:!fail.length,fail,p}
+}
+function step(state,a){
+ let s=cp(state),key=a.k,msg,focus
+ let err=''
+ if(s.day===3)return {err:'Complete'}
+ if(a.op==='next'){
+ let q=check(s)
+ if(!q.ok)return {err:q.fail[0].msg}
+ if(!s.day){s.stacks.a.push('print');msg='Drawing laid out. The ink is wet.'}
+ if(s.day===1){
+ let choice=overflow(s)
+ s.stacks.bench.push('crate');s.stacks[choice].push('pack');s.past.pack=s.story.length
+ msg='Crate delivered. Packing landed on the '+spot[choice].toLowerCase()+'.'
+ }
+ if(s.day===2)msg='Lou got the cable and a place to sit.'
+ s.slips.push({text:msg,spare:s.left});s.day++;s.left=episodes[s.ch].budget[s.day]||0
+ }else{
+ if(!s.left)return {err:'Out of moves. Undo or rewind.'}
+ if(a.op==='drop'){
+ if(!spot[key]||!spot[a.to])return {err:'Bad surface'}
+ err=legal(s,key,a.to);if(err)return {err}
+ focus=s.stacks[key].pop();s.stacks[a.to].push(focus)
+ msg=stock[focus][0]+' → '+spot[a.to]
+ }else if(a.op==='slide'){
+ if(!slides.includes(key)||!a.via?.length)return {err:'Fixed furniture'}
+ let start=s.L[key],b=start
+ for(let q of a.via){
+ if(!Number.isFinite(q.x)||!Number.isFinite(q.z)||q.x%5||q.z%5||Math.abs(q.x)>550||Math.abs(q.z)>500)return {err:'Outside floor'}
+ err=clear(s,key,b,q);if(err)return {err};b=q
+ }
+ if(b.x===start.x&&b.z===start.z)return {err:'No change'}
+ Object.assign(start,b);msg='Slid '+start.n.toLowerCase();focus=key
+ }else if(a.op==='fold'){
+ err=hinge(s);if(err)return {err}
+ s.fold=!s.fold;msg=s.fold?'Folded the leaf':'Opened the leaf';focus='table'
+ }else if(a.op==='give'){
+ let k=has(s,'mat')
+ if(s.day!==2||s.returned||top(s,k)!=='mat')return {err:'Uncover the repair first'}
+ s.returned=true;msg='Cable returned to Lou';focus='wire'
+ }else return {err:'Unknown move'}
+ s.left--
+ }
+ if(focus)s.past[focus]=s.story.length
+ s.story.push({day:state.day,action:cp(a),msg})
+ return {s}
+}
+function replay(ch,actions){
+ let s=start(ch)
+ for(let a of actions){let r=step(s,a);if(r.err)throw Error(r.err);s=r.s}return s
+}
+return {start,step,check,replay,stock,spot,episodes,slides,rects,pad,top,has,legal,seat,hinge,clear,overflow,path,parent,heightAt}
+})()
+
+const paramsG=new URLSearchParams(location.search)
+const playMode=!['lab','day','trails','design','counts','policy'].some(k=>paramsG.has(k))
+const N=nights,slotName=N.spot,gameKey='set-down/stories-1'
+let game,checkG,selection=null,gDrag=null,busy=false,meshes={},props=[],focusG=null,lockedSlide=false,chapter=0,books={},testMark=null,quiet=false,ac,tokenG=0,painted=''
+const nameOf=k=>N.stock[k]?.[0]||'',ep=()=>N.episodes[chapter],pileOf=k=>N.top(game,k)
+function boot(){
+ if(!playMode){size();openScene();return}
+ if(!sun.shadow.map)sun.shadow.mapSize.set(1024,1024)
+ document.body.classList.add('playing')
+ try{books=JSON.parse(localStorage.getItem(gameKey))||{}}catch{}
+ let c=Number(paramsG.get('story')??books.last??0)
+ chapter=[0,1,2].includes(c)?c:0
+ quiet=!!books.quiet
+ try{game=N.replay(chapter,books[chapter]||[])}catch{game=N.start(chapter)}
+ yaw=.23;pitch=.91;size();syncG()
+ canvas.onpointerdown=e=>downG(e)
+ canvas.onpointermove=moveG
+ canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(gDrag&&gDrag.id===e.pointerId)abortG()}
+ canvas.onpointerup=upG
+ canvas.onwheel=e=>{e.preventDefault();if(!busy&&!gDrag)scale(Math.exp(-e.deltaY*.001))}
+ $('chapters').onclick=menuG
+ $('topView').onclick=()=>{if(busy||gDrag)return;plan=!plan;zoom=1;panX=panZ=0;$('topView').textContent=plan?'3D':'Plan';camera()}
+ $('zout').onclick=()=>{if(!busy&&!gDrag)scale(.82)}
+ $('zin').onclick=()=>{if(!busy&&!gDrag)scale(1.22)}
+ $('backG').onclick=()=>{if(busy||gDrag)return;if(selection||lockedSlide)return deselect();rewind(game.story.length-1)}
+ $('redoG').onclick=timeG
+ $('doG').onclick=tryG
+ window.addEventListener('keydown',e=>{
+ if($('panel').open||busy||gDrag)return
+ if(e.key==='Escape')deselect()
+ if(e.key.toLowerCase()==='z'&&!e.metaKey&&!e.ctrlKey)$('backG').click()
+ })
+}
+function saveG(){
+ books[chapter]=game.story.map(q=>q.action);books.last=chapter;books.quiet=quiet
+ if(game.day===3)books['won'+chapter]=true
+ try{localStorage.setItem(gameKey,JSON.stringify(books))}catch{}
+}
+function tickG(f=340,dur=.07,to=f*.6,noisy=false){
+ if(quiet)return
+ try{
+ ac=ac||new (window.AudioContext||window.webkitAudioContext)()
+ if(ac.state==='suspended')ac.resume()
+ let u=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime
+ u.type=noisy?'triangle':'sine';u.frequency.setValueAtTime(f,t);u.frequency.exponentialRampToValueAtTime(to,t+dur)
+ v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(.13,t+.004);v.gain.exponentialRampToValueAtTime(.0001,t+dur)
+ u.connect(v);v.connect(ac.destination);u.start(t);u.stop(t+dur)
+ }catch{}
+}
+function announce(txt,cls=''){let el=$('ticker');el.onclick=null;el.style.pointerEvents='none';el.style.cursor='';$('ticker').className=cls;$('ticker').textContent=txt}
+function unpick(){selection=null;lockedSlide=false;focusG=null;testMark=null}
+function deselect(){unpick();footG();adorn()}
+function groupAt(k){return N.pad(game,k)}
+function pivot(k){return k==='table'?N.rects(game,'table'):groupAt(k)}
+function posG(k,h=0){let b=pivot(k);return project(b.x,b.y+h,b.z)}
+function modelG(n,k,h){
+ let b=groupAt(k);begin(b.x,b.z)
+ let y=b.y+h
+ if(n==='mat'){
+ box(0,y+1,0,58,2,38,dark)
+ for(let j=-4;j<=4;j++)box(j*6,y+2.1,0,.28,.2,35,sea)
+ cy(-10,y+4,0,31,4,ink);ring(-10,y+6,0,31,wood)
+ for(let j=0;j<6;j++){let a=j*1.047;orb(-10+Math.cos(a)*8,y+6.3,Math.sin(a)*8,10,2,17,j%2?0xd58741:edge,0,-a+.52)}
+ cy(-10,y+7,0,9,2,ink);ring(16,y+3,-10,9,mustard)
+ if(!game.returned){for(let j=0;j<3;j++)ring(16,y+3.5+j*1.7,8,17+j*1.5,ink);box(23,y+7,13,7,5,6,red)}
+ }else if(n==='crate'){
+ crateArt(0,y,0,76,48)
+ }else if(n==='pack'){
+ for(let j=0;j<4;j++)box(0,y+2+j*3.3,0,37,3,27,j%2?0xd5985c:oak,0,.03*j)
+ box(0,y+7.2,0,6,14.8,30,white);box(7,y+14.5,4,9,1,8,red)
+ }else if(n==='print'){
+ artPrint(y,65)
+ }else if(n==='ink'||n==='tools'||n==='parts'){
+ let w=N.stock[n][1],d=N.stock[n][2]
+ box(0,y+5,0,w,10,d,n==='ink'?mustard:n==='parts'?blue:sea)
+ if(n==='ink')for(let j=0;j<3;j++){cy(10*j-10,y+11,0,9,6,[red,blue,ink][j]);cy(10*j-10,y+14,0,8,1,ink)}
+ else{box(0,y+11,0,w,3,d,ink);box(0,y+13,0,16,2,7,wood)}
+ box(0,y+5,d/2,15,4,1,white)
+ }else{
+ let w=N.stock[n][1],d=N.stock[n][2],dy=n==='proof'?2:3.1
+ for(let j=0;j<4;j++){
+ let r=(j%2?1:-1)*.055
+ box(0,y+dy*j+dy/2,0,w,dy,d,white,0,r)
+ box(0,y+dy*j+dy,0,w,.6,d,n==='proof'?paper:pick(j+2),0,r)}
+ if(n==='proof'){
+ box(1,y+8.45,0,25,.35,19,0x396289)
+ cy(4,y+8.7,-1,12,.22,mustard)
+ box(-6,y+9,4,8,.3,6,white)
+ }else box(3,y+13,0,13,.7,10,white)
+ }
+ let g=finishGroup(k);meshes[n]=g;g.userData={name:n,k,y}
+ if(N.stock[n][1]>b.w)g.rotation.y=Math.PI/2
+ return g
+}
+function crateArt(x,y,z,w,d){
+ box(x,y+18,z,w,36,d,wood);box(x,y+36,z,w,2,d,oak)
+ for(let j of [-1,1]){
+ box(x+j*w*.32,y+19,z,6,38,d+.5,edge)
+ box(x,y+18,z+j*d/2,30,15,1,white)
+ for(let u of [-1,1]){box(x+u*7,y+18,z+j*d/2+j,2,9,1,ink);box(x+u*7,y+22,z+j*d/2+j,6,2,1,ink)}
+ }
+ box(x,y+37.4,z,15,.8,17,red)
+}
+function artPrint(y,w){
+ box(0,y+.6,0,w,1,43,white)
+ box(0,y+1.2,0,.66*w,.2,33,0x33628a)
+ cy(6,y+1.6,1,24,.24,mustard)
+ for(let j=0;j<6;j++)box(-6,y+1.8,-10+j*4,21-j, .2,1,white)
+}
+function lou(){
+ let c=game.L.chair
+ begin(c.x,c.z)
+ box(0,52,0,33,11,34,0x364d6c)
+ for(let j of [-1,1]){
+ box(j*10,49,-17,14,14,32,0x364d6c)
+ box(j*10,26,-29,13,40,13,0x364d6c)
+ box(j*10,6,-34,15,10,23,ink)
+ orb(j*19,70,-5,14,35,15,mustard,.3)
+ box(j*19,62,-19,11,10,23,mustard)
+ orb(j*19,63,-33,11,11,13,0x9a5336)}
+ orb(0,76,1,40,51,35,0xe5a01d)
+ cy(0,102,-1,15,15,0x9a5336)
+ orb(0,118,-3,33,36,32,0xab6041)
+ orb(0,123,1,35,34,35,0x382721)
+ for(let i=0;i<12;i++)orb(Math.sin(i*.94)*13,130+(i%3)*3,Math.cos(i*.94)*12,15,14,15,0x372420)
+ for(let j of [-1,1]){orb(j*16,117,-4,6,9,6,0xae6544);box(j*7,117,-18,9,6,2,ink)}
+ box(0,117,-17,19,2,2,ink)
+ for(let j=0;j<3;j++)ring(18,69+j,-34,19,ink)
+ box(25,72,-28,5,5,6,red)
+ return finishGroup('Lou')
+}
+function setScene(){
+ for(let g of [...Object.values(objects),...Object.values(meshes),...props])dispose(g)
+ meshes={};props=[]
+ for(let k of ids)furniture(k,{mode:3,L:game.L,alt:game.fold})
+ for(let k of Object.keys(slotName)){
+ let h=0
+ for(let item of game.stacks[k]){modelG(item,k,h);h+=N.stock[item][3]}
+ }
+ if(game.day===3)props.push(lou())
+ if(game.day===1){
+ begin(160,391);crateArt(0,0,0,76,48);props.push(finishGroup('delivery'))
+ }
+ sun.color.setHex([0xffedd3,0xfff1d0,0xffd497,0xffca83][game.day])
+ sun.position.x=[505,650,110,70][game.day]
+}
+function syncG(){
+ checkG=N.check(game);setScene();saveG();footG();camera()
+}
+const dayTitles=['The last clear rectangle','Mind the door','Lou’s at the door','Stay for a while']
+const words=['Clear both halves for a drawing. Keep the repair together.','Get the crate from the door to an empty bench. The ink is still wet.','Give Lou the cable from the repair. Roll an empty chair to the desk.','The drawing is drying. The crate is in. Lou has a seat and the cable.']
+const tasks=(label,fn,cls='')=>{
+ let b=document.createElement('button');b.textContent=label;b.onclick=()=>{if(!busy&&!gDrag)fn()};b.className=cls;$('tasks').appendChild(b)
+}
+function packingNote(){
+ let k=N.overflow(game)
+ if(!k)return 'No space for packing.'
+ let under=pileOf(k)
+ return 'Packing on the '+slotName[k].toLowerCase()+(under==='mat'?' will bury Lou’s cable.':under?' will cover the '+nameOf(under).toLowerCase()+'.':k==='chair'?' will take Lou’s seat.':'. Lou visits next.')
+}
+function footG(){
+ let d=game.day,done=d===3,ok=checkG.ok,cap=ep().budget[d]||0,held=selection&&pileOf(selection),out=!done&&!game.left&&!ok
+ $('which').textContent=done?'Story complete':'Evening 0'+(d+1)+' / 03'
+ $('steps').innerHTML=done?'All settled':game.left+(game.left===1?' move ':' moves ')+Array.from({length:cap},(_,i)=>'<i class="'+(i<game.left?'':'spent')+'"></i>').join('')
+ $('clue').textContent='0'+(chapter+1)+' / '+ep().name
+ $('commission').textContent=dayTitles[d]
+ $('ask').textContent=words[d]
+ $('foresight').innerHTML=[
+ '<b>Tomorrow</b> · '+(pileOf('bench')?nameOf(pileOf('bench'))+' will block the crate.':'A crate needs the bench.')+' '+(pileOf('chair')?nameOf(pileOf('chair'))+' will need to move for Lou.':'Save Lou a seat.'),
+ '<b>Next drop</b> · '+packingNote(),
+ '<b>Yesterday ↶</b> · '+(game.slips[1]?.text||''),
+ '<b>Kept promises</b> · '+game.slips.reduce((n,r)=>n+r.spare,0)+' unused moves. Tap Rewind to try another ending.'
+ ][d]
+ let memory=$('foresight')
+ memory.disabled=d!==2
+ memory.onclick=()=>{if(d===2&&!busy&&!gDrag)timeG(game.past.pack)}
+ $('tasks').innerHTML=''
+ if(done){tasks('See my moves',timeG);tasks('Play again',()=>restart(0));announce('“I was hoping you’d have time.”','yes')}
+ else if(held||lockedSlide){
+ if(lockedSlide)tasks('How to slide',helpG)
+ if(held&&N.slides.includes(N.parent(selection)))tasks('Slide '+(selection==='cart'?'cart':game.L[N.parent(selection)].n.toLowerCase()),()=>{lockedSlide=N.parent(selection);selection=null;footG();adorn()})
+ if(held&&held==='mat'&&d===2&&!game.returned)tasks('Give cable',()=>submit({op:'give'}),'key')
+ if(held)tasks('Inside',()=>insideG(selection))
+ if(held&&causeFor(selection)!=null)tasks('Why here?',()=>timeG(causeFor(selection)))
+ announce(held?(Object.keys(slotName).some(k=>!N.legal(game,selection,k))?'Tap a gold landing · '+nameOf(held):'No landing fits · Clear a space first'):'Drag the '+game.L[lockedSlide].n.toLowerCase()+' with its load')
+ }else{
+ if(d===0){
+ for(let k of ['a','b'])tasks(pileOf(k)?nameOf(pileOf(k)):'Clear ✓',()=>{if(pileOf(k))selectG(k);else showWhy(k)},pileOf(k)?'':'ok')
+ }else if(d===1){
+ tasks(pileOf('bench')?'Clear bench':'Bench ✓',()=>pileOf('bench')?selectG('bench'):showWhy('bench'),pileOf('bench')?'':'ok')
+ tasks(game.fold?'Open leaf':'Fold leaf',()=>submit({op:'fold'}),'key')
+ }else{
+ tasks(game.returned?'Cable ✓':pileOf(N.has(game,'mat'))==='mat'?'Give cable':'Find cable',()=>cableG(),game.returned?'ok':'key')
+ tasks(pileOf('chair')?'Clear seat':N.seat(game)?'Seated ✓':'Roll chair',()=>{if(pileOf('chair'))selectG('chair');else if(!N.seat(game))glideSeat()},!pileOf('chair')&&N.seat(game)?'ok':'')
+ if(game.fold)tasks('Open leaf',()=>submit({op:'fold'}))
+ }
+ tasks('Hint',helpG)
+ announce(ok?['The whole sheet fits.','The route is clear.','Everything’s ready.'][d]:out?'No moves left · Undo or rewind':[
+ 'Drag a pile or tap it to pick it up',
+ game.fold?'Drag furniture by its base to slide it':'Drag furniture or fold the leaf',
+ 'Tap Yesterday to revisit a move'
+ ][d],ok?'yes':out?'ouch':'')
+ }
+ $('backG').disabled=(!game.story.length&&!selection&&!lockedSlide)||busy
+ $('backG').textContent=held||lockedSlide?'Cancel':'Undo'
+ $('redoG').disabled=!!busy
+ $('doG').disabled=!!busy
+ $('doG').className=ok?'good':''
+ $('doG').textContent=done?(chapter===2?'Stories':'Next story'):out?'Retry night':ok?['Lay drawing','Deliver crate','Let Lou in'][d]:['Test sheet','Try delivery','Check visit'][d]
+}
+// The room is the control surface. Labels stay registered to world points.
+function poly(x,y,z,w,h,col,alpha=.2,dash=false){
+ let pts=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>project(x+w*a/2,y,z+h*b/2).join(','))
+ return '<polygon points="'+pts.join(' ')+'" stroke="'+col+'" stroke-width="2" '+(dash?'stroke-dasharray="5 4"':'')+' fill="'+col+'" fill-opacity="'+alpha+'"/>'
+}
+function traceMark(k,col='#ffe170'){
+ let b=pivot(k);return poly(b.x,b.y+2,b.z,b.w-2,b.h-2,col,.22,true)
+}
+function pathG(p){
+ let n=p.nodes,stop=p.ok?n.length-1:Math.max(0,p.fail-1),pts=n.map(q=>project(q.x,3,q.z).join(','))
+ let pos=n[stop],c=p.ok?'#117b56':'#c33115'
+ return '<polyline points="'+pts.join(' ')+'" fill="none" stroke="#fef8dc" stroke-width="7"/><polyline points="'+pts.join(' ')+'" fill="none" stroke="'+c+'" stroke-width="3" stroke-dasharray="7 4"/>'+poly(pos.x,3,pos.z,p.w,p.h,c,.18,true)
+}
+function adorn(){
+ if(!game||!checkG)return
+ let d=game.day,labels=[],svg='',a=game.L.table
+ if(d===0){svg+=poly(a.x,77,a.z,148,73,checkG.ok?'#0b845c':'#fffbd7',checkG.ok?.58:.24,true)}
+ if(d===1){svg+=pathG(checkG.p);svg+=traceMark('bench',pileOf('bench')?'#e04b1f':'#137558')}
+ if(d===2){svg+=poly(110,1,122,66,53,N.seat(game)?'#0a7758':'#fff6de',.6,true)}
+ if(focusG)svg+=traceMark(focusG,'#fe4924')
+ if(gDrag?.moved&&gDrag.target){
+ let q=gDrag.target;svg+=poly(q.x,q.y+3,q.z,q.w,q.h,gDrag.err?'#ed3610':'#10774c',.38)
+ }
+ if(testMark)svg+=testMark
+ $('mapG').innerHTML=svg
+ let wrap=$('hotspots')
+ if(busy||gDrag?.moved||d===3){wrap.innerHTML='';painted='';return}
+ let mark=(k,text,mode='',at=null,dh=4)=>{let [x,y]=at||posG(k,(game.stacks[k]?N.heightAt(game,k):0)+dh);labels.push({k,text,mode,x,y})}
+ if(selection){
+ for(let k in slotName)if(!N.legal(game,selection,k))mark(k,slotName[k],'goal')
+ mark(selection,nameOf(pileOf(selection))+' ×','here')
+ }else if(lockedSlide){mark(lockedSlide,'Slide','goal')}
+ else {
+ let labelItem=k=>mark(k,nameOf(pileOf(k))+(game.stacks[k].length===2?' · 2':''),'lit')
+ if(d===0){for(let k of ['a','b'])if(pileOf(k))labelItem(k)}
+ if(d===1){
+ if(pileOf('bench'))labelItem('bench')
+ if(pileOf('b'))labelItem('b')
+ else mark('table',game.fold?'Open leaf':'Fold leaf','',project(a.x+(game.fold?0:48),76,a.z+20))
+ if(!checkG.p.ok){
+ let k=checkG.p.blocker
+ if(game.fold&&k==='table')k='cart'
+ if(k!=='table'&&k!=='bench'){if(pileOf(k))labelItem(k);else mark(k,'Slide','lit')}
+ }
+ }
+ if(d===2){
+ if(!game.returned){let k=N.has(game,'mat');mark(k,pileOf(k)==='mat'?'Give cable':'Cable below','lit')}
+ if(pileOf('chair'))labelItem('chair')
+ else if(!N.seat(game))mark('chair','Roll chair','lit')
+ if(!N.seat(game))mark('seat','Lou','goal',project(110,10,122))
+ }
+ }
+ let signature=JSON.stringify(labels)
+ if(signature===painted)return
+ painted=signature;wrap.innerHTML=''
+ let drawn=[]
+ for(let m of labels){
+ let b=document.createElement('button');b.className='move '+m.mode;b.textContent=m.text;b.dataset.spot=m.k
+ b.onpointerdown=downG;b.onclick=e=>{if(!e.detail)tapG(m.k,true)}
+ wrap.appendChild(b)
+ let w=b.offsetWidth,h=b.offsetHeight,x=clamp(m.x,w/2+3,width-w/2-3),y=clamp(m.y-2,50+h,height-40)
+ let best=Infinity,px=x,py=y
+ // Keep touch targets apart while the pointer stays on its object.
+ for(let row of [0,1,-1,2,-2,3,-3])for(let shift of [0,1,-1,2,-2,3,-3,4,-4,5,-5]){
+ let u=clamp(x+shift*10,w/2+3,width-w/2-3),v=clamp(y+row*(h+5),h+49,height-39)
+ let cost=Math.hypot(u-x,(v-y)*1.36)
+ for(let q of drawn)if(Math.abs(q.x-u)<(q.w+w)/2+3&&Math.abs(q.y-v)<h+4)cost+=10000
+ if(cost<best){px=u;py=v;best=cost}
+ }
+ x=px;y=py
+ drawn.push({x,y,w});b.style.left=x+'px';b.style.top=y+'px'
+ b.style.setProperty('--arrow',clamp(m.x-x,-w/2+10,w/2-10)+'px')
+ if(Math.abs(y-m.y)>12||Math.abs(x-m.x)>w/2-5){
+ b.classList.add('point')
+ let line=document.createElementNS('http://www.w3.org/2000/svg','svg')
+ line.setAttribute('width',width);line.setAttribute('height',height)
+ line.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:0'
+ line.innerHTML='<path stroke="#162f2b" stroke-width="2" d="M'+x+' '+(y-h/2)+' L'+m.x+' '+m.y+'"/><circle fill="#162f2b" stroke="#fff" cx="'+m.x+'" cy="'+m.y+'" r="3"/>'
+ wrap.prepend(line)
+ }
+ }}
+function hitG(e){
+ let pt=cast(e)
+ let rayhit=ray.intersectObjects([...Object.values(meshes),...Object.values(objects)],true)[0]
+ if(!rayhit)return {k:null,pt}
+ let g=rayhit.object.parent,k=g.userData.k||rayhit.object.userData.k
+ if(k==='table'&&rayhit.point.y>64)k=rayhit.point.x<game.L.table.x?'a':'b'
+ return {k,pt,item:g.userData.name}
+}
+function selectG(k){
+ if(!pileOf(k))return
+ if(['print','crate'].includes(pileOf(k)))return sayNo(pileOf(k)==='print'?'Ink is still wet':'The delivered crate stays put')
+ if(!game.left)return sayNo('Out of moves · Undo or rewind')
+ selection=k;focusG=k;testMark=null;tickG(400,.05,530);footG();adorn()
+}
+function tapG(k,label){
+ if(busy||game.day===3)return
+ if(selection){
+ if(!k||selection===k)return deselect()
+ if(!slotName[k])return sayNo('Choose a gold landing')
+ return submit({op:'drop',k:selection,to:k})
+ }
+ if(k==='seat')return glideSeat()
+ if(label&&game.day===1&&k==='table')return submit({op:'fold'})
+ if(label&&game.day===2&&k===N.has(game,'mat')&&!game.returned)return cableG()
+ if(label&&game.day===2&&k==='chair'&&!pileOf('chair'))return glideSeat()
+ if(lockedSlide||!k)return deselect()
+ if(pileOf(k))return selectG(k)
+ if(N.slides.includes(N.parent(k))){lockedSlide=N.parent(k);focusG=lockedSlide;footG();adorn()}
+ else showWhy(k)
+}
+function downG(e){
+ if(busy||game.day===3||gDrag||e.button!==0)return
+ let h=hitG(e),key=e.currentTarget.dataset.spot,k=key||h.k
+ let sliding=lockedSlide||N.parent(k)
+ let load=!lockedSlide&&(!key||!['seat','table'].includes(k))&&pileOf(k)&&!['print','crate'].includes(pileOf(k))&&(key||h.item)
+
+ if(selection&&key&&key!==selection)load=false
+ let pick=selection||(load?k:null)
+ let piece=pick?null:N.slides.includes(sliding)?sliding:null
+ let start=piece?game.L[piece]:null
+ canvas.setPointerCapture(e.pointerId)
+ gDrag={id:e.pointerId,x:e.clientX,y:e.clientY,pt:h.pt,k,label:!!key,pick,piece,start,via:[],last:start,moved:false,yaw,pitch}
+ focusG=null;testMark=null
+}
+function moveG(e){
+ let g=gDrag;if(!g||g.id!==e.pointerId)return
+ let dx=e.clientX-g.x,dy=e.clientY-g.y
+ if(!g.moved&&Math.hypot(dx,dy)<6)return
+ g.moved=true
+ if(g.pick){
+ let name=pileOf(g.pick),obj=meshes[name]
+ if(!obj)return
+ obj.visible=false
+ let h=hitG(e)
+ // Pick the receiving furniture underneath the lifted load.
+ let hitList=ray.intersectObjects([...Object.values(meshes).filter(v=>v!==obj),...Object.values(objects)],true)
+ let first=hitList[0],key=first?.object.parent.userData.k||first?.object.userData.k
+ if(key==='table')key=first.point.x<game.L.table.x?'a':'b'
+ obj.visible=true
+ let v=ray.ray.intersectPlane(new T.Plane(new V(0,1,0),-125),new V())
+ obj.position.set(v.x,125-obj.userData.y,v.z)
+ g.to=key;g.err=key?N.legal(game,g.pick,key):'Set it on furniture'
+ g.target=key?groupAt(key):null
+ announce(g.err||nameOf(name)+' → '+slotName[key],g.err?'ouch':'yes')
+ render();return
+ }
+ if(g.piece){
+ let diff=cast(e).sub(g.pt),x=Math.round((g.start.x+diff.x)/5)*5,z=Math.round((g.start.z+diff.z)/5)*5
+ if(g.piece==='chair'&&game.day===2&&Math.hypot(x-109,z-120)<38){x=90;z=120}
+ let pt={x,z},err=N.clear(game,g.piece,g.last,pt),b=N.rects(game,g.piece)
+ g.target={...b,x:b.x+x-g.start.x,z};g.err=err
+ if(!err&&(x!==g.last.x||z!==g.last.z)){
+ g.via.push(pt);g.last=pt
+ objects[g.piece].position.set(x,0,z)
+ for(let n in meshes){let k=meshes[n].userData.k
+ if(N.parent(k)!==g.piece)continue
+ let a=groupAt(k);meshes[n].position.set(a.x+x-g.start.x,0,a.z+z-g.start.z)}
+ }
+ announce(err?'Blocked · '+err:'Release to park the '+g.start.n.toLowerCase(),err?'ouch':'yes')
+ render();return
+ }
+ if(plan||zoom>1.2){let delta=cast(e).sub(g.pt);panX=clamp(panX-delta.x,-215,215);panZ=clamp(panZ-delta.z,-215,215)}
+ else{yaw=g.yaw-dx*.007;pitch=clamp(g.pitch+dy*.005,.42,1.45)}
+ camera()
+}
+function upG(e){
+ let g=gDrag;if(!g||g.id!==e.pointerId)return;gDrag=null;absorbTap(e)
+ if(!g.moved)return tapG(g.k,g.label)
+ if(!g.pick&&!g.piece){adorn();return}
+ if(g.err||!game.left){
+ syncG();sayNo(g.err||'Out of moves · Undo or rewind');return
+ }
+ if(g.pick){submit({op:'drop',k:g.pick,to:g.to});return}
+ if(g.via.length)submit({op:'slide',k:g.piece,via:g.via})
+ else syncG()
+}
+function abortG(){gDrag=null;syncG()}
+function sayNo(txt,k){if(k)focusG=k;announce(txt,'ouch');adorn();tickG(128,.11,58,true)}
+function cableG(){
+ if(game.returned)return announce('Lou has the cable.','yes')
+ let k=N.has(game,'mat')
+ if(pileOf(k)!=='mat'){selectG(k);announce('The cable is under '+nameOf(pileOf(k)),'ouch');return}
+ submit({op:'give'})
+}
+function glideSeat(){
+ if(N.seat(game))return
+ if(pileOf('chair'))return selectG('chair')
+ let b=game.L.chair
+ for(let via of [[{x:90,z:120}],[{x:80,z:b.z},{x:80,z:120}],[{x:90,z:b.z},{x:90,z:120}]]){
+ let a={op:'slide',k:'chair',via}
+ if(!N.step(game,a).err)return submit(a)
+ }
+ sayNo('Drag the chair around the obstruction','chair')
+}
+function insideG(k){
+ let a=game.stacks[k].slice().reverse()
+ panel(slotName[k],'<p>Top layer first. You can pick up the exposed bundle in one move.</p>'+a.map((v,i)=>'<button class="entry" onclick="document.getElementById(\'panel\').close()">'+nameOf(v)+'<span>'+(i?'Under '+nameOf(a[i-1]):'In your hand')+(v==='mat'&&!game.returned?' · shutter, driver, washer and Lou’s cable':'')+'</span></button>').join('')+'<p>For individual screws, letters and layer-by-layer sorting, open Free play. Each mode keeps its own save.</p>')
+}
+function animateG(ms,frameFn,done){
+ busy=true;let id=++tokenG,t0=performance.now()
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches)ms=1
+ function loop(ti){
+  if(id!==tokenG)return
+  let t=clamp((ti-t0)/ms,0,1)
+  frameFn(t,t*t*(3-2*t));render()
+  if(t<1)requestAnimationFrame(loop)
+  else{busy=false;done()}
+ }
+ loop(t0)
+}
+function tryG(){
+ if(busy||gDrag)return
+ if(game.day===3){if(chapter===2)return menuG();return loadBook(chapter+1)}
+ if(!game.left&&!checkG.ok)return restart(game.day)
+ if(checkG.ok)return submit({op:'next'})
+ let f=checkG.fail[0]
+ if(!game.day)return sheetG(false)
+ if(game.day===1&&!checkG.p.ok)return transit(false)
+ showWhy(f.k)
+}
+function sheetG(pass,done){
+ let b=game.L.table
+ begin(b.x,b.z);artPrint(0,146)
+ let g=finishGroup(),rise=0
+ for(let k of ['a','b'])rise=Math.max(rise,N.heightAt(game,k))
+ announce(pass?'The drawing fits. Leave it here to dry.':'The paper catches on '+nameOf(pileOf('a')||pileOf('b'))+'.',pass?'yes':'ouch')
+ tickG(255,.24,90,true)
+ animateG(pass?940:720,(t,u)=>{
+ g.scale.x=.05+.95*Math.min(1,u*2.1)
+ g.scale.z=.15+1.45*Math.min(1,u*2.1)
+ g.position.y=77+rise+32*(1-Math.min(1,2*u))
+ if(!pass)g.rotation.z=Math.sin(Math.PI*t)*.12*(pileOf('a')?-1:1)
+ if(pass&&t>.72){g.scale.x=1-(t-.72)*1.96;g.position.x=b.x-(t-.72)*142;g.scale.z=1.6-(t-.72)*2.13}
+ },()=>{dispose(g);if(pass)done();else showWhy(checkG.fail[0].k)})
+}
+function transit(pass,done){
+ let r=checkG.p,g=props[0],nodes=r.nodes,lim=r.ok?nodes.length-1:Math.max(0,r.fail-1)
+ let b=groupAt('bench')
+ announce(pass?'Through the door…':'Trying the narrowest point…')
+ tickG(125,.4,60,true)
+ animateG(520+lim*10,(t,u)=>{
+ let a=Math.min(1,t/.8)*lim,i=Math.floor(a),v=nodes[i],w=nodes[Math.min(lim,i+1)],j=pass?Math.max(0,(t-.8)*5):0
+ let X=v.x+(w.x-v.x)*(a-i),Z=v.z+(w.z-v.z)*(a-i)
+ g.position.set(X+(b.x-X)*j,Math.min(1,t*7)*57+j*33,Z+(b.z-Z)*j)
+ },()=>{if(pass)done();else{let k=r.blocker;g.position.set(160,0,391);showWhy(k);render()}})
+}
+function submit(a){
+ if(gDrag||busy)return
+ let r=N.step(game,a)
+ if(r.err){syncG();sayNo(r.err);return}
+ let old=game,prev=old.day
+ unpick()
+ let commit=()=>{
+ game=r.s
+ if(a.op==='next'){zoom=1;panX=panZ=0;plan=false;$('topView').textContent='Plan';yaw=.23;pitch=.91}
+ syncG();tickG(202,.086,80,true)
+ if(a.op==='next'&&game.day===3)celebrate()
+ }
+ if(a.op==='drop'){
+ let o=meshes[pileOf(a.k)],from=o.position.clone(),dest=groupAt(a.to),to=new V(dest.x,dest.y+N.heightAt(old,a.to)-o.userData.y,dest.z)
+ let rot=o.rotation.y,angle=N.stock[pileOf(a.k)][1]>dest.w?Math.PI/2:0
+ animateG(245,(t,u)=>{o.position.lerpVectors(from,to,u);o.position.y+=Math.sin(t*Math.PI)*49;o.rotation.y=rot+(angle-rot)*u},commit)
+ }else if(a.op==='slide'){
+ let b=old.L[a.k],q=r.s.L[a.k],g=objects[a.k]
+ if(g.position.x===q.x&&g.position.z===q.z)commit()
+ else animateG(320,(_,u)=>{g.position.x=b.x+(q.x-b.x)*u;g.position.z=b.z+(q.z-b.z)*u},commit)
+ }else if(a.op==='fold'){
+ let b=old.L.table
+ if(!old.fold){dispose(objects.table);furniture('table',{mode:3,alt:true,L:old.L})}
+ // Lift out the two support feet and rotate the top about its long edge.
+ let o=objects.table
+ for(let mesh of o.children)if(mesh.isInstancedMesh){
+ let m=new T.Matrix4()
+ for(let j=0;j<mesh.count;j++){mesh.getMatrixAt(j,m);if(m.elements[12]===4&&m.elements[13]===37||m.elements[12]===8&&m.elements[13]===9)mesh.setMatrixAt(j,new T.Matrix4().makeScale(0,0,0))}
+ mesh.instanceMatrix.needsUpdate=true
+ }
+ begin(b.x,b.z);box(40,0,0,79,5,90,wood);let leaf=finishGroup();leaf.position.y=73
+ tickG(180,.26,450,true)
+ animateG(360,(_,u)=>{leaf.rotation.z=-(old.fold?1-u:u)*Math.PI/2;leaf.scale.x=1-.135*(old.fold?1-u:u)},()=>{dispose(leaf);commit()})
+ }else if(a.op==='next'&&prev===0)sheetG(true,commit)
+ else if(a.op==='next'&&prev===1)transit(true,commit)
+ else if(a.op==='give'){
+ let b=groupAt(N.has(old,'mat')),c=old.L.chair
+ begin(b.x,b.z);ring(0,0,0,22,ink);box(9,1,6,8,4,6,red);let w=finishGroup()
+ dispose(meshes.mat);modelG('mat',N.has(old,'mat'),0)
+ animateG(440,(t,u)=>w.position.set(b.x+(160-b.x)*u,b.y+13+Math.sin(Math.PI*t)*59,b.z+(410-b.z)*u),()=>{dispose(w);commit()})
+ }else commit()
+}
+function celebrate(){
+ let g=props[0],init=g.position.clone()
+ let p=game.L.chair
+ tickG(280,.25,520,true)
+ animateG(1080,(t,u)=>{
+ let end=Math.min(1,t*2.5)
+ g.position.y=(1-end)*26
+ g.rotation.y=.13*Math.sin(t*Math.PI)
+ let [x,y]=project(p.x,151,p.z)
+ testMark=Array.from({length:12},(_,j)=>{
+ let theta=j*2.4,r=18+u*100
+ return '<circle cx="'+(x+Math.cos(theta)*r)+'" cy="'+(y+Math.sin(theta)*r+u*u*68)+'" r="'+(1-u)*5+'" fill="'+['#f65425','#247665','#efae28'][j%3]+'"/>'}).join('')
+ },()=>{testMark=null;render()})
+}
+function causeFor(k){
+ let j=game.past[pileOf(k)]??game.past[k]
+ if(j==null&&pileOf(k)==='pack')j=game.past.pack
+ return j
+}
+function showWhy(k){
+ focusG=k
+ let j=causeFor(k),prior=game.story[j]
+ let f=checkG.fail.find(e=>e.k===k)
+ let text=f?.msg||slotName[k]||game.L[k]?.n
+ if(prior)text+=' · Night '+(prior.day+1)+' · '+prior.msg
+ announce(text,f?'ouch':'');adorn()
+ if(prior){
+ let b=$('ticker');b.style.pointerEvents='auto';b.style.cursor='pointer'
+ b.onclick=()=>{if(focusG===k)timeG(j)}
+ }
+ if(f)tickG(128,.13,60,true)
+}
+function helpG(){
+ let d=game.day,mat=N.has(game,'mat'),fail=checkG.fail[0],j=fail?causeFor(fail.k):null
+ let n=d===0?'A pile can cover a smaller one. The repair needs an empty surface, so give it a home before you stack anything else. The bench must take a crate tomorrow.':d===1?'Fold an empty right leaf to make the table narrower. If the crate still sticks, slide the cart toward the right wall. The courier leaves packing at the closest landing that fits.':('The cable is on the '+slotName[mat].toLowerCase()+'. '+(pileOf(mat)!=='mat'?'Lift the top layer first. Try opening the leaf.':'Hand it to Lou before covering the repair.')+' An empty chair can roll to the dashed spot.')
+ panel('A way through','<h3>'+dayTitles[d]+'</h3><p>'+n+'</p><p>Tap a pile, then a gold destination. A drag does the same thing. To slide loaded furniture, drag its legs or tap the load and choose Slide. Furniture stays upright and cannot cross a door swing.</p><p>One lift, one slide, one fold or one handoff costs a move. Look around and undo for free. Moves reset each evening.</p>'+(j!=null?'<button class="entry" data-trace="'+j+'">Trace obstruction · '+game.story[j].msg+'</button>':'')+'<div class="choice"><button id="demo">Show a solution</button><button id="again">Retry evening</button></div>')
+ $('again').onclick=()=>restart(d);$('demo').onclick=demoG
+ let b=$('body').querySelector('[data-trace]');if(b)b.onclick=()=>timeG(j)
+}
+function rewind(i){
+ if(busy||gDrag)return
+ $('panel').close();unpick();game=N.replay(chapter,game.story.slice(0,Math.max(0,i)).map(q=>q.action));syncG()
+}
+function restart(d){
+ let idx=game.story.findIndex(m=>m.day>=d)
+ rewind(idx<0?game.story.length:idx)
+}
+function timeG(mark){
+ if(busy||gDrag)return
+ let rows=game.story.map((q,i)=>'<button class="entry '+(i===mark?'active':'')+'" data-back="'+i+'"><span>Night '+(q.day+1)+' · '+(q.action.op==='next'?'promise kept':'move')+'</span>'+q.msg+'</button>').reverse().join('')
+ panel('Yesterday','<p>Choose a move to go back to the instant before it. This replaces what came after it.</p><div class="choice"><button id="retry">Retry night</button><button id="startover">Start over</button></div>'+rows)
+ $('retry').onclick=()=>restart(Math.min(2,game.day));$('startover').onclick=()=>restart(0)
+ for(let b of $('body').querySelectorAll('[data-back]'))b.onclick=()=>rewind(+b.dataset.back)
+ if(mark!=null)$('body').querySelector('.active')?.scrollIntoView({block:'center'})
+}
+function menuG(){
+ if(busy||gDrag)return
+ panel('Three evenings','<p>Keep a promise each night. Everything you set down stays there. Different starting piles change what you can get away with.</p>'+N.episodes.map((e,i)=>'<button data-story="'+i+'" class="entry '+(chapter===i?'active':'')+'">0'+(i+1)+' · '+e.name+'<span>'+['The first visit','Less shelf space','The widest delivery'][i]+' · '+e.budget.join(' / ')+' moves'+(books['won'+i]?' · Finished':'')+'</span></button>').join('')+'<div class="choice"><button id="soundG">Sound '+(quiet?'off':'on')+'</button><button id="resetG">Restart story</button></div><p>Free play opens the original thirty-day workshop with all six table studies, pile inspection and migration trails. Progress here is saved on this device.</p>')
+ for(let b of $('body').querySelectorAll('[data-story]'))b.onclick=()=>loadBook(+b.dataset.story)
+ $('resetG').onclick=()=>restart(0);$('soundG').onclick=()=>{quiet=!quiet;saveG();tickG();menuG()}
+}
+function loadBook(c){
+ $('panel').close();chapter=c;unpick();game=N.replay(c,books[c]||[]);zoom=1;plan=false;panX=panZ=0;yaw=.23;pitch=.91;$('topView').textContent='Plan';syncG()
+}
+{
+let put=(k,to)=>({op:'drop',k,to}),act=op=>({op}),slide=(k,...a)=>({op:'slide',k,via:a.map(([x,z])=>({x,z}))})
+let go=act('next'),give=act('give'),fold=act('fold'),seat=slide('chair',[85,120])
+let runs=[
+[put('a','cart'),put('b','desk'),go,fold,go,give,put('chair','cart'),seat,go],
+[put('a','bench'),put('b','chair'),go,put('bench','cart'),fold,go,give,put('chair','cart'),put('chair','shelf'),seat,go],
+[put('a','shelf'),put('a','bench'),put('b','store'),go,put('cart','desk'),put('bench','cart'),fold,go,fold,put('cart','b'),give,put('chair','cart'),go],
+[put('a','desk'),put('a','shelf'),put('cart','bench'),put('b','cart'),go,fold,slide('cart',[400,355]),put('bench','store'),go,fold,put('cart','b'),give,put('chair','cart'),seat,go]]
+window.demoG=function(){
+ let path=runs[chapter===0?0:chapter+1]
+ let s=N.replay(chapter,path)
+ let text=s.story.map(o=>'<div class="scoreline"><small>0'+(o.day+1)+'</small><b>'+o.msg+(o.action.k==='cart'&&o.action.op==='slide'?' to the front right corner':'')+'</b></div>').join('')
+ panel('One solution','<p>From a fresh room. This example leaves your room untouched.</p>'+text+'<button class="outline" id="resetFrom">Try from the start</button>')
+ $('resetFrom').onclick=()=>restart(0)
+}
+}
+
+frame();boot();new ResizeObserver(size).observe(stage)</script></body></html>
