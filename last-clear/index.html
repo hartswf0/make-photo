@@ -121,19 +121,47 @@ h1{white-space:nowrap}#msg{white-space:normal;line-height:1.2}header{padding-inl
 #gameFoot #foresight{display:block;width:100%;text-align:left;font-weight:400;color:var(--ink);opacity:1;border-radius:0}
 #gameFoot #foresight:enabled b{text-decoration:underline;text-underline-offset:2px}
 @media(prefers-reduced-motion:reduce){#stage #board .move{animation:none}}
+#pil button{border:1px solid var(--line);min-height:44px;white-space:normal}
+#pil input{width:100%;background:#fffdf7;border:1px solid #a5afa2;border-radius:12px;font-size:16px;padding:12px;margin:12px 0 4px}
+#pil .prow,#pil .plist{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:7px 0}
+#pil .plist{padding:5px 9px;text-align:left;width:100%;background:#fffdf6;min-height:59px}
+#pil .plist span{flex:1}
+#pil .plist strong{font:700 14px monospace}
+#pil em{display:block;font:normal 12px/1.35 Arial;color:#48625b;margin-top:2px}
+#pil svg{width:44px;height:44px;display:block;filter:drop-shadow(0 3px 1px #1e2f2533)}
+#pil .pcover{padding:15px;background:#e3e8d9;border-radius:13px;text-align:center}
+#pil .pcover h3{font:normal 28px/1.1 Georgia;letter-spacing:-1px;margin:5px 0 0}
+#pil .pcover svg{width:100px;height:96px;margin:auto}
+#pil .pgrid,#pil .pdest,#pil .ptray{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:6px 0 12px}
+#pil .pgrid button,#pil .pdest button{padding:4px}
+#pil .pdest{grid-template-columns:repeat(2,1fr)}
+#pil .pwhole{width:100%;background:var(--ink);color:white;margin:6px 0}
+#pil .pnote,#pil [role=status]:not(:empty){background:#ffe4b2;color:#763819;border-radius:9px;padding:9px}
+#pil .ptray{grid-template-columns:repeat(5,1fr);background:#637364;border-radius:12px;padding:6px}
+#pil .ptray button{display:grid;justify-items:center;background:#eeecdd;box-shadow:inset 0 4px 3px #4c503637;padding:0 0 3px;font:11px monospace;min-width:0;border-radius:6px}
+#pil .ptray svg{width:100%;height:39px}
+#pil .ptray button:active,#pil .plist:active{background:#ffde8f}
+@media (prefers-reduced-motion:no-preference){#pil .pcover svg{animation:pil-lift .25s ease-out}}
+@keyframes pil-lift{from{transform:scale(.6) rotate(18deg)}to{transform:none}}
+#routesG.on,#gameHead #findG{background:#ffda80;color:#182c26}
+#clue{max-width:calc(100% - 220px);top:14px}
+.twins{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#stepPair{accent-color:#e65019;min-height:45px}
+@media(max-width:375px){#cameraG{right:4px}#cameraG button{padding:0 8px}#clue{left:6px;max-width:32%;letter-spacing:0}}
+#stage #board #routesG.on{color:white!important;-webkit-text-fill-color:white;background:#153e37}
 </style></head><body>
 <main>
 <header id="labHead"><a class="playLink" href="?play">Play</a><h1>Set Down<i></i></h1><div class="line"><button id="undo" disabled>Undo</button><button id="list">Items</button><button class="fill" id="compare">Compare</button></div></header>
 <header id="gameHead" class="game">
 <h1>Set Down<i></i></h1>
-<div class="line"><button id="chapters">Stories</button><a href="?lab" title="Open the thirty-day simulation">Free play</a></div>
+<div class="line"><button id="chapters">Stories</button><button id="findG">Find</button></div>
 </header>
 <section id="stage">
 <canvas id="room" aria-label="Workshop in 3D. Drag furniture to slide. Drag empty floor to orbit."></canvas>
 <div class="game" id="board">
 <svg id="mapG" aria-hidden="true"></svg>
 <div id="hotspots"></div>
-<div id="cameraG"><button id="topView">Plan</button><button aria-label="Zoom out" id="zout">−</button><button aria-label="Zoom in" id="zin">+</button></div>
+<div id="cameraG"><button id="routesG">Paths</button><button id="topView">Plan</button><button aria-label="Zoom out" id="zout">−</button><button aria-label="Zoom in" id="zin">+</button></div>
 <div id="clue"></div><div id="ticker" role="status"></div>
 </div>
 <svg id="lines" aria-hidden="true"></svg><div id="tags"></div><div id="markers"></div><div id="tools"><button id="plan">Plan</button><button id="test">Fit sheet</button><button id="pins">Piles</button></div>
@@ -698,13 +726,14 @@ function furniture(k,S){
  for(let j of [-32,32])box(0,76,j,6,1,10,ink)
  }
  if(m===2){box(-40,47,0,70,4,83,sea);for(let x of [-71,-8])box(x,55,0,3,15,83,dark)}
- if(m===4){box(27,45,10,40,3,47,ink);box(27,51,10,34,9,38,red)}
- if(m===4&&S.alt)for(let s of [-1,1])box(-56+s*9,86,23,26,2,38,red,0,0,-s*.81)
- if(m===4&&!S.alt){
+ if(S.story&&[1,4,5].includes(m)){box(-40,54,29,53,3,26,red);for(let j of [-1,1])box(-40+j*26,60,29,2,12,26,red);for(let i=0;i<=(m===4?4:1);i++)box(-40,60,17+i*(m===4?6:24),51,m===4?12:7,1.2,m===5?sea:red)}
+ if(!S.story&&m===4){box(27,45,10,40,3,47,ink);box(27,51,10,34,9,38,red)}
+ if(!S.story&&m===4&&S.alt)for(let s of [-1,1])box(-56+s*9,86,23,26,2,38,red,0,0,-s*.81)
+ if(!S.story&&m===4&&!S.alt){
  box(-56,76.5,23,34,1,38,red)
  for(let i=0;i<=5;i++)box(-56,83,42-i*7,34,14,.6,red)
  }
- if(m===1||m===5){let q=zones(S)[1],a=m===1?10:5
+ if(!S.story&&(m===1||m===5)){let q=zones(S)[1],a=m===1?10:5
  box(q.x,76.65,q.z,q.w,1.3,q.h,0xb63617)
  for(let s of [-1,1]){box(q.x+s*(q.w/2+.6),76+a/2,q.z,1.2,a,q.h+2,red);box(q.x,76+a/2,q.z+s*(q.h/2+.6),q.w,a,1.2,red)}}
  for(let j=0;j<24;j++)box(-76+j*3,76.13,43.5,.35,.2,j%5?1.6:3,edge)
@@ -1378,9 +1407,9 @@ function start(ch=0){
  if(ch===1){L.cart.x=335;L.cart.z=237;L.chair.z=120;L.chair.x=90}
  if(ch===2){L.cart.x=314;L.cart.z=311;L.chair.z=230;L.table.z=215}
  let stacks={};for(let k in spot)stacks[k]=[...(episodes[ch].at[k]||[])]
- return {ch,L,stacks,day:0,left:episodes[ch].budget[0],fold:false,returned:false,story:[],past:{},slips:[]}
+ return Piles.start({ch,L,stacks,day:0,left:episodes[ch].budget[0],fold:false,returned:false,story:[],past:{},slips:[]})
 }
-function parent(k){return k==='a'||k==='b'?'table':k}
+function parent(k){return k==='a'||k==='b'||k==='rack'?'table':k}
 function rects(s,k){
  let p=s.L[parent(k)],r={...p}
  if(k==='table'&&s.fold){r.x-=37;r.w=86}
@@ -1388,6 +1417,7 @@ function rects(s,k){
  return r
 }
 function pad(s,k){
+ if(k==="rack")return Month.pad(s,k)
  let b=rects(s,k)
  if(k==='desk'){b.x+=27;b.w=81;b.h=50;b.z+=5}
  if(k==='bench'){b.x-=12;b.w=122;b.h=53;b.z+=4}
@@ -1399,11 +1429,14 @@ function top(s,k){return s.stacks[k]?.at(-1)}
 function has(s,item){return Object.keys(spot).find(k=>s.stacks[k].includes(item))}
 function heightAt(s,k){return s.stacks[k].reduce((a,n)=>a+stock[n][3],0)}
 function legal(s,from,to){
+ if(!spot[to]||!s.month&&to==='rack')return 'Choose a surface'
  let item=top(s,from),dest=pad(s,to)
+ if(Piles.block(s,to)||spot[from]&&Piles.block(s,from))return 'Move the loose pieces first'
  if(!item||item==='crate'||item==='print')return 'That stays in place'
  if(to===from)return 'Choose another surface'
  if(to==='b'&&s.fold)return 'The leaf is folded'
  if(['print','crate'].includes(top(s,to)))return 'Keep the '+stock[top(s,to)][0].toLowerCase()+' clear'
+ if(s.month){let why=Month.illegal(s,from,to);if(why||to==='rack')return why}
  if(s.stacks[to].length>=2)return 'Two layers already'
  let [n,w,h,y]=stock[item]
  if(!(w<=dest.w&&h<=dest.h||h<=dest.w&&w<=dest.h))return n+' won’t fit on the '+spot[to].toLowerCase()
@@ -1413,7 +1446,7 @@ function legal(s,from,to){
  return ''
 }
 const door=rect(160,373,102,94)
-const slides=['chair','cart','table','shelf','store']
+const slides=['desk','chair','cart','table','shelf','store']
 function clash(s,k,p){
  if(p.x-p.w/2<0||p.x+p.w/2>460||p.z-p.h/2<0||p.z+p.h/2>420)return 'Wall'
  if(hit(p,door))return 'Door swing'
@@ -1429,7 +1462,8 @@ function clear(s,k,a,b){
  return ''
 }
 function hinge(s){
- if(!s.fold&&s.stacks.b.length)return 'Empty the leaf before folding'
+ if(s.month&&s.month.design!==3)return 'Fit the hinged leaf first'
+ if(!s.fold&&(s.stacks.b.length||Piles.block(s,'b')))return 'Empty the leaf before folding'
  if(s.fold){let e=clash(s,'table',s.L.table);if(e)return e+' blocks the leaf'}
  return ''
 }
@@ -1460,33 +1494,47 @@ function path(s){
  let fail=nodes.findIndex(v=>v.mask),blocker=fail<0?'':ids.find((k,j)=>nodes[fail].mask&(1<<j))
  return {nodes,fail,blocker,ok:fail<0,w,h}
 }
-function overflow(s){
+function landings(s){
  // The courier sets packing down on the nearest usable surface at the door.
  let fake={...s,stacks:{...s.stacks,entry:['pack']}}
  let room=['chair','cart','b','desk','shelf','store'].filter(k=>!legal(fake,'entry',k))
- return room.sort((a,b)=>{let dist=k=>Math.hypot(pad(s,k).x-160,pad(s,k).z-390);return dist(a)-dist(b)})[0]
+ return room.sort((a,b)=>{let dist=k=>Math.hypot(pad(s,k).x-160,pad(s,k).z-390);return dist(a)-dist(b)})
 }
-function seat(s){let a=s.L.chair,d=s.L.desk;return Math.abs(a.x-d.x)<=30&&a.z>=100&&a.z<=147}
+function overflow(s){let spots=landings(s);return spots.slice(0,2).includes(s.catchAt)?s.catchAt:spots[0]}
+function seat(s){let a=s.L.chair,d=s.L.desk;return Math.abs(a.x-d.x)<=30&&a.z>=d.z+62&&a.z<=d.z+109}
 function check(s){
+ if(s.month)return {fail:[],p:null,ok:Month.notes(s).ok}
  let fail=[],p=null,k=has(s,'mat')
  if(s.day===0){
- for(let b of ['a','b'])if(top(s,b))fail.push({k:b,msg:stock[top(s,b)][0]+' under the drawing'})
+ for(let b of ['a','b'])if(Piles.block(s,b))fail.push({k:b,msg:'Move the loose pieces'});else if(top(s,b))fail.push({k:b,msg:stock[top(s,b)][0]+' under the drawing'})
  if(s.fold)fail.push({k:'table',msg:'Open the leaf for the full sheet'})
  }else if(s.day===1){
- if(top(s,'bench'))fail.push({k:'bench',msg:stock[top(s,'bench')][0]+' on the bench'})
+ if(Piles.block(s,'bench'))fail.push({k:'bench',msg:'Move the loose pieces'});else if(top(s,'bench'))fail.push({k:'bench',msg:stock[top(s,'bench')][0]+' on the bench'})
  p=path(s);if(!p.ok)fail.push({k:p.blocker,msg:s.L[p.blocker].n+' blocks the crate'})
  if(!overflow(s))fail.push({k:'cart',msg:'Leave room for the packing'})
  }else{
  if(!s.returned)fail.push({k,msg:top(s,k)==='mat'?'Take Lou’s cable from the repair':stock[top(s,k)][0]+' over the cable'})
- if(top(s,'chair'))fail.push({k:'chair',msg:stock[top(s,'chair')][0]+' on the seat'})
+ if(Piles.block(s,'chair'))fail.push({k:'chair',msg:'Move the loose pieces'});else if(top(s,'chair'))fail.push({k:'chair',msg:stock[top(s,'chair')][0]+' on the seat'})
  if(!seat(s))fail.push({k:'chair',msg:'Roll the chair to the desk'})
  }
  return {ok:!fail.length,fail,p}
 }
 function step(state,a){
+ let r=advance(state,a)
+ if(r.s)Routes.record(state,r.s)
+ return r
+}
+function advance(state,a){
+ if(['month','dawn','care','design','habit','miss'].includes(a.op))return Month.step(state,a)
  let s=cp(state),key=a.k,msg,focus
  let err=''
- if(s.day===3)return {err:'Complete'}
+ if(s.day===3&&!s.month)return {err:'Complete'}
+ if(s.month&&a.op==='next')return {err:'Choose next day'}
+ if(a.op==='catch'){
+ if(s.day!==1||!landings(s).slice(0,2).includes(a.to))return {err:'Out of reach'}
+ s.catchAt=a.to;s.story.push({day:s.day,action:cp(a),msg:'Catch packing on '+spot[a.to]})
+ return {s}
+ }
  if(a.op==='next'){
  let q=check(s)
  if(!q.ok)return {err:q.fail[0].msg}
@@ -1500,7 +1548,9 @@ function step(state,a){
  s.slips.push({text:msg,spare:s.left});s.day++;s.left=episodes[s.ch].budget[s.day]||0
  }else{
  if(!s.left)return {err:'Out of moves. Undo or rewind.'}
- if(a.op==='drop'){
+ if(a.op==='part'||a.op==='sort'){
+ let v=Piles.step(s,a);if(v.err)return v;msg=v.msg;focus=v.focus
+ }else if(a.op==='drop'){
  if(!spot[key]||!spot[a.to])return {err:'Bad surface'}
  err=legal(s,key,a.to);if(err)return {err}
  focus=s.stacks[key].pop();s.stacks[a.to].push(focus)
@@ -1522,17 +1572,17 @@ function step(state,a){
  if(s.day!==2||s.returned||top(s,k)!=='mat')return {err:'Uncover the repair first'}
  s.returned=true;msg='Cable returned to Lou';focus='wire'
  }else return {err:'Unknown move'}
- s.left--
+ if(!s.month)s.left--
  }
  if(focus)s.past[focus]=s.story.length
- s.story.push({day:state.day,action:cp(a),msg})
+ s.story.push({day:s.month?s.month.d-1:state.day,action:cp(a),msg})
  return {s}
 }
 function replay(ch,actions){
  let s=start(ch)
  for(let a of actions){let r=step(s,a);if(r.err)throw Error(r.err);s=r.s}return s
 }
-return {start,step,check,replay,stock,spot,episodes,slides,rects,pad,top,has,legal,seat,hinge,clear,overflow,path,parent,heightAt}
+return {start,step,check,replay,stock,spot,episodes,slides,rects,pad,top,has,legal,seat,hinge,clear,landings,overflow,path,parent,heightAt}
 })()
 
 const paramsG=new URLSearchParams(location.search)
@@ -1556,6 +1606,9 @@ function boot(){
  canvas.onpointerup=upG
  canvas.onwheel=e=>{e.preventDefault();if(!busy&&!gDrag)scale(Math.exp(-e.deltaY*.001))}
  $('chapters').onclick=menuG
+ $('findG').onclick=()=>{if(!gDrag&&!busy){stopTime();Piles.open()}}
+ $('routesG').onclick=()=>{if(busy||gDrag)return;showRoutes=!showRoutes;$('routesG').classList.toggle('on',showRoutes);footG();adorn()}
+ $('panel').addEventListener('close',()=>{if(!busy&&!gDrag)adorn()})
  $('topView').onclick=()=>{if(busy||gDrag)return;plan=!plan;zoom=1;panX=panZ=0;$('topView').textContent=plan?'3D':'Plan';camera()}
  $('zout').onclick=()=>{if(!busy&&!gDrag)scale(.82)}
  $('zin').onclick=()=>{if(!busy&&!gDrag)scale(1.22)}
@@ -1593,13 +1646,13 @@ function posG(k,h=0){let b=pivot(k);return project(b.x,b.y+h,b.z)}
 function modelG(n,k,h){
  let b=groupAt(k);begin(b.x,b.z)
  let y=b.y+h
- if(n==='mat'){
+ if(Month.item(n)){postModel(Month.item(n),y,k)}else if(n==='mat'){
  box(0,y+1,0,58,2,38,dark)
  for(let j=-4;j<=4;j++)box(j*6,y+2.1,0,.28,.2,35,sea)
  cy(-10,y+4,0,31,4,ink);ring(-10,y+6,0,31,wood)
  for(let j=0;j<6;j++){let a=j*1.047;orb(-10+Math.cos(a)*8,y+6.3,Math.sin(a)*8,10,2,17,j%2?0xd58741:edge,0,-a+.52)}
  cy(-10,y+7,0,9,2,ink);ring(16,y+3,-10,9,mustard)
- if(!game.returned){for(let j=0;j<3;j++)ring(16,y+3.5+j*1.7,8,17+j*1.5,ink);box(23,y+7,13,7,5,6,red)}
+ if(!game.returned){for(let j=0;j<3;j++)ring(16,y+3.5+j*1.7,8,17+j*1.5,ink);box(23,y+7,13,7,5,6,red);for(let j of [9,16]){box(j,y+8,14,5,3,12,white);box(j,y+9,14,4,3,12,0xff6110)}}
  }else if(n==='crate'){
  crateArt(0,y,0,76,48)
  }else if(n==='pack'){
@@ -1663,23 +1716,26 @@ function lou(){
  for(let j of [-1,1]){orb(j*16,117,-4,6,9,6,0xae6544);box(j*7,117,-18,9,6,2,ink)}
  box(0,117,-17,19,2,2,ink)
  for(let j=0;j<3;j++)ring(18,69+j,-34,19,ink)
- box(25,72,-28,5,5,6,red)
+ box(25,72,-28,5,5,6,red);for(let j of [13,18])box(j,72,-27,3,3,8,0xff6510)
  return finishGroup('Lou')
 }
 function setScene(){
  for(let g of [...Object.values(objects),...Object.values(meshes),...props])dispose(g)
  meshes={};props=[]
- for(let k of ids)furniture(k,{mode:3,L:game.L,alt:game.fold})
+ for(let k of ids)furniture(k,{mode:game.month?.design??3,story:true,L:game.L,alt:game.fold})
  for(let k of Object.keys(slotName)){
  let h=0
  for(let item of game.stacks[k]){modelG(item,k,h);h+=N.stock[item][3]}
+ Piles.draw(game,k)
  }
- if(game.day===3)props.push(lou())
+ if(game.day===3&&!game.month)props.push(lou())
  if(game.day===1){
  begin(160,391);crateArt(0,0,0,76,48);props.push(finishGroup('delivery'))
  }
  sun.color.setHex([0xffedd3,0xfff1d0,0xffd497,0xffca83][game.day])
- sun.position.x=[505,650,110,70][game.day]
+ sun.position.x=game.month?480+Math.sin(game.month.d)*170:[505,650,110,70][game.day]
+ if(game.month)waitingArt()
+ if(game.month)sun.color.setHex(game.month.d%7===5?0xffcd91:0xffefdc)
 }
 function syncG(){
  checkG=N.check(game);setScene();saveG();footG();camera()
@@ -1696,6 +1752,12 @@ function packingNote(){
  return 'Packing on the '+slotName[k].toLowerCase()+(under==='mat'?' will bury Lou’s cable.':under?' will cover the '+nameOf(under).toLowerCase()+'.':k==='chair'?' will take Lou’s seat.':'. Lou visits next.')
 }
 function footG(){
+ updateFoot()
+ if(showRoutes&&!selection&&!lockedSlide)announce(Routes.detail(game))
+ if(showRoutes&&game.day!==1&&!selection&&!lockedSlide)$('clue').innerHTML='<span style="color:#a13415">Door</span> · <span style="color:#11694f">Desk</span><br>First reach'
+}
+function updateFoot(){
+ if(game.month)return monthFoot()
  let d=game.day,done=d===3,ok=checkG.ok,cap=ep().budget[d]||0,held=selection&&pileOf(selection),out=!done&&!game.left&&!ok
  $('which').textContent=done?'Story complete':'Evening 0'+(d+1)+' / 03'
  $('steps').innerHTML=done?'All settled':game.left+(game.left===1?' move ':' moves ')+Array.from({length:cap},(_,i)=>'<i class="'+(i<game.left?'':'spent')+'"></i>').join('')
@@ -1704,15 +1766,15 @@ function footG(){
  $('ask').textContent=words[d]
  $('foresight').innerHTML=[
  '<b>Tomorrow</b> · '+(pileOf('bench')?nameOf(pileOf('bench'))+' will block the crate.':'A crate needs the bench.')+' '+(pileOf('chair')?nameOf(pileOf('chair'))+' will need to move for Lou.':'Save Lou a seat.'),
- '<b>Next drop</b> · '+packingNote(),
+ '<b>Catch here?</b> · '+packingNote(),
  '<b>Yesterday ↶</b> · '+(game.slips[1]?.text||''),
  '<b>Kept promises</b> · '+game.slips.reduce((n,r)=>n+r.spare,0)+' unused moves. Tap Rewind to try another ending.'
  ][d]
  let memory=$('foresight')
- memory.disabled=d!==2
- memory.onclick=()=>{if(d===2&&!busy&&!gDrag)timeG(game.past.pack)}
+ memory.disabled=d!==2&&d!==1
+ memory.onclick=()=>{if(d===1&&!busy&&!gDrag)return catchG();if(d===2&&!busy&&!gDrag)timeG(game.past.pack)}
  $('tasks').innerHTML=''
- if(done){tasks('See my moves',timeG);tasks('Play again',()=>restart(0));announce('“I was hoping you’d have time.”','yes')}
+ if(done){tasks('Next story',()=>loadBook((chapter+1)%3));tasks('Compare',compareBranch);announce('“I was hoping you’d have time.”','yes')}
  else if(held||lockedSlide){
  if(lockedSlide)tasks('How to slide',helpG)
  if(held&&N.slides.includes(N.parent(selection)))tasks('Slide '+(selection==='cart'?'cart':game.L[N.parent(selection)].n.toLowerCase()),()=>{lockedSlide=N.parent(selection);selection=null;footG();adorn()})
@@ -1722,13 +1784,13 @@ function footG(){
  announce(held?(Object.keys(slotName).some(k=>!N.legal(game,selection,k))?'Tap a gold landing · '+nameOf(held):'No landing fits · Clear a space first'):'Drag the '+game.L[lockedSlide].n.toLowerCase()+' with its load')
  }else{
  if(d===0){
- for(let k of ['a','b'])tasks(pileOf(k)?nameOf(pileOf(k)):'Clear ✓',()=>{if(pileOf(k))selectG(k);else showWhy(k)},pileOf(k)?'':'ok')
+ for(let k of ['a','b'])tasks(Piles.block(game,k)?'Loose pieces':pileOf(k)?nameOf(pileOf(k)):'Clear ✓',()=>{if(pileOf(k)||Piles.block(game,k))selectG(k);else showWhy(k)},pileOf(k)||Piles.block(game,k)?'':'ok')
  }else if(d===1){
- tasks(pileOf('bench')?'Clear bench':'Bench ✓',()=>pileOf('bench')?selectG('bench'):showWhy('bench'),pileOf('bench')?'':'ok')
+ tasks(game.parts.book.includes('negative')?'Album ✓':'Portfolio',()=>Piles.open(N.has(game,'proof')));if(Piles.block(game,'bench'))tasks('Loose pieces',()=>Piles.open('bench'));else tasks(pileOf('bench')?'Clear bench':'Bench ✓',()=>pileOf('bench')?selectG('bench'):showWhy('bench'),pileOf('bench')?'':'ok')
  tasks(game.fold?'Open leaf':'Fold leaf',()=>submit({op:'fold'}),'key')
  }else{
  tasks(game.returned?'Cable ✓':pileOf(N.has(game,'mat'))==='mat'?'Give cable':'Find cable',()=>cableG(),game.returned?'ok':'key')
- tasks(pileOf('chair')?'Clear seat':N.seat(game)?'Seated ✓':'Roll chair',()=>{if(pileOf('chair'))selectG('chair');else if(!N.seat(game))glideSeat()},!pileOf('chair')&&N.seat(game)?'ok':'')
+ if(Piles.block(game,'chair'))tasks('Loose pieces',()=>Piles.open('chair'));else tasks(pileOf('chair')?'Clear seat':N.seat(game)?'Seated ✓':'Roll chair',()=>{if(pileOf('chair'))selectG('chair');else if(!N.seat(game))glideSeat()},!pileOf('chair')&&N.seat(game)?'ok':'')
  if(game.fold)tasks('Open leaf',()=>submit({op:'fold'}))
  }
  tasks('Hint',helpG)
@@ -1743,7 +1805,7 @@ function footG(){
  $('redoG').disabled=!!busy
  $('doG').disabled=!!busy
  $('doG').className=ok?'good':''
- $('doG').textContent=done?(chapter===2?'Stories':'Next story'):out?'Retry night':ok?['Lay drawing','Deliver crate','Let Lou in'][d]:['Test sheet','Try delivery','Check visit'][d]
+ $('doG').textContent=done?'Stay a month':out?'Retry night':ok?['Lay drawing','Deliver crate','Let Lou in'][d]:['Test sheet','Try delivery','Check visit'][d]
 }
 // The room is the control surface. Labels stay registered to world points.
 function poly(x,y,z,w,h,col,alpha=.2,dash=false){
@@ -1761,9 +1823,12 @@ function pathG(p){
 function adorn(){
  if(!game||!checkG)return
  let d=game.day,labels=[],svg='',a=game.L.table
+ if(game.month&&Month.notes(game).title==='Full sheet'&&checkG.ok)svg+=poly(a.x,77,a.z,148,73,'#0b845c',.38,true)
  if(d===0){svg+=poly(a.x,77,a.z,148,73,checkG.ok?'#0b845c':'#fffbd7',checkG.ok?.58:.24,true)}
- if(d===1){svg+=pathG(checkG.p);svg+=traceMark('bench',pileOf('bench')?'#e04b1f':'#137558')}
- if(d===2){svg+=poly(110,1,122,66,53,N.seat(game)?'#0a7758':'#fff6de',.6,true)}
+ if(d===1){svg+=traceMark('bench',pileOf('bench')?'#e04b1f':'#137558')}
+ if(d===2){svg+=poly(game.L.desk.x,1,game.L.desk.z+82,66,53,N.seat(game)?'#0a7758':'#fff6de',.6,true)}
+ svg+=Routes.svg(game,checkG,showRoutes)
+ if(showRoutes)svg+=reachSVG()
  if(focusG)svg+=traceMark(focusG,'#fe4924')
  if(gDrag?.moved&&gDrag.target){
  let q=gDrag.target;svg+=poly(q.x,q.y+3,q.z,q.w,q.h,gDrag.err?'#ed3610':'#10774c',.38)
@@ -1771,7 +1836,7 @@ function adorn(){
  if(testMark)svg+=testMark
  $('mapG').innerHTML=svg
  let wrap=$('hotspots')
- if(busy||gDrag?.moved||d===3){wrap.innerHTML='';painted='';return}
+ if(busy||gDrag?.moved||d===3&&!game.month){wrap.innerHTML='';painted='';return}
  let mark=(k,text,mode='',at=null,dh=4)=>{let [x,y]=at||posG(k,(game.stacks[k]?N.heightAt(game,k):0)+dh);labels.push({k,text,mode,x,y})}
  if(selection){
  for(let k in slotName)if(!N.legal(game,selection,k))mark(k,slotName[k],'goal')
@@ -1779,8 +1844,13 @@ function adorn(){
  }else if(lockedSlide){mark(lockedSlide,'Slide','goal')}
  else {
  let labelItem=k=>mark(k,nameOf(pileOf(k))+(game.stacks[k].length===2?' · 2':''),'lit')
- if(d===0){for(let k of ['a','b'])if(pileOf(k))labelItem(k)}
+ if(game.month){
+ let n=Month.notes(game),k=n.focus
+ if(!n.ok&&!game.month.done&&k&&slotName[k])mark(k,Piles.block(game,k)?'Loose pieces':pileOf(k)?nameOf(pileOf(k)):'Here','lit')
+ if(pileOf('rack')&&(n.ok||k!=='rack'))mark('rack','Holder · '+game.stacks.rack.length)
+ }else if(d===0){for(let k of ['a','b'])if(pileOf(k))labelItem(k);else if(Piles.block(game,k))mark(k,'Loose pieces','lit')}
  if(d===1){
+ if(showRoutes){let i=0;for(let k of N.landings(game).slice(0,2))mark('get:'+k,k===N.overflow(game)?'Catch ✓':'Catch here','goal',posG(k,N.heightAt(game,k)+8))}
  if(pileOf('bench'))labelItem('bench')
  if(pileOf('b'))labelItem('b')
  else mark('table',game.fold?'Open leaf':'Fold leaf','',project(a.x+(game.fold?0:48),76,a.z+20))
@@ -1794,7 +1864,7 @@ function adorn(){
  if(!game.returned){let k=N.has(game,'mat');mark(k,pileOf(k)==='mat'?'Give cable':'Cable below','lit')}
  if(pileOf('chair'))labelItem('chair')
  else if(!N.seat(game))mark('chair','Roll chair','lit')
- if(!N.seat(game))mark('seat','Lou','goal',project(110,10,122))
+ if(!N.seat(game))mark('seat','Lou','goal',project(game.L.desk.x,10,game.L.desk.z+82))
  }
  }
  let signature=JSON.stringify(labels)
@@ -1835,18 +1905,22 @@ function hitG(e){
  return {k,pt,item:g.userData.name}
 }
 function selectG(k){
+ if(Piles.block(game,k))return Piles.open(k)
+ Routes.track(pileOf(k))
  if(!pileOf(k))return
  if(['print','crate'].includes(pileOf(k)))return sayNo(pileOf(k)==='print'?'Ink is still wet':'The delivered crate stays put')
  if(!game.left)return sayNo('Out of moves · Undo or rewind')
  selection=k;focusG=k;testMark=null;tickG(400,.05,530);footG();adorn()
 }
 function tapG(k,label){
- if(busy||game.day===3)return
+ if(busy||game.day===3&&!game.month)return
  if(selection){
  if(!k||selection===k)return deselect()
  if(!slotName[k])return sayNo('Choose a gold landing')
  return submit({op:'drop',k:selection,to:k})
  }
+ if(k?.startsWith('get:'))return submit({op:'catch',to:k.slice(4)})
+ if(k&&slotName[k]&&Piles.block(game,k))return Piles.open(k)
  if(k==='seat')return glideSeat()
  if(label&&game.day===1&&k==='table')return submit({op:'fold'})
  if(label&&game.day===2&&k===N.has(game,'mat')&&!game.returned)return cableG()
@@ -1857,10 +1931,11 @@ function tapG(k,label){
  else showWhy(k)
 }
 function downG(e){
- if(busy||game.day===3||gDrag||e.button!==0)return
+ if(running){stopTime();return}
+ if(busy||game.day===3&&!game.month||gDrag||e.button!==0)return
  let h=hitG(e),key=e.currentTarget.dataset.spot,k=key||h.k
  let sliding=lockedSlide||N.parent(k)
- let load=!lockedSlide&&(!key||!['seat','table'].includes(k))&&pileOf(k)&&!['print','crate'].includes(pileOf(k))&&(key||h.item)
+ let load=!lockedSlide&&!(k&&slotName[k]&&Piles.block(game,k))&&(!key||!['seat','table'].includes(k))&&pileOf(k)&&!['print','crate'].includes(pileOf(k))&&(key||h.item)
 
  if(selection&&key&&key!==selection)load=false
  let pick=selection||(load?k:null)
@@ -1894,7 +1969,7 @@ function moveG(e){
  }
  if(g.piece){
  let diff=cast(e).sub(g.pt),x=Math.round((g.start.x+diff.x)/5)*5,z=Math.round((g.start.z+diff.z)/5)*5
- if(g.piece==='chair'&&game.day===2&&Math.hypot(x-109,z-120)<38){x=90;z=120}
+ if(g.piece==='chair'&&game.day===2&&Math.hypot(x-game.L.desk.x,z-game.L.desk.z-82)<38){x=Math.round((game.L.desk.x-22)/5)*5;z=Math.round((game.L.desk.z+82)/5)*5}
  let pt={x,z},err=N.clear(game,g.piece,g.last,pt),b=N.rects(game,g.piece)
  g.target={...b,x:b.x+x-g.start.x,z};g.err=err
  if(!err&&(x!==g.last.x||z!==g.last.z)){
@@ -1916,7 +1991,7 @@ function upG(e){
  if(!g.moved)return tapG(g.k,g.label)
  if(!g.pick&&!g.piece){adorn();return}
  if(g.err||!game.left){
- syncG();sayNo(g.err||'Out of moves · Undo or rewind');return
+ if(g.pick&&game.left)selection=g.pick;syncG();sayNo(g.err||'Out of moves · Undo or rewind');return
  }
  if(g.pick){submit({op:'drop',k:g.pick,to:g.to});return}
  if(g.via.length)submit({op:'slide',k:g.piece,via:g.via})
@@ -1933,17 +2008,16 @@ function cableG(){
 function glideSeat(){
  if(N.seat(game))return
  if(pileOf('chair'))return selectG('chair')
- let b=game.L.chair
- for(let via of [[{x:90,z:120}],[{x:80,z:b.z},{x:80,z:120}],[{x:90,z:b.z},{x:90,z:120}]]){
+ let b=game.L.chair,x=Math.round((game.L.desk.x-22)/5)*5,z=Math.round((game.L.desk.z+82)/5)*5
+ if(Piles.block(game,'chair'))return Piles.open('chair')
+ for(let via of [[{x,z}],[{x:x-10,z:b.z},{x:x-10,z}],[{x,z:b.z},{x,z}],[{x:x+20,z:b.z},{x:x+20,z}]]){
+ if(!N.seat({...game,L:{...game.L,chair:via.at(-1)}}))continue
  let a={op:'slide',k:'chair',via}
  if(!N.step(game,a).err)return submit(a)
  }
  sayNo('Drag the chair around the obstruction','chair')
 }
-function insideG(k){
- let a=game.stacks[k].slice().reverse()
- panel(slotName[k],'<p>Top layer first. You can pick up the exposed bundle in one move.</p>'+a.map((v,i)=>'<button class="entry" onclick="document.getElementById(\'panel\').close()">'+nameOf(v)+'<span>'+(i?'Under '+nameOf(a[i-1]):'In your hand')+(v==='mat'&&!game.returned?' · shutter, driver, washer and Lou’s cable':'')+'</span></button>').join('')+'<p>For individual screws, letters and layer-by-layer sorting, open Free play. Each mode keeps its own save.</p>')
-}
+function insideG(k){Piles.open(k)}
 function animateG(ms,frameFn,done){
  busy=true;let id=++tokenG,t0=performance.now()
  if(matchMedia('(prefers-reduced-motion:reduce)').matches)ms=1
@@ -1957,8 +2031,15 @@ function animateG(ms,frameFn,done){
  loop(t0)
 }
 function tryG(){
+ if(running)return stopTime()
  if(busy||gDrag)return
- if(game.day===3){if(chapter===2)return menuG();return loadBook(chapter+1)}
+ if(game.month){
+ if(running)return stopTime()
+ if(selection||lockedSlide)return deselect()
+ if(game.month.done)return calendarG()
+ return submit({op:'dawn'})
+ }
+ if(game.day===3)return submit({op:'month'})
  if(!game.left&&!checkG.ok)return restart(game.day)
  if(checkG.ok)return submit({op:'next'})
  let f=checkG.fail[0]
@@ -1990,19 +2071,21 @@ function transit(pass,done){
  let a=Math.min(1,t/.8)*lim,i=Math.floor(a),v=nodes[i],w=nodes[Math.min(lim,i+1)],j=pass?Math.max(0,(t-.8)*5):0
  let X=v.x+(w.x-v.x)*(a-i),Z=v.z+(w.z-v.z)*(a-i)
  g.position.set(X+(b.x-X)*j,Math.min(1,t*7)*57+j*33,Z+(b.z-Z)*j)
- },()=>{if(pass)done();else{let k=r.blocker;g.position.set(160,0,391);showWhy(k);render()}})
+ },()=>{if(pass)handoff(done);else{let k=r.blocker;g.position.set(160,0,391);showWhy(k);render()}})
 }
 function submit(a){
  if(gDrag||busy)return
+ if(running&&a.op!=='dawn')stopTime()
  let r=N.step(game,a)
- if(r.err){syncG();sayNo(r.err);return}
+ if(r.err){stopTime();syncG();sayNo(r.err);return}
  let old=game,prev=old.day
  unpick()
  let commit=()=>{
  game=r.s
- if(a.op==='next'){zoom=1;panX=panZ=0;plan=false;$('topView').textContent='Plan';yaw=.23;pitch=.91}
+ if(['month','dawn','next'].includes(a.op))Routes.track(null)
  syncG();tickG(202,.086,80,true)
  if(a.op==='next'&&game.day===3)celebrate()
+ if(running)scheduleDay()
  }
  if(a.op==='drop'){
  let o=meshes[pileOf(a.k)],from=o.position.clone(),dest=groupAt(a.to),to=new V(dest.x,dest.y+N.heightAt(old,a.to)-o.userData.y,dest.z)
@@ -2023,16 +2106,22 @@ function submit(a){
  mesh.instanceMatrix.needsUpdate=true
  }
  begin(b.x,b.z);box(40,0,0,79,5,90,wood);let leaf=finishGroup();leaf.position.y=73
+ let feet=[]
+ for(let z of [-35,35]){begin(b.x,b.z+z);box(0,-35,0,5,70,5,ink);box(-34,-2,0,68,4,4,edge);feet.push(finishGroup())}
  tickG(180,.26,450,true)
- animateG(360,(_,u)=>{leaf.rotation.z=-(old.fold?1-u:u)*Math.PI/2;leaf.scale.x=1-.135*(old.fold?1-u:u)},()=>{dispose(leaf);commit()})
+ animateG(525,(_,u)=>{let phase=old.fold?1-u:u,t=clamp((phase-.32)/.68,0,1)
+ for(let g of feet){let f=clamp(phase/.32,0,1);g.position.x=b.x+72-76*f;g.position.y=69;g.scale.x=1-.94*f;g.visible=f<1}
+ leaf.rotation.z=-t*Math.PI/2;leaf.scale.x=1-.135*t},()=>{feet.forEach(dispose);dispose(leaf);commit()})
  }else if(a.op==='next'&&prev===0)sheetG(true,commit)
  else if(a.op==='next'&&prev===1)transit(true,commit)
  else if(a.op==='give'){
  let b=groupAt(N.has(old,'mat')),c=old.L.chair
- begin(b.x,b.z);ring(0,0,0,22,ink);box(9,1,6,8,4,6,red);let w=finishGroup()
+ begin(b.x,b.z);ring(0,0,0,22,ink);box(9,1,6,8,4,6,red);for(let j of [-2,3])box(j,2,9,3,3,8,0xff6510);let w=finishGroup()
  dispose(meshes.mat);modelG('mat',N.has(old,'mat'),0)
  animateG(440,(t,u)=>w.position.set(b.x+(160-b.x)*u,b.y+13+Math.sin(Math.PI*t)*59,b.z+(410-b.z)*u),()=>{dispose(w);commit()})
- }else commit()
+ }else if(a.op==='month')depart(()=>arrival(r.s,commit))
+ else if(a.op==='dawn')arrival(r.s,commit)
+ else commit()
 }
 function celebrate(){
  let g=props[0],init=g.position.clone()
@@ -2075,6 +2164,7 @@ function helpG(){
 }
 function rewind(i){
  if(busy||gDrag)return
+ stopTime();saveBranch(i);Routes.track(null)
  $('panel').close();unpick();game=N.replay(chapter,game.story.slice(0,Math.max(0,i)).map(q=>q.action));syncG()
 }
 function restart(d){
@@ -2083,20 +2173,23 @@ function restart(d){
 }
 function timeG(mark){
  if(busy||gDrag)return
+ stopTime()
  let rows=game.story.map((q,i)=>'<button class="entry '+(i===mark?'active':'')+'" data-back="'+i+'"><span>Night '+(q.day+1)+' · '+(q.action.op==='next'?'promise kept':'move')+'</span>'+q.msg+'</button>').reverse().join('')
- panel('Yesterday','<p>Choose a move to go back to the instant before it. This replaces what came after it.</p><div class="choice"><button id="retry">Retry night</button><button id="startover">Start over</button></div>'+rows)
- $('retry').onclick=()=>restart(Math.min(2,game.day));$('startover').onclick=()=>restart(0)
+ panel('Yesterday','<p>Choose a move to go back to the instant before it. Rewind keeps one alternate history. Compare the two after changing a move.</p><button id="compareG">Compare histories</button><p></p><div class="choice"><button id="retry">Retry night</button><button id="startover">Start over</button></div>'+rows)
+ $('compareG').onclick=compareBranch
+ $('retry').textContent=game.month?'Back to day 4':'Retry night'
+ $('retry').onclick=()=>game.month?rewind(game.story.findIndex(q=>q.action.op==='month')+1):restart(Math.min(2,game.day));$('startover').onclick=()=>restart(0)
  for(let b of $('body').querySelectorAll('[data-back]'))b.onclick=()=>rewind(+b.dataset.back)
  if(mark!=null)$('body').querySelector('.active')?.scrollIntoView({block:'center'})
 }
 function menuG(){
  if(busy||gDrag)return
- panel('Three evenings','<p>Keep a promise each night. Everything you set down stays there. Different starting piles change what you can get away with.</p>'+N.episodes.map((e,i)=>'<button data-story="'+i+'" class="entry '+(chapter===i?'active':'')+'">0'+(i+1)+' · '+e.name+'<span>'+['The first visit','Less shelf space','The widest delivery'][i]+' · '+e.budget.join(' / ')+' moves'+(books['won'+i]?' · Finished':'')+'</span></button>').join('')+'<div class="choice"><button id="soundG">Sound '+(quiet?'off':'on')+'</button><button id="resetG">Restart story</button></div><p>Free play opens the original thirty-day workshop with all six table studies, pile inspection and migration trails. Progress here is saved on this device.</p>')
+ stopTime();panel('One working month','<p>Keep a promise each night. Everything you set down stays there. Different starting piles change what you can get away with.</p>'+N.episodes.map((e,i)=>'<button data-story="'+i+'" class="entry '+(chapter===i?'active':'')+'">0'+(i+1)+' · '+e.name+'<span>'+['The first visit','Less shelf space','The widest delivery'][i]+' · '+e.budget.join(' / ')+' moves'+(books['won'+i]?' · Finished':'')+'</span></button>').join('')+'<div class="choice"><button id="soundG">Sound '+(quiet?'off':'on')+'</button><button id="resetG">Restart story</button></div><p><a href="?lab">Free play</a> opens the original thirty-day workshop with all six table studies, pile inspection and migration trails. Progress here is saved on this device.</p>')
  for(let b of $('body').querySelectorAll('[data-story]'))b.onclick=()=>loadBook(+b.dataset.story)
  $('resetG').onclick=()=>restart(0);$('soundG').onclick=()=>{quiet=!quiet;saveG();tickG();menuG()}
 }
 function loadBook(c){
- $('panel').close();chapter=c;unpick();game=N.replay(c,books[c]||[]);zoom=1;plan=false;panX=panZ=0;yaw=.23;pitch=.91;$('topView').textContent='Plan';syncG()
+ stopTime();Routes.track(null);$('panel').close();chapter=c;unpick();game=N.replay(c,books[c]||[]);zoom=1;plan=false;panX=panZ=0;yaw=.23;pitch=.91;$('topView').textContent='Plan';syncG()
 }
 {
 let put=(k,to)=>({op:'drop',k,to}),act=op=>({op}),slide=(k,...a)=>({op:'slide',k,via:a.map(([x,z])=>({x,z}))})
@@ -2113,6 +2206,896 @@ window.demoG=function(){
  panel('One solution','<p>From a fresh room. This example leaves your room untouched.</p>'+text+'<button class="outline" id="resetFrom">Try from the start</button>')
  $('resetFrom').onclick=()=>restart(0)
 }
+}
+
+// One floor, two clearances. All positions in cm. Projection is deferred to draw time.
+const Routes=(()=>{
+ const shore='#fffbed',air='#0e6391',jam='#c33411',clear='#087354',trail='#88380e'
+ const pt=(a,y=2)=>project(a.x,y,a.z).map(v=>Math.round(v*10)/10)
+ const line=(points,color,w,dash='')=>'<polyline points="'+points.join(' ')+'" fill="none" stroke="'+color+'" stroke-width="'+w+'" stroke-linejoin="round" stroke-linecap="round" '+(dash?'stroke-dasharray="'+dash+'"':'')+'/>'
+ const pin=([x,y],r,color,t='')=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+color+'" stroke="'+shore+'" stroke-width="1.6"/>'+(t?'<text x="'+x+'" y="'+(y+3.5)+'" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" font-weight="bold" fill="'+shore+'">'+t+'</text>':'')
+ const turns=nodes=>nodes.filter((b,j,list)=>j===0||j===list.length-1||(b.x-list[j-1].x)*(list[j+1].z-b.z)!==(b.z-list[j-1].z)*(list[j+1].x-b.x))
+ const body=(x,z,w,h)=>'M'+[[x-w/2,z-h/2],[x+w/2,z-h/2],[x+w/2,z+h/2],[x-w/2,z+h/2]].map(([x,z])=>pt({x,z})).join('L')+'Z'
+ // Rectangular sweeps through each axis-aligned run. Never draw an illegal tail through a cabinet.
+ function delivery(s,p,show){
+  let ok=p.ok,ink=ok?clear:jam,stop=ok?p.nodes.length:p.fail
+  let ghost=p.nodes[ok?stop-1:stop],path=turns(p.nodes.slice(0,stop)),sweep=''
+  for(let j=1;j<path.length;j++){
+   let a=path[j-1],b=path[j]
+   sweep+=body((a.x+b.x)/2,(a.z+b.z)/2,p.w+Math.abs(a.x-b.x),p.h+Math.abs(a.z-b.z))
+  }
+  let pts=path.map(q=>pt(q)),g=sweep?'<path d="'+sweep+'" fill="'+ink+'" fill-opacity="'+(show?'.23':'.12')+'"/>':''
+  if(pts.length>1)g+=line(pts,shore,6)+line(pts,ink,2.6,'8 5')
+  let shape=body(ghost.x,ghost.z,p.w,p.h)
+  g+='<path d="'+shape+'" stroke="'+shore+'" stroke-width="4" fill="'+ink+'" fill-opacity=".15"/><path d="'+shape+'" stroke="'+ink+'" stroke-width="2" fill="none"/>'
+  if(!ok){
+   let b=N.rects(s,p.blocker)
+   let x=(Math.max(ghost.x-p.w/2,b.x-b.w/2)+Math.min(ghost.x+p.w/2,b.x+b.w/2))/2
+   let z=(Math.max(ghost.z-p.h/2,b.z-b.h/2)+Math.min(ghost.z+p.h/2,b.z+b.h/2))/2
+   let at=pt({x,z}),contact=pt({x,z},b.y+1)
+   g+=line([at,contact],shore,4)+line([at,contact],jam,2)+pin(at,4,jam)+pin(contact,9,jam,'×')
+  }else if(N.top(s,'bench')||Piles.block(s,'bench')){
+   let b=N.pad(s,'bench')
+   g+=pin(pt({x:b.x+b.w*.35,z:b.z+b.h*.32},b.y+4),10,jam,'×')
+  }else g+=pin(pt(ghost),5,clear)
+  if(!show)return g
+  let next=N.overflow(s)
+  if(next){
+   let a=N.pad(s,next)
+   let y=a.y+N.heightAt(s,next)+2
+   g+=poly(a.x,y,a.z,40,30,'#ffe15f',.45,true)+pin(pt(a,y),8,trail,'↓')
+  }
+  return g
+ }
+ // Flood only through centers that leave an unobstructed 42 × 30 cm footprint.
+ // The delivery comparison uses the crate's exact start and target.
+ function walking(s,where){
+  let stride=93,n=85*stride,start=76*stride+32,visited=new Int16Array(n).fill(-1),q=[start]
+  let xy=k=>({x:(k%stride)*5,z:Math.floor(k/stride)*5})
+  let blocks=ids.map(k=>N.rects(s,k)),dest=N.rects(s,where)
+  let close=p=>Math.abs(p.x-dest.x)-dest.w/2<=26&&Math.abs(p.z-dest.z)-dest.h/2<=20
+  let fits=p=>p.x>=21&&p.z>=15&&p.x<=439&&p.z<=405&&!blocks.some(b=>hit(b,{...p,w:42,h:30}))
+  if(!fits(xy(start)))return []
+  visited[start]=start
+  for(let j=0;j<q.length;j++){
+   let i=q[j],p=xy(i)
+   if(where==='bench'?p.x===320&&p.z===120:close(p)){
+    let nodes=[]
+    while(i!==start){nodes.unshift(xy(i));i=visited[i]}
+    nodes.unshift(xy(start));return turns(nodes)
+   }
+   for(let next of [i-stride,i+1,i-1,i+stride])if(visited[next]===-1){
+    visited[next]=i
+    if(fits(xy(next)))q.push(next)
+   }
+  }
+  return []
+ }
+ // Store a world-space stop only when a load actually moved. Existing action-only saves regenerate these.
+ let watch=null
+ const parentOf=(s,id)=>id==='cable'&&!s.returned?'mat':Object.keys(s.parts||{}).find(b=>s.parts[b].includes(id))
+ const placeOf=(s,b)=>b?.startsWith('@')?b.slice(1):Object.keys(s.stacks).find(k=>s.stacks[k].includes(b))
+ function record(before,after){
+  let entry=after.story.at(-1)
+  if(!entry||before.story.length>=after.story.length)return after
+  let links=[]
+  function point(s,k){
+   if(!k)return [160,12,395,'door']
+   let a=N.pad(s,k)
+   return [a.x,a.y+4,a.z,k]
+  }
+  let from=new Map()
+  for(let [k,sl] of Object.entries(before.stacks))for(let obj of sl)from.set(obj,k)
+  for(let [k,sl] of Object.entries(after.stacks))for(let obj of sl){
+   let old=from.get(obj)
+   if((old===k&&entry.action.op!=='slide')||(!old&&obj==='print'))continue
+   let a=point(before,old),b=point(after,k)
+   if(a[3]!==b[3]||a[0]!==b[0]||a[2]!==b[2])links.push([obj,a,b,after.month?.d??(before.day+1)])
+  }
+  if(entry.action.op==='part'){
+   let id=entry.action.id,origin=parentOf(before,id),dest=parentOf(after,id)
+   if(origin&&dest&&origin!==dest){
+    let k=placeOf(before,origin),to=placeOf(after,dest)
+    if(k&&to)links.push([id,point(before,k),point(after,to),after.month?.d??(before.day+1),origin])
+   }
+  }
+  if(entry.action.op==='slide'){
+   for(let k in before.stacks)if(N.parent(k)===entry.action.k&&before.parts?.['@'+k]?.length){
+    links.push(['@'+k,point(before,k),point(after,k),after.month?.d??(before.day+1)])
+   }
+  }
+  if(links.length)entry.transit=links.sort((a,b)=>Number(a[0]==='pack')-Number(b[0]==='pack'))
+  return after
+ }
+ function chain(s){
+  let all=s.story.flatMap(e=>e.transit||[])
+  let active=new Set(Object.values(s.stacks).flat())
+  let k=watch&&(active.has(watch)||parentOf(s,watch))?watch:all.findLast(v=>active.has(v[0])||parentOf(s,v[0]))?.[0]
+  let list=[],parent=k&&parentOf(s,k)
+  for(let i=all.length-1;i>=0;i--){
+   let v=all[i]
+   if(v[0]===k){list.unshift(v);parent=v[4]}
+   else if(parent&&v[0]===parent)list.unshift(v)
+  }
+  let last=list.slice(-4)
+  return {k,age:(s.month?.d??Math.min(s.day+1,3))-(last.at(-1)?.[3]??1),count:list.length,points:last.length?[last[0][1],...last.map(v=>v[2])]:[]}
+ }
+ function flight(s){
+  let {points,count}=chain(s),spots=points.map(([x,y,z])=>pt({x,z},y))
+  let g='',pins=''
+  spots.forEach(([x,y],i)=>{
+   if(i){
+    let [a,b]=spots[i-1],h=Math.min(75,Math.hypot(x-a,y-b)*.28)
+    let d='M'+a+','+b+'Q'+((a+x)/2)+','+((b+y)/2-h)+' '+x+','+y
+    g+='<path fill="none" stroke="'+shore+'" stroke-width="5" d="'+d+'"/><path fill="none" stroke="'+trail+'" stroke-width="2.4" d="'+d+'"/>'
+   }
+   pins+=pin([x,y],i===spots.length-1?10:8,trail,String(count+2-spots.length+i))
+  })
+  return g+pins
+ }
+ const target=s=>{
+  if(s.month){
+   let k=s.month.d===30?'table':['table','bench','chair','cart','table','desk','desk'][(s.month.d-4)%7]
+   return k
+  }
+  return s.day===1?'bench':s.day>=2?'chair':'table'
+ }
+ let oldLayout='',lastPath=[]
+ function walk(s){
+  let key=target(s)+JSON.stringify(s.L)+s.fold
+  if(oldLayout!==key){oldLayout=key;lastPath=walking(s,target(s))}
+  return lastPath
+ }
+ function preview(s){
+  let g=typeof gDrag==='object'&&gDrag
+  if(!g?.piece||!g.moved||!g.last)return s
+  return {...s,L:{...s.L,[g.piece]:{...s.L[g.piece],x:g.last.x,z:g.last.z}}}
+ }
+ function svg(s,check,show){
+  if(!show&&s.day!==1)return ''
+  let b=preview(s),r=''
+  if(s.day===1)r=delivery(b,b===s&&check?.p?check.p:N.path(b),show)
+  if(show){
+   let dots=walk(b).map(p=>pt(p))
+   if(dots.length>1)r+=line(dots,shore,4.5,'1 7')+line(dots,air,3,'1 7')+pin(dots.at(-1),5,air)
+   if(s.day!==1||watch)r+=flight(s)
+  }
+  return r
+ }
+ function detail(s){
+  let b=preview(s),visit=walk(b).length?'Blue walk to '+b.L[target(b)].n.toLowerCase():'Walk blocked'
+  if(s.day===1){
+   let p=N.path(b)
+   return visit+' · '+p.w+' cm '+(p.ok?N.top(b,'bench')||Piles.block(b,'bench')?'fits, bench full':'crate fits':'hits '+b.L[p.blocker].n.toLowerCase())
+  }
+  let {k,count,age}=chain(s)
+  return visit+(k?' · '+(N.stock[k]?.[0]||Piles.name?.(k)||'Loose pieces')+' · '+count+(count===1?' move · ':' moves · ')+(age?age+'d here':count?'just set down':'in place'):' · Slide furniture to reroute')
+ }
+ return {svg,detail,record,walking,chain,track:k=>{watch=k||null}}
+})()
+
+// A part travels with its parent pile. Only a loose part needs its own surface address.
+const Piles=(()=>{
+ const kinds=['Bolt','Rivet','Screw','Nut'],cat={}
+ for(let i=1;i<=100;i++){
+  let name=i===73?'Star washer':kinds[(i*7+Math.floor(i/9))%4]
+  cat['p'+i]=[name,name+' · '+String(i).padStart(3,'0'),i%2?'Harbor':'Hill',i]
+ }
+ Object.assign(cat,{
+  cable:['Cable','Lou’s cable','Double tie',0],
+  reel:['Nut','Reel nut','Repair',2],
+  negative:['Film','Harbor negative','Harbor',1],
+  hill:['Film','Hill negative','Hill',2],
+  clip:['Clip','Wide clip','Harbor',3],
+  pin:['Clip','Small clip','Hill',4],
+  blue:['Print','Blue proof','Harbor',5],
+  gray:['Print','Grey proof','Hill',6],
+  card:['Print','Postcard','Albums',2],
+  nib:['Screw','Nib screw','Ink',3],
+  shim:['Bolt','Clamp bolt','Tools',4]
+ })
+ const start=s=>{
+  s.parts={parts:Array.from({length:100},(_,i)=>'p'+(i+1)),proof:['pin','blue','hill','clip','gray','negative'],mat:['reel'],ink:['nib'],book:['card'],pack:[]}
+  if(Object.values(s.stacks).some(p=>p.includes('tools')))s.parts.tools=['shim']
+  return s
+ }
+ const loose=(s,k)=>s.parts?.['@'+k]||[],block=(s,k)=>!!loose(s,k).length
+ const cable=s=>s.returned?null:N.has(s,'mat')
+ const locate=(s,bag)=>bag[0]==='@'?bag.slice(1):N.has(s,bag)
+ const container=(s,id)=>id==='cable'&&!s.returned?'mat':Object.keys(s.parts).find(b=>s.parts[b].includes(id))
+ const things=(s,b)=>[...(b==='mat'&&!s.returned?['cable']:[]),...(s.parts[b]||[])]
+ const title=b=>b[0]==='@'?'Loose pieces':N.stock[b][0]
+ const exposed=(s,b)=>b[0]==='@'||N.top(s,locate(s,b))===b
+ const sortKeys={shape:[0,3],project:[2,3],use:[3,0]}
+ function sorted(arr,by){
+  let [i,j]=sortKeys[by]
+  return arr.slice().sort((a,b)=>{
+   const d=n=>cat[a][n]===cat[b][n]?0:cat[a][n]<cat[b][n]?-1:1
+   return d(i)||d(j)
+  })
+ }
+ function step(s,a){
+  const err=err=>({err})
+  if(!s.left)return err('No moves left. Undo or rewind.')
+  if(a.op==='sort'){
+   let {bag,by}=a
+   if(!['parts','proof'].includes(bag)||!Object.hasOwn(sortKeys,by)||!exposed(s,bag))return err('Uncover the pile first')
+   let order=sorted(s.parts[bag],by)
+   if(order.every((v,i)=>v===s.parts[bag][i]))return err('Already in this order')
+   s.parts[bag]=order
+   return {msg:title(bag)+' sorted by '+(by==='use'?'next use':by),focus:bag}
+  }
+  let {id,to}=a,b=container(s,id)
+  if(a.op!=='part'||!b||!Object.hasOwn(N.spot,to)||!Array.isArray(s.stacks[to]))return err('Choose an available surface')
+  if(!exposed(s,b))return err('Lift the pile on top first')
+  if(id==='cable')return err('Keep the cable with the repair until Lou arrives')
+  if(b==='proof'&&s.parts[b].indexOf(id)>1)return err('Sort proofs or move a piece from the top pair')
+  if(s.fold&&to==='b')return err('Open the leaf first')
+  let top=N.top(s,to),dest=top||'@'+to
+  if(b===dest)return err('Still in hand. Choose a different place.')
+  if(top&&!Array.isArray(s.parts[top]))return err('Keep the '+title(top).toLowerCase()+' clear')
+  if(!top&&['rack','bin'].includes(to))return err('Too small for loose pieces. Set a pile here first.')
+  if(!top&&loose(s,to).length>=6)return err('Six loose pieces already. Choose a pile.')
+  if(top&&s.parts[top].length>=(top==='parts'?100:8))return err('No spare slots here')
+  s.parts[b].splice(s.parts[b].indexOf(id),1)
+  ;(s.parts[dest]??=[]).unshift(id)
+  return {msg:cat[id][1]+' → '+(top?title(top)+' · ':'')+N.spot[to],focus:top||to}
+ }
+ function draw(s,k){
+  if(!block(s,k))return
+  let b=N.pad(s,k)
+  begin(b.x,b.z)
+  loose(s,k).forEach((id,i)=>{
+   let x=i%3*11-11,z=i<3?-5:6,y=b.y+1.6
+   if(id==='p73'||cat[id][0]==='Nut'){ring(x,y,z,8,id==='p73'?0xf7a422:0x4e655f)}
+   else if(['Film','Print'].includes(cat[id][0])){
+    box(x,y,z,9,1,7,0xffe7ac);box(x,y+.6,z,7,.5,4,0x354748)
+   }else{box(x,y,z,3,2,9,0x24474a);box(x,y,z-3,6,3,3,0xe87036)}
+  })
+  let g=finishGroup(k);g.userData.k=k;meshes['loose'+k]=g
+ }
+ const glyphs={
+ 'Star washer':'<path fill="#ffc244" d="m25 3 5 6 9-1 1 8 7 5-4 8 1 8-9 2-5 7-7-4-9 2-3-8-7-4 3-9-2-8 9-3 4-7Z"/><circle cx="25" cy="25" r="9" fill="#fff3cf"/>',
+ Nut:'<path fill="#b4c3b8" d="M16 9h18l9 16-9 16H16L7 25Z"/><circle cx="25" cy="25" r="8" fill="#f9f2e4"/>',
+ Bolt:'<path fill="#889e99" d="M20 13h10v29H20zM13 7h24v9H13z"/><path d="m19 30 12-3m-12 8 12-3m-12 8 12-3"/>',
+ Screw:'<path fill="#e7b282" d="M15 8h20l-7 8v21l-3 6-3-6V16Z"/><path d="m20 22 10-4m-10 9 10-4m-10 9 10-4m-10 9 10-4"/>',
+ Rivet:'<path fill="#bec4b2" d="M22 16h6v24h-6zm-8 0a11 9 0 0 1 22 0Z"/>',
+ Film:'<path fill="#614439" d="M4 10h42v30H4Z"/><path fill="#ffd794" d="M7 16h19v18H7zm22 0h14v18H29Z"/><path stroke="#ffe7bd" stroke-dasharray="3 3" d="M7 13h36M7 37h36"/>',
+ Print:'<path fill="#fff" d="M8 5h34v40H8Z"/><path fill="#8baead" d="M12 10h26v25H12Z"/><path fill="#325952" d="m12 34 8-14 7 7 4-3 7 10Z"/>',
+ Clip:'<path fill="none" stroke-width="3" d="M34 30V14a9 9 0 1 0-18 0v23a7 7 0 1 0 14 0V15a4 4 0 0 0-8 0v18"/>',
+ Cable:'<g fill="none" stroke-width="3"><circle cx="24" cy="25" r="18"/><circle cx="24" cy="25" r="12"/><path d="M22 37l19 3"/></g><path fill="#fc5427" stroke-width="1" d="M17 2h5v16h-5zm8 0h5v16h-5zm13 32h8v11h-8z"/>'
+ }
+ function icon(id){
+  let [kind,,,i]=cat[id]
+  return '<svg aria-hidden="true" viewBox="0 0 50 50"><g stroke="#173831" stroke-width="2" stroke-linejoin="round" transform="rotate('+((i%5-2)*9)+' 25 25)">'+glyphs[kind]+'</g></svg>'
+ }
+ function open(k){
+  if(busy||gDrag)return
+  panel('Inside the piles','<section id="pil"></section>')
+  const root=$('pil'),back=()=>'<button data-back>‹ All piles</button>'
+  const buttons=(attr,arr)=>arr.map(([v,label])=>'<button data-'+attr+'="'+v+'">'+label+'</button>').join('')
+  function show(body){
+   root.innerHTML='<div class="prow">'+back()+'<small>'+(game.month?'Month':game.left+' moves left')+'</small></div>'+body
+   $('panel').scrollTop=0
+  }
+  function label(b){
+   let k=locate(game,b)
+   return N.spot[k]+' · '+(exposed(game,b)?'within reach':'under '+title(N.top(game,k)))
+  }
+  function inventory(){
+   let bags=Object.keys(game.stacks).flatMap(k=>block(game,k)?['@'+k]:game.stacks[k].slice().reverse()).filter(b=>game.parts[b]||Month.item(b))
+   root.innerHTML='<input id="pil-query" type="search" autocomplete="off" aria-label="Search the room" placeholder="Find cable, washer, negative…"><div id="pil-list"></div>'
+   function filter(){
+    let q=$('pil-query').value.trim().toLowerCase(),html=''
+    for(let b of bags){
+     let items=things(game,b),match=items.filter(id=>(id+' '+cat[id].join(' ')).toLowerCase().includes(q))
+     let whole=!q||(title(b)+' '+label(b)).toLowerCase().includes(q)
+     if(!whole&&!match.length)continue
+     let part=!whole&&match.length===1?match[0]:null
+     let first=exposed(game,b)&&(part||items[0]),post=Month.item(b)
+     html+='<button class="plist" data-bag="'+b+'" data-find="'+(part||'')+'">'+(first?icon(first):'')+'<span><b>'+(part?cat[part][1]:title(b))+'</b><em>'+(part?title(b)+' · ':'')+label(b)+'</em></span><strong>'+(post?'D'+post.d:whole?items.length:match.length)+' ›</strong></button>'
+    }
+    $('pil-list').innerHTML=html||'<p>Nothing here under that name.</p>'
+   }
+   filter();$('pil-query').oninput=filter;$('panel').scrollTop=0
+  }
+  let current,held
+  function bagView(b,note=''){
+   current=b;held=null
+   let s=game,k=locate(s,b),list=things(s,b),ok=exposed(s,b)
+   let post=Month.item(b),text='<div class="pcover"><small>'+label(b)+'</small><h3>'+title(b)+' · '+(post?'Day '+post.d:list.length)+'</h3></div>'
+   if(note)text+='<p role="status">'+note+'</p>'
+   if(b[0]!=='@')text+='<button class="pwhole" data-whole="'+k+'">Lift '+(ok?'whole pile':title(N.top(s,k))+' off '+title(b))+'</button>'
+   if(post){
+    let event=s.month.log.find(e=>e.id===b)
+    return show(text+'<p>Arrived on day '+post.d+' · '+(event?.why||'Workshop delivery')+'</p><button class="pwhole" data-trace="'+b+'">Trace this arrival</button>')
+   }
+   if(!ok)return show(text+'<p>Move the top pile to reach inside.</p>')
+   if(b==='proof'||b==='parts'){
+    text+='<p>'+(b==='parts'?'Each slot is reachable. Tap one piece to lift it.':'Only the first pair is within reach. Sort or take one off.')+'</p><small>Sort · '+(s.month?'free':'1 move')+'</small><div class="pgrid">'+buttons('sort',[['shape','Shape'],['project','Project'],['use','Next use']])+'</div>'
+   }
+   if(b==='proof'||list.includes('negative'))text+='<p class="pnote">'+(s.parts.book.includes('negative')?'Harbor negative filed in Albums.':s.day===0?'Tomorrow, try filing the Harbor negative in Albums.':'Side job · File the Harbor negative in Albums.')+'</p>'
+   if(!list.length)text+='<p>Empty. Move a piece here from another pile.</p>'
+   if(b==='parts'){
+    for(let i=0;i<list.length;i+=20){
+     text+='<small>Tray '+(1+i/20)+' · '+(i+1)+'–'+Math.min(list.length,i+20)+'</small><div class="ptray">'+list.slice(i,i+20).map(id=>'<button data-id="'+id+'" aria-label="'+cat[id][1]+'">'+icon(id)+id.slice(1)+'</button>').join('')+'</div>'
+    }
+   }else text+=list.map((id,i)=>'<button class="plist" data-id="'+id+'">'+icon(id)+'<span><b>'+cat[id][1]+'</b><em>'+cat[id][2]+(b==='proof'&&i>1?' · underneath':'')+'</em></span><strong>›</strong></button>').join('')
+   show(text)
+  }
+  function lift(id){
+   let b=current,s=game,wire=id==='cable',blocked=b==='proof'&&s.parts[b].indexOf(id)>1
+   held=id;Routes.track(id)
+   let text='<div class="pcover">'+icon(id)+'<small>'+title(b)+' · '+cat[id][2]+'</small><h3>'+cat[id][1]+'</h3></div>'
+   if(wire)text+=s.day===2?'<button class="pwhole" data-give>Give to Lou</button>':'<p>The double tie marks Lou’s cable. Keep it on the repair until then.</p>'
+   else if(blocked)text+='<p>Under the top pair. Take a piece off or sort by next use.</p>'
+   else{
+    text+='<p>Set down · '+(s.month?'free':'1 move')+'. A loose piece reserves the surface.</p><div class="pdest">'+buttons('to',Object.keys(s.stacks).filter(k=>k!=='rack'||N.top(s,k)).map(k=>[k,N.spot[k]+'<em>'+(N.top(s,k)?title(N.top(s,k)):block(s,k)?loose(s,k).length+' loose':'Bare surface')+'</em>']))+'</div>'
+   }
+   show(text+'<p id="pil-status" role="status"></p><button class="pwhole" data-trace="'+id+'">Trace in room</button><button class="pwhole" data-bag="'+b+'">‹ Back to '+title(b)+'</button>')
+  }
+  root.onclick=e=>{
+   let button=e.target.closest('button')
+   if(!button)return
+   let d=button.dataset
+   if('back' in d)return inventory()
+   if(d.trace){
+    $('panel').close();Routes.track(d.trace);showRoutes=true;$('routesG').classList.add('on')
+    deselect();announce(Routes.detail(game));return
+   }
+   if(d.bag){bagView(d.bag);if(d.find&&exposed(game,d.bag))lift(d.find);return}
+   if(d.id)return lift(d.id)
+   if(d.whole||'give' in d){$('panel').close();if(d.whole)selectG(d.whole);else cableG();return}
+   let a=d.sort?{op:'sort',bag:current,by:d.sort}:{op:'part',id:held,to:d.to}
+   let r=step(cp(game),a)
+   if(r.err){
+    if(d.sort)return bagView(current,r.err)
+    $('pil-status').textContent=r.err; $('pil-status').scrollIntoView({block:'nearest'})
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches)button.animate([{transform:'translateX(-5px)'},{transform:'translateX(4px)'},{transform:'translateX(0)'}],180)
+    return
+   }
+   submit(a)
+   if(d.sort)bagView(current,r.msg)
+   else if(current[0]==='@'&&!game.parts[current].length)bagView(container(game,held),r.msg)
+   else bagView(current,r.msg)
+  }
+  let bag=block(game,k)?'@'+k:N.top(game,k)
+  if(bag&&(game.parts[bag]||Month.item(bag)))bagView(bag)
+  else inventory()
+ }
+ function where(s,id){
+  if(id==='cable')return cable(s)
+  if(!s.parts)return
+  let b=container(s,id)
+  if(b)return locate(s,b)
+ }
+ return {start,step,open,cable,loose,block,draw,where,name:id=>cat[id]?.[1]}
+})()
+
+// The month begins when Lou leaves. The only source of new objects is the
+// calendar. Filing an item moves its ID to the archive, never out of the ledger.
+const Month=(()=>{
+ const fittings=['Plain','Pocket','Dock','Leaf','File','Trough','Route']
+ const desc=d=>[
+  'Two open halves. The first clear patch attracts the next drop.',
+  'A shallow tray catches two letters or photographs.',
+  'Slide the uncovered repair into the cradle under the top.',
+  'Fold the empty right half to send arrivals elsewhere.',
+  'Stand four letters on edge. Photos and boxes pass by.',
+  'Hold three bundles of hardware under the front edge.',
+  'Park the cart within 220 cm of the door to catch the next load.'
+ ][d]
+ const kind=s=>[1,2,4,5].includes(s.month?.design)?fittings[s.month.design]:''
+ const contents=[
+  ['mail','Letter',29,18,3],['parts','Hinges',24,16,5],['photo','Polaroids',21,17,4],
+  ['parcel','Box',45,33,13],['mail','Invoice',25,17,2],['parts','Bolts',19,14,5],['mail','Postcard',21,15,2],
+  ['parcel','Samples',41,30,12],['photo','Negatives',23,14,4],['mail','Receipt',18,13,2],
+  ['parts','Clips',21,14,5],['mail','Post',30,20,3],['photo','Snapshots',19,16,4],['parcel','Frames',47,32,11]
+ ]
+ const items=Object.create(null)
+ for(let d=4;d<=30;d++){
+  let [kind,name,w,h,t]=contents[(d-4)%contents.length],id='post'+d
+  items[id]={id,d,kind,name,w,h,t}
+ }
+ const item=id=>items[id]||null
+ function register(){
+  nights.spot.rack='Holder'
+  for(let {id,name,w,h,t} of Object.values(items))nights.stock[id]=[name,w,h,t]
+ }
+ function pad(s){
+  const {x,z}=s.L.table
+  return kind(s)==='Dock'?{x:x-40,y:50,z:z+15,w:65,h:45}:{x:x-40,y:56,z:z+29,w:50,h:24}
+ }
+ function illegal(s,from,to){
+  if(to!=='rack')return ''
+  if(from===to)return 'Choose another surface'
+  const id=nights.top(s,from),t=item(id)?.kind,n=s.stacks.rack.length
+  switch(kind(s)){
+   case 'Pocket':return n>=2?'Pocket full':t==='mail'||t==='photo'?'':'Letters and photos only'
+   case 'File':return n>=4?'File full':t==='mail'?'':'Letters only'
+   case 'Trough':return n>=3?'Trough full':t==='parts'?'':'Small hardware only'
+   case 'Dock':return n?'Dock occupied':id==='mat'?'':'For the repair only'
+   default:return 'No holder fitted'
+  }
+ }
+ const label=k=>nights.spot[k]||'At the door'
+ const keyOf=(s,id)=>Object.keys(s.stacks).find(k=>s.stacks[k].includes(id))
+ const onTop=(s,k)=>item(nights.top(s,k))
+ function route(s,id){
+  let m=s.month,design=m.design
+  const test={...s,stacks:{...s.stacks,entry:[id]}}
+  const fits=k=>!nights.legal(test,'entry',k)
+  const near=k=>{let {x,z}=nights.pad(s,k);return Math.hypot(x-160,z-390)}
+  // A cheap stop on the approach beats climbing to a high shelf. A partly
+  // occupied patch is easier to overlook than a wide open one.
+  const rank=k=>near(k)+({a:-46,b:-44,chair:35,shelf:45,store:65}[k]||0)+30*s.stacks[k].length
+  const easy=['a','b','cart','bench','chair','desk','shelf','store'].sort((a,b)=>rank(a)-rank(b))
+  const away={mail:'shelf',parcel:'store',parts:'bench',photo:'desk'}[item(id).kind]
+  const want=kind(s)&&design!==2?'rack':design===6?'cart':m.habit?away:easy[0]
+  const priority=want!=='cart'||design!==6||near('cart')<=220
+  let to=[...(priority?[want]:[]),...(m.habit?[away]:[]),...easy].find(fits)||'waiting'
+  let why=!priority?'Cart out of reach':want==='rack'?illegal(test,'entry','rack')||kind(s)+' catches it':!fits(want)?label(want)+' unavailable':design===6?'Cart by the door':m.habit?'Put away on arrival':'First easy reach'
+  return {id,to,want,why}
+ }
+ function file(s,k){
+  let id=s.stacks[k].pop()
+  s.month.archive.push(id)
+  return {id,from:k,to:'archive'}
+ }
+ function oldest(s){
+  return Object.keys(s.stacks).filter(k=>onTop(s,k)).sort((a,b)=>onTop(s,a).d-onTop(s,b).d)[0]
+ }
+ function unlock(s){
+  let m=s.month,moves=[]
+  while(m.waiting.length){
+   let {to}=route(s,m.waiting[0])
+   if(to==='waiting')break
+   let id=m.waiting.shift()
+   s.stacks[to].push(id)
+   moves.push({id,from:'waiting',to})
+  }
+  return moves
+ }
+ function arrive(s){
+  let m=s.month,d=++m.d,moves=[],friday=d%7===5
+  if(friday&&m.miss){m.miss--;friday=false}
+  if(friday)for(let i=0;i<4&&oldest(s);i++)moves.push(file(s,oldest(s)))
+  moves.push(...unlock(s))
+  const event=route(s,'post'+d)
+  if(event.to==='waiting')m.waiting.push(event.id)
+  else s.stacks[event.to].push(event.id)
+  s.past[event.id]=s.story.length
+  m.log.push({...event,d,moves,friday})
+ }
+ function extend(state){
+  if(state.month)return cp(state)
+  let s=cp(state)
+  s.stacks.rack=[]
+  for(let k in s.stacks)s.stacks[k]=s.stacks[k].filter(id=>id!=='crate'&&id!=='print')
+  s.left=999
+  s.month={design:3,d:3,archive:[],waiting:[],habit:false,miss:0,log:[],wins:0,done:false,
+   base:cp({parts:s.parts,ch:s.ch,stacks:s.stacks,L:s.L,fold:s.fold,day:3,past:{},story:[]})}
+  arrive(s)
+  return s
+ }
+ const loose=(s,k)=>!!s.parts?.['@'+k]?.length
+ const occupied=(s,k)=>loose(s,k)||!!s.stacks[k].length
+ function draw(s){
+  return !s.fold&&!occupied(s,'a')&&!occupied(s,'b')
+ }
+ function job(s){
+  let m=s.month,d=m.d,k=keyOf(s,'mat'),today=m.log.at(-1),now=keyOf(s,today.id)
+  let which=d===30?0:(d-4)%7
+  if(which===0||which===4){
+   let block=occupied(s,'a')?'a':occupied(s,'b')?'b':null
+   return ['Full sheet','Clear both halves and open the leaf.',block||'a',draw(s),block?loose(s,block)?'Move loose pieces':'Lift '+nights.stock[nights.top(s,block)][0]:'Open the leaf']
+  }
+  if(which===1){
+   let clear=nights.top(s,k)==='mat'
+   return ['Back to the repair','Uncover Repair and clear the bench, or park Repair on it.',clear?'bench':k,clear&&(!occupied(s,'bench')||k==='bench'),clear?'Clear the bench':'Repair is covered']
+  }
+  if(which===2)return ['Lou drops in','Roll the empty chair up to the desk.', 'chair',!occupied(s,'chair')&&nights.seat(s),occupied(s,'chair')?'Seat taken':'Move the chair']
+  if(which===3)return ['A free hand','Keep the cart empty for a pickup.','cart',!occupied(s,'cart'),'Cart is loaded']
+  if(which===5)return ['Lost in the pile','Put today’s '+item(today.id).name.toLowerCase()+' on the desk or file it.',now||'desk',now==='desk'||m.archive.includes(today.id),now?label(now):'Still at the door']
+  return ['A quiet hour','Clear the desk and leave the chair empty.',occupied(s,'desk')?'desk':'chair',!occupied(s,'desk')&&!occupied(s,'chair'),'Make space']
+ }
+ function sandbox(s){
+  return {...s,stacks:cp(s.stacks),past:{},month:{...s.month,waiting:[...s.month.waiting],archive:[...s.month.archive],log:[]}}
+ }
+ function notes(s){
+  let m=s.month,[title,ask,focus,ok,blocked]=job(s),v=m.log.at(-1),forecast=''
+  if(m.d<30){
+   let t=sandbox(s);arrive(t)
+   let n=t.month.log.at(-1)
+   forecast=(n.friday?'Friday filing · ':'')+item(n.id).name+' → '+label(n.to)
+  }
+  if(m.done){title='The month in full';ask=m.wins+' of 27 jobs ready. Rearrange freely or undo to revisit the last job.';ok=!!m.log.at(-1).ready}
+  return {title,ask,focus,ok,blocked:ok?'':blocked,canAdvance:!m.done,forecast,why:v.why}
+ }
+ function step(state,a){
+  let s=cp(state),m=s.month,msg
+  if(a.op==='month'){
+   if(m||s.day!==3)return {err:'Finish Lou’s visit first'}
+   s=extend(s);m=s.month
+  }else if(!m)return {err:'The month has not begun'}
+  else if(a.op==='dawn'){
+   if(m.done)return {err:'The month is over'}
+   let ok=job(s)[3]
+   m.log.at(-1).ready=ok
+   if(ok)m.wins++
+   if(m.d===30){m.done=true;msg=m.wins+' of 27 days ready.'}
+   else arrive(s)
+  }else if(a.op==='design'){
+   let n=a.design
+   if(!Number.isInteger(n)||!fittings[n])return {err:'Unknown fitting'}
+   if(n===m.design)return {err:'Already fitted'}
+   if(s.stacks.rack.length)return {err:'Empty the holder first'}
+   if(s.fold&&n!==3){
+    let err=nights.hinge(s)
+    if(err)return {err}
+    s.fold=false
+   }
+   m.design=n
+   msg=fittings[n]+' · '+desc(n)
+  }else if(a.op==='care'){
+   let k=a.k||oldest(s)
+   if(!k||!Object.hasOwn(s.stacks,k)||!onTop(s,k))return {err:'Uncover a recent arrival to file it'}
+   let out=file(s,k),moves=unlock(s)
+   m.log.at(-1).moves.push(out,...moves)
+   msg='Filed '+item(out.id).name+(moves.length?' · '+item(moves[0].id).name+' → '+label(moves[0].to):'')
+  }else if(a.op==='miss'){
+   m.miss=m.miss?0:2
+   msg=m.miss?'Skip the next two Friday filings':'Friday filing restored'
+  }else if(a.op==='habit'){
+   m.habit=!m.habit
+   msg=m.habit?'Put arrivals away by type':'First easy reach'
+  }else return {err:'Unknown action'}
+  if(!msg){
+   let e=m.log.at(-1)
+   msg='Day '+m.d+' · '+item(e.id).name+' → '+label(e.to)+' · '+e.why
+   if(e.moves.length)msg+=' · '+e.moves.filter(x=>x.to==='archive').length+' filed'
+  }
+  if(a.op==='month')msg='Lou took the dry drawing. Crate collected. '+msg
+  s.story.push({day:m.d-1,action:cp(a),msg})
+  return {s}
+ }
+ // Matching trials start at Lou's departure. No pieces are conjured by a
+ // design change. A folded table which cannot open makes that trial infeasible.
+ function fit(s,n){
+  let moved=[]
+  if(n!==3&&s.fold){
+   if(nights.hinge(s))return null
+   s.fold=false
+  }
+  if(n===3&&!s.fold&&!occupied(s,'b'))s.fold=true
+  s.month.design=n
+  if(n===2){
+   let k=keyOf(s,'mat')
+   moved.push(...recover(s,[k],'mat').moves)
+   if(nights.top(s,k)==='mat'&&!nights.legal(s,k,'rack')){
+    s.stacks.rack.push(s.stacks[k].pop())
+    moved.push({id:'mat',from:k,to:'rack'})
+   }
+  }
+  if(n===6)moved.push(...recover(s,['cart']).moves)
+  return moved
+ }
+ // Reproduce a reset using actual exposed items. Protected pieces stay in the
+ // room. Recovery is left unresolved when a legal destination can't be found.
+ function recover(s,keys,stop){
+  let moves=[]
+  for(let k of keys){
+   if(loose(s,k))return {moves,ok:false}
+   while(s.stacks[k].length&&nights.top(s,k)!==stop){
+    if(onTop(s,k))moves.push(file(s,k))
+    else{
+     let to=['rack','shelf','store','cart','chair','bench'].find(t=>!nights.legal(s,k,t))
+     if(!to)return {moves,ok:false}
+     let id=s.stacks[k].pop()
+     s.stacks[to].push(id)
+     moves.push({id,from:k,to})
+    }
+   }
+  }
+  if(!stop&&s.fold&&keys.includes('b')){
+   if(nights.hinge(s))return {moves,ok:false}
+   s.fold=false
+   moves.push({id:'leaf',from:'folded',to:'open'})
+  }
+  return {moves,ok:true}
+ }
+ function trial(source,design,{habit=source.month.habit,miss=source.month.miss,adapt=4}={}){
+  let s=cp(source.month.base)
+  const m=s.month={d:3,design:3,archive:[],waiting:[],habit,miss,log:[],wins:0}
+  const row={name:fittings[design],design,clear:0,first:null,spill:'—',moves:null,log:m.log,desk:null,after:null}
+  for(let d=4;d<=30;d++){
+   const upgrade=d===adapt?fit(s,design):d===4?fit(s,0):[]
+   if(!upgrade)return {...row,spill:'Blocked',infeasible:true}
+   arrive(s)
+   const event=m.log.at(-1)
+   event.moves.unshift(...upgrade)
+   if(d===15){
+    const r=recover(s,['a','b','desk'])
+    event.moves.push(...r.moves)
+    row.reset=r.ok
+   }
+   let k=keyOf(s,'mat')
+   event.usable=draw(s)
+   event.repair=nights.top(s,k)==='mat'
+   const work=sandbox(s)
+   const lifts=recover(work,[k],'mat')
+   const bench=k==='bench'?{ok:true,moves:[]}:recover(work,['bench'])
+   event.resume=lifts.ok&&bench.ok?lifts.moves.concat(bench.moves):null
+   if(!event.resume||event.resume.length>1)row.interrupted??=d
+   event.spans=(occupied(s,'a')?0:80)+(s.fold||occupied(s,'b')?0:80)
+   event.stacks=cp(s.stacks)
+   event.waiting=m.waiting.slice()
+   event.archive=m.archive.slice()
+   if(event.usable)row.clear++
+   else{
+    row.first??=d
+    if(d>15)row.after??=d
+   }
+   if(event.to!==event.want&&row.spill==='—'){
+    row.spill=label(event.to)
+    row.spillDay=d
+   }
+  }
+  for(let [field,keys] of [['moves',['a','b']],['desk',['desk']]]){
+   let r=recover(sandbox(s),keys)
+   if(r.ok)row[field]=r.moves.length
+  }
+  return row
+ }
+ function compare(s){
+  return fittings.map((_,d)=>trial(s,d))
+ }
+ function paired(s,what){
+  let d=s.month.design
+  let a=trial(s,what==='adapt'?0:d,{habit:false,miss:0})
+  let b=trial(s,what==='adapt'?1:d,{habit:what==='habit',miss:what==='miss'?2:0,adapt:what==='adapt'?7:4})
+  const changes=[]
+  if(!a.infeasible&&!b.infeasible)for(let i=0;i<a.log.length;i++){
+   let x=a.log[i],y=b.log[i]
+   for(let id of Object.values(x.stacks).flat().concat(x.archive,x.waiting)){
+    let where=t=>keyOf(t,id)||(t.waiting.includes(id)?'waiting':'archive')
+    if(where(x)!==where(y))changes.push({d:x.d,id,from:where(x),to:where(y)})
+   }
+  }
+  return {a,b,changes}
+ }
+ // Native disclosures keep the long match logs inspectable on a narrow screen.
+ function reports(s,rows=compare(s)){
+  const reports=[
+   ['adapt','A change on day 7','Plain throughout / fit a Pocket before the day 7 delivery.'],
+   ['habit','Two households','First easy reach / put away by type. Both try the fitted holder first.'],
+   ['miss','Two missed Fridays','Every Friday / skip D5 and D12, resume D19 with the backlog intact.']
+  ]
+  const place=k=>k==='archive'?'archive':label(k)
+  const name=id=>nights.stock[id][0]+(item(id)?' D'+item(id).d:'')
+  const line=e=>'D'+e.d+' · '+nights.stock[e.id][0]+' → '+place(e.to)+' · '+e.spans+' cm free · '+(e.resume===null?'repair blocked':e.resume.length+' lifts to resume')
+  const diary=r=>r.log.map(e=>'<p>'+line(e)+(e.moves.length?'<br>'+e.moves.map(x=>(x.id==='leaf'?'Open leaf':name(x.id)+' → '+place(x.to))).join(' · '):'')+'</p>').join('')
+  const details=(title,content)=>'<details style="margin:12px 0"><summary style="padding:8px 0;cursor:pointer">'+title+'</summary>'+content+'</details>'
+  const measures=details('How each surface recovered',rows.map(r=>{
+   if(r.infeasible)return '<p>'+r.name+' · Leaf would hit furniture at the start.</p>'
+   const spill=r.spillDay?'First spill D'+r.spillDay+' → '+r.spill:'No spill'
+   const relapse=r.log[11].usable?(r.after?'Drawing blocked again D'+r.after:'Drawing stayed clear'):'Drawing still blocked after reset'
+   const desk=r.desk===null?'desk unresolved':r.desk+' moves to clear desk'
+   const work=r.interrupted?'D'+r.interrupted+' first repair beyond one lift':'repair always within one lift'
+   return details(r.name+' · '+spill,'<p>'+relapse+' · '+work+' · '+desk+' on D30.</p>'+diary(r))
+  }).join(''))
+  return '<p>Matched experiments · D4–30. One arrival per day. On day 15 each household tries to clear both tops and the desk. Figures are simulated. Dock tries to park the repair, Route clears the cart and Leaf folds if possible.</p>'+measures+reports.map(([id,title,brief])=>{
+   const {a,b,changes}=paired(s,id)
+   if(a.infeasible||b.infeasible)return details(title,'Move the furniture blocking the leaf before Lou leaves to run this trial.')
+   const stats=(key,r)=>'<p>'+key+' · '+r.clear+' drawing days · '+(r.interrupted?'D'+r.interrupted+' first repair beyond one lift':'repair always within one lift')+' · '+(r.reset?'reset complete':'partial reset')+'</p>'
+   let drift=changes.length?'First displacement on day '+changes[0].d+'.':'All objects stayed in matching locations.'
+   // List changes when the pair of places changes, avoiding repeated stationary days.
+   const rows=[],prev={}
+   for(let x of changes){
+    let old=prev[x.id]
+    if(!old||old.d!==x.d-1||old.from!==x.from||old.to!==x.to)rows.push('D'+x.d+' · '+name(x.id)+' · '+place(x.from)+' / '+place(x.to))
+    prev[x.id]=x
+   }
+   let checkpoints=''
+   if(id==='adapt'){
+    let room=nights.start(s.ch)
+    const tops=k=>room.stacks[k].map(name).join(' + ')||'clear'
+    checkpoints='<p>D1 · Both rooms start with '+tops('a')+' on the fixed top and '+tops('b')+' on the leaf.</p>'+
+     [7,14,30].map(day=>'<p>A · '+line(a.log[day-4])+'<br>B · '+line(b.log[day-4])+'</p>').join('')
+   }
+   return details(title,'<p>'+brief+'</p>'+checkpoints+stats('A',a)+stats('B',b)+'<p>'+drift+'</p>'+
+    (rows.length?details('Different locations · A / B',rows.join('<br>')):'')+
+    details('Calendar A',diary(a))+details('Calendar B',diary(b)))
+  }).join('')
+ }
+ return {register,extend,step,illegal,pad,kind,desc,item,notes,compare,trial,paired,reports}
+})()
+
+Month.register()
+let showRoutes=false,running=0,autoClock
+function stopTime(){clearTimeout(autoClock);running=0;if(game?.month&&!busy)footG()}
+function scheduleDay(){
+ if(!running||game.month.done||game.month.d>=running||$('panel').open){stopTime();return}
+ autoClock=setTimeout(()=>{if(!running)return;if(gDrag||busy)return scheduleDay();submit({op:'dawn'})},320)
+}
+function postModel(p,y,k){
+ let {kind,w,h,t}=p,c=kind==='mail'?0xf6e9c2:kind==='photo'?0xffffee:kind==='parcel'?0xc0884e:0x397478
+ if(k==='rack'&&game.month.design===4){
+ let z=game.stacks.rack.indexOf(p.id)*5-8
+ box(0,64,z,w,16,2,c);box(8,68,z+1,5,4,1,red);return
+ }
+ box(0,y+t/2,0,w,t,h,c)
+ if(kind==='mail'){box(7,y+t,-4,5,.5,4,red);for(let i=0;i<2;i++)box(-4,y+t,1+i*2,11,.6,.6,ink)}
+ if(kind==='photo'){box(0,y+t,-1,w-4,.5,h-5,sea);orb(-4,y+t+.4,0,5,1,5,mustard)}
+ if(kind==='parcel'){box(0,y+t*.5,0,6,t+1,h+1,0xffcb6b);box(9,y+t,-3,9,1,10,white)}
+ if(kind==='parts')for(let j=-1;j<=1;j++){cy(j*6,y+t,0,5,2,ink);ring(j*6,y+t+1,0,4,white)}
+}
+function arrival(s,commit){
+ let m=s.month,e=m.log.at(-1),id=e.id
+ if(m.done||e.to==='waiting')return commit()
+ let b=N.pad(s,e.to),p=Month.item(id)
+ begin(0,0);box(0,0,0,p.w,p.t,p.h,p.kind==='parcel'?oak:white);box(6,p.t/2,-4,5,1,4,red)
+ let g=finishGroup(),end=b.y+N.heightAt(s,e.to)-p.t*.5
+ animateG(running?215:430,(t,u)=>g.position.set(160+(b.x-160)*u,90+(end-90)*u+Math.sin(Math.PI*u)*55,395+(b.z-395)*u),()=>{dispose(g);commit()})
+}
+function catchG(){
+ let keys=N.landings(game).slice(0,2)
+ panel('Both hands full','<p>The phone rings as you bring the crate in. Where should the wrapping go? The two closest spots take the same time. If one fills, the courier tries the next.</p>'+keys.map(k=>'<button class="entry '+(N.overflow(game)===k?'active':'')+'" data-grab="'+k+'">'+slotName[k]+'<span>'+(pileOf(k)?'Covers '+nameOf(pileOf(k)):k==='chair'?'Lou will need this seat':'Clear landing')+'</span></button>').join(''))
+ for(let el of $('body').querySelectorAll('[data-grab]'))el.onclick=()=>{$('panel').close();submit({op:'catch',to:el.dataset.grab})}
+}
+function reachSVG(){
+ if(game.day===1)return ''
+ let fake={...game,stacks:{...game.stacks,entry:['post4']}},arr=Object.keys(slotName).filter(k=>k!=='rack'&&!N.legal(fake,'entry',k))
+ if(!arr.length)return ''
+ let out=''
+ for(let [x,z,c] of [[160,390,'#b13a13'],[game.L.desk.x,game.L.desk.z+70,'#126651']]){
+ let distance=k=>Math.hypot(groupAt(k).x-x,groupAt(k).z-z)
+ let k=arr.sort((a,b)=>distance(a)-distance(b))[0],b=groupAt(k)
+ let p=project(x,70,z),q=project(b.x,b.y+N.heightAt(game,k)+2,b.z)
+ out+='<path d="M'+p+' L'+q+'" stroke="'+c+'" stroke-width="3" stroke-dasharray="5 3"/><circle cx="'+q[0]+'" cy="'+q[1]+'" r="5" fill="'+c+'"/>'
+ }
+ return out
+}
+function monthFoot(){
+ let m=game.month,n=Month.notes(game),e=m.log.at(-1),held=selection&&pileOf(selection),menu=held||lockedSlide
+ $('which').textContent='Day '+m.d+' / 30 · '+names[m.design]
+ $('steps').textContent=m.wins+' ready'+(m.waiting.length?' · '+m.waiting.length+' waiting':'')
+ $('clue').textContent='The workshop'
+ $('commission').textContent=n.title
+ $('ask').textContent=n.ask
+ let forecast=$('foresight')
+ forecast.disabled=false
+ forecast.innerHTML=n.forecast?'<b>Tomorrow</b> · '+n.forecast:'<b>Month’s end</b> · Trace the arrivals'
+ forecast.onclick=calendarG
+ $('tasks').innerHTML=''
+ if(menu){
+ if(held){
+ tasks('Inside',()=>Piles.open(selection))
+ if(Month.item(held))tasks('File it',()=>submit({op:'care',k:selection}),'key')
+ if(N.slides.includes(N.parent(selection)))tasks('Slide base',()=>{lockedSlide=N.parent(selection);selection=null;footG();adorn()})
+ tasks('Trace',()=>{Routes.track(held);showRoutes=true;$('routesG').classList.add('on');deselect()})
+ }
+ if(lockedSlide)tasks('Park here',deselect)
+ announce(held?'Choose a gold landing · '+nameOf(held):'Drag the furniture to move it')
+ }else{
+ tasks('Surface',surfaceG)
+ if(n.title==='Lou drops in'&&!N.seat(game))tasks('Roll chair',glideSeat);else if(m.design===3)tasks(game.fold?'Open leaf':'Fold leaf',()=>submit({op:'fold'}))
+ tasks('File one',()=>submit({op:'care'}))
+ tasks('Calendar',calendarG,'key')
+ let where=N.has(game,e.id)
+ if(m.done)announce('Month closed · '+m.archive.length+' filed · '+m.waiting.length+' waiting');else announce(nameOf(e.id)+' · '+(slotName[where]||(m.archive.includes(e.id)?'Filed':'At door'))+' · '+(n.ok?'Ready ✓':n.blocked),n.ok?'yes':'')
+ }
+ $('backG').disabled=$('doG').disabled=$('redoG').disabled=false
+ $('backG').textContent=menu?'Cancel':'Undo'
+ $('doG').className=n.ok&&!m.done?'good':''
+ $('doG').textContent=running?'Pause':menu?'Put back':m.done?'Month report':m.d===30?'Finish month':n.ok?'Next day':'Skip job'
+}
+function surfaceG(){
+ stopTime()
+ let rows=Month.compare(game)
+ panel('Change the table','<p>Try a fitting here. For comparison, each row replays the same 27 arrivals after Lou leaves. Each tries a day 15 reset. Read full drawing days, first block, spill destination and day 30 recovery moves. This forecast leaves your room intact.</p>'+rows.map((r,i)=>'<button data-fit="'+i+'" class="entry '+(i===game.month.design?'active':'')+'"><strong>'+names[i]+' · '+r.clear+'/27 clear</strong><span>'+Month.desc(i)+'</span><span>Blocked '+(r.first?'D'+r.first:'never')+' · '+(r.spill||'No spill')+' · '+(r.moves??'—')+' moves</span></button>').join('')+Month.reports(game,rows))
+ for(let el of $('body').querySelectorAll('[data-fit]'))el.onclick=()=>{$('panel').close();if(game.month.design!==+el.dataset.fit)submit({op:'design',design:+el.dataset.fit})}
+}
+function calendarG(){
+ if(busy||gDrag)return
+ stopTime()
+ let m=game.month
+ let rows=m.log.slice().reverse().map(e=>{
+ let k=N.has(game,e.id),where=k?slotName[k]:m.archive.includes(e.id)?'Archive':'At door'
+ return '<button class="entry" data-post="'+e.id+'">Day '+e.d+' · '+nameOf(e.id)+' → '+(slotName[e.to]||'Door')+'<span>'+e.why+' · '+(m.d-e.d)+'d old · Now '+where+'</span></button>'
+ }).join('')
+ panel(m.done?'Month report':'While you’re away','<p>'+m.wins+' jobs ready · '+m.archive.length+' filed · '+m.waiting.length+' waiting. One delivery a day. On Fridays, file up to four exposed arrivals. Skipping a job leaves the room as it is.</p>'+
+ (m.d<30?'<div class="choice"><button id="weekG">+7 days</button><button id="endG">To day 30</button></div>':'')+
+ '<button class="entry" id="habitG">Arrivals · '+(m.habit?'Sort by type':'First easy reach')+'<span>Tap to switch the household habit</span></button><button class="entry" id="missG">'+(m.miss?'Restore Friday filing · '+m.miss+' left to skip':'Skip two Fridays')+'</button><button class="entry" id="surfacesG">Compare all seven surfaces</button><p>Choose an arrival to trace its path.</p>'+rows)
+ function jump(d){$('panel').close();unpick();running=Math.min(30,d);submit({op:'dawn'})}
+ if($('weekG')){$('weekG').onclick=()=>jump(m.d+7);$('endG').onclick=()=>jump(30)}
+ $('surfacesG').onclick=surfaceG
+ for(let op of ['habit','miss'])$(op+'G').onclick=()=>{submit({op});calendarG()}
+ for(let el of $('body').querySelectorAll('[data-post]'))el.onclick=()=>{
+ let id=el.dataset.post,k=N.has(game,id)
+ $('panel').close()
+ if(!k)return timeG(game.past[id])
+ Routes.track(id);showRoutes=true;$('routesG').classList.add('on');focusG=k;adorn();announce(nameOf(id)+' · '+slotName[k]+' · '+(m.d-Month.item(id).d)+' days old')
+ }
+}
+function saveBranch(i){
+ let key='cut'+chapter,now=game.story.map(q=>q.action)
+ if(i<now.length&&(!books[key]||!now.every((q,j)=>JSON.stringify(q)===JSON.stringify(books[key][j]))))books[key]=now
+}
+function compareBranch(){
+ let key='cut'+chapter,other=books[key],current=game.story.map(q=>q.action)
+ if(!other)return panel('Two mornings','<p>Use Rewind to revisit an earlier move. Your original history stays here so you can play the two side by side.</p>')
+ let past=N.replay(chapter,other),d=0
+ while(d<Math.min(current.length,other.length)&&JSON.stringify(current[d])===JSON.stringify(other[d]))d++
+ let pairs=[]
+ function stages(s){
+ let batches=[[]],n=0
+ for(let [j,v] of s.story.entries()){
+ if(['next','month','dawn'].includes(v.action.op)){n++;batches.push([])}
+ batches[n].push(j+1)
+ }
+ return batches
+ }
+ let A=stages(past),B=stages(game),left=0,right=0,visit=-1
+ for(let j=0;j<Math.max(A.length,B.length);j++){
+ let a=A[j]||[],b=B[j]||[]
+ for(let i=0;i<Math.max(a.length,b.length);i++){
+ left=a[i]??left;right=b[i]??right
+ pairs.push([left,right])
+ if(j===2&&i===0&&a.length&&b.length)visit=pairs.length
+ }}
+ let earlierSpot=visit>0&&N.has(N.replay(chapter,other.slice(0,pairs[visit-1][0])),'pack')
+ let currentSpot=visit>0&&N.has(N.replay(chapter,current.slice(0,pairs[visit-1][1])),'pack')
+ let split=earlierSpot!==currentSpot
+ let diff=split?'Packing went to the '+slotName[earlierSpot].toLowerCase()+' earlier and the '+slotName[currentSpot].toLowerCase()+' this time.':(past.story[d]?.msg||'Stopped')+' / '+(game.story[d]?.msg||'Stopped')
+ let colors={mat:'#0a7564',proof:'#425b9d',pack:'#d14d1e',ink:'#281e17',print:'#fffdf1',crate:'#7f6740',book:'#885a8a'}
+ function planOf(s){
+ let g='<svg viewBox="-6 -6 472 432" width="100%" style="background:#e4d8bc"><path d="M110 415H210" stroke="#dc5a21" stroke-width="10"/>'
+ for(let k of ids){let b=N.rects(s,k);g+='<rect x="'+(b.x-b.w/2)+'" y="'+(b.z-b.h/2)+'" width="'+b.w+'" height="'+b.h+'" rx="5" fill="'+(k==='chair'?'#ff9765':'#fff5dc')+'" stroke="#2e453d" stroke-width="4"/>'}
+ for(let k in s.stacks){let b=N.pad(s,k);s.stacks[k].forEach((id,j)=>g+='<rect x="'+(b.x-19+j*9)+'" y="'+(b.z-16+j*9)+'" width="38" height="32" rx="5" stroke="white" stroke-width="2" fill="'+(colors[id]||'#8e7761')+'"/>')}
+ return g+'</svg>'
+ }
+ panel('Two mornings','<div class="twins"><div>Earlier<div id="earlier"></div></div><div>Now<div id="later"></div></div></div><input type="range" id="stepPair" min="0" max="'+pairs.length+'" style="width:100%"><p id="compareNote"></p><p>Choice · '+diff+'</p><p>Green repair · Blue proofs · Orange packing</p><button class="entry" id="swapG">Return to earlier history</button>')
+ let r=$('stepPair')
+ r.value=split?visit:r.max
+ r.oninput=()=>{
+ let [l,h]=pairs[+r.value-1]||[0,0],a=N.replay(chapter,other.slice(0,l)),b=N.replay(chapter,current.slice(0,h))
+ $('earlier').innerHTML=planOf(a);$('later').innerHTML=planOf(b)
+ let note=s=>s.story.at(-1)?.msg||'Start'
+ $('compareNote').textContent=note(a)+' / '+note(b)
+ }
+ r.oninput()
+ $('swapG').onclick=()=>{$('panel').close();books[key]=current;game=past;unpick();Routes.track(null);syncG()}
+}
+function handoff(done){
+ let k=N.overflow(game),b=groupAt(k),a=groupAt('bench')
+ announce('The phone rings · Packing → '+slotName[k])
+ begin();box(0,0,0,40,14,30,oak);box(0,0,0,6,15,31,white);box(6,8,3,9,1,8,red)
+ let pack=finishGroup()
+ begin();for(let j of [-1,1]){box(j*22,-3,0,6,8,13,0xae6642);box(j*25,-4,8,8,8,14,mustard)}
+ let hands=finishGroup()
+ animateG(600,(t,u)=>{
+ let w=Math.min(u*1.2,1)
+ pack.position.set(a.x+(b.x-a.x)*w,135+(b.y+N.heightAt(game,k)+7-135)*w+30*Math.sin(w*Math.PI),a.z+(b.z-a.z)*w)
+ hands.position.copy(pack.position);hands.scale.x=1+Math.max(0,u-.84)*6
+ },()=>{dispose(pack);dispose(hands);done()})
+}
+function depart(done){
+ let out=[props[0],meshes.print,meshes.crate],origin=out.map(o=>o.position.clone())
+ announce('Lou takes the dry print · The courier takes the crate')
+ animateG(990,(t,u)=>out.forEach((o,i)=>{
+ let v=clamp((u-(i===2?.25:0))/.75,0,1)
+ o.position.lerpVectors(origin[i],new V(160,i===0?0:25,445),v)
+ o.position.y+=Math.sin(Math.PI*v)*(i===0?20:53)
+ o.scale.setScalar(Math.min(1,(1-v)*6))
+ }),done)
+}
+function waitingArt(){
+ let q=game.month.waiting
+ if(!q.length)return
+ begin(160,407)
+ q.slice(0,6).forEach((id,i)=>{let p=Month.item(id);box(0,7+9*i,0,p.w,8,21,oak);box(0,7+9*i,0,6,9,22,white)})
+ props.push(finishGroup('waiting'))
 }
 
 frame();boot();new ResizeObserver(size).observe(stage)</script></body></html>
