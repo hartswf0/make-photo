@@ -64,9 +64,9 @@ export function pathOf(loops){
 // A ray through transverse coordinate u reaches s + (u-s)*(260+210)/(x+210).
 // Multiply the RGB transmittances along the ray and add the independent sources.
 export function projector(i,shapes,n=192){
- const layer=document.createElement('canvas'),out=document.createElement('canvas');
- out.width=out.height=layer.width=layer.height=n;
- const c=layer.getContext('2d',{willReadFrequently:true}),sum=out.getContext('2d',{willReadFrequently:true});
+ const layer=document.createElement('canvas');
+ layer.width=layer.height=n;
+ const c=layer.getContext('2d',{willReadFrequently:true}),sum=new Uint16Array(n*n*4);
  const list=shapes.map(m=>({...m,path:pathOf(m.loops)})),gate=pathOf([circle(9)]);
  const src=[];
  for(const u of (i===9?[-6.5,6.5]:[0])){
@@ -81,7 +81,8 @@ export function projector(i,shapes,n=192){
  let last=-1,frame,reference=0;
  function expose(t,blank){
   const poses=list.map(m=>m.pose(t));
-  sum.clearRect(0,0,n,n);sum.globalCompositeOperation='lighter';sum.globalAlpha=1/src.length;
+  // Accumulate full bytes before averaging. Canvas alpha blending rounds every sample.
+  sum.fill(0);
   for(let [u,v] of src){
    c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.fillStyle='#000';c.fillRect(0,0,n,n);
    put(10,0,0,0,u,v);c.fillStyle='#fff';c.fill(gate);
@@ -91,10 +92,14 @@ export function projector(i,shapes,n=192){
     c.globalCompositeOperation=m.shade==='#000000'?'source-over':'multiply';
     c.fillStyle=m.shade;c.fill(m.path,'evenodd')
    }
-   sum.drawImage(layer,0,0)
+   const bytes=c.getImageData(0,0,n,n).data;
+   for(let j=0;j<sum.length;j++)sum[j]+=bytes[j]
   }
-  const im=sum.getImageData(0,0,n,n),p=im.data;let total=0;
-  for(let j=0;j<p.length;j+=4)total+=p[j]+p[j+1]+p[j+2];
+  const im=new ImageData(n,n),p=im.data;let total=0;
+  for(let j=0;j<p.length;j+=4){
+   total+=sum[j]+sum[j+1]+sum[j+2];
+   p[j]=sum[j]/src.length;p[j+1]=sum[j+1]/src.length;p[j+2]=sum[j+2]/src.length;p[j+3]=255
+  }
   return {im,total}
  }
  reference=expose(0,true).total;

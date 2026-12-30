@@ -1,6 +1,6 @@
 // VEIL • 10 optical instruments, 12 entries
-import {TAU,masks,projector,reading,specs,pathOf} from './optics.js';
-import {instrument} from './heads.js';
+import {TAU,masks,projector,reading,specs,pathOf} from './optics.js?ten=2';
+import {instrument} from './heads.js?ten=2';
 const shell=`<style>
 *{box-sizing:border-box} :host{--sun:#ffb16f;--faint:#cdb696;--rim:#584433;--ink:#ffebc8;color:var(--ink);font:16px Type,serif}
 .app{height:100%;display:flex;flex-direction:column;background:#16110e;overflow:hidden;user-select:none;-webkit-user-select:none}

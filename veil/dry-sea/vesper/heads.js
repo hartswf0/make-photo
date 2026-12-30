@@ -1,6 +1,6 @@
 // Head assemblies share a fixed stop and the same contour records as the optical calculation.
 // Local +Z is the optical axis. Exploded offsets apply only to the inspection view.
-import {specs,TAU,circle,rect} from './optics.js';
+import {specs,TAU,circle,rect} from './optics.js?ten=2';
 export function instrument(T,i,plates){
  const root=new T.Group(),actuators=[],updates=[],moves=[];
  const alloy=(color,metalness=.7,roughness=.38)=>new T.MeshStandardMaterial({color,metalness,roughness,side:T.DoubleSide});

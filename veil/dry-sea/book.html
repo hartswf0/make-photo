@@ -178,7 +178,7 @@ function showBench(i){
  if(station){station.resume(i);return}
  if(loading)return
  host.innerHTML='<div style="padding:9vh 7vw"><small>VEIL III / Optical bench</small><h2>Loading '+frames[i][1]+'…</h2><a href="#'+pad(i+1)+'">‹ Field book</a></div>'
- loading=import('./vesper/shutter.js?ten=1').then(m=>{
+ loading=import('./vesper/shutter.js?ten=2').then(m=>{
    host.replaceChildren()
    station=m.mount(host,requested<0?i:requested)
    if(host.hidden)station.pause()
