@@ -4,9 +4,20 @@
 *{box-sizing:border-box}body{--ink:#fbe9c5;--low:#c6b69f;--line:#524333;--hot:#ff995a;background:#130f0c;color:var(--ink);font:17px/1.52 Type,Georgia,serif;margin:0}a,button,h1,h2,h3,b,strong{font:normal 21px/1 Press,Impact,sans-serif;text-transform:uppercase;letter-spacing:.012em;color:inherit;text-decoration:none}p{margin:0 0 16px;max-width:67ch;text-wrap:pretty}small,time{display:block;font:12px/1.3 monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--hot)}button,a{border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;padding:8px 14px;min-height:44px;cursor:pointer;background:none;touch-action:manipulation}button:hover,a:hover,:focus-visible{color:var(--hot);border-color:var(--hot)}.primary,.now{background:var(--hot);color:#17120e!important;border-color:transparent}.bar,main{max-width:1280px;margin:auto;padding:0 clamp(14px,3vw,48px)}header{position:sticky;top:0;z-index:3;background:#130f0cf7;border-bottom:1px solid var(--line)}.bar,.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.bar{height:66px;flex-wrap:nowrap}.bar b{margin-right:auto;font-size:30px}.bar button{min-width:44px}.bar a{border:0;padding:0;font-size:25px;color:var(--hot)}h1{font-size:clamp(50px,7.5vw,114px);line-height:.95;margin:6px 0 12px;letter-spacing:-.022em}h2{font-size:clamp(34px,4vw,58px);margin:5px 0 14px}h3{font-size:26px;color:var(--hot);margin:21px 0 7px}.spread{display:grid;grid-template-columns:1.23fr 1fr;gap:clamp(24px,4vw,62px);margin:30px 0 54px;align-items:start}.left{position:sticky;top:90px}figure{margin:0;aspect-ratio:2;overflow:hidden;position:relative;background:#070605}img{display:block;position:absolute;width:100%;height:200%;left:0}.strip{padding:13px 0;border-bottom:1px solid var(--line);margin-bottom:10px}.strip b{font-size:25px;margin-right:auto}.beats{display:flex;gap:5px;margin:12px 0}.beats button{display:block;flex:1;text-align:left;font-size:clamp(17px,1.65vw,23px);padding:9px;line-height:1.06}.beats time{margin-bottom:5px;color:inherit;font-size:11px}blockquote{font-size:1.24em;font-style:italic;margin:0 0 24px;color:var(--hot)}.line{border-top:1px solid var(--line);padding-top:18px;margin-top:18px}.rule{color:var(--low);font-size:15px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 18px;margin:24px 0}.grid a{display:block;border:none;padding:0}.grid b{display:block;font-size:32px;margin-top:4px}.grid small{margin-top:10px}.deck{padding:32px 0 50px}.bookend{display:flex;gap:10px;margin:28px 0;flex-wrap:wrap}.bookend a:last-child{margin-left:auto}.tools a,.tools button{font-size:19px}.stats{display:flex;border-block:1px solid var(--line);margin:14px 0 20px}.stats div{flex:1;padding:12px 5px}.stats strong{display:block;font-size:29px}.stats small{letter-spacing:.03em}.spread section{min-width:0}.sheet{scroll-margin-top:80px}#note{font-size:15px;color:var(--low);padding-bottom:25px}#note a{font-size:17px}#note p{max-width:94ch}.kit{margin-top:15px}.kit a{font-size:18px}#paper{display:none}
 @media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.spread{display:block;margin:16px 0 26px}.left{position:static;margin-bottom:24px}main{max-width:710px}.bar{height:58px}.bar b{font-size:23px}.bar button,.bar a{font-size:19px;padding-inline:10px}.bar a{padding:0}.grid b{font-size:25px}.grid{gap:18px 10px}.grid small{font-size:10px}h1{margin-bottom:9px}.strip{padding:9px 0}.strip b{font-size:21px}.beats button{padding:8px 6px}.row{gap:6px}.row a,.row button{font-size:18px;padding-inline:10px}.deck{padding:18px 0}.stats strong{font-size:25px}.bookend{gap:5px}.bookend a{font-size:18px;padding-inline:9px}}
 @media(max-width:470px){.bar b{display:none}.bar a{margin-right:auto}.bar{gap:5px}.grid b{font-size:23px}.strip b{font-size:20px}.spread{margin-top:12px}.deck h1{font-size:47px}.tools a,.tools button{font-size:17px;padding-inline:8px}body{font-size:16px}}
+#vesper[hidden]{display:none}
+@media screen{
+ body.shutter{overflow:hidden}
+ body.shutter>header,body.shutter>#book{display:none}
+ #vesper{position:fixed;inset:0;z-index:8;background:#130f0c}
+ .launch{width:100%;display:flex;justify-content:space-between;margin:10px 0 0;min-height:52px}
+ .launch span{font:12px monospace;letter-spacing:.04em}
+ .mechanism{padding:16px 0 12px;border-top:1px solid var(--line);margin-top:18px}
+ .grid .playable{display:inline-block;font:14px Press;letter-spacing:.04em;color:var(--hot)}
+}
+@media print{#vesper{display:none}}
 @page{size:A4;margin:13mm}
 @media print{header,main,.row,.bookend,.kit,.hide{display:none!important}#paper{display:block}body{background:white;--ink:#19130f;--hot:#782d19;--line:#9e8971;--low:#493e35;font-size:10pt;line-height:1.25}.spread{break-before:page}.spread:first-child{break-before:auto}.sheet.line{break-before:page}.spread{display:block;margin:0}.left{position:static;margin:0}figure{width:68%;margin:2mm auto}h1{font-size:32pt;margin:2mm 0}h2{font-size:23pt}h3{font-size:15pt;margin:2mm 0 1mm}p{max-width:none;margin-bottom:1mm}blockquote{font-size:12pt;margin:2mm 0}.rule{font-size:10pt}.strip{display:flex!important;padding:1mm 0}.strip b{font-size:15pt}.stats{margin:2mm 0}.sheet.line{font-size:11.5pt;line-height:1.38}.sheet.line h3{margin-top:5mm}.sheet.line p{margin-bottom:2mm}.stats div{padding:2mm 0}.stats strong{font-size:16pt}.beats button{min-height:0;font-size:12pt}.beats{margin:2mm 0}.line{margin-top:3mm;padding-top:2mm}a{font-size:12pt}small{font-size:8pt}}
-</style></head><body><header><div class="bar"><a href="index.html" id="film">The Dry Sea</a><b>Field book</b><button id="all">All 12</button><button id="prev" aria-label="Previous">‹</button><button id="next" aria-label="Next">›</button><button id="print">Print</button></div></header><main id="book"></main><div id="paper"></div><script>
+</style></head><body><header><div class="bar"><a href="index.html" id="film">The Dry Sea</a><b>Field book</b><button id="all">All 12</button><button id="prev" aria-label="Previous">‹</button><button id="next" aria-label="Next">›</button><button id="print">Print</button></div></header><main id="book"></main><div hidden id="vesper"></div><div id="paper"></div><script>
 const frames=[
 ['The free cup','Occultation','flux','claw','motor','Spread the grip around the post. Pull the green globe wide. Tie a cup to the leg that faces the road.','On the salt moon you pay for water by the shadow. But while the globe is round, even a stranger gets the first cup free.','A chain of travelers walks past a stranded ship toward a spiral lamp and a tin cup.'],
 ['A bar of red','Eventide','invert','grip','manual','Draw the red sleeve across the cup. Keep it there until the keeper gives a reason in front of witnesses.','“Train’s late,” he says. The drover keeps his cup up. Behind him twenty more cups rise, each with a little hard knock.','A keeper bars a drover’s tin cup with a red lantern.'],
@@ -105,26 +116,28 @@ const base=`<h3>Camera double · common body</h3><p>Print the hollow dummy in op
 <h3>01 &nbsp; Prove the fit</h3><p>Slice both test gauges first at 100% in mm. Start with a 0.4 mm nozzle, 0.2 mm layers, three walls and 15% infill. Remove the brim and burrs. The 45.8 mm ring should slip over the 45 mm sample by hand. If it binds, check the first layer and scale. Try another gauge with CLEARANCE increased by 0.2 mm in generate.py before committing to the long print.</p>
 <h3>02 &nbsp; Seat the head</h3><p>Print 00-Body upright with its plain seat up and a 6 mm outer brim. Print the head socket down. Inspect overhangs in the slicer. Keep support out of the socket. Slide the shell over the seat 18 mm. Shim with paper and tape the seam on the outside. For a closed insert remove the shell.</p>
 <h3>03 &nbsp; Dress and support</h3><p>Cut a 95 × 18 × 2 mm EVA panel, 10 mm foam button and 12 × 6 mm orange tab. Tape them to the flank. Score three 150 × 12 × 5 mm foam strips at 17 mm intervals. Tuck 25 mm under two cotton bands on the dummy. Bind the ends for a grip, or shape them around a hidden support for claw or tripod. Dry-brush brass on the edges a thumb would polish.</p>`
+const shutterLink='<a class="primary launch hide" href="#05/shutter">Operate Vesper <span>LIVE SHUTTER &nbsp; ›</span></a>'
+const workshop='<section class="mechanism hide"><small>05 / Vesper &nbsp; · &nbsp; Manual bench prototype</small><h2>Two cuts of light</h2><p>Slide two copper leaves across an 18 mm opening. Watch the light on the wall narrow to a slit. Signal twice and wait for the locomotive.</p>'+shutterLink+'<div class="row tools"><a href="vesper/Vesper-Workshop.pdf">Drawings · 8 sheets</a><a href="vesper/Vesper-Fit-Kit.zip" download>Fit kit · 10 STL ↓</a></div><p class="rule">Separate bolted dummy mount. Cold fit only. Use a dim external LED on the bench. Keep the NEBO off and separate. Fit, heat and retention are untested.</p></section>'
 function leaf(i){
  const [title,prop,m,pose,drive,action,lore]=frames[i],h=heads[m],s=senses[i],n=notes[i],no=pad(i+1),name=h[1]
  const model='../?model='+m+'&pose='+pose+'&drive='+drive
  const route='../?model='+m+'&view=drive&t=0&pose=grip&drive='
  const times=[0,+n[5],+n[6]]
  const top=`<div class="sheet"><small>VEIL III &nbsp; / &nbsp; ${no} of 12 &nbsp; · &nbsp; ${name} &nbsp; / &nbsp; ${m}</small>`
- return `<div class="spread"><section class="left">${top}<h1>${title}</h1>${picture(i)}
- <div class="row strip"><b>${name} · ${pose}</b><a href="${model}" class="hide">3D</a><button class="primary hide" id="listen">Hear cue</button></div>
+ return `<div class="spread"><section class="left">${top}<h1>${title}</h1>${picture(i)}${i===4?shutterLink:""}
+ <div class="row strip"><b>${name} · ${pose}</b><a href="${model}" class="hide">${i===4?"Original 3D":"3D"}</a><button class="primary hide" id="listen">Hear cue</button></div>
  <div class="beats">${times.map((t,j)=>`<button data-beat="${j}"><time>${t.toFixed(2)} s</time>${n[j+2]}</button>`).join('')}</div>
  <p class="rule">${s[3]}</p><div class="row tools"><a href="#${no}/sense">Sensorium ↓</a><a href="#${no}/make">Make ↓</a><a href="#${no}/move">Motion ↓</a></div>
  </div></section><section>
  <div id="sense" class="sheet"><small>${name} &nbsp; / &nbsp; the custom</small><h2>${s[5]}</h2><p>${action}</p><blockquote>${lore}</blockquote>
  ${card('In the hand · '+s[0],s[1])}${card('Skin, air & aftertaste',n[1])}${card('Inside the instrument',n[0])}${card('The witness · camera',s[2])}${card('The actor · last gesture',s[4])}</div>
- <div id="make" class="sheet line"><small>${no} &nbsp; / &nbsp; ${name} &nbsp; · &nbsp; Static print</small><h2>Make the ${h[2].toLowerCase()}</h2>
+ <div id="make" class="sheet line">${i===4?workshop:""}<small>${no} &nbsp; / &nbsp; ${name} &nbsp; · &nbsp; Static print</small><h2>Make the ${h[2].toLowerCase()}</h2>
  <p>00-Body + ${pad(h[0])}-${name.replace(' ','-')}.stl</p>
  <div class="stats"><div><strong>192 mm</strong><small>Body</small></div><div><strong>${h[3]} mm</strong><small>Shell</small></div><div><strong>${174+Number(h[3])} mm</strong><small>Assembled</small></div></div>
  ${i===10?'<p>For the shaft scene use only the soft closed silhouette described below. The printed globe is for the open well and ferry shots.</p>':''}
  <div class="row tools"><a class="primary" href="${modeLink(i,'make/print')}">Inspect parts in 3D</a><a href="${kitURL}" download>STL kit ↓</a></div>
  ${base}${card('04 &nbsp; Finish the '+name,h[4])}${card('05 &nbsp; Light the insert',h[5])}</div>
- <div id="move" class="sheet line"><small>${no} &nbsp; / &nbsp; ${name} &nbsp; · &nbsp; table rehearsal</small><h2>Move it for camera</h2>
+ <div id="move" class="sheet line"><small>${no} &nbsp; / &nbsp; ${name} &nbsp; · &nbsp; table rehearsal</small><h2>Move it for camera</h2>${i===4?shutterLink:""}
  <p class="rule">Make a separate soft insert for the moving close-up. These are proposed puppetry tests. The printed shell stays rigid. Keep light sources external.</p>
  ${card('Build the insert',n[7])}${card('Pull & light',n[8])}${card('Watch for failure · reset',n[9])}${card('Under the cover · '+m,h[6])}${card('Hand test',n[10])}
  ${card('Motor study',i===10?'Leave the assembly closed and unpowered for this scene. The motor link shows the drive separately in grip mode.':'In the motor cutaway, use Deploy or scrub to 25, 50, 75 and 100%. The side actuator models 50 mm of input. Compare the driven part at each mark with the hand test. Return to zero and look along the front plane. The animation prescribes the movement and cannot establish load, clearance or retention.')}
@@ -151,12 +164,34 @@ async function cue(j=0){
  ;[0,+notes[i][5],+notes[i][6]].forEach((t,a)=>{if(a>=j)timers.push(setTimeout(()=>bs.forEach((b,x)=>b.classList.toggle('now',x===a)),1000*(t-start)))})
  timers.push(setTimeout(stop,(7-start)*1000))
 }
+let station,loading
+function showShutter(visible){
+ const host=$('vesper')
+ host.hidden=!visible
+ document.body.classList.toggle('shutter',visible)
+ if(!visible){station?.pause();return}
+ stop()
+ document.title='Vesper · The last flag | VEIL III'
+ if(station){station.resume();return}
+ if(loading)return
+ host.innerHTML='<div style="padding:9vh 7vw"><small>VEIL III / 05</small><h2>Loading Vesper…</h2><a href="#05">‹ Field book</a></div>'
+ loading=import('./vesper/shutter.js').then(m=>{
+   host.replaceChildren()
+   station=m.mount(host)
+   if(host.hidden)station.pause()
+ }).catch(e=>{
+   console.error(e)
+   host.innerHTML='<div style="padding:9vh 7vw"><h2>Vesper could not load.</h2><button onclick="location.reload()">Retry</button> <a href="#05">‹ Field book</a></div>'
+ })
+}
 function render(){
  const [a,section]=location.hash.slice(1).split('/')
  const i=Number(a)-1
+ showShutter(i===4&&section==='shutter')
+ if(i===4&&section==='shutter')return
  if(!Number.isInteger(i)||i<0||i>11){
  stop();at=-1;document.body.style.removeProperty('--hot')
- $('book').innerHTML=`<div class="deck"><small>VEIL III &nbsp; / &nbsp; Customs of the salt moon</small><h1>Ten instruments of light</h1><p>At a public well the first cup is free. Follow the red thread from the rim of that cup to the shore below the salt.</p>${buttons}<div class="grid">${frames.map((f,x)=>`<a href="#${pad(x+1)}">${picture(x)}<small style="color:#${accent[x]}">${pad(x+1)} &nbsp; / &nbsp; ${heads[f[2]][1]}</small><b>${f[0]}</b></a>`).join('')}</div>${credits}</div>`
+ $('book').innerHTML=`<div class="deck"><small>VEIL III &nbsp; / &nbsp; Customs of the salt moon</small><h1>Ten instruments of light</h1><p>At a public well the first cup is free. Follow the red thread from the rim of that cup to the shore below the salt.</p>${buttons}<div class="row tools"><a href="#05/shutter" class="primary">05 &nbsp; / &nbsp; Operate Vesper ›</a></div><div class="grid">${frames.map((f,x)=>`<a href="#${pad(x+1)}">${picture(x)}<small style="color:#${accent[x]}">${pad(x+1)} &nbsp; / &nbsp; ${heads[f[2]][1]}</small><b>${f[0]}</b>${x===4?'<span class="playable">Interactive shutter ›</span>':""}</a>`).join('')}</div>${credits}</div>`
  $('film').href='index.html'
  }else if(i!==at){
  stop();at=i;document.body.style.setProperty('--hot','#'+accent[i])
@@ -180,7 +215,7 @@ $('prev').onclick=()=>location.hash=pad(at<=0?12:at)
 $('next').onclick=()=>location.hash=pad((at+1)%12+1)
 addEventListener('afterprint',()=>$('paper').replaceChildren())
 addEventListener('hashchange',render)
-addEventListener('keydown',e=>{if(e.key==='ArrowLeft')$('prev').click();if(e.key==='ArrowRight')$('next').click();if(e.key==='Escape')stop()})
+addEventListener('keydown',e=>{if(!$('vesper').hidden){if(e.key==='Escape'&&!e.defaultPrevented)location.hash='05';return}if(e.key==='ArrowLeft')$('prev').click();if(e.key==='ArrowRight')$('next').click();if(e.key==='Escape')stop()})
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
 render()
 </script></body></html><!-- Copyright 2018 The Fraunces Project Authors (https://github.com/undercasetype/Fraunces)
