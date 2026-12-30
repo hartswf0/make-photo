@@ -1,4 +1,6 @@
-// The Last Flag • VEIL field entry 05
+// VEIL • 10 optical instruments, 12 entries
+import {TAU,masks,projector,reading,specs,pathOf} from './optics.js';
+import {instrument} from './heads.js';
 const shell=`<style>
 *{box-sizing:border-box} :host{--sun:#ffb16f;--faint:#cdb696;--rim:#584433;--ink:#ffebc8;color:var(--ink);font:16px Type,serif}
 .app{height:100%;display:flex;flex-direction:column;background:#16110e;overflow:hidden;user-select:none;-webkit-user-select:none}
@@ -48,9 +50,21 @@ dialog p{margin:10px 0 16px}dialog a{font-size:17px}dialog button{width:100%;mar
 .top{padding:0 2%;height:46px}.controls{padding:2px 3% calc(2px + env(safe-area-inset-bottom))}.wrap{display:flex;gap:12px;align-items:center}.read{margin:0;flex-direction:column;gap:2px;min-width:134px}.line{flex:1;gap:7px}.line button{font-size:17px}#story{font-size:13px}.views{bottom:2px}.views button{font-size:15px;min-height:40px}.label{top:7px;left:9px}.stat{top:5px;right:9px}.note{font-size:12px;bottom:5px}
 }
 @media(max-width:360px){#story{font-size:12px}.top b{font-size:18px}.label{font-size:10px}.views button{padding:0 7px}.line{gap:5px}}
+.top{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto;gap:5px;padding-inline:2.3%}
+.top #which{font:normal 23px Press;border:0;display:block;overflow:hidden;text-overflow:ellipsis;padding:0}
+.top #back{font-size:18px}.top #before,.top #after{font:28px Press;color:var(--ink);width:44px}
+#list section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:15px}
+#list a{gap:9px;justify-content:flex-start;font-size:19px;padding:0 8px}
+#list a span{font:12px monospace;color:var(--sun)}#list .here{border-color:var(--sun)}
+#story{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#out{letter-spacing:.03em}
+#angle{font-size:19px}
+@media(max-width:420px){.top #which{font-size:20px}.top #back{font-size:16px}.top{gap:2px}.views button{padding-inline:9px}.read{padding:0 2px}#list{padding:12px}#list a{font-size:16px}}
+@media(max-width:360px){.top #which{font-size:18px}.top #back{font-size:14px}.top{gap:0}#list a{font-size:15px}.line button{padding-inline:6px}}
+@media(max-height:500px) and (orientation:landscape){.read{max-width:29%;align-items:start}#story{max-width:100%}.line{gap:5px}}
 </style>
 <div class="app">
-<div class="top"><a href="#05" aria-label="Back to The last flag">‹ Field book</a><b>05 &nbsp; Vesper</b><button id="info" aria-label="Build and optical notes">i</button></div>
+<div class="top"><a id="back" href="#05">‹ Book</a><a id="before" aria-label="Previous instrument">‹</a><button id="which" aria-label="Choose instrument"></button><a id="after" aria-label="Next instrument">›</a><button id="info" aria-label="Optical notes">i</button></div>
 <div class="panes">
 <section class="wall" aria-label="Simulated light on the wall. Drag left to shut."><canvas id="grain"></canvas><canvas id="wall"></canvas><div class="label">Wall · 260 mm</div><div class="stat" id="flux"></div><div class="note" id="answer">Drag the light left to close</div></section>
 <section class="rig"><canvas id="view"></canvas><canvas id="fallback" hidden></canvas><div class="label">Manual shutter</div><div class="stat" id="angle"></div>
@@ -58,12 +72,11 @@ dialog p{margin:10px 0 16px}dialog a{font-size:17px}dialog button{width:100%;mar
 </div>
 <div class="controls"><div class="wrap"><div class="read"><span id="story">Two cuts. Hold it wide.</span><span class="mono" id="out"></span></div>
 <div class="line"><button id="closeB">Shut</button><input type="range" min="0" max="180" value="180" aria-label="Shutter opening"><button id="openB">Open</button><button id="cue">Signal ×2</button></div></div></div>
-<dialog><div class="mono">The last flag &nbsp; / &nbsp; Vesper</div><h2>Inés at the signal</h2><p>Pull left until the leaves meet the stop. Push right. Repeat, then hold it wide for the locomotive. Signal ×2 plays both cuts with sound.</p><p>Drag the model to turn it. Pinch to zoom. In Drive, grab the ribbed slide. Explode separates the parts while the wall keeps showing the assembled shutter.</p><p>The percentage shows simulated light on the wall relative to fully open. The model samples a diffuse source at 37 points and projects the leaves through an 18 mm port. Warm spill is illustrative. No measured brightness or blackout rating.</p><p>Cold bench prototype. Use the bolted dummy with a separate dim LED. Keep the NEBO off and separate. Fit, heat and retention remain untested.</p>
-<a target="_blank" rel="noopener" href="vesper/Vesper-Workshop.pdf">Drawings ↗</a> <a href="vesper/Vesper-Fit-Kit.zip" download>Fit kit ↓</a><button id="done">Back to Vesper</button></dialog></div>
-`;
+<dialog id="details"><article></article><button id="done">Back to the wall</button></dialog>
+<dialog id="list"><div class="mono">VEIL III / Optical bench</div><section></section><button id="dismiss">Resume</button></dialog></div>`;
 const flux=[100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 99.99, 99.95, 99.84, 99.61, 99.21, 98.6, 97.79, 96.81, 95.7, 94.44, 93.16, 91.81, 90.33, 88.83, 87.26, 85.62, 83.93, 82.2, 80.51, 78.7, 76.89, 75.01, 73.24, 71.29, 69.4, 67.56, 65.54, 63.59, 61.67, 59.75, 57.75, 55.76, 53.81, 51.78, 49.84, 47.91, 45.9, 44.03, 41.99, 40.01, 38.08, 36.14, 34.2, 32.33, 30.46, 28.52, 26.58, 24.72, 22.95, 21.1, 19.32, 17.52, 15.71, 13.96, 12.17, 10.46, 8.81, 7.1, 5.41, 3.77, 2.15, 0.51, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
 const src=path=>new URL(path,import.meta.url).href;
-export function mount(host){
+export function mount(host,entry){
  const shadow=host.attachShadow({mode:'open'});shadow.innerHTML=shell;
  const $=s=>shadow.querySelector(s),cv=$('#view'),bar=$('input'),wall=$('#wall'),grain=$('#grain'),fb=$('#fallback'),plate=$('.wall');
  let T,parts,visible=!host.hidden,disc,R,cam,scene,root,az=1.04,el=.39,zoom=1,separate=0,ex=false,pull=0,mode='home',anim=null,need=true,meshes=[],yoke;
@@ -75,6 +88,73 @@ export function mount(host){
  const glow=document.createElement('canvas');glow.width=glow.height=56;
  const swatch=tint.getContext('2d',{willReadFrequently:true});
  const browserDPI=()=>Math.min(2,devicePixelRatio||1);
+ let id=entry>=10?1:entry+1,spec=specs[id],shapes=[],project,model=null,fallbackLabel='Loading 3D',loadError=false;
+ const route=n=>'#'+String(n).padStart(2,'0')+(n===5?'/shutter':'/optics');
+ const menu=$('#list'),info=$('#details'),head=$('#which');
+ const saved=new Map(),isV=()=>id===5;
+ const time=()=>1-pull/180;
+ const number=n=>String(n).padStart(2,'0');
+ const names=['','The free cup','A bar of red','The teeth of debt','The blue stitch','The last flag','The missing mile','The second mark','Boot money','Two little moons','A man on credit'];
+ const lines=['','Center the coin for a ring.','Draw a red veil over the light.','Match the teeth to pass light.','Open the diamond seam.','Drag the light left to close','Turn until the broken rail is upright.','Raise the tide across the lamp.','Turn the wheels against each other.','Bring the two moons closer.','Stop halfway for the engine.'];
+ 
+ menu.querySelector('section').innerHTML=specs.slice(1).map((s,k)=>'<a href="'+route(k+1)+'"><span>'+number(k+1)+'</span> '+s[0]+'</a>').join('');
+ menu.querySelectorAll('a').forEach(a=>a.onclick=()=>menu.close());
+ $('#dismiss').onclick=()=>menu.close();
+ head.onclick=()=>{stop();menu.showModal()};
+ function menuText(){
+  const [name,title,right,left,sentence,about]=spec;
+  $('#back').href='#'+number(entry+1);$('#back').setAttribute('aria-label','Field book · '+(entry===10?'Both hands free':entry===11?'The other shore':names[id]));
+  $('#before').href=route(id===1?10:id-1);$('#after').href=route(id===10?1:id+1);
+  head.textContent=number(id)+'  '+name+' ▾';menu.querySelectorAll('a').forEach((a,j)=>a.classList.toggle('here',j===id-1));
+  $('#closeB').textContent=left;$('#openB').textContent=right;$('#cue').textContent=isV()?'Signal ×2':'Cycle';
+  $('.rig .label').textContent=loadError?'Mask · 3D unavailable':title;$('#story').textContent=sentence;
+  bar.setAttribute('aria-label',name+' · '+title);
+  plate.setAttribute('aria-label','Projected light. Drag sideways to operate '+name);
+  info.querySelector('article').innerHTML='<div class="mono">'+number(id)+' / '+name+' · '+spec[8]+'</div><h2>'+(entry===10?'Both hands free':entry===11?'The other shore':names[id])+'</h2><p>'+about+'</p><p>Slide across the wall or drag the moving part. Drag the housing in Orbit view to turn it. Pinch to zoom. Explode separates parts for inspection. The wall always uses the assembled geometry.</p><p>'+(isV()?'A 37-point source projects both shutter leaves. Light is relative to full opening.':'The simulation traces 19 points per source through an 18 mm port and the moving masks. The percentage compares summed RGB transmission with the bare port. Color and halo are illustrative.')+' The wall sits at X 260 mm. These are geometric estimates, not measured brightness.</p><p>Unbuilt optical study. Use a separate dim LED for paper tests. Keep the NEBO off and separate. Fit, heat and retention are untested.</p>'+(isV()?'<a target="_blank" rel="noopener" href="vesper/Vesper-Workshop.pdf">Drawings ↗</a> <a href="vesper/Vesper-Fit-Kit.zip" download>Fit kit ↓</a>':'<a target="_blank" rel="noopener" href="vesper/VEIL-Optical-Plates.pdf">Cut patterns ↗</a>');
+ }
+ function prepare(){
+  shapes=masks(id);project=isV()?null:projector(id,shapes);
+  if(!R)return;
+  root.visible=isV();
+  if(model)model.root.visible=false;
+  model=null;
+  if(!isV()){
+   if(!saved.has(id)){
+    const head=instrument(T,id,shapes);
+    saved.set(id,head);scene.add(head.root)
+   }
+   model=saved.get(id);model.root.visible=true
+  }
+ }
+ function switchHead(n){
+  quiet();entry=n;visible=true;clearTimeout(returnTimer);menu.close();info.close();
+  id=entry>=10?1:entry+1;spec=specs[id];need=true;last=-1;
+  closed=responded=ex=false;cuts=0;contact=null;pts.clear();separate=0;
+  menuText();prepare();pull=Math.round(180*(1-spec[7]));read(pull);preset('home')
+ }
+ function maskView(){
+  let w=fb.width=fb.clientWidth*browserDPI(),h=fb.height=fb.clientHeight*browserDPI(),q=Math.min(w/62,(h-30)/55);
+  if(q<=0)return;
+  const c=fb.getContext('2d');c.translate(w/2,h/2);c.scale(q,-q);
+  c.beginPath();c.arc(0,0,14,0,TAU);c.fillStyle='#e59f57';c.fill();c.beginPath();c.arc(0,0,13.4,0,TAU);c.fillStyle='#332d26';c.fill();
+  c.beginPath();c.arc(0,0,9,0,TAU);c.fillStyle='#fff0bd';c.fill();
+  for(const m of shapes){
+   const [u,v,a,z]=m.pose(time());c.save();const sc=220/(210+m.x+z);
+   c.scale(sc,sc);c.translate(u,v);c.rotate(a);const path=pathOf(m.loops);
+   c.fillStyle=m.shade==='#000000'?'#211d18':m.shade+'99';c.fill(path,'evenodd');c.lineWidth=.18;c.strokeStyle='#e7b379';c.stroke(path);c.restore()
+  }
+ }
+ function newLight(ctx,w,h){
+   const f=project(time()),v=f.percent;
+   $('#flux').textContent=(v<.01?'0':v<1?'<1':Math.round(v))+'% light';
+   wall.dataset.transmission=v.toFixed(4);
+   const d=Math.min(w,h)*56/69;
+   const img=new ImageData(new Uint8ClampedArray(f.im.data),192,192),a=img.data;
+   for(let i=0;i<a.length;i+=4){
+    a[i]=Math.min(255,Math.sqrt(a[i])*15.9);a[i+1]=Math.min(255,Math.sqrt(a[i+1])*14.4);a[i+2]=Math.min(255,Math.sqrt(a[i+2])*12.8)
+   }
+   swatch.putImageData(img,0,0);shine(ctx,w,h,d)
+ }
  function texture(){
   const w=grain.width,h=grain.height,c=grain.getContext('2d');
   let seed=734;const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
@@ -115,10 +195,11 @@ export function mount(host){
  function paintWall(){
   const w=Math.round(grain.clientWidth*browserDPI()),h=Math.round(grain.clientHeight*browserDPI());if(!w||!h)return;
   if(grain.width!==w||grain.height!==h||!side){grain.width=wall.width=w;grain.height=wall.height=h;side=Math.min(w,h)*50/69;texture();last=-1}
-  if(!ready||pull===last)return;
+  if((!ready&&isV())||pull===last)return;
   last=pull;
   let ctx=wall.getContext('2d');ctx.clearRect(0,0,w,h);
-  if(!flux[pull])return;
+  if(!isV()){newLight(ctx,w,h);return}
+  wall.dataset.transmission=flux[pull];if(!flux[pull])return;
   let id=Math.max(0,pull-68);
   swatch.drawImage(atlas,(id%10)*192,Math.floor(id/10)*192,192,192,0,0,192,192);
   let im=swatch.getImageData(0,0,192,192),p=im.data;
@@ -127,6 +208,9 @@ export function mount(host){
     p[i]=a**.73*(249+noise);p[i+1]=a*(195+noise);p[i+2]=a**1.45*(106+noise)
   }
   swatch.putImageData(im,0,0);
+  shine(ctx,w,h,side)
+ }
+ function shine(ctx,w,h,side){
   let g=glow.getContext('2d');g.fillStyle='black';g.fillRect(0,0,56,56);g.filter='blur(5px)';g.drawImage(tint,1,1,54,54);g.filter='none';
   ctx.globalAlpha=1;ctx.drawImage(tint,(w-side)/2,(h-side)/2,side,side);
   ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.26;ctx.drawImage(glow,(w-side*1.08)/2,(h-side*1.08)/2,side*1.08,side*1.08);
@@ -179,10 +263,17 @@ export function mount(host){
   }
  }
  function render(){
-  paintWall();if(!R){section();return}
+  paintWall();if(!R){isV()?section():maskView();return}
   let w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;
   let aspect=w/h;
   if(Math.abs(cv.width-w*R.getPixelRatio())>1||Math.abs(cv.height-h*R.getPixelRatio())>1)R.setSize(w,h,false);
+  if(model){
+   const b=model.size*(1+.47*separate)*Math.max(1/aspect,h/Math.max(90,h-75))*.5/zoom;
+   cam.left=-b*aspect;cam.right=b*aspect;cam.top=b;cam.bottom=-b;cam.updateProjectionMatrix();
+   cam.position.set(550*Math.sin(az)*Math.cos(el),550*Math.sin(el),550*Math.cos(az)*Math.cos(el));cam.lookAt(0,0,0);cam.updateMatrixWorld();
+   model.update(time(),separate);model.root.position.addScaledVector(V(0,1,0).applyQuaternion(cam.quaternion),b*27/h);
+   R.render(scene,cam);return
+  }
   let span=Math.max(190/aspect,164*h/Math.max(h-70,95)),b=span*(1+separate*.51)/zoom/2;
   cam.left=-b*aspect;cam.right=b*aspect;cam.top=b;cam.bottom=-b;cam.updateProjectionMatrix();
   cam.position.set(550*Math.sin(az)*Math.cos(el),550*Math.sin(el),550*Math.cos(az)*Math.cos(el));cam.lookAt(0,0,0);cam.updateMatrixWorld();
@@ -204,11 +295,18 @@ export function mount(host){
   s.connect(filter).connect(g).connect(sound);s.start(t);s.stop(t+duration+.02)
  }
  function note(){
+  if(!isV()){$('#answer').textContent=ex?'Wall shows the assembled head':lines[id];return}
   $('#answer').textContent=responded?'Two breaths of steam across the salt.':closed?'Open the leaves again':cuts===1?'One more cut.':ex?'Wall shows the assembled shutter':'Drag the light left to close';
  }
  function read(n){
   let old=pull;pull=Math.round(Math.max(0,Math.min(180,n)));
-  bar.value=180-pull;bar.style.setProperty('--s',(180-pull)/1.8+'%');bar.setAttribute('aria-valuetext',(pull/10).toFixed(1)+' millimetres pulled, '+Math.round(flux[pull])+' percent light');
+  bar.value=180-pull;bar.style.setProperty('--s',(180-pull)/1.8+'%');if(!isV()){
+   const t=time(),val=reading(id,t);
+   if(pull!==old&&(pull===0||pull===180||Math.floor(pull/45)!==Math.floor(old/45)))hiss(0,1040+id*100,260,.115,.27,.002);
+   bar.setAttribute('aria-valuetext',val);$('#angle').textContent=val;$('#out').textContent=spec[8];
+   $('#story').textContent=id===10?['The hat','Between plates','The engine','Between plates','The cup'][Math.round(t*4)]:spec[4];note();need=true;return
+  }
+  bar.setAttribute('aria-valuetext',(pull/10).toFixed(1)+' millimetres pulled, '+Math.round(flux[pull])+' percent light');
   if(pull!==old){
    if(pull===0||pull===180){hiss(0,1840,390,.16,.37,.003);hiss(.011,3200,2500,.075,.095,.002)}
    if(pull>=140&&!closed){closed=true;responded=false;clearTimeout(returnTimer)}
@@ -231,8 +329,12 @@ export function mount(host){
  let busy=false;
  function tick(now){
   if(!visible){busy=false;return}
-  if(anim){let t=now-anim.start;
-   if(anim.cue){
+  if(anim){
+   const elapsed=Math.max(0,now-(anim.at??anim.start));
+   anim.at=now;let t=anim.ms=(anim.ms||0)+Math.min(anim.cue?185:275,elapsed);
+   if(anim.cue&&!isV()){
+    read(t<550?anim.from+(180-anim.from)*ease(t/550):t<3100?180*(1-ease((t-650)/2300)):180*ease((t-3300)/2300));if(t>=5600)stop()
+   }else if(anim.cue){
     let u=Math.max(0,t-350)%1580;read(t<350?anim.from*(1-ease(t/350)):t>=3510?0:180*(ease(u/510)-ease((u-820)/530)));
     if(t>=3510)stop()
    }else{read(anim.from+(anim.to-anim.from)*ease(t/550));if(t>550)stop()}}
@@ -240,8 +342,9 @@ export function mount(host){
   if(need){render();need=false}if(anim||separate!==Number(ex))requestAnimationFrame(tick);else busy=false
  }
  function draw(){need=true;if(!busy&&visible){busy=true;requestAnimationFrame(tick)}}
- function stop(){anim=null;$('#cue').textContent='Signal ×2'}
- function preset(n){mode=n;[az,el,zoom]=n==='front'?[Math.PI/2,0,1]:n==='side'?[0,0,1.07]:[1.04,.39,1];if(n==='home'){ex=false;$('#split').setAttribute('aria-pressed',false)}hint();draw()}
+ function stop(){anim=null;$('#cue').textContent=isV()?'Signal ×2':'Cycle'}
+ function preset(n){mode=n;[az,el,zoom]=n==='front'?[Math.PI/2,0,1]:n==='side'?[0,0,1.07]:[1.04,.39,1];if(!isV())[az,el,zoom]=n==='front'?[0,0,id===9?2.65:id===10?1.12:1.18]:n==='side'?[-1.34,.1,1]:[id===9?-.89:-.65,.27,1.06];
+ if(n==='home'){ex=false;$('#split').setAttribute('aria-pressed',false)}hint();draw()}
  function hint(){for(let n of ['home','front','side'])$('#'+n).setAttribute('aria-pressed',mode===n);note()}
  for(let n of ['home','front','side'])$('#'+n).onclick=()=>preset(n);
  $('#split').onclick=()=>{ex=!ex;$('#split').setAttribute('aria-pressed',ex);hint();draw()};
@@ -250,7 +353,7 @@ export function mount(host){
  $('#cue').onclick=()=>{if(anim?.cue){stop();return}cuts=0;closed=false;responded=false;clearTimeout(returnTimer);anim={cue:true,from:pull,start:performance.now()};$('#cue').textContent='Pause';draw()};
  for(const ev of ['pointerdown','pointerup','click','keydown'])$('.app').addEventListener(ev,wake,{passive:true});
  $('#info').onclick=()=>{stop();$('dialog').showModal()};$('#done').onclick=()=>$('dialog').close();
- $('dialog').onkeydown=e=>{if(e.key==='Escape')e.stopPropagation()};
+ for(const dialog of [menu,info])dialog.onkeydown=e=>{if(e.key==='Escape')e.stopPropagation()};
  let contact;
  plate.onpointerdown=e=>{if(contact)return;plate.setPointerCapture(e.pointerId);stop();contact={id:e.pointerId,x:e.clientX,p:pull}};
  plate.onpointermove=e=>{if(e.pointerId!==contact?.id)return;contact.p=Math.min(180,Math.max(0,contact.p+(contact.x-e.clientX)*180/Math.min(240,plate.clientWidth*.42)));contact.x=e.clientX;read(contact.p);draw()};
@@ -261,12 +364,12 @@ cv.onpointerdown=e=>{
  if(!R)return;cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);
  if(pts.size>1){slideMode=false;prev=dist();return}
  let r=cv.getBoundingClientRect(),ray=new T.Raycaster();ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:1-(e.clientY-r.top)/r.height*2},cam);
- let hit=ray.intersectObject(yoke,false)[0];slideMode=!!hit&&Math.abs(Math.cos(az))>.36&&Math.abs(el)<.95;
+ let hit=model?ray.intersectObjects(model.actuators,false)[0]:ray.intersectObject(yoke,false)[0];slideMode=model?(mode==='side'||!!hit):!!hit&&Math.cos(az)>.36&&Math.abs(el)<.95;
  if(slideMode){stop();prev=pull}
 };
 cv.onpointermove=e=>{if(!pts.has(e.pointerId))return;let [x,y]=pts.get(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);
  if(pts.size===2){let d=dist();zoom=Math.min(3,Math.max(.6,zoom*d/Math.max(3,prev)));prev=d}
- else if(slideMode){prev=Math.min(180,Math.max(0,prev-(e.clientX-x)*20*cam.right/cv.clientWidth/Math.cos(az)));read(prev)}
+ else if(slideMode){prev=Math.min(180,Math.max(0,prev-(model?((e.clientX-x)+(id===10?1:-1)*(e.clientY-y))*180/Math.min(cv.clientWidth*.4,170):(e.clientX-x)*20*cam.right/cv.clientWidth/Math.cos(az))));read(prev)}
  else{az-=(e.clientX-x)*.009;el=Math.max(-1.53,Math.min(1.53,el+(e.clientY-y)*.009));mode='home';hint()}draw()};
 cv.onpointercancel=cv.onpointerup=e=>{pts.delete(e.pointerId);slideMode=false};
 cv.onwheel=e=>{e.preventDefault();zoom=Math.max(.6,Math.min(3,zoom*Math.exp(-e.deltaY*.001)));draw()};cv.ondblclick=()=>preset('home');
@@ -277,10 +380,10 @@ cv.onwheel=e=>{e.preventDefault();zoom=Math.max(.6,Math.min(3,zoom*Math.exp(-e.d
   let lib=document.createElement('script');lib.src=src('three.min.js');lib.onload=resolve;lib.onerror=reject;document.head.append(lib)
  }),fetch(src('model.json')).then(r=>r.json())]);
  load3D.then(([,data])=>{
-  parts=data;T=window.THREE;build();fb.hidden=true;$('.views').style.visibility='';draw()
- }).catch(err=>{console.warn('Vesper section mode',err);R=null;$('.rig .label').textContent='Section · 3D unavailable';draw()});
+  parts=data;T=window.THREE;build();prepare();fb.hidden=true;$('.views').style.visibility='';draw()
+ }).catch(err=>{console.warn('VEIL section mode',err);R=null;loadError=true;$('.rig .label').textContent='Mask · 3D unavailable';draw()});
  function quiet(){stop();if(ac){sound.disconnect();sound=ac.createGain();sound.connect(ac.destination);ac.suspend().catch(()=>{})}}
  document.addEventListener('visibilitychange',()=>{if(document.hidden)quiet()});
- read(0);hint();draw();
- return {pause(){visible=false;quiet();$('dialog').close();clearTimeout(returnTimer);contact=null;pts.clear()},resume(){visible=true;closed=false;responded=false;cuts=0;read(0);preset('home')}}
+ switchHead(entry);
+ return {pause(){visible=false;quiet();menu.close();info.close();clearTimeout(returnTimer);contact=null;pts.clear()},resume:switchHead}
 }
