@@ -35,7 +35,7 @@ function dogPrims() {
   t([0.255, 0.50, 0], [0.335, 0.63, 0], 0.056, 0.044, B.neck1, { fur: 0.060, comb: [-0.35, -1, 0], shade: 0.82 }); // throat ruff
   // tail: slim dock, plume carried by long under-fur
   const tl = (a, b, r1, r2, bone, f) => T.push(rcone(a, b, r1, r2, { g: 5, bone, k: 0.008, tau: 0.03, fur: f, comb: [-0.8, -0.75, 0], shade: 0.55 }));
-  tl([-0.325, 0.53, 0], [-0.415, 0.553, 0], 0.028, 0.022, B.tail1, 0.060); tl([-0.415, 0.553, 0], [-0.495, 0.568, 0], 0.021, 0.018, B.tail2, 0.095); tl([-0.495, 0.568, 0], [-0.575, 0.588, 0], 0.018, 0.015, B.tail3, 0.112); tl([-0.575, 0.588, 0], [-0.65, 0.612, 0], 0.015, 0.012, B.tail4, 0.100); tl([-0.65, 0.612, 0], [-0.705, 0.638, 0], 0.012, 0.008, B.tail5, 0.070);
+  tl([-0.325, 0.53, 0], [-0.415, 0.553, 0], 0.028, 0.022, B.tail1, 0.075); tl([-0.415, 0.553, 0], [-0.495, 0.568, 0], 0.021, 0.018, B.tail2, 0.125); tl([-0.495, 0.568, 0], [-0.575, 0.588, 0], 0.018, 0.015, B.tail3, 0.150); tl([-0.575, 0.588, 0], [-0.65, 0.612, 0], 0.015, 0.012, B.tail4, 0.100); tl([-0.65, 0.612, 0], [-0.705, 0.638, 0], 0.012, 0.008, B.tail5, 0.070);
   for (const [s, z, gf, gh] of [['L', -1, 1, 3], ['R', 1, 2, 4]]) {
     const f = (a, b, r1, r2, bone, o) => T.push(rcone([a[0], a[1], a[2] * z], [b[0], b[1], b[2] * z], r1, r2, Object.assign({ g: gf, bone: B[bone + s], k: 0.022, tau: 0.018, fur: 0.010, comb: [-0.25, -1, 0], shade: 0.60 }, o)));
     const h = (a, b, r1, r2, bone, o) => T.push(rcone([a[0], a[1], a[2] * z], [b[0], b[1], b[2] * z], r1, r2, Object.assign({ g: gh, bone: B[bone + s], k: 0.026, tau: 0.018, fur: 0.010, comb: [-0.3, -1, 0], shade: 0.60 }, o)));
@@ -68,7 +68,7 @@ function jawPrims() {
   for (const z of [-1, 1]) h([0.425, 0.688, 0.028 * z], [0.545, 0.673, 0.0100 * z], 0.0175, 0.0110, {});
   h([0.445, 0.676, 0], [0.540, 0.669, 0], 0.0175, 0.0125, { sy: 0.8 }); return T;
 }
-const coatEdge = (x, y) => Math.min(0.205 + (0.58 - y) * 0.42 - x, x + 0.315, y - (0.355 + 0.08 * smooth(-0.06, -0.22, x) + 0.055 * smooth(0.09, 0.22, x)));
+const coatEdge = (x, y) => Math.min(0.205 + (0.58 - y) * 0.42 - x, x + 0.205, y - (0.415 + 0.08 * smooth(-0.06, -0.22, x) + 0.055 * smooth(0.09, 0.22, x)));
 
 let DOGGEO = null;
 function buildDogGeometry(q = 1) {
@@ -176,17 +176,17 @@ float frostMask(vec3 b, vec4 r, vec3 wn, float h){
 }`;
 function furUniforms(look) {
   return { uCd: { value: sRGB(look.dark) }, uCb: { value: sRGB(look.base) }, uCl: { value: sRGB(look.light) }, uBoot: { value: sRGB(look.boot || 0x15161a) }, uStrap: { value: sRGB(look.strap || 0xff6a13) },
-    uFrost: { value: 0.75 }, uSenior: { value: look.senior || 0 }, uSharp: { value: 1 }, uFur: { value: furTexture() }, uCoat: { value: look.coat ? 1 : 0 }, uFlow: { value: V3() }, uShells: { value: 10 } };
+    uFrost: { value: 0.75 }, uSenior: { value: look.senior || 0 }, uSharp: { value: 1 }, uFur: { value: furTexture() }, uCoat: { value: look.coat ? 1 : 0 }, uLit: { value: 0 }, uFlow: { value: V3() }, uShells: { value: 10 } };
 }
 function dogMaterials(look, u) {
   const vbase = ['#include <begin_vertex>', `vec3 transformed = position; vB = position; vR = aReg; vH = 0.0; vComb = normalize(normalMatrix * aFur.xyz + 1e-5); vCB = aFur.xyz; vEar = aReg.z * aReg.x;`];
-  const base = std({ skinning: true, roughness: 0.9 }, { key: 'dogbase', uniforms: u, vPars: FUR_V, fPars: FUR_COL, v: [vbase],
-    f: [['#include <color_fragment>', 'diffuseColor.rgb = coatColour(vB, vR, vR.x > 0.5 ? 0.62 : 0.34);'], ['#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.92, 0.30, gSkin); roughnessFactor = mix(roughnessFactor, 0.78, gBoot);'],
+  const base = std({ skinning: true, roughness: 0.9 }, { key: 'dogbase', uniforms: u, vPars: FUR_V, fPars: FUR_COL + ' uniform float uLit;', v: [vbase],
+    f: [['#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * uLit;'], ['#include <color_fragment>', 'diffuseColor.rgb = coatColour(vB, vR, vR.x > 0.5 ? 0.62 : 0.34);'], ['#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.92, 0.30, gSkin); roughnessFactor = mix(roughnessFactor, 0.78, gBoot);'],
       ['#include <normal_fragment_maps>', `if (vB.y > 0.13) normal = lockN(normal, lockH(vB), 0.0055 * (1.0 - gSkin) * (vR.x > 0.5 ? 0.22 : 1.0)); vec3 wn = inverseTransformDirection(normal, viewMatrix); float fr = frostMask(vB, vR, wn, 0.6); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.82, 0.87, 0.93), fr);`]] });
-  const sh = std({ skinning: true, roughness: 1, transparent: true, depthWrite: false }, { key: 'dogshell', uniforms: u, vPars: FUR_V + ' uniform float uCoat, uShells; uniform vec3 uFlow; varying float vLen;', fPars: FUR_COL + ' uniform float uShells; varying float vLen;',
+  const sh = std({ skinning: true, roughness: 1, transparent: true, depthWrite: false }, { key: 'dogshell', uniforms: u, vPars: FUR_V + ' uniform float uCoat, uShells; uniform vec3 uFlow; varying float vLen;', fPars: FUR_COL + ' uniform float uShells, uLit; varying float vLen;',
     v: [['#include <begin_vertex>', `float h = (float(gl_InstanceID) + 1.0) / uShells; vH = h; vB = position; vR = aReg; float len = aFur.w * (1.0 - aReg.z * uCoat * (1.0 - aReg.x)); if (aReg.x < 0.5 && position.y < 0.13) len = 0.0;
       vec3 cd = aFur.xyz; vec3 transformed = position + (normal * h * (1.0 - 0.42 * h) + cd * h * h * 1.05 + uFlow * h * h * 0.9) * len; vComb = normalize(normalMatrix * cd + 1e-5); vCB = cd; vEar = aReg.z * aReg.x; vLen = len; if (len < 0.0008) transformed = position - normal * 0.004;`]],
-    f: [['#include <color_fragment>', `if (vLen < 0.0012) discard; float fs = vR.x > 0.5 ? 1.75 : 1.0; vec2 nn = texture(uFur, vB * vec3(6.2, 6.2, 6.6) * fs).rg; float clump = texture(uFur, vB * 2.6 * fs + 0.13).g;
+    f: [['#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * uLit;'], ['#include <color_fragment>', `if (vLen < 0.0012) discard; float fs = vR.x > 0.5 ? 1.75 : 1.0; vec2 nn = texture(uFur, vB * vec3(6.2, 6.2, 6.6) * fs).rg; float clump = texture(uFur, vB * 2.6 * fs + 0.13).g;
         float lk = lockH(vB); float strand = nn.r * (0.72 + 0.42 * clump) * mix(vR.x > 0.5 ? 0.85 : 0.62, 1.16, smoothstep(0.2, 0.8, lk)); float a = smoothstep(vH * 0.74 - 0.02, vH * 0.74 + 0.20, strand) * (1.0 - 0.45 * vH * vH); if (a < 0.03) discard;
         diffuseColor.rgb = coatColour(vB, vR, 0.35 + 0.65 * vH); diffuseColor.a = a;`],
       ['#include <normal_fragment_maps>', `normal = normalize(lockN(normal, lk, (0.004 + 0.008 * vH) * (vR.x > 0.5 ? 0.22 : 1.0)) + vComb * 0.30 * vH); vec3 wn = inverseTransformDirection(normal, viewMatrix); float fr = frostMask(vB, vR, wn, vH); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.84, 0.89, 0.95), fr);`],
@@ -199,11 +199,11 @@ function dogMaterials(look, u) {
           float tl = dot(T, L), tv = dot(T, V); float sp = pow(max(sqrt(max(1.0 - tl * tl, 0.0)) * sqrt(max(1.0 - tv * tv, 0.0)) - tl * tv, 0.0), 26.0);
           float back = pow(max(dot(-V, L), 0.0), 3.0) * pow(1.0 - abs(dot(normal, V)), 1.5);
           reflectedLight.directSpecular += uSunCol * shd * (sp * 0.16 * diffuseColor.rgb + back * 1.5 * diffuseColor.rgb * vH); }`]] });
-  const cloth = std({ skinning: true, roughness: 0.82, side: THREE.DoubleSide }, { key: 'dogcoat', uniforms: Object.assign({ uNum: { value: null }, uC1: { value: sRGB(look.coat || 0xa81c26) }, uC2: { value: sRGB(look.trim || 0xffb81c) }, uFr: u.uFrost, uFur: u.uFur }, look.numTex ? { uNum: { value: look.numTex } } : {}),
-    vPars: 'attribute vec4 aFur, aReg; varying vec3 vB;', fPars: `varying vec3 vB; uniform sampler2D uNum; uniform vec3 uC1, uC2; uniform float uFr; uniform highp sampler3D uFur;
+  const cloth = std({ skinning: true, roughness: 0.82, side: THREE.DoubleSide }, { key: 'dogcoat', uniforms: u.cloth = Object.assign({ uNum: { value: null }, uC1: { value: sRGB(look.coat || 0xa81c26) }, uC2: { value: sRGB(look.trim || 0xffb81c) }, uFr: u.uFrost, uFur: u.uFur, uLit: u.uLit }, look.numTex ? { uNum: { value: look.numTex } } : {}),
+    vPars: 'attribute vec4 aFur, aReg; varying vec3 vB;', fPars: `varying vec3 vB; uniform float uLit; uniform sampler2D uNum; uniform vec3 uC1, uC2; uniform float uFr; uniform highp sampler3D uFur;
       float edgeD(vec2 p){ return min(min(0.205 + (0.58 - p.y) * 0.42 - p.x, p.x + 0.315), p.y - (0.355 + 0.08 * smoothstep(-0.06, -0.22, p.x) + 0.055 * smoothstep(0.09, 0.22, p.x))); }`,
     v: [['#include <begin_vertex>', 'vB = position; vec3 transformed = position;']],
-    f: [['#include <color_fragment>', `float ed = edgeD(vB.xy); if (ed < 0.0) discard;
+    f: [['#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * uLit;'], ['#include <color_fragment>', `float ed = edgeD(vB.xy); if (ed < 0.0) discard;
         float sidez = sign(vB.z); vec2 nuv = vec2((vB.x - 0.052) * sidez / 0.155 + 0.5, (vB.y - 0.512) / 0.155 + 0.5); float numM = 0.0; if (abs(vB.z) > 0.05 && nuv.x > 0.0 && nuv.x < 1.0 && nuv.y > 0.0 && nuv.y < 1.0) numM = texture2D(uNum, nuv).r;
         float weave = texture(uFur, vB * 22.0).r; vec3 cc = uC1 * (0.82 + 0.3 * weave);
         float band = step(0.013, ed) * step(ed, 0.024) + step(0.029, ed) * step(ed, 0.033); cc = mix(cc, uC2, band); cc = mix(cc, vec3(0.86, 0.85, 0.82), numM); cc = mix(cc, vec3(0.05), step(ed, 0.007));
