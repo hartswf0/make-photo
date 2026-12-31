@@ -1,0 +1,7 @@
+{
+  "name": "clause-43",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs" },
+  "dependencies": { "three": "0.128.0", "@fontsource/ibm-plex-mono": "*" }
+}

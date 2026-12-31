@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Clause 43</title>
+<meta name="claude:search" content="A 3D dog sled racing game crossed with basketball. The player drives a team of golden retrievers over the northern Iditarod trail in nine legs, passing a ball up the line, leaping for alley-oops, dunking off snow ramps in slow motion, knocking over bystanders with throws and braking with the claw. Snow, canyon, burned forest, sea ice, blizzard and a night finish in Nome, with one big button below the picture. Drag to steer, tap to shoot.">
+<style>
+@font-face{font-family:Plex;font-weight:400;src:url(data:font/woff2;base64,__F400__) format("woff2")}
+@font-face{font-family:Plex;font-weight:600;src:url(data:font/woff2;base64,__F600__) format("woff2")}
+:root{--k:#000;--w:#fff;--a:#FFB81C;--t:#2EC4B6}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--k);color:var(--w);overflow:hidden;overscroll-behavior:none;font:600 22px/1 Plex,ui-monospace,Menlo,monospace;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
+body{display:flex;flex-direction:column;height:100vh;height:100dvh;touch-action:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button{font:inherit;color:inherit;background:none;border:0;touch-action:none;cursor:pointer}
+button:focus-visible{outline:4px solid var(--t);outline-offset:-6px}
+#stage{flex:1 1 0;min-height:0;position:relative;overflow:hidden;background:#dfe6ee;touch-action:none}
+#gl{display:block;width:100%;height:100%}
+footer{flex:none;background:var(--k);height:clamp(92px,17vh,150px);display:grid;grid-template-columns:minmax(76px,auto) minmax(0,1fr) 76px;gap:10px;padding:10px}
+#pts{display:flex;align-items:center;justify-content:center;font-size:clamp(38px,11vw,64px);padding:0 4px}
+#ball{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:.28em;border-radius:999px;background:#26282d;color:#fff;font-size:clamp(30px,8.6vw,68px)}
+#ball svg{height:1.15em;width:1.15em;flex:none;position:relative}#ball span{position:relative;white-space:nowrap}
+#ball.live{background:var(--a);color:#000}#ball.on{background:#fff;color:#000}
+@keyframes pop{0%{transform:scale(1)}35%{transform:scale(1.09)}100%{transform:scale(1)}}#ball.pop{animation:pop .22s}
+#fill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--t)}
+#stop{display:flex;align-items:center;justify-content:center}#stop svg{width:46px;height:46px}
+#pz{display:none}body.pz footer{display:none}
+body.pz #pz{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:10px;background:var(--k)}
+#pz button{height:92px;border-radius:22px;background:#26282d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;font-size:20px}
+#pz button svg{width:38px;height:38px}#pz #go{grid-column:1/-1;background:var(--a);color:#000;flex-direction:row;gap:18px;font-size:44px}#pz #go svg{width:46px;height:46px}
+#msg{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (orientation:landscape){footer{height:clamp(72px,17vh,130px);grid-template-columns:minmax(130px,auto) minmax(0,1fr) 130px}#pts{font-size:clamp(36px,9vh,64px)}#ball{font-size:clamp(34px,9vh,64px);max-width:640px;width:100%;justify-self:center}body.pz #pz{grid-template-columns:2fr repeat(4,1fr)}#pz #go{grid-column:auto}#pz button{height:clamp(72px,16vh,110px)}}
+</style>
+</head>
+<body>
+<main id="stage"><canvas id="gl" aria-label="Dog sled game. Drag to steer, tap to shoot."></canvas></main>
+<footer>
+<b id="pts" aria-label="Points">0</b>
+<button id="ball" aria-label="Ball"><i id="fill"></i><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="16" cy="16" r="13"/><path d="M3 16h26M16 3v26M7 6.500c5 5 5 14 0 19M25 6.500c-5 5-5 14 0 19"/></svg><span id="word">WAIT</span></button>
+<button id="stop" aria-label="Pause"><svg viewBox="0 0 32 32" fill="currentColor"><path d="M7 4h7v24H7zM18 4h7v24h-7z"/></svg></button>
+</footer>
+<div id="pz">
+<button id="go"><svg viewBox="0 0 32 32" fill="currentColor"><path d="M8 3l20 13L8 29z"/></svg>PLAY</button>
+<button id="undo"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="4"><path d="M12 4L4 12l8 8M4 12h14c13 0 13 16 0 16H9"/></svg>BACK</button>
+<button id="next"><svg viewBox="0 0 32 32" fill="currentColor"><path d="M4 4l14 12L4 28zM20 4h7v24h-7z"/></svg>NEXT</button>
+<button id="cam"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="4"><path d="M3 9h18v15H3zM21 15l8-5v13l-8-5"/></svg>VIEW</button>
+<button id="snd"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="4"><path d="M3 12h6l8-7v22l-8-7H3zM23 11v10M29 7v18"/></svg><span>SOUND</span></button>
+</div>
+<div id="msg" role="status"></div>
+<input id="file" type="file" accept="image/*" hidden>
+<script>__THREE__</script>
+<script>
+'use strict';
+(() => {
+__SRC__
+})();
+</script>
+</body>
+</html>

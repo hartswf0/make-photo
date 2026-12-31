@@ -1,0 +1,131 @@
+// ---------------------------------------------------------------- 21 snow: scrolling depth stamps (96 m and 24 m), displaced near patch, one snow/ice/rock shader
+let NOISE = null; const SU = { tA: { value: null }, tB: { value: null }, uCA: { value: new THREE.Vector4(0, 0, 96, 0) }, uCB: { value: new THREE.Vector4(0, 0, 36, 0) }, uPatch: { value: new THREE.Vector4(1e6, 1e6, 0, 0) }, uSC: { value: new THREE.Vector3(0, 0, 32) } };
+class Trench { // toroidal: a world point always maps to the same texel, so nothing swims when the window scrolls
+  constructor(span, res) {
+    this.span = span; this.res = res; this.tx = span / res; this.rt = new THREE.WebGLRenderTarget(res, res, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, depthBuffer: false, stencilBuffer: false });
+    this.cam = new THREE.OrthographicCamera(0, 1, 1, 0, -10, 10); this.cx = this.cz = null; this.q = 2; // window centre, scrolled in 2 m steps
+  }
+  tiles(ax, az, bx, bz, fn) { const s = this.span; for (let j = Math.floor(az / s); j <= Math.floor((bz - 1e-6) / s); j++) for (let i = Math.floor(ax / s); i <= Math.floor((bx - 1e-6) / s); i++) { const x0 = Math.max(ax, i * s), x1 = Math.min(bx, (i + 1) * s), z0 = Math.max(az, j * s), z1 = Math.min(bz, (j + 1) * s); if (x1 > x0 && z1 > z0) fn(i, j, x0, z0, x1, z1); } }
+  draw(R, scene, ax, az, bx, bz, clear) { // render the stamp scene into one world rectangle
+    const s = this.span, n = this.res; R.setRenderTarget(this.rt); this.tiles(ax, az, bx, bz, (i, j, x0, z0, x1, z1) => {
+      const c = this.cam; c.left = i * s; c.right = (i + 1) * s; c.bottom = j * s; c.top = (j + 1) * s; c.updateProjectionMatrix(); const px = Math.round((x0 - i * s) / s * n), py = Math.round((z0 - j * s) / s * n), pw = Math.round((x1 - x0) / s * n), ph = Math.round((z1 - z0) / s * n);
+      this.rt.scissorTest = true; this.rt.scissor.set(px, py, pw, ph); R.setRenderTarget(this.rt); if (clear) { R.setClearColor(0x000000, 0); R.clear(true, false, false); } R.render(scene, c); });
+    this.rt.scissorTest = false; R.setRenderTarget(null);
+  }
+  scroll(R, x, z, oldScene) { const q = this.q, cx = Math.round(x / q) * q, cz = Math.round(z / q) * q, h = this.span / 2; if (this.cx === null || Math.abs(cx - this.cx) >= h || Math.abs(cz - this.cz) >= h) { this.cx = cx; this.cz = cz; this.draw(R, oldScene, cx - h, cz - h, cx + h, cz + h, true); return true; }
+    if (cx === this.cx && cz === this.cz) return false; const ox = this.cx, oz = this.cz; this.cx = cx; this.cz = cz;
+    if (cx > ox) this.draw(R, oldScene, ox + h, cz - h, cx + h, cz + h, true); else if (cx < ox) this.draw(R, oldScene, cx - h, cz - h, ox - h, cz + h, true);
+    if (cz > oz) this.draw(R, oldScene, cx - h, oz + h, cx + h, cz + h, true); else if (cz < oz) this.draw(R, oldScene, cx - h, cz - h, cx + h, oz - h, true); return true; }
+  live(R, scene) { const h = this.span / 2; this.draw(R, scene, this.cx - h, this.cz - h, this.cx + h, this.cz + h, false); }
+}
+const stampMat = () => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, side: THREE.DoubleSide, uniforms: { uTx: { value: 0.02 } },
+  vertexShader: 'attribute vec4 aS; varying vec4 vS; varying vec2 vUv; varying vec2 vW; void main(){ vS = aS; vUv = uv; vW = position.xy; gl_Position = projectionMatrix * viewMatrix * vec4(position.xy, 0.0, 1.0); }',
+  // aS: x depth in metres, y kind (0 runner, 1 bootie, 2 claw, 3 mat, 4 scuff), z half width, w seed
+  fragmentShader: `uniform float uTx; varying vec4 vS; varying vec2 vUv; varying vec2 vW;
+    float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(h1(i), h1(i+vec2(1,0)), f.x), mix(h1(i+vec2(0,1)), h1(i+vec2(1,1)), f.x), f.y); }
+    void main(){ float d = vS.x, k = vS.y, w = vS.z; vec4 o = vec4(0.0); float n = vn(vW * 9.0 + vS.w), nf = vn(vW * 38.0);
+      if (k < 0.5) { float x = abs(vUv.x - 0.5) * 2.0 * w; float hw = max(0.024, uTx * 0.75); float g = smoothstep(hw + max(0.014, uTx * 0.6), hw - 0.004, x); o.r = d * g * (0.75 + 0.35 * n); o.g = d * 0.55 * smoothstep(hw, hw + 0.022, x) * smoothstep(w, hw + 0.028, x) * (0.4 + 0.9 * nf * n * 1.6); o.b = g; }
+      else if (k < 1.5) { vec2 p = (vUv - 0.5) * 2.0; float r = length(p * vec2(1.0, 1.0) + (nf - 0.5) * 0.10); o.r = d * smoothstep(0.62, 0.42, r) * (0.8 + 0.4 * (vUv.y)); o.g = d * 0.6 * smoothstep(0.50, 0.66, r) * smoothstep(0.98, 0.70, r) * (0.3 + 0.9 * nf); }
+      else if (k < 2.5) { float x = abs(vUv.x - 0.5) * 2.0 * w; float t = min(abs(x - 0.075), abs(x - 0.150)); float g = smoothstep(0.022 + uTx * 0.4, 0.004, t); o.r = d * g * (0.5 + n); o.g = d * 0.9 * smoothstep(w, 0.05, x) * nf * n; o.a = smoothstep(w, w * 0.7, x) * (0.3 + 0.7 * nf); }
+      else if (k < 3.5) { float x = abs(vUv.x - 0.5) * 2.0 * w; float m = smoothstep(w, w * 0.8, x); o.r = d * m * (0.35 + 0.65 * vn(vec2(vUv.x * 60.0, vUv.y * 2.0))); o.g = d * 0.6 * smoothstep(w * 0.8, w * 0.9, x) * smoothstep(w, w * 0.92, x) * nf; o.a = m * 0.7; }
+      else { vec2 p = (vUv - 0.5) * 2.0; float r = length(p) + (n - 0.5) * 0.5; o.g = d * smoothstep(0.95, 0.35, r) * nf; o.a = 0.5 * smoothstep(0.9, 0.3, r); }
+      gl_FragColor = o; }` });
+class Stamps { // a growable batch of quads in world xz (stored as x,y so the ortho camera looks straight on)
+  constructor(max, dyn) { this.max = max; this.n = 0; this.g = new THREE.BufferGeometry(); this.p = new Float32Array(max * 12); this.u = new Float32Array(max * 8); this.s = new Float32Array(max * 16); const I = new Uint32Array(max * 6); for (let i = 0; i < max; i++) I.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3], i * 6);
+    const A = (a, n) => { const b = new THREE.BufferAttribute(a, n); if (dyn) b.setUsage(THREE.DynamicDrawUsage); return b; }; this.g.setAttribute('position', this.ap = A(this.p, 3)); this.g.setAttribute('uv', this.au = A(this.u, 2)); this.g.setAttribute('aS', this.as = A(this.s, 4)); this.g.setIndex(new THREE.BufferAttribute(I, 1)); this.mesh = new THREE.Mesh(this.g, stampMat()); this.mesh.frustumCulled = false; this.scene = new THREE.Scene(); this.scene.add(this.mesh); }
+  clear() { this.n = 0; }
+  quad(ax, az, bx, bz, cx, cz, dx, dz, depth, kind, hw, seed) { if (this.n >= this.max) return; const i = this.n++, p = this.p, u = this.u, s = this.s, o = i * 12; p[o] = ax; p[o + 1] = az; p[o + 3] = bx; p[o + 4] = bz; p[o + 6] = cx; p[o + 7] = cz; p[o + 9] = dx; p[o + 10] = dz; u.set([0, 0, 1, 0, 0, 1, 1, 1], i * 8); for (let k = 0; k < 4; k++) { s[i * 16 + k * 4] = depth; s[i * 16 + k * 4 + 1] = kind; s[i * 16 + k * 4 + 2] = hw; s[i * 16 + k * 4 + 3] = seed; } }
+  strip(x0, z0, x1, z1, hw, depth, kind, seed = 0) { const dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz) || 1, nx = -dz / l * hw, nz = dx / l * hw; this.quad(x0 - nx, z0 - nz, x0 + nx, z0 + nz, x1 - nx, z1 - nz, x1 + nx, z1 + nz, depth, kind, hw, seed); }
+  pad(x, z, yaw, len, wid, depth, kind, seed = 0) { const c = Math.cos(yaw), s = Math.sin(yaw), ax = c * len, az = s * len, bx = -s * wid, bz = c * wid; this.quad(x - ax - bx, z - az - bz, x - ax + bx, z - az + bz, x + ax - bx, z + az - bz, x + ax + bx, z + az + bz, depth, kind, wid, seed); }
+  flush() { this.ap.needsUpdate = this.au.needsUpdate = this.as.needsUpdate = true; this.g.setDrawRange(0, this.n * 6); return this; }
+}
+function oldTrail(world) { // the teams ahead have been through: their runner lines and paw prints are already in the snow
+  const { T, sec } = world, r = mulberry(sec.seed * 31 + 7), teams = 8, S = new Stamps(Math.ceil((T.L + 130) * (teams * 2 + 26)) + 100, false), A = {}, B = {}; const dep = 0.014 + 0.018 * sec.snowDepth;
+  for (let t = 0; t < teams; t++) { const ph = r() * 50, w = sec.hw * 0.62, sd = r() * 99; const uu = s => clamp(w * 1.25 * gnoise(s * 0.022 + ph, t * 3.7) + 0.25 * gnoise(s * 0.11, ph), -sec.hw * 0.8, sec.hw * 0.8);
+    for (let s = -50; s < T.L + 70; s += 1.25) { for (const q of [-0.254, 0.254]) { T.at(s, uu(s) + q, A); T.at(s + 1.27, uu(s + 1.27) + q, B); S.strip(A.x, A.z, B.x, B.z, 0.085, dep * (0.55 + 0.45 * t / teams), 0, sd); } } }
+  for (let s = -50; s < T.L + 70; s += 0.075) { const u = clamp((r() + r() - 1) * sec.hw * 0.95, -sec.hw, sec.hw); T.at(s, u, A); S.pad(A.x, A.z, A.h + (r() - 0.5) * 0.4, 0.10, 0.068, dep * (0.6 + r() * 0.9), 1, r() * 99); }
+  return S.flush();
+}
+const SNOW_PARS = `
+uniform sampler2D tN, tM, tNo, tA, tB; uniform vec4 uOrg, uCA, uCB, uPatch; uniform vec3 uSC; uniform float uSas, uHW, uDirt, uRock, uSnowW, uLamp; uniform vec3 uLP[4];
+varying float vNear;
+float sWet = 0.0, sIce = 0.0, sBk = 1.0, sSnow = 1.0, sSpark = 0.0; vec3 sN = vec3(0.0, 1.0, 0.0);
+float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+vec3 h23(vec2 p){ vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yxz + 33.33); return fract((q.xxy + q.yzz) * q.zyx); }
+vec4 trA(vec2 p){ float e = 1.0 - smoothstep(uCA.z * 0.42, uCA.z * 0.49, max(abs(p.x - uCA.x), abs(p.y - uCA.y))); return uCA.w * e * texture2D(tA, p / uCA.z); }
+vec4 trB(vec2 p){ float e = 1.0 - smoothstep(uCB.z * 0.47, uCB.z * 0.49, max(abs(p.x - uCB.x), abs(p.y - uCB.y))); return vec4(e * uCB.w) * texture2D(tB, p / uCB.z); }
+float relief(vec4 t){ return t.g - t.r; }
+float glint(vec2 p, vec3 V, vec3 L, vec3 N, float dist){ // facets fixed in the snow, sized to about two pixels
+  float s = 0.0; float lod = log2(max(dist, 1.5) * 0.9); float f = floor(lod), w = fract(lod);
+  for (int i = 0; i < 2; i++) { float sc = 190.0 / exp2(f + float(i)); vec2 g = floor(p * sc); vec3 r = h23(g + float(i) * 17.0); vec3 fn = normalize(N + (r - 0.5) * 1.5); vec2 c = fract(p * sc) - 0.5; float a = pow(max(dot(fn, normalize(V + L)), 0.0), 900.0) * smoothstep(0.55, 0.1, length(c)); s += a * (i == 0 ? 1.0 - w : w); }
+  return s; }
+vec3 rockCol(vec3 p, vec3 n, out float bump){ vec3 w = pow(abs(n), vec3(4.0)); w /= w.x + w.y + w.z; vec4 a = texture2D(tNo, p.zy * vec2(0.11, 0.16)), b = texture2D(tNo, p.xy * vec2(0.11, 0.16)), c = texture2D(tNo, p.xz * 0.12); vec4 t = a * w.x + b * w.z + c * w.y; vec4 a2 = texture2D(tNo, p.zy * vec2(0.42, 0.7)), b2 = texture2D(tNo, p.xy * vec2(0.42, 0.7)); vec4 t2 = a2 * w.x + b2 * w.z + c * w.y;
+  float str = texture2D(tNo, vec2(p.y * 0.21 + t.r * 0.35, 0.37)).r; bump = t.r * 0.9 + t2.g * 0.6; vec3 col = mix(vec3(0.085, 0.078, 0.074), vec3(0.24, 0.215, 0.19), smoothstep(0.30, 0.72, t.r * 0.55 + str * 0.5)); col = mix(col, vec3(0.20, 0.13, 0.085), smoothstep(0.58, 0.74, t2.r) * 0.55); return col * (0.62 + 0.75 * t2.g); }
+`;
+const SNOW_FRAG = `
+ vec2 P = vWP.xz; float dist = length(vWP - cameraPosition); vec2 uv = (P - uOrg.xy + 0.5) / uOrg.zw; vec4 tn = texture2D(tN, uv), tm = texture2D(tM, uv);
+ #ifndef NEARP
+  if (abs(P.x - uPatch.x) < uPatch.z - 0.03 && abs(P.y - uPatch.y) < uPatch.z - 0.03) discard;
+ #endif
+ vec3 N = normalize(vec3(tn.x, sqrt(max(0.02, 1.0 - tn.x * tn.x - tn.y * tn.y)), tn.y)); float lat = abs(tn.z), onT = 1.0 - smoothstep(uHW * 0.75, uHW + 0.35, lat);
+ vec2 wd = normalize(uWind + 1e-4); vec2 q = vec2(dot(P, wd), dot(P, vec2(-wd.y, wd.x)));
+ vec2 hy = vec2(0.83, -0.61) * vWP.y * smoothstep(0.10, 0.35, 1.0 - N.y); /* slide the texture plane with height so cliffs do not smear */ vec4 nA = texture2D(tNo, q * 0.055), nB = texture2D(tNo, q * 0.31 + 0.37 + hy * 0.31), nC = texture2D(tNo, (P + hy) * 1.7), nD = texture2D(tNo, P * 0.012 + 0.13); float far1 = 1.0 - smoothstep(18.0, 90.0, dist), far2 = 1.0 - smoothstep(5.0, 30.0, dist);
+ vec2 rip = (nA.ba - 0.5) * 0.95 * uSas * (0.35 + 0.9 * nD.r) + (nB.ba - 0.5) * 0.62 * uSas * far1 * smoothstep(0.25, 0.65, nD.g + 0.12); rip = vec2(rip.x * wd.x - rip.y * wd.y, rip.x * wd.y + rip.y * wd.x);
+ vec2 dn = rip * (1.0 - 0.85 * onT) + (nC.ba - 0.5) * 0.20 * far2 + (texture2D(tNo, P * 0.23).ba - 0.5) * 0.30 * far1 * (0.5 + onT * 0.5);
+ // stamped relief: gradient of both scales
+ vec4 a0 = trA(P), b0 = trB(P); float ea = uCA.z / 1024.0, eb = uCB.z / 1024.0; float useB = uCB.w * (1.0 - smoothstep(uCB.z * 0.28, uCB.z * 0.48, max(abs(P.x - uCB.x), abs(P.y - uCB.y))));
+ vec2 ga = vec2(relief(trA(P + vec2(ea, 0.0))) - relief(trA(P - vec2(ea, 0.0))), relief(trA(P + vec2(0.0, ea))) - relief(trA(P - vec2(0.0, ea)))) / (2.0 * ea);
+ vec2 gb = vec2(relief(trB(P + vec2(eb, 0.0))) - relief(trB(P - vec2(eb, 0.0))), relief(trB(P + vec2(0.0, eb))) - relief(trB(P - vec2(0.0, eb)))) / (2.0 * eb);
+ vec4 tr = mix(a0, b0, useB); vec2 gr = mix(ga * 1.75, gb, useB); dn -= gr * 1.15;
+ float ice = tm.r, wet = tm.g, bare = tm.b; float brk = nB.r * 0.6 + nC.g * 0.4;
+ ice = smoothstep(0.42, 0.60, ice * 0.95 + (nA.r - 0.5) * 0.35 + (brk - 0.5) * 0.25 - onT * 0.10); wet = smoothstep(0.35, 0.55, wet + (nB.r - 0.5) * 0.3);
+ bare = smoothstep(0.42, 0.58, bare + (brk - 0.5) * 0.55 - onT * 0.6); float steep = 1.0 - N.y; float rk = bare * uRock;
+ // snow
+ vec3 snow = vec3(0.865, 0.885, 0.915) * (0.965 + 0.07 * nD.r); snow *= 1.0 - onT * (0.085 + 0.12 * nB.r); snow = mix(snow, snow * vec3(0.985, 0.99, 1.0), onT); snow = mix(snow, vec3(0.80, 0.80, 0.78), onT * uDirt * smoothstep(0.55, 0.8, nC.r)); snow *= 1.0 - clamp(tr.r * 3.2, 0.0, 0.22); snow = mix(snow, vec3(0.90, 0.92, 0.95), clamp(tr.g * 12.0, 0.0, 1.0) * 0.6);
+ float rough = mix(0.92, 0.62, onT * 0.6); rough = mix(rough, 0.34, tr.b * 0.75); vec3 col = snow; sSnow = 1.0;
+ // rock with snow caught on every ledge
+ if (rk > 0.01) { float bm; vec3 rc = rockCol(vWP, N, bm); float e2 = 0.0; vec3 rn = normalize(N + vec3(dFdx(bm), 0.0, dFdy(bm)) * 0.0); vec2 bg = (texture2D(tNo, vWP.xy * 0.16 + vWP.zz * 0.11).ba - 0.5); float ledge = smoothstep(0.50, 0.78, N.y + bg.y * 0.75 + (bm - 0.75) * 0.40); col = mix(col, mix(rc, snow, ledge), rk); dn = mix(dn, bg * 1.7, rk * (1.0 - ledge)); rough = mix(rough, 0.9, rk); sSnow = 1.0 - rk * (1.0 - ledge); }
+ else if (bare > 0.01) { vec3 g = mix(vec3(0.17, 0.125, 0.075), vec3(0.37, 0.29, 0.165), nC.r); g = mix(g, vec3(0.13, 0.085, 0.055), smoothstep(0.45, 0.7, nB.r)); float cap = smoothstep(0.52, 0.66, nC.g * 0.55 + nB.g * 0.5); col = mix(col, mix(g, snow, cap), bare); dn += (nC.ba - 0.5) * 1.3 * bare * far1; rough = mix(rough, 0.95, bare); sSnow = 1.0 - bare * (1.0 - cap); }
+ // ice: dark, clear, cracked, with snow snakes drifting over it
+ if (ice > 0.01) { float c1 = abs(texture2D(tNo, P * 0.037).r - 0.5), c2 = abs(texture2D(tNo, P * 0.11 + 0.4).r - 0.5); float ck = smoothstep(0.010, 0.0, c1) + 0.6 * smoothstep(0.012, 0.0, c2); float bub = smoothstep(0.62, 0.8, nC.g) * 0.25 * far1; vec3 ic = mix(vec3(0.055, 0.115, 0.135), vec3(0.20, 0.33, 0.38), smoothstep(0.3, 0.7, nA.r)); ic = mix(ic, vec3(0.62, 0.74, 0.80), clamp(ck, 0.0, 1.0) * 0.55 + bub); float dst = smoothstep(0.50, 0.68, texture2D(tNo, q * vec2(0.05, 0.16) + 0.2).r + 0.10 * nC.g); ic = mix(ic, snow, dst); col = mix(col, ic, ice); rough = mix(rough, mix(0.11 + 0.14 * nC.r, 0.8, dst), ice); dn *= 1.0 - 0.88 * ice * (1.0 - dst); sIce = ice * (1.0 - dst); sSnow *= 1.0 - sIce; }
+ if (wet > 0.01) { vec3 wc = mix(vec3(0.10, 0.15, 0.17), vec3(0.42, 0.50, 0.55), smoothstep(0.42, 0.66, nB.r * 0.7 + nC.g * 0.35)); col = mix(col, wc, wet); vec2 rp = (texture2D(tNo, P * 0.35 + uTime * vec2(0.02, 0.013)).ba - 0.5); dn = mix(dn, rp * 0.16, wet); rough = mix(rough, 0.10, wet); sWet = wet; sSnow *= 1.0 - wet; }
+ N = normalize(vec3(N.x + dn.x * N.y, N.y, N.z + dn.y * N.y)); sN = N; diffuseColor.rgb = col;
+ float inS = smoothstep(uSC.z * 0.90, uSC.z * 0.70, max(abs(P.x - uSC.x), abs(P.y - uSC.y))); sBk = mix(tm.a * tn.w, 1.0, inS);
+`;
+const SNOW_LIGHT = `#include <lights_fragment_end>
+ { reflectedLight.directDiffuse *= sBk; reflectedLight.directSpecular *= sBk; vec3 V = normalize(cameraPosition - vWP); float shd = sBk;
+  #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+   shd *= getShadow(directionalShadowMap[0], directionalLightShadows[0].shadowMapSize, directionalLightShadows[0].shadowBias, directionalLightShadows[0].shadowRadius, vDirectionalShadowCoord[0]);
+  #endif
+  // light bled through the pack: soft terminator, and a blue-green lift in the pits
+  float nl = dot(sN, uSunDir); reflectedLight.directDiffuse += uSunCol * shd * sSnow * diffuseColor.rgb * 0.3183 * (smoothstep(-0.35, 0.35, nl) * 0.30 - max(nl, 0.0) * 0.06) * vec3(0.80, 0.94, 1.12);
+  float fwd = pow(max(dot(-V, uSunDir), 0.0), 4.0); reflectedLight.directDiffuse += uSunCol * shd * sSnow * 0.055 * fwd * vec3(1.0, 0.93, 0.85);
+  reflectedLight.directSpecular += uSunCol * shd * sSnow * glint(vWP.xz, V, uSunDir, sN, dist) * 9.0;
+  if (uHeadOn > 0.5) { vec3 L = uHead - vWP; float ld = length(L); L /= ld; float cone = smoothstep(0.80, 0.95, dot(-L, uHeadDir)); reflectedLight.directSpecular += vec3(1.0, 0.95, 0.86) * sSnow * cone * glint(vWP.xz, V, L, sN, dist) * 22.0 / (1.0 + ld * ld * 0.05); }
+  float gl = max(sIce, sWet); if (gl > 0.01) { vec3 R = reflect(-V, sN); R.y = abs(R.y); float fr = 0.03 + 0.97 * pow(1.0 - max(dot(sN, V), 0.0), 5.0); reflectedLight.indirectSpecular += skyBase(R) * fr * gl * 0.95; reflectedLight.indirectDiffuse *= 1.0 - 0.45 * gl; } }`;
+function snowMaterial(world, near) {
+  if (!NOISE) NOISE = makeNoiseTex(512); const s = world.sec; const u = Object.assign({ tN: { value: world.nTex }, tM: { value: world.mTex }, tH: { value: world.hTex }, tNo: { value: NOISE }, uOrg: { value: new THREE.Vector4(world.x0, world.z0, world.W, world.D) }, uSas: { value: 0.28 + 0.85 * s.sastrugi }, uHW: { value: s.hw }, uDirt: { value: 0.25 }, uRock: { value: s.id === 'BURN' ? 0 : 1 }, uGO: near ? near : { value: new THREE.Vector2() }, uLamp: { value: 0 }, uLP: { value: [V3(), V3(), V3(), V3()] }, uHead: GU.uHead, uHeadDir: GU.uHeadDir, uHeadOn: GU.uHeadOn, uSnowW: { value: 1 } }, SU);
+  const m = std({ color: 0xffffff, roughness: 0.9 }, { key: near ? 'snownear' : 'snow', uniforms: u, vPars: near ? `uniform sampler2D tH; uniform sampler2D tA, tB; uniform vec4 uOrg, uCA, uCB, uPatch; uniform vec2 uGO; varying float vNear;
+      float ht(ivec2 c){ return texelFetch(tH, clamp(c, ivec2(0), ivec2(uOrg.zw) - 1), 0).r; }
+      float terr(vec2 p){ vec2 f = p - uOrg.xy; ivec2 c = ivec2(floor(f)); f = fract(f); float a = ht(c), b = ht(c + ivec2(1, 0)), d = ht(c + ivec2(0, 1)), e = ht(c + ivec2(1, 1)); return f.x + f.y < 1.0 ? a + (b - a) * f.x + (d - a) * f.y : e + (d - e) * (1.0 - f.x) + (b - e) * (1.0 - f.y); }
+      vec4 trv(sampler2D t, vec2 p, vec4 c){ float e = 1.0 - smoothstep(c.z * 0.47, c.z * 0.49, max(abs(p.x - c.x), abs(p.y - c.y))); return e * c.w * textureLod(t, p / c.z, 0.0); }` : 'varying float vNear;',
+    fPars: (near ? '#define NEARP\n' : '') + SNOW_PARS + ' uniform vec3 uHead, uHeadDir; uniform float uHeadOn;',
+    v: near ? [['#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0.0, 1.0, 0.0);'], ['#include <begin_vertex>', `vec2 gp = position.xz + uGO; float ed = 1.0 - smoothstep(uPatch.z - 1.2, uPatch.z - 0.15, max(abs(gp.x - uPatch.x), abs(gp.y - uPatch.y))); vec4 tb = trv(tB, gp, uCB), ta = trv(tA, gp, uCA); float ub = smoothstep(uCB.z * 0.48, uCB.z * 0.28, max(abs(gp.x - uCB.x), abs(gp.y - uCB.y))) * uCB.w; vec4 tt = mix(ta, tb, ub); vNear = 1.0; vec3 transformed = vec3(gp.x, terr(gp) + (tt.g - tt.r) * ed, gp.y);`]] : [['#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0.0, 1.0, 0.0);'], ['#include <begin_vertex>', 'vNear = 0.0; vec3 transformed = position;']],
+    f: [['#include <map_fragment>', SNOW_FRAG], ['#include <roughnessmap_fragment>', 'float roughnessFactor = rough;'], ['#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(sN, 0.0)).xyz);'], ['#include <lights_fragment_end>', SNOW_LIGHT]] });
+  m.extensions = { derivatives: true }; return m;
+}
+class NearPatch { // 14 cm grid that rides with the team; its vertices stay locked to world cells
+  constructor(world, size, cell) { this.cell = cell; const n = Math.round(size / cell), P = new Float32Array((n + 1) * (n + 1) * 3), I = new Uint32Array(n * n * 6); this.half = n * cell / 2; let k = 0; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { P[k++] = i * cell - this.half; P[k++] = 0; P[k++] = j * cell - this.half; } k = 0; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i; I.set([a, a + n + 1, a + 1, a + 1, a + n + 1, a + n + 2], k); k += 6; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setIndex(new THREE.BufferAttribute(I, 1)); this.go = { value: new THREE.Vector2() }; this.mesh = new THREE.Mesh(g, snowMaterial(world, this.go)); this.mesh.frustumCulled = false; this.mesh.receiveShadow = true; }
+  move(x, z) { const c = this.cell; x = Math.round(x / c) * c; z = Math.round(z / c) * c; this.go.value.set(x, z); SU.uPatch.value.set(x, z, this.half, 1); }
+}
+function rangeMaterial(world) {
+  const s = world.sec, forest = { river: 0.75, hill: 0.8, canyon: 0.45, roll: s.id === 'BURN' ? 0.35 : s.id === 'PORTAGE' ? 0.3 : 0.8, bigriver: 0.7, seaice: 0, coast: 0 }[s.biome];
+  return std({ color: 0xffffff, roughness: 0.95 }, { key: 'range', uniforms: { tNo: { value: NOISE }, uFor: { value: forest }, uTL: { value: world.pl.y + 190 }, uOrg: { value: new THREE.Vector4(world.x0, world.z0, world.W, world.D) } }, vPars: 'attribute float aLit; varying float vLit; varying vec3 vGN;', fPars: 'varying float vLit; varying vec3 vGN; uniform sampler2D tNo; uniform float uFor, uTL; float rLit = 1.0; vec3 rN; float spur(vec2 q){ q += (texture2D(tNo, q * 0.0004).rg - 0.5) * 500.0; return (1.0 - abs(texture2D(tNo, q * 0.00062).r * 2.0 - 1.0)) + 0.45 * (1.0 - abs(texture2D(tNo, q * 0.0017 + 0.3).r * 2.0 - 1.0)); }',
+    v: [['#include <begin_vertex>', 'vLit = aLit; vGN = normal; vec3 transformed = position;']],
+    f: [['#include <map_fragment>', `{ vec3 p = vWP; vec3 n = normalize(vGN); float dist = length(p - cameraPosition); vec4 a = texture2D(tNo, p.xz * 0.0011), b = texture2D(tNo, p.xz * 0.0047 + 0.3), e = texture2D(tNo, p.xz * 0.02);
+        float st = 1.0 - n.y; float vb = smoothstep(0.10, 0.30, st); vec2 pv = vec2(p.x * 0.78 + p.z * 0.62, p.y * 0.8), ph = vec2(p.x * -0.62 + p.z * 0.78, p.y * 0.8); float wv = smoothstep(0.35, 0.65, abs(n.x * 0.78 + n.z * 0.62) / max(length(n.xz), 1e-3)); vec4 r1 = mix(texture2D(tNo, p.xz * 0.0031 + 0.17), mix(texture2D(tNo, pv * 0.0031), texture2D(tNo, ph * 0.0031), wv), vb), r2 = mix(texture2D(tNo, p.xz * 0.0125 + 0.61), mix(texture2D(tNo, pv * 0.0125), texture2D(tNo, ph * 0.0125), wv), vb); vec2 dn = (a.ba - 0.5) * 0.7 + (b.ba - 0.5) * 0.7 * smoothstep(6200.0, 900.0, dist) + (r2.ba - 0.5) * 0.55 * smoothstep(3200.0, 500.0, dist); n = normalize(n + vec3(dn.x, 0.0, dn.y) * (0.22 + st * 1.5)); { float e = 14.0 + dist * 0.004; vec2 q = p.xz; float h0 = spur(q); vec2 gd = vec2(spur(q + vec2(e, 0.0)) - h0, spur(q + vec2(0.0, e)) - h0) / e; n = normalize(n - vec3(gd.x, 0.0, gd.y) * 150.0 * smoothstep(0.03, 0.22, st) * smoothstep(250.0, 1400.0, dist)); }
+        float rib = 1.0 - abs(r1.r * 2.0 - 1.0); float rock = smoothstep(0.30, 0.52, st * 1.05 + (1.0 - n.y) * 0.18 + (r1.g - 0.5) * 0.30 + (r2.r - 0.5) * 0.42 + (rib - 0.7) * 0.16 - max(vGN.y - 0.8, 0.0)); vec3 col = mix(vec3(0.86, 0.885, 0.92), mix(vec3(0.10, 0.096, 0.10), vec3(0.235, 0.215, 0.20), r2.g), rock * 0.92);
+        float tl = smoothstep(uTL + 70.0, uTL - 60.0, p.y + (a.r - 0.5) * 160.0); float den = smoothstep(0.30, 0.55, b.r * 0.6 + a.g * 0.35 + 0.12); float sp = smoothstep(0.34, 0.62, e.g * 0.65 + texture2D(tNo, p.xz * vec2(0.055, 0.055)).g * 0.45); float f = uFor * tl * den * mix(sp, 0.72, smoothstep(700.0, 2600.0, dist)); col = mix(col, vec3(0.045, 0.058, 0.055), f * 0.92);
+        diffuseColor.rgb = col; rN = n; rLit = vLit; }`], ['#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(rN, 0.0)).xyz);'], ['#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directDiffuse *= rLit; reflectedLight.directSpecular *= 0.0;']] });
+}
