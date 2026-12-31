@@ -70,8 +70,8 @@ function jawPrims() {
 }
 const coatEdge = (x, y) => Math.min(0.205 + (0.58 - y) * 0.42 - x, x + 0.205, y - (0.415 + 0.08 * smooth(-0.06, -0.22, x) + 0.055 * smooth(0.09, 0.22, x)));
 
-let DOGGEO = null;
-function buildDogGeometry(q = 1) {
+let DOGGEO = null; const DOGQ = { v: 1 }; // a phone gets a slightly coarser weave
+function buildDogGeometry(q = DOGQ.v) {
   if (DOGGEO) return DOGGEO; const dp = dogPrims(), join = [1, 0.018, 0.018, 0.022, 0.022, 0.03];
   const body = surfaceNets(makeField(dp, join), [-0.76, -0.02, -0.19], [0.46, 0.80, 0.19], 0.0145 / q); skinFromPrims(body, dp);
   body.reg = new Float32Array(body.n * 4);
@@ -132,7 +132,7 @@ function earGeometry() { // short, rounded drop ear: a cupped leaf hinged level 
 }
 function tongueGeometry() { // lolls over the lower teeth and off to one side
   const o = { pos: [], nor: [], reg: [], idx: [], si: [], sw: [], fur: [] }, U = 8, V = 14, c = new THREE.CatmullRomCurve3([V3(0.46, 0.692, 0), V3(0.51, 0.692, 0.001), V3(0.548, 0.690, 0.006), V3(0.566, 0.674, 0.012), V3(0.569, 0.645, 0.017), V3(0.563, 0.622, 0.019)]);
-  for (const f of [1, -1]) { const st = o.pos.length / 3; for (let j = 0; j <= V; j++) { const t = j / V, p = c.getPoint(t), T = c.getTangent(t), S = V3(0, 0, 1), N = S.clone().cross(T).normalize(); const w = 0.0145 * (1 + 0.25 * Math.sin(t * 3)) * Math.sqrt(sat((1.02 - t) * 7)); for (let i = 0; i <= U; i++) { const u = i / U * 2 - 1, q = p.clone().addScaledVector(S, u * w).addScaledVector(N, f * 0.0022 * (1 - u * u) + Math.abs(u) * 0.003); o.pos.push(q.x, q.y, q.z); o.nor.push(N.x * f, N.y * f, N.z * f + u * 0.5); o.reg.push(0, 1, 0, 0); o.fur.push(0, 0, 0, 0); o.si.push(DB.jaw, 0, 0, 0); o.sw.push(1, 0, 0, 0); } }
+  for (const f of [1, -1]) { const st = o.pos.length / 3; for (let j = 0; j <= V; j++) { const t = j / V, p = c.getPoint(t), T = c.getTangent(t), S = V3(0, 0, 1), N = S.clone().cross(T).normalize(); const w = 0.0145 * (1 + 0.25 * Math.sin(t * 3)) * Math.sqrt(sat((1.02 - t) * 7)); for (let i = 0; i <= U; i++) { const u = i / U * 2 - 1, q = p.clone().addScaledVector(S, u * w).addScaledVector(N, f * 0.0042 * (1 - u * u) + Math.abs(u) * 0.003); o.pos.push(q.x, q.y, q.z); o.nor.push(N.x * f, N.y * f, N.z * f + u * 0.5); o.reg.push(0, 1, 0, 0); o.fur.push(0, 0, 0, 0); o.si.push(DB.jaw, 0, 0, 0); o.sw.push(1, 0, 0, 0); } }
     for (let j = 0; j < V; j++) for (let i = 0; i < U; i++) { const a = st + j * (U + 1) + i, b = a + 1, d = a + U + 1, e = d + 1; if (f > 0) o.idx.push(a, b, d, b, e, d); else o.idx.push(a, d, b, b, d, e); } }
   const m = { n: o.pos.length / 3 }; for (const k of ['pos', 'nor', 'reg', 'sw', 'fur']) m[k] = new Float32Array(o[k]); m.si = new Uint16Array(o.si); m.idx = new Uint32Array(o.idx); return m;
 }
@@ -180,8 +180,8 @@ function furUniforms(look) {
 }
 function dogMaterials(look, u) {
   const vbase = ['#include <begin_vertex>', `vec3 transformed = position; vB = position; vR = aReg; vH = 0.0; vComb = normalize(normalMatrix * aFur.xyz + 1e-5); vCB = aFur.xyz; vEar = aReg.z * aReg.x;`];
-  const base = std({ skinning: true, roughness: 0.9 }, { key: 'dogbase', uniforms: u, vPars: FUR_V, fPars: FUR_COL + ' uniform float uLit;', v: [vbase],
-    f: [['#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * uLit;'], ['#include <color_fragment>', 'diffuseColor.rgb = coatColour(vB, vR, vR.x > 0.5 ? 0.62 : 0.34);'], ['#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.92, 0.30, gSkin); roughnessFactor = mix(roughnessFactor, 0.78, gBoot);'],
+  const base = std({ skinning: true, roughness: 0.9 }, { key: 'dogbase', uniforms: u, vPars: FUR_V, fPars: FUR_COL + ' uniform float uLit, uShells;', v: [vbase],
+    f: [['#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * uLit;'], ['#include <color_fragment>', 'diffuseColor.rgb = coatColour(vB, vR, vR.x > 0.5 ? 0.62 : mix(0.60, 0.34, smoothstep(2.0, 9.0, uShells)));'], ['#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.92, 0.30, gSkin); roughnessFactor = mix(roughnessFactor, 0.78, gBoot);'],
       ['#include <normal_fragment_maps>', `if (vB.y > 0.13) normal = lockN(normal, lockH(vB), 0.0055 * (1.0 - gSkin) * (vR.x > 0.5 ? 0.22 : 1.0)); vec3 wn = inverseTransformDirection(normal, viewMatrix); float fr = frostMask(vB, vR, wn, 0.6); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.82, 0.87, 0.93), fr);`]] });
   const sh = std({ skinning: true, roughness: 1, transparent: true, depthWrite: false }, { key: 'dogshell', uniforms: u, vPars: FUR_V + ' uniform float uCoat, uShells; uniform vec3 uFlow; varying float vLen;', fPars: FUR_COL + ' uniform float uShells, uLit; varying float vLen;',
     v: [['#include <begin_vertex>', `float h = (float(gl_InstanceID) + 1.0) / uShells; vH = h; vB = position; vR = aReg; float len = aFur.w * (1.0 - aReg.z * uCoat * (1.0 - aReg.x)); if (aReg.x < 0.5 && position.y < 0.13) len = 0.0;
@@ -225,7 +225,7 @@ class DogBody {
     DOG_BONES.forEach((b, i) => { const P = b.parent < 0 ? [0, 0, 0] : DOG_BONES[b.parent].p; this.bones[i].position.set(b.p[0] - P[0], b.p[1] - P[1], b.p[2] - P[2]); (b.parent < 0 ? this.root : this.bones[b.parent]).add(this.bones[i]); });
     this.root.updateMatrixWorld(true); this.skel = new THREE.Skeleton(this.bones); this.group.add(this.root); if (look.coat) look.numTex = look.numTex || numberTexture(String(look.num));
     const M = this.mats = dogMaterials(look, this.u), I = new THREE.Matrix4(), mk = (g, m, sh = true, ro = 0) => { const s = new THREE.SkinnedMesh(g, m); s.bind(this.skel, I); s.frustumCulled = false; s.castShadow = sh; s.receiveShadow = true; s.renderOrder = ro; this.group.add(s); return s; };
-    this.base = mk(GEO.base, M.base); this.ear = mk(GEO.ear, M.base); this.tongue = mk(GEO.tongue, M.base, false); if (look.coat) this.coat = mk(GEO.coat, M.cloth); this.har = mk(GEO.harness, M.web, false);
+    this.base = mk(GEO.base, M.base); this.ear = mk(GEO.ear, M.base); this.tongue = mk(GEO.tongue, M.base, false); if (look.coat) this.coat = mk(GEO.coat, M.cloth); this.har = mk(GEO.harness, M.web, false); this.feath = mk(featherGeometry(), featherMaterial(this.u), false, 4);
     this.setShells(shells); const eg = DogBody.eg || (DogBody.eg = new THREE.SphereGeometry(0.0101, 20, 14)), em = DogBody.em || (DogBody.em = eyeMat());
     for (const z of [-1, 1]) { const e = new THREE.Mesh(eg, em); const h = DOG_BONES[DB.head].p; e.position.set(EYE[0] - h[0] - 0.0018, EYE[1] - h[1] + 0.0004, (EYE[2] - 0.0012) * z); e.rotation.y = -z * 0.55; e.rotation.z = 0.08; this.bones[DB.head].add(e); }
   }
