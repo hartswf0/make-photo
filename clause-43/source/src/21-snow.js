@@ -80,7 +80,7 @@ const SNOW_FRAG = `
  vec2 gb = vec2(relief(trB(P + vec2(eb, 0.0))) - relief(trB(P - vec2(eb, 0.0))), relief(trB(P + vec2(0.0, eb))) - relief(trB(P - vec2(0.0, eb)))) / (2.0 * eb);
  vec4 tr = mix(a0, b0, useB); vec2 gr = mix(ga * 1.75, gb, useB); dn -= gr * 1.15;
  float ice = tm.r, wet = tm.g, bare = tm.b; float brk = nB.r * 0.6 + nC.g * 0.4;
- float iRaw = ice * 0.95 + (nA.r - 0.5) * 0.35 + (brk - 0.5) * 0.25 + (nC.r - 0.5) * 0.10 - onT * 0.10, iW = 0.018 + min(0.07, dist * 0.0011); ice = smoothstep(0.51 - iW, 0.51 + iW, iRaw); float iIn = smoothstep(0.51, 0.62, iRaw), iLip = smoothstep(0.44, 0.505, iRaw) * (1.0 - ice); wet = smoothstep(0.35, 0.55, wet + (nB.r - 0.5) * 0.3);
+ float iRaw = ice * 0.95 + (nA.r - 0.5) * 0.35 + (brk - 0.5) * 0.13 + (nC.r - 0.5) * 0.035 - onT * 0.10, iW = 0.018 + min(0.07, dist * 0.0011); ice = smoothstep(0.51 - iW, 0.51 + iW, iRaw); float iIn = smoothstep(0.51, 0.62, iRaw), iLip = smoothstep(0.44, 0.505, iRaw) * (1.0 - ice); wet = smoothstep(0.35, 0.55, wet + (nB.r - 0.5) * 0.3);
  bare = smoothstep(0.42, 0.58, bare + (brk - 0.5) * 0.55 - onT * 0.6); float steep = 1.0 - N.y; float rk = bare * uRock;
  // snow
  vec3 snow = vec3(0.865, 0.885, 0.915) * (0.965 + 0.07 * nD.r); snow *= 1.0 - onT * (0.085 + 0.12 * nB.r); snow = mix(snow, snow * vec3(0.985, 0.99, 1.0), onT); snow = mix(snow, vec3(0.80, 0.80, 0.78), onT * uDirt * smoothstep(0.55, 0.8, nC.r)); snow *= 1.0 - clamp(tr.r * 3.2, 0.0, 0.22); snow = mix(snow, vec3(0.90, 0.92, 0.95), clamp(tr.g * 12.0, 0.0, 1.0) * 0.6);
