@@ -10,9 +10,11 @@ One finger, or one button:
 - **Swipe sideways and hold** to throw the tail out. Swipe back to switch sides. Let go for a boost: the longer the slide, the bigger the boost.
 - **Tap in the air** to spin the sled off a ramp, or to flip the dog that is going up for the ball. Every dog has its own dunk.
 - When a snowball comes back, **tap as the ring turns green** to send it back harder.
-- **Big green arrows** on the button mean swipe that way: a log, a slab of ice, or the yeti. Miss it and you come off the sled. Tap to get up faster.
+- **Big green arrows** on the button mean swipe that way: a log or a slab of ice. Miss it and you come off the sled. Tap to get up faster.
 - **Every dog has a power**: Scout rapid fire, Goldie double points, Sunny howl, Biscuit bulldozer, Butter turbo, Tux split shot. When a star floats over a dog, **tap that dog**. Its dunk sets it off too. Pick your star dog on the pause screen.
-- **When you score, the yeti charges.** He bursts out of the snow ahead of you. Tap to hit him, swipe to slide past him, or hit a bump and go over him. Do nothing and he packs you into a snowball.
+- **When you score, the yeti charges.** Time slows down. Tap **SIC HIM** to send a dog at him, and tap again for each one after that. Three dogs bring him down and the rest pile on, then they run back to the line. You can also swipe to slide past him. Do nothing and he packs you into a snowball.
+- **Hold the button** (or Space) for slow motion. It lasts about three seconds and refills by itself.
+- **The round arrow** in the bar restarts the stretch at once.
 - **The giant hoop:** every stretch has one. The whole team goes off the lip. Tap once for each dog to flip it, and once more for the sled.
 - **In an avalanche, hit RUN** (or F) as fast as you can. The walls close in when you slow down.
 - **Top plays** run again in slow motion at the end of each stretch. Tap to skip.

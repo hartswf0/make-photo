@@ -18,7 +18,7 @@ button:focus-visible{outline:4px solid var(--t);outline-offset:-6px}
 #stage{flex:1 1 0;min-height:0;position:relative;overflow:hidden;background:#dfe6ee;touch-action:none}
 #gl{display:block;width:100%;height:100%}
 footer{flex:none;background:var(--k);height:clamp(126px,21.4vh,198px);display:grid;grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(76px,auto) minmax(0,1fr) 76px;gap:10px;padding:10px}
-#stz{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,1fr);gap:7px;padding:0 8px;height:clamp(30px,5.2vh,48px)}
+#stz{grid-column:1/3;grid-row:1;display:grid;grid-template-columns:repeat(5,1fr);gap:7px;padding:0 8px;height:clamp(30px,5.2vh,48px)}
 #stz b{--f:0%;font-family:Big,Plex,sans-serif;font-weight:400;font-size:clamp(20px,3.6vh,32px);line-height:1;display:flex;align-items:center;justify-content:center;transform:skewX(-14deg);border-radius:7px;color:#eef1f6;text-shadow:0 0 5px rgba(0,0,0,.75),0 2px 0 rgba(0,0,0,.55);background:linear-gradient(90deg,var(--c) var(--f),#26282d var(--f))}
 #stz b.o{color:#0b0510;text-shadow:none}#stz b:nth-child(1){--c:#35f0ff}#stz b:nth-child(2){--c:#5dff9a}#stz b:nth-child(3){--c:#ffe14a}#stz b:nth-child(4){--c:#ff8a1e}#stz b:nth-child(5){--c:#ff3fa4}
 @keyframes hit{0%{transform:skewX(-14deg) scale(1.5)}100%{transform:skewX(-14deg) scale(1)}}#stz b.hit{animation:hit .3s cubic-bezier(.2,1.6,.4,1)}
@@ -34,14 +34,16 @@ footer{flex:none;background:var(--k);height:clamp(126px,21.4vh,198px);display:gr
 #mx{font-family:Big,Plex,sans-serif;font-weight:400;font-size:.62em;position:relative;color:#fff;-webkit-text-stroke:.14em #0a0a14;paint-order:stroke fill;transform:skewX(-10deg);margin-left:-.1em}#mx:empty{display:none}#ball.m #word{font-size:.8em}
 #fill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--t)}
 #stop{display:flex;align-items:center;justify-content:center}#stop svg{width:46px;height:46px}
-#pz{display:none}body.pz footer{display:none}
+#again{display:flex;align-items:center;justify-content:center}#again svg{width:40px;height:40px}#pz{display:none}body.pz footer{display:none}
 body.pz #pz{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:8px;background:var(--k)}
 #pz button{height:92px;border-radius:22px;background:#26282d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;font-size:20px}
 #pz button svg{width:38px;height:38px}#pz .g{grid-column:span 2;height:84px;display:grid;grid-template-columns:36px minmax(0,1fr);grid-template-rows:1fr auto;column-gap:9px;row-gap:6px;padding:12px 12px;justify-items:start;align-content:center}#pz .g svg{grid-row:1/3;width:36px;height:36px;align-self:center;color:var(--a)}#pz .g b{white-space:nowrap;font-size:clamp(17px,4.8vw,26px);align-self:end}#pz .g i{display:flex;gap:6px;height:12px}#pz .g u{width:12px;height:12px;border-radius:50%;border:2px solid #666a72}#pz .g u.o{background:#fff;border-color:#fff}#pz .g u.c{background:var(--a);border-color:var(--a);transform:scale(1.35)}#pz .s{height:60px}#pz .s svg{width:34px;height:34px}#pz .s span{position:absolute;width:1px;height:1px;overflow:hidden}#stop{position:relative}#stop.nw::after{content:'';position:absolute;right:4px;top:22%;width:18px;height:18px;border-radius:50%;background:var(--a)}#ball.pw{background:#8a5c00;color:#fff}#ball.pw #fill{background:#e8250c}#pz #go{height:76px;grid-column:1/-1;background:var(--a);color:#000;flex-direction:row;gap:18px;font-size:44px}#pz #go svg{width:46px;height:46px}
 @media (orientation:portrait){#pz{gap:7px!important}#pz .g{height:clamp(54px,8.6vh,84px);padding:6px 12px}#pz #go{height:clamp(60px,9.6vh,84px)}#pz .s{height:clamp(46px,7vh,60px)}#pz .g b{font-size:clamp(17px,4.6vw,24px)}}
 #msg{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media (orientation:landscape){footer{height:clamp(66px,16vh,120px);grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(104px,auto) minmax(0,1fr) minmax(0,1fr) 76px;gap:14px;padding:8px 14px}#stz{grid-column:2;grid-row:1;height:auto;align-self:center;padding:0 6px}#stz b{height:clamp(34px,9vh,60px);font-size:clamp(22px,6vh,40px)}#pts{grid-column:1;grid-row:1}#ball{grid-column:3;grid-row:1}#stop{grid-column:4;grid-row:1}#pts{font-size:clamp(36px,9vh,64px)}#ball{font-size:clamp(24px,min(9vh,4.1vw),64px);max-width:640px;width:100%;justify-self:center}body.pz{flex-direction:row}body.pz #stage{height:100%}body.pz #pz{width:min(46vw,470px);align-content:center}#pz{gap:min(8px,1.7vh)!important}#pz .g{height:clamp(44px,15.5vh,92px);padding:min(8px,1.4vh) 12px;row-gap:min(6px,1vh)}#pz .g b{font-size:clamp(15px,2.2vw,24px)}#pz #go{height:clamp(48px,17vh,84px)}#pz .s{height:clamp(44px,13vh,60px)}}
-body.reel #stz,body.reel #pts,body.reel #stop{display:none}body.reel #fill{display:none}body.reel #ball{animation:none!important;transform:none!important;background:var(--a)!important;color:#000!important;grid-column:1/-1;grid-row:1/-1;margin:clamp(0px,2.4vh,26px) 6px}
+body.reel #again,body.reel #stz,body.reel #pts,body.reel #stop{display:none}body.reel #fill{display:none}body.reel #ball{animation:none!important;transform:none!important;background:var(--a)!important;color:#000!important;grid-column:1/-1;grid-row:1/-1;margin:clamp(0px,2.4vh,26px) 6px}
+#again{grid-column:3;grid-row:1}@media (orientation:landscape){footer{grid-template-columns:minmax(104px,auto) minmax(0,1fr) minmax(0,1fr) 64px 64px}#again{grid-column:4}#stop{grid-column:5!important}}
+#ball.sl{background:#0b3a66!important;color:#dff4ff!important}#ball.sl #fill{background:#39b6ff!important;opacity:1!important}
 </style>
 </head>
 <body>
@@ -50,6 +52,7 @@ body.reel #stz,body.reel #pts,body.reel #stop{display:none}body.reel #fill{displ
 <div id="stz" aria-label="Style meter"><b id="z1">S</b><b id="z2">T</b><b id="z3">E</b><b id="z4">E</b><b id="z5">Z</b></div>
 <b id="pts" aria-label="Points">0</b>
 <button id="ball" aria-label="Ball"><i id="fill"></i><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="16" cy="16" r="13"/><path d="M3 16h26M16 3v26M7 6.500c5 5 5 14 0 19M25 6.500c-5 5-5 14 0 19"/></svg><span id="word">WAIT</span><b id="mx"></b></button>
+<button id="again" aria-label="Restart this stretch"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="square"><path d="M26 10A11.500 11.500 0 1 0 27.500 17"/><path d="M27 2v9h-9"/></svg></button>
 <button id="stop" aria-label="Pause"><svg viewBox="0 0 32 32" fill="currentColor"><path d="M7 4h7v24H7zM18 4h7v24h-7z"/></svg></button>
 </footer>
 <div id="pz">

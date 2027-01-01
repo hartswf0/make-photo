@@ -46,7 +46,7 @@ const rampLen = RAMP.up + RAMP.flat + RAMP.down;
 const rampH = (ds, du) => { if (ds <= 0 || ds >= rampLen) return 0; const k = 1 - smooth(RAMP.hw, RAMP.hw + RAMP.sh, Math.abs(du)); if (k <= 0) return 0; const h = ds < RAMP.up ? Math.pow(ds / RAMP.up, 1.7) : ds < RAMP.up + RAMP.flat ? 1 : landH(ds - RAMP.up - RAMP.flat); return RAMP.H * h * k; };
 const nearRamp = (sec, s, u, m = 1.9) => (sec.ramps || []).some(q => s > q - 9 && s < q + rampLen + 5 && Math.abs(u - RAMP.u) < m);
 // one basket about every hundred metres, clear of kickers, on whichever side has ground for the post
-const hoopSpots = (sec, L) => { if (!sec.mi) return sec.hoops; const o = []; for (let x = 62; x < L - 40; x += 68) if (!inMega(sec, x) && !inWh(sec, x, 4) && !(sec.ramps || []).some(r => x > r - 30 && x < r + 38) && !(x > L - (sec.street ? 106 : 92) && x < L - (sec.street ? 60 : 46))) o.push(x); return o; };
+const hoopSpots = (sec, L) => { if (!sec.mi) return sec.hoops; const o = []; for (let x = 62; x < L - 40; x += 92) if (!inMega(sec, x) && !inWh(sec, x, 4) && !(sec.ramps || []).some(r => x > r - 30 && x < r + 38) && !(x > L - (sec.street ? 106 : 92) && x < L - (sec.street ? 60 : 46))) o.push(x); return o; };
 const hoopSide = (sec, hs, i) => { let k = (i + sec.seed) % 2 ? 1 : -1; if (sec.water === 'creek' && Math.abs(creekU(sec, hs) - k * (sec.hw + 1.15)) < creekW(hs) + 0.7) k = -k; return k; };
 const creekU = (sec, s) => 6.6 * Math.sin((s + 14) / 27.5) + 1.6 * Math.sin(s / 11.3 + 1); // Dalzell Creek swings across the trail
 const creekW = s => 1.45 + 0.55 * Math.sin(s * 0.09) + 0.35 * Math.sin(s * 0.23 + 2);
