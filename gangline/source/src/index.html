@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>GANGLINE</title>
+<meta name="claude:search" content="GANGLINE. A 3D dog sled and streetball game on the northern Iditarod trail. One red rope joins a team of golden retrievers, the sled and the player. Left thumb leads the dogs, right thumb has the ball. Throw at hoops and snow defenders, cross them over, slide and grind fallen spruce and steel pipe, draw tricks in the air. Fall off and you are dragged on the line until you climb back or let go.">
+<style>
+@font-face{font-family:Plex;font-weight:400;src:url(data:font/woff2;base64,__F400__) format("woff2")}
+@font-face{font-family:Plex;font-weight:600;src:url(data:font/woff2;base64,__F600__) format("woff2")}
+@font-face{font-family:Big;font-weight:100 900;font-stretch:62% 125%;src:url(data:font/woff2;base64,__BIG__) format("woff2")}
+:root{--k:#0a0b0c;--w:#f3f0e9;--r:#e5281e;--g:#85878b;--s:clamp(58px,8.2vh,76px)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--k);color:var(--w);overflow:hidden;overscroll-behavior:none;font:800 22px/1 Big,Arial Narrow,sans-serif;font-stretch:88%;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
+body{display:flex;flex-direction:column;height:100vh;height:100dvh;touch-action:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button{font:inherit;color:inherit;background:none;border:0;touch-action:none;cursor:pointer;text-align:left}
+button:focus-visible{outline:3px solid var(--r);outline-offset:3px}
+#stage{flex:1 1 0;min-height:0;position:relative;overflow:hidden;background:var(--k);touch-action:none}
+#gl{display:block;width:100%;height:100%}
+#bar{flex:none;position:relative;height:var(--s);width:100%;background:var(--k);display:flex;align-items:center;gap:16px;padding:0 18px;overflow:hidden}
+#fl{position:absolute;left:0;top:0;height:5px;width:100%;transform-origin:0 50%;transform:scaleX(0);background:var(--r)}
+#tl{flex:1 1 0;min-width:0;height:1.2em;overflow:hidden;white-space:nowrap;display:flex;justify-content:flex-start;align-items:center;font-size:clamp(19px,5.5vw,27px);transition:opacity .25s}
+#tl.q{color:var(--g);font-weight:600}#tl.x{color:var(--r);text-decoration:line-through;text-decoration-thickness:3px}#tl.o{opacity:0}
+#pts{flex:none;font-size:clamp(28px,8.6vw,40px);font-weight:900;font-stretch:100%;font-variant-numeric:tabular-nums}
+#bar.hot #pts{color:var(--r)}#bar.hot #fl{height:8px}@keyframes bk{0%{background:var(--r)}100%{background:var(--k)}}#bar.bk{animation:bk .28s ease-out}@keyframes bp{0%{color:var(--w)}100%{color:var(--r)}}#bar.hot.bk #pts{animation:bp .5s ease-in}
+@keyframes nt{0%{transform:translateY(7px)}100%{transform:none}}#tl.n{animation:nt .12s ease-out}
+@media (prefers-reduced-motion:reduce){#tl.n{animation:none}}
+#pz{display:none;background:var(--k)}body.pz #bar{display:none}
+body.pz #pz{flex:none;display:flex;flex-direction:column;padding:16px 18px 12px;gap:12px}
+#pz #go{font-size:clamp(40px,13vw,60px);font-weight:900;font-stretch:112%;line-height:.9;height:60px}
+#mp{position:relative;height:58px;display:grid;grid-template-columns:repeat(9,1fr);touch-action:none}
+#mp::before{content:"";position:absolute;left:0;right:0;top:15px;height:3px;background:#3a3c40}#mp u{position:absolute;left:0;top:15px;height:3px;background:var(--r)}
+#mp button{position:relative;height:58px;padding:0}#mp button::before{content:"";position:absolute;left:0;top:10px;width:13px;height:13px;border-radius:50%;background:var(--k);border:3px solid #6b6e73}#mp button.d::before{border-color:var(--r);background:var(--r)}#mp button.c::before{background:var(--w);border-color:var(--r);width:19px;height:19px;top:7px;left:-3px}
+#mp b{position:absolute;top:36px;left:0;white-space:nowrap;font-size:19px;pointer-events:none}
+#pz .rw{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 14px}#pz .rw button{min-height:52px;display:flex;flex-direction:column;justify-content:center;gap:5px;border-top:1px solid #2b2d31;white-space:nowrap;overflow:hidden;font-size:clamp(17px,4.8vw,22px)}#pz .rw i{font-style:normal;font-weight:600;font-size:15px;color:#a3a5a9}
+#pz #g_sign{position:relative}#g_sign canvas{position:absolute;right:0;top:4px;width:56px;height:44px;pointer-events:none}
+#msg{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (orientation:landscape){:root{--s:clamp(44px,12vh,60px)}#tl{font-size:clamp(18px,5.4vh,26px)}#pts{font-size:clamp(24px,7.6vh,36px)}body.pz{flex-direction:row}body.pz #stage{height:100%}body.pz #pz{width:min(48vw,470px);justify-content:center;gap:min(12px,2.4vh)}#pz #go{font-size:clamp(36px,13vh,60px);height:auto}#pz .rw button{min-height:clamp(44px,12vh,54px)}}
+#ink{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;pointer-events:none;z-index:9;display:none}
+#ti{position:fixed;inset:0;z-index:8;pointer-events:none}#ti canvas{display:block;width:100%;height:100%}
+</style>
+</head>
+<body>
+<main id="stage"><canvas id="gl" aria-label="Dog sled basketball. Left thumb leads the dogs, right thumb has the ball."></canvas></main>
+<button id="bar" aria-label="Pause"><i id="fl"></i><span id="tl"></span><b id="pts">0</b></button>
+<div id="pz">
+<button id="go">RESUME</button>
+<div id="mp" aria-label="Checkpoints"><u></u></div>
+<div class="rw"><button id="again">RESTART<i>THIS RUN</i></button><button id="g_suit">PARKA<i></i></button><button id="g_dogs">HARNESS<i></i></button><button id="g_sled">SLED<i></i></button><button id="snd">SOUND<i>ON</i></button><button id="g_sign" aria-label="Draw your sign">SIGN<i>DRAW</i><canvas></canvas></button></div>
+</div>
+<div id="msg" role="status"></div>
+<input id="file" type="file" accept="image/*" hidden>
+<script>__THREE__</script>
+<script>
+'use strict';
+(() => {
+__SRC__
+})();
+</script>
+</body>
+</html>
