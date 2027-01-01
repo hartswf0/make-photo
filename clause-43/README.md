@@ -11,7 +11,9 @@ One finger, or one button:
 - **Tap in the air** to spin the sled off a ramp, or to flip the dog that is going up for the ball. Every dog has its own dunk.
 - When a snowball comes back, **tap as the ring turns green** to send it back harder.
 - **Big green arrows** on the button mean swipe that way: a log, a slab of ice, or the yeti. Miss it and you come off the sled. Tap to get up faster.
-- **Every dog has a power**, set off by its dunk: Scout rapid fire, Goldie double points, Sunny howl, Biscuit bulldozer, Butter turbo, Tux split shot. Pick your star dog on the pause screen.
+- **Every dog has a power**: Scout rapid fire, Goldie double points, Sunny howl, Biscuit bulldozer, Butter turbo, Tux split shot. When a star floats over a dog, **tap that dog**. Its dunk sets it off too. Pick your star dog on the pause screen.
+- **When the yeti comes from behind, hit RUN** (or F) as fast as you can. Slow down and he packs you.
+- A fall spills your points over the snow as gold balls. **Keep tapping** while you are down to win most of them back.
 - Finish a leg without coming off for a **clean run** bonus.
 - Style fills **S T E E Z**. When it is full, press **GO OFF**: everything counts double and the dogs do their super dunks.
 - Points earn sleds, outfits, balls and dog looks. Pause to change them.

@@ -31,6 +31,7 @@ footer{flex:none;background:var(--k);height:clamp(126px,21.4vh,198px);display:gr
 @media (orientation:portrait){#ball svg{display:none}footer{grid-template-columns:88px minmax(0,1fr) 64px;gap:8px}#pts.l3{font-size:clamp(28px,8.8vw,58px)}#pts.l4{font-size:clamp(24px,7.4vw,52px)}#pts.l5{font-size:clamp(20px,6vw,42px)}}#ball svg{height:1.15em;width:1.15em;flex:none;position:relative}#ball span{position:relative;white-space:nowrap}
 #ball.live{background:var(--a);color:#000}#ball.on{background:#fff;color:#000}
 @keyframes pop{0%{transform:scale(1)}35%{transform:scale(1.09)}100%{transform:scale(1)}}#ball.pop{animation:pop .22s}
+#mx{font-family:Big,Plex,sans-serif;font-weight:400;font-size:.62em;position:relative;color:#fff;-webkit-text-stroke:.14em #0a0a14;paint-order:stroke fill;transform:skewX(-10deg);margin-left:-.1em}#mx:empty{display:none}#ball.m #word{font-size:.8em}
 #fill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--t)}
 #stop{display:flex;align-items:center;justify-content:center}#stop svg{width:46px;height:46px}
 #pz{display:none}body.pz footer{display:none}
@@ -47,7 +48,7 @@ body.pz #pz{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))
 <footer>
 <div id="stz" aria-label="Style meter"><b id="z1">S</b><b id="z2">T</b><b id="z3">E</b><b id="z4">E</b><b id="z5">Z</b></div>
 <b id="pts" aria-label="Points">0</b>
-<button id="ball" aria-label="Ball"><i id="fill"></i><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="16" cy="16" r="13"/><path d="M3 16h26M16 3v26M7 6.500c5 5 5 14 0 19M25 6.500c-5 5-5 14 0 19"/></svg><span id="word">WAIT</span></button>
+<button id="ball" aria-label="Ball"><i id="fill"></i><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="16" cy="16" r="13"/><path d="M3 16h26M16 3v26M7 6.500c5 5 5 14 0 19M25 6.500c-5 5-5 14 0 19"/></svg><span id="word">WAIT</span><b id="mx"></b></button>
 <button id="stop" aria-label="Pause"><svg viewBox="0 0 32 32" fill="currentColor"><path d="M7 4h7v24H7zM18 4h7v24h-7z"/></svg></button>
 </footer>
 <div id="pz">

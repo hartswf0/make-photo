@@ -1,14 +1,14 @@
 // ---------------------------------------------------------------- 62 style: the drift, the meter it fills, and what happens when the meter is full
 const DRL = [0.5, 1.1, 1.8]; // seconds of slide for each colour of spark
 const STZ = 11; // seconds of super mode
-Sim.prototype.style = function (n) { const s = this.s; if (!s.ez || s.szm > 0) return; if (this.au) n *= 0.55; const a = s.mtr || 0; s.mtr = Math.min(100, a + n); if ((a / 20 | 0) !== (s.mtr / 20 | 0)) this.ev.push({ k: 'letter', n: s.mtr / 20 | 0 }); if (s.mtr >= 100 && a < 100) this.ev.push({ k: 'ready' }); };
+Sim.prototype.style = function (n) { const s = this.s; if (!s.ez || s.szm > 0) return; if (this.au) n *= 0.55; const a = s.mtr || 0; s.mtr = Math.min(100, a + n); if ((a / 20 | 0) !== (s.mtr / 20 | 0)) { const n9 = s.mtr / 20 | 0; this.ev.push({ k: 'letter', n: n9 }); if (this.ready && (n9 === 2 || n9 === 4)) this.ready((s.rq = (s.rq === undefined ? (this.lead | 0) : s.rq + 1)) % s.n); } if (s.mtr >= 100 && a < 100) this.ev.push({ k: 'ready' }); };
 Sim.prototype.goOff = function () { const s = this.s; if (!(s.mtr >= 100) || s.szm > 0) return 0; s.szm = STZ; s.runT = 5; s.run = Math.max(s.run || 0, 12); s.str = s.run / 4 | 0; s.mult = (1 + s.str) * 2; this.ev.push({ k: 'steez' }); this.power(this.lead | 0); return 1; };
 Sim.prototype.pose3 = function (o) { // where the sled really is once the slide is added: it swings about the rope, tail out
   const s = this.s, a = s.da || 0, y = s.yaw - a, c = Math.cos(s.yaw), q = Math.sin(s.yaw), bx = s.sx + c * 1.1 - q * (s.dof || 0), bz = s.sz + q * 1.1 + c * (s.dof || 0); o.yaw = y; o.bx = bx; o.bz = bz; o.x = bx - Math.cos(y) * 1.1; o.z = bz - Math.sin(y) * 1.1; o.tx = bx - Math.cos(y) * 2.5; o.tz = bz - Math.sin(y) * 2.5; return o; };
 const _p3 = {};
 Sim.prototype.drift = function (dt, inp) {
   const s = this.s; if (s.szm > 0) { s.szm -= dt; s.mtr = Math.max(0, 100 * s.szm / STZ); if (s.szm <= 0) { s.szm = 0; s.mtr = 0; s.mult = 1 + (s.str || 0); this.ev.push({ k: 'steezend' }); } } if (s.bo > 0) s.bo -= dt;
-  const can = s.v > 3 && !s.fly && !s.air && !s.done && s.crash <= 0 && !s.nm && !(s.ri >= 0 && s.swT); let d = can ? inp.drift || 0 : 0; if (s.dcd > 0) { s.dcd -= dt; if (d === s.dld) d = 0; else s.dcd = 0; }
+  const can = !(s.yt && s.yt.p === 8) && s.v > 3 && !s.fly && !s.air && !s.done && s.crash <= 0 && !s.nm && !(s.ri >= 0 && s.swT); let d = can ? inp.drift || 0 : 0; if (s.dcd > 0) { s.dcd -= dt; if (d === s.dld) d = 0; else s.dcd = 0; }
   if (d && s.drd !== d) { if (s.drd && s.drt > 0.35) { s.drsw = (s.drsw || 0) + 1; const p = 5 * this.hot(1); s.score += p; this.style(5); this.ev.push({ k: 'drswitch', d, pts: p, n: s.drsw }); } else { s.drt = 0; s.drl = 0; s.drp = 0; s.drsw = 0; this.ev.push({ k: 'drstart', d }); } s.drid = this.s.bid = (this.s.bid || 0) + 1; s.drd = d; }
   if (s.drd && !d) { const L = s.drl; if (L > 0 && can) { const p = 10 * L * this.hot(L); s.score += p; s.bo = 0.7 + 0.45 * L; s.bol = L; this.style(3 * L); this.ev.push({ k: 'drboost', L, pts: s.drp + p }); } else this.ev.push({ k: 'drend' }); s.drd = 0; s.drt = 0; s.drl = 0; }
   let wl = 0; if (s.drd > 0 && this.ramps) for (const R of this.ramps) { const q = s.ss - R.s; if (q > -3.5 && q < rampLen + 1.2) wl = 1; } /* a wall of snow on that side: slide, but tight */
