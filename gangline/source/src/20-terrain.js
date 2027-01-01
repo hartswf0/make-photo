@@ -34,17 +34,18 @@ class World {
   crossRiver(x, z) { const { pl, T } = this, a = T.at(0), b = T.at(T.L), dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1; return ((x - pl.x) * -dz + (z - pl.z) * dx) / l + 60 * Math.sin((x - pl.x) * 0.002); }
   shape(x, z, s, u, ty, E) {
     const { sec, T } = this, a = Math.abs(u), hw = sec.hw, sd = sec.snowDepth, S = sec.seed; let off; const B = sec.biome; const fb = fbm(x * 0.055 + S, z * 0.055, 4), f2 = fbm(x * 0.014 - S, z * 0.014, 3), farW = smooth(B === 'canyon' ? 26 : 34, 75, a);
-    if (B === 'river') { const w = 17 + 7 * gnoise(s * 0.017, S + (u > 0 ? 3 : 9)), bank = smooth(w, w + 5.5, a); off = E + 0.10 * fb + bank * (3.1 + 1.0 * f2 + 0.5 * fb); }
+    if (B === 'river') { const w = (sec.mi ? 20 : 17) + (sec.mi ? 4 : 7) * gnoise(s * 0.017, S + (u > 0 ? 3 : 9)), bank = smooth(w, w + 5.5, a); off = E + 0.10 * fb + bank * (3.1 + 1.0 * f2 + 0.5 * fb); }
     else if (B === 'bigriver') { off = E + 0.16 * fb; if (sec.jumble) off += this.jumbleH(x, z, s, u); }
     else if (B === 'seaice') { off = E + 0.10 * fb + 0.05 * gnoise(x * 0.22 + z * 0.1, z * 0.05); if (sec.jumble) off += this.jumbleH(x, z, s, u); }
     else if (B === 'canyon') { const side = u > 0 ? 1 : -1, w = gorgeW(sec, s, side), q = Math.max(0, a - w), rim = 17 + 10 * gnoise(s * 0.012 + 5, S + side * 11) + 6; const wall = rim * (1 - Math.exp(-q * 1.6 / rim * (1.25 + 0.5 * gnoise(s * 0.05, S + side)))); const open = smooth(-46, -20, s) * smooth(T.L + 62, T.L + 8, s) * (sec.mg === undefined ? 1 : 1 - 0.93 * smooth(-64, -22, s - sec.mg) * smooth(138, 96, s - sec.mg)); off = E + 0.25 * fb + open * wall * (1 + 0.16 * fbm(x * 0.09, z * 0.09, 3)) + open * smooth(26, 70, a) * 9 * (1 + f2); }
     else if (B === 'hill') off = E + 0.55 * fb * sd + 1.3 * f2 + 0.3;
     else if (B === 'coast') off = E + 0.35 * fb + 0.9 * f2;
     else { off = E + 0.45 * fb + 1.6 * f2 + (sec.id === 'BURN' ? 0.20 * Math.max(0, gnoise(x * 0.9, z * 0.9)) : 0); }
+    if (sec.mi && B !== 'canyon') { /* a wide bowl: it tips you back toward the middle, and it is all rideable */ const fl = B === 'river' || B === 'bigriver' || B === 'seaice' ? 0.35 : 1, w0 = B === 'hill' ? 10 : OP.w, q = Math.min(a, w0 + 4), bw = ty - 0.10 + fl * (0.0085 * q * q + 0.9 * gnoise(s * 0.045 + (u > 0 ? 40 : 0), u * 0.05 + S) * smooth(2, 9, a) + 0.24 * fb * smooth(1.5, 5, a)); off = lerp(bw, Math.max(off, bw + (B === 'bigriver' || B === 'seaice' ? -9 : 0.4)), smooth(w0 - 0.5, w0 + 9, a)); }
     if (farW > 0) off = lerp(off, this.far(x, z), farW);
     // the packed trail sits in the snowpack: a shallow trough with shoulders thrown up by a season of runners
     const dep = 0.07 + 0.17 * sd, sh = smooth(hw * 0.8, hw + 0.5, a) * (1 - smooth(hw + 0.6, hw + 2.6, a)); const camb = sec.biome === 'canyon' || sec.biome === 'hill' ? clamp(T.k[clamp(Math.round(s + T.pre), 0, T.N - 1)] * 9, -0.55, 0.55) : 0; const trail = ty - dep + 0.018 * gnoise(s * 0.6, u * 1.3 + S) - camb * u * 0.22;
-    let h = lerp(trail, off, smooth(hw + 0.1, hw + (B === 'canyon' ? 3.2 : 4.5), a)) + sh * (0.12 + 0.15 * sd) * (0.7 + 0.6 * gnoise(s * 0.35, u + S));
+    let h = lerp(trail, off, smooth(hw + (sec.mi ? -0.9 : 0.1), hw + (B === 'canyon' ? 3.2 : 4.5), a)) + sh * (sec.mi ? 0.05 : 0.12 + 0.15 * sd) * (0.7 + 0.6 * gnoise(s * 0.35, u + S));
     if (sec.street !== undefined && s > sec.street - 40) { const w = smooth(sec.street - 40, sec.street + 5, s) * smooth(46, 30, a); h = lerp(h, ty - 0.02 + 0.012 * fb, w); }
     if (sec.water === 'creek' && !(sec.mg !== undefined && s > sec.mg - 22 && s < sec.mg + 110)) { const cu = creekU(sec, s), cw = creekW(s), d = Math.abs(u - cu), br = smooth(hw + 0.55, hw + 1.5, Math.abs(cu)); const open = smooth(cw + 1.25, cw - 0.75, d) * fkCreek(sec, s); const dp = 1.25; h -= open * br * dp; h += (1 - br) * 0.10 * smooth(3.2, 1.2, d) ; h += smooth(cw + 0.9, cw + 1.5, d) * (1 - smooth(cw + 1.5, cw + 3.2, d)) * 0.10 * br; }
     if (sec.water === 'leads') for (const q of LEADS) { const dx = (s - q[0]) / q[2]; if (Math.abs(dx) < 1.25) { const cw = q[3] * Math.sqrt(Math.max(0, 1 - Math.pow(dx / 0.98, 2))), d = Math.abs(u - q[1] - 0.8 * Math.sin((s - q[0]) * 0.12)), e = smooth(1.02, 0.94, Math.abs(dx)); h -= smooth(cw + 1.1, cw - 0.7, d) * 0.85 * e; h += smooth(cw + 0.8, cw + 1.4, d) * (1 - smooth(cw + 1.4, cw + 3.4, d)) * 0.07 * e; } }
@@ -112,5 +113,5 @@ class World {
   cullRange(cam) { if (!this.rp) return; cam.getWorldDirection(_a); const v = Math.atan2(_a.z, _a.x), h = Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect) + 0.13 + 0.56, all = Math.abs(_a.y) > 0.6; for (const m of this.rp) if (m.userData.a !== null) m.visible = all || Math.abs(wrapPi(m.userData.a - v)) < h; }
   dispose() { if (this.er) this.er.dispose(); this.group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); for (const t of [this.nTex, this.mTex, this.hTex]) t && t.dispose(); }
 }
-const LEADS = mgShift(0, fkShift(0, [[150, -9.5, 26, 3.6], [330, 10, 30, 3.8], [560, -10.5, 24, 3.4], [705, 9.5, 20, 3.2]]));
+const LEADS = []; /* the slope is ridden edge to edge now: open water is where it is meant to be */
 const OVERFLOW = mgShift(5, fkShift(5, [[205, 1.2, 17, 3.0], [430, -1.5, 22, 3.4], [640, 0.6, 15, 3.2]]));

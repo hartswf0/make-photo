@@ -12,6 +12,7 @@ let lineEvents = function (G, e) { const s = G.sim.s, F = G.fol, K = e.k, R = G.
   else if (K === 'regained') { G.txx = 0; G.tx9.length = 0; G.str('HELD ON ' + Math.round(e.m) + ' M', e.pts); if (e.q) G.str('BODY x' + e.q, 0); F.hit('sled', 1, 1.1); F.hit('board0', 0.6, 0.7, 0, 0, 0.3); R.kick(0.25, 2); G.rig.cut = false; }
   else if (K === 'letgo') { G.tx9.length = 0; G.txx = 0; G.str('LINE GONE', 0, 1); F.drop(1.4); F.sweep(500, 90, 1.2, 0.5, 0.6); }
   else if (K === 'rewound') { G.tx9.length = 0; G.rw(); G.reel.R.length = 0; G.hz.build(G.sim, G.world); G.slo = 1; G.fade = 0; G.drQ = 0; if (G.gp) { G.gp.dr = 0; G.gp.lost = 0; } G.ti.blink(); }
+  else if (K === 'clank') { R.kick(0.35, 2); F.hit('clang', 0.9, 0.7, 0, 0, 0.25); vib(30); }
   else if (K === 'oof') { R.kick(0.5, 2); F.hit('flop', 1.1, 0.8, 0, 0, 0.3); vib(50); }
   else if (K === 'trunk') { const W = G.world, y = W.h(e.x, e.z); for (let i = 0; i < 46; i++) { const a = Math.random() * TAU, r = Math.random() * 1.5, h = 1.5 + 4 * Math.random(); G.puffs.add(GU.uTime.value, e.x + Math.cos(a) * r, y + h, e.z + Math.sin(a) * r, Math.cos(a) * 0.5, -0.8 - Math.random(), Math.sin(a) * 0.5, 1.5, 0.55, 0, 0.5, Math.random()); } F.hit('board1', 1.1, 0.5, 0, 0, 0.4); }
   else if (K === 'grind') { F.hit(e.kind === 1 ? 'iron' : 'sled', 0.9, e.kind === 1 ? 0.7 : 0.8, 0, 0, 0.3); F.sweep(e.kind === 1 ? 2600 : 900, e.kind === 1 ? 3400 : 1100, 0.5, 0.5, 2); R.kick(0.15, 1.5); vib(25); G.gst = 0; G.str(['LOG', 'PIPE', 'ICE'][e.kind], 0); }

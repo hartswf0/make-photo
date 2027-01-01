@@ -63,7 +63,7 @@ vec3 aerial(vec3 col, vec3 wp, vec3 cp){
   float a = uFogH * v.y; 
   float base = exp(-max(cp.y - uFogBase, 0.0) * uFogH);
   hf = base * (abs(a) > 1e-3 ? (1.0 - exp(-a)) / a : 1.0);
-  float od = uFogDen * L * clamp(hf, 0.0, 6.0) + uFogNear * max(L - 6.0, 0.0);
+  float od = uFogDen * L * clamp(hf, 0.0, 6.0) + uFogNear * max(L - 20.0, 0.0);
   float f = 1.0 - exp(-od);
   vec3 dd = normalize(vec3(d.x, max(d.y, 0.02) * 0.6 + 0.015, d.z));
   vec3 r = mix(col, skyBase(dd), f);

@@ -44,3 +44,8 @@ The whole studio: director, game designer, animator, technical artist, sound, te
 - Skilled, casual and random players finish the runs they are given.
 - Hit, ankle break, grind, dunk and crash each have rider, rope and target in the middle of the frame.
 - The note to the client says what is weak and what could not be checked.
+
+
+## Open slope (v25)
+
+There is no lane. A rider's own line `s.ol` (metre by metre offset from the base trail) is the trail the team, rope, jumps and camera run on; everything else keeps its place on the slope and answers `u` relative to that line. Thumb distance is sled distance. One lit hoop: the one you are heading for. What you see (the beads) is the real flight.

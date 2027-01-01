@@ -8,12 +8,14 @@ One red rope joins a team of golden retrievers, a sled and you. Nine runs up the
 
 | | Touch | Keys |
 |---|---|---|
-| Steer the lead dog | left thumb, sideways | left, right |
-| Slide | left thumb, all the way | Shift + left, right |
-| Brake | left thumb, down | down |
+| Ride anywhere on the slope | drag, either thumb: the sled goes as far across as the thumb does and stays there | left, right |
+| Slide | keep dragging hard the same way | Shift + left, right |
+| Brake | (keys only) | down |
 | Shoot | tap, right side or on the thing | Space |
 | Bend the ball | keep holding after the shot | hold Space, arrows |
 | Cross, legs, back, spin | right flick: across, back and forth, down, circle | J L, U, K, I |
+| Shoot | tap anywhere: if the iron is lit and the beads are showing, it goes in |  space |
+| Crossover | quick swipe | J, L |
 | Grind | steer on to a log, pipe or ice ridge, then lean against the tip | same |
 | Take the high line | lean towards the timber gate before the trail splits | same |
 | Skim | steer off the bank on to open water, then carve: go flat and you sink | same |

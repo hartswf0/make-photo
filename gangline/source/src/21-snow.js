@@ -41,7 +41,7 @@ class Stamps { // a growable batch of quads in world xz (stored as x,y so the or
 }
 function oldTrail(world) { // the teams ahead have been through: their runner lines and paw prints are already in the snow
   const { T, sec } = world, r = mulberry(sec.seed * 31 + 7), teams = 8, S = new Stamps(Math.ceil((T.L + 130) * (teams * 2 + 26)) + 100, false), A = {}, B = {}; const dep = 0.014 + 0.018 * sec.snowDepth;
-  for (let t = 0; t < teams; t++) { const ph = r() * 50, w = sec.hw * 0.62, sd = r() * 99; const uu = s => clamp(w * 1.25 * gnoise(s * 0.022 + ph, t * 3.7) + 0.25 * gnoise(s * 0.11, ph), -sec.hw * 0.8, sec.hw * 0.8);
+  for (let t = 0; t < teams; t++) { const ph = r() * 50, w = sec.hw * 0.62, sd = r() * 99; const OB = sec.mi ? world.OB || (world.OB = openBounds(sec, world.B || T)) : null; const uu = OB && t > 2 ? s => { const v = gnoise(s * 0.013 + ph * 3, t * 5.1) * 2.1, b = OB.at(clamp(s, 0, T.L), v), m = Math.abs(b) - 1.5; return fkAt(sec, s, 10, 10) >= 0 ? clamp(v, -1, 1) * Math.min(1.9, m) : clamp(v, -1, 1) * Math.max(0.3, m * 0.92); } : s => clamp(w * 1.25 * gnoise(s * 0.022 + ph, t * 3.7) + 0.25 * gnoise(s * 0.11, ph), -sec.hw * 0.8, sec.hw * 0.8);
     for (let s = -50; s < T.L + 70; s += 1.25) { for (const q of [-0.254, 0.254]) { T.at(s, uu(s) + q, A); T.at(s + 1.27, uu(s + 1.27) + q, B); S.strip(A.x, A.z, B.x, B.z, 0.085, dep * (0.55 + 0.45 * t / teams), 0, sd); } } }
   for (let s = -50; s < T.L + 70; s += 0.075) { const u = clamp((r() + r() - 1) * sec.hw * 0.95, -sec.hw, sec.hw); T.at(s, u, A); S.pad(A.x, A.z, A.h + (r() - 0.5) * 0.4, 0.10, 0.068, dep * (0.6 + r() * 0.9), 1, r() * 99); }
   return S.flush();
