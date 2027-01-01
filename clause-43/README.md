@@ -10,6 +10,9 @@ One finger, or one button:
 - **Swipe sideways and hold** to throw the tail out. Swipe back to switch sides. Let go for a boost: the longer the slide, the bigger the boost.
 - **Tap in the air** to spin the sled off a ramp, or to flip the dog that is going up for the ball. Every dog has its own dunk.
 - When a snowball comes back, **tap as the ring turns green** to send it back harder.
+- **Big green arrows** on the button mean swipe that way: a log, a slab of ice, or the yeti. Miss it and you come off the sled. Tap to get up faster.
+- **Every dog has a power**, set off by its dunk: Scout rapid fire, Goldie double points, Sunny howl, Biscuit bulldozer, Butter turbo, Tux split shot. Pick your star dog on the pause screen.
+- Finish a leg without coming off for a **clean run** bonus.
 - Style fills **S T E E Z**. When it is full, press **GO OFF**: everything counts double and the dogs do their super dunks.
 - Points earn sleds, outfits, balls and dog looks. Pause to change them.
 - Keyboard: Space throws and flips, left and right arrows slide.
