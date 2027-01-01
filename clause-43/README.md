@@ -13,7 +13,11 @@ One finger, or one button:
 - **Big green arrows** on the button mean swipe that way: a log or a slab of ice. Miss it and you come off the sled. Tap to get up faster.
 - **Every dog has a power**: Scout rapid fire, Goldie double points, Sunny howl, Biscuit bulldozer, Butter turbo, Tux split shot. When a star floats over a dog, **tap that dog**. Its dunk sets it off too. Pick your star dog on the pause screen.
 - **When you score, the yeti charges.** Time slows down. Tap **SIC HIM** to send a dog at him, and tap again for each one after that. Three dogs bring him down and the rest pile on, then they run back to the line. You can also swipe to slide past him. Do nothing and he packs you into a snowball.
-- **Hold the button** (or Space) for slow motion. It lasts about three seconds and refills by itself.
+- **The finger that throws the ball keeps the ball.** Press to throw, keep holding, and push left, right, up or down to steer it in slow motion. The dots show where it will go and the rings show what it will hit. The blue bar is how long you have left.
+- **Draw your tricks.** In the air, press anywhere and draw. Circles spin. Up is a backflip, down is a front flip, across is a roll for the dogs. Draw before the ramp to wind up. The green bar is the air you have left. Let go to level out; still drawing when you land sideways is SKETCHY and costs your streak.
+- It works for the sled, a dunking dog, the giant hoop (each half circle flips the next dog) and the yeti (each loop sends a dog).
+- **Draw your sign** in the pause screen. When STEEZ is full, draw it on the button: it goes up in the sky and pays extra. A plain tap still works.
+- With a keyboard: hold Space and use the arrows to steer the ball; use the arrows in the air for tricks.
 - **The round arrow** in the bar restarts the stretch at once.
 - **The giant hoop:** every stretch has one. The whole team goes off the lip. Tap once for each dog to flip it, and once more for the sled.
 - **In an avalanche, hit RUN** (or F) as fast as you can. The walls close in when you slow down.

@@ -44,6 +44,11 @@ body.pz #pz{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))
 body.reel #again,body.reel #stz,body.reel #pts,body.reel #stop{display:none}body.reel #fill{display:none}body.reel #ball{animation:none!important;transform:none!important;background:var(--a)!important;color:#000!important;grid-column:1/-1;grid-row:1/-1;margin:clamp(0px,2.4vh,26px) 6px}
 #again{grid-column:3;grid-row:1}@media (orientation:landscape){footer{grid-template-columns:minmax(104px,auto) minmax(0,1fr) minmax(0,1fr) 64px 64px}#again{grid-column:4}#stop{grid-column:5!important}}
 #ball.sl{background:#0b3a66!important;color:#dff4ff!important}#ball.sl #fill{background:#39b6ff!important;opacity:1!important}
+#ball.rf #fill{top:auto;height:8px;background:#0b5fa8!important;opacity:1!important}#kn,#kc{display:none}#ball.st #kn{display:block;position:absolute;left:50%;top:50%;width:0;height:0;text-decoration:none}#ball.st #kn svg{position:absolute;width:56px;height:56px;left:-28px;top:-28px;display:block!important}#ball.st>svg,#ball.st #word,#ball.st #mx{visibility:hidden}#ball.st #kc{display:block;position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:30px;line-height:1;color:#3dff8a;text-shadow:0 0 6px #04203a,0 0 2px #04203a;z-index:2}#ball.st.kc::after{display:none}#ball.st::before,#ball.st::after{z-index:1}#ball.st #kn{z-index:3}
+#ball.st::before,#ball.st::after{content:"";position:absolute;top:50%;width:13px;height:13px;margin-top:-7px;border:solid #dff4ff;border-width:5px 5px 0 0;transform:rotate(-135deg);left:20px}#ball.st::after{transform:rotate(45deg);left:auto;right:20px}
+#ink{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;pointer-events:none;z-index:9;display:none}
+#pz #g_sign{display:flex;flex-direction:row;gap:8px;padding:4px 10px;touch-action:none}#g_sign canvas{width:78px;height:100%;max-height:70px;pointer-events:none;flex:none}#pz #g_sign b{white-space:normal;text-align:left;font-size:clamp(14px,3.6vw,20px);line-height:1.02;align-self:center}
+#ball.air{background:#123a1c!important;color:#fff!important;animation:none!important}#ball.air #fill{background:#22b455!important;opacity:1!important;top:0;height:auto}#ball.air.low #fill{background:#ff7a10!important}#ball.air>svg{display:none}
 </style>
 </head>
 <body>
@@ -51,7 +56,7 @@ body.reel #again,body.reel #stz,body.reel #pts,body.reel #stop{display:none}body
 <footer>
 <div id="stz" aria-label="Style meter"><b id="z1">S</b><b id="z2">T</b><b id="z3">E</b><b id="z4">E</b><b id="z5">Z</b></div>
 <b id="pts" aria-label="Points">0</b>
-<button id="ball" aria-label="Ball"><i id="fill"></i><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="16" cy="16" r="13"/><path d="M3 16h26M16 3v26M7 6.500c5 5 5 14 0 19M25 6.500c-5 5-5 14 0 19"/></svg><span id="word">WAIT</span><b id="mx"></b></button>
+<button id="ball" aria-label="Ball"><i id="fill"></i><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="16" cy="16" r="13"/><path d="M3 16h26M16 3v26M7 6.500c5 5 5 14 0 19M25 6.500c-5 5-5 14 0 19"/></svg><span id="word">WAIT</span><b id="mx"></b><u id="kn"><svg viewBox="0 0 32 32" fill="none" stroke="#1a0d04" stroke-width="2.4"><circle cx="16" cy="16" r="14" fill="#f5842a"/><path d="M2 16h28M16 2v28M6.500 6c5 5.500 5 14.500 0 20M25.500 6c-5 5.500-5 14.500 0 20"/></svg></u><b id="kc"></b></button>
 <button id="again" aria-label="Restart this stretch"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="square"><path d="M26 10A11.500 11.500 0 1 0 27.500 17"/><path d="M27 2v9h-9"/></svg></button>
 <button id="stop" aria-label="Pause"><svg viewBox="0 0 32 32" fill="currentColor"><path d="M7 4h7v24H7zM18 4h7v24h-7z"/></svg></button>
 </footer>
@@ -61,7 +66,8 @@ body.reel #again,body.reel #stz,body.reel #pts,body.reel #stop{display:none}body
 <button id="g_suit" class="g" aria-label="Change the outfit"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M11 4l-8 5 3 7 4-2v14h12V14l4 2 3-7-8-5c-2 4-8 4-10 0z"/></svg><b></b><i></i></button>
 <button id="g_dogs" class="g" aria-label="Change the dogs"><svg viewBox="0 0 32 32" fill="currentColor"><ellipse cx="6.500" cy="14" rx="3.200" ry="4.200"/><ellipse cx="12.500" cy="7.500" rx="3.200" ry="4.500"/><ellipse cx="19.500" cy="7.500" rx="3.200" ry="4.500"/><ellipse cx="25.500" cy="14" rx="3.200" ry="4.200"/><path d="M16 15c4 0 8 5 8 9 0 5-5 4-8 4s-8 1-8-4c0-4 4-9 8-9z"/></svg><b></b><i></i></button>
 <button id="g_ball" class="g" aria-label="Change the ball"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3"><circle cx="16" cy="16" r="13"/><path d="M3 16h26M16 3v26M7 6.500c5 5 5 14 0 19M25 6.500c-5 5-5 14 0 19"/></svg><b></b><i></i></button>
-<button id="g_lead" class="g" style="grid-column:1/-1" aria-label="Change the star dog and its trick"><svg viewBox="0 0 32 32" fill="currentColor"><path d="M16 2l4.300 8.900 9.700 1.300-7.100 6.800 1.800 9.700L16 24l-8.700 4.700 1.800-9.700L2 12.200l9.700-1.300z"/></svg><b></b><i></i></button>
+<button id="g_lead" class="g" aria-label="Change the star dog and its trick"><svg viewBox="0 0 32 32" fill="currentColor"><path d="M16 2l4.300 8.900 9.700 1.300-7.100 6.800 1.800 9.700L16 24l-8.700 4.700 1.800-9.700L2 12.200l9.700-1.300z"/></svg><b></b><i></i></button>
+<button id="g_sign" class="g" aria-label="Draw your signature"><canvas></canvas><b>DRAW YOUR SIGN</b></button>
 <button id="undo" class="s" aria-label="Go back a bit"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="4"><path d="M12 4L4 12l8 8M4 12h14c13 0 13 16 0 16H9"/></svg></button>
 <button id="next" class="s" aria-label="Next leg"><svg viewBox="0 0 32 32" fill="currentColor"><path d="M4 4l14 12L4 28zM20 4h7v24h-7z"/></svg></button>
 <button id="cam" class="s" aria-label="Change the view"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="4"><path d="M3 9h18v15H3zM21 15l8-5v13l-8-5"/></svg></button>
