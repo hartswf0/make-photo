@@ -12,7 +12,10 @@ One finger, or one button:
 - When a snowball comes back, **tap as the ring turns green** to send it back harder.
 - **Big green arrows** on the button mean swipe that way: a log, a slab of ice, or the yeti. Miss it and you come off the sled. Tap to get up faster.
 - **Every dog has a power**: Scout rapid fire, Goldie double points, Sunny howl, Biscuit bulldozer, Butter turbo, Tux split shot. When a star floats over a dog, **tap that dog**. Its dunk sets it off too. Pick your star dog on the pause screen.
-- **When the yeti comes from behind, hit RUN** (or F) as fast as you can. Slow down and he packs you.
+- **When you score, the yeti charges.** He bursts out of the snow ahead of you. Tap to hit him, swipe to slide past him, or hit a bump and go over him. Do nothing and he packs you into a snowball.
+- **The giant hoop:** every stretch has one. The whole team goes off the lip. Tap once for each dog to flip it, and once more for the sled.
+- **In an avalanche, hit RUN** (or F) as fast as you can. The walls close in when you slow down.
+- **Top plays** run again in slow motion at the end of each stretch. Tap to skip.
 - A fall spills your points over the snow as gold balls. **Keep tapping** while you are down to win most of them back.
 - Finish a leg without coming off for a **clean run** bonus.
 - Style fills **S T E E Z**. When it is full, press **GO OFF**: everything counts double and the dogs do their super dunks.
@@ -20,6 +23,16 @@ One finger, or one button:
 - Keyboard: Space throws and flips, left and right arrows slide.
 
 `index.html` is the whole game in one file. Nothing is fetched while it runs.
+
+## Character no-no sheet
+
+Rules every character is checked against:
+
+- Eyes never cross. Pupils sit straight ahead or slightly outward.
+- Pupils are one size on a character.
+- Teeth and tusks are rounded. The Snow King is the one exception: his are icicles.
+- No spectator wears the rainbow hat, or the 43 bib.
+- The camera stays behind the sled while you are in control. It never turns to face backwards.
 
 ## Build
 

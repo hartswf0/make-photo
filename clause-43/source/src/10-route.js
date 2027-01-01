@@ -29,7 +29,7 @@ function buildTrail(sec) {
   box(k, sec.biome === 'hill' ? 4 : 9, 2); box(gr, 6, 2);
   const T = { L, N, pre, x: new Float64Array(N), z: new Float64Array(N), y: new Float64Array(N), h: new Float64Array(N), k, gr }; let x = 0, z = 0, y = 0, h = 0;
   for (let i = 0; i < N; i++) { T.x[i] = x; T.z[i] = z; const roll = (sec.biome === 'roll' ? 0.5 : sec.biome === 'hill' ? 0.12 : 0.10) * gnoise(i * 0.035, sec.seed) + (sec.bumps ? 0.10 * gnoise(i * 0.21, sec.seed + 5) : 0); T.y[i] = y + roll; T.h[i] = h; h += k[i]; x += Math.cos(h); z += Math.sin(h); y += gr[i]; }
-  let my = 1e9; for (let i = 0; i < N; i++) my = Math.min(my, T.y[i]); for (let i = 0; i < N; i++) T.y[i] -= my;
+  if (sec.mg !== undefined) mgTrail(sec, T); rollTrail(sec, T); let my = 1e9; for (let i = 0; i < N; i++) my = Math.min(my, T.y[i]); for (let i = 0; i < N; i++) T.y[i] -= my;
   // s = 0 is the start line; the arrays carry a run-in and a run-out
   T.at = (s, u = 0, out = {}) => { const f = clamp(s + pre, 0, N - 1.001), i = f | 0, t = f - i; const hh = T.h[i] + (T.h[i + 1] - T.h[i]) * t; out.x = T.x[i] + (T.x[i + 1] - T.x[i]) * t - Math.sin(hh) * u; out.z = T.z[i] + (T.z[i + 1] - T.z[i]) * t + Math.cos(hh) * u; out.y = T.y[i] + (T.y[i + 1] - T.y[i]) * t; out.h = hh; out.k = k[i]; out.g = gr[i]; return out; };
   T.project = (px, pz, s0, span = 14) => { // nearest point near a known s; O(1) while the sim keeps its own s
@@ -46,7 +46,7 @@ const rampLen = RAMP.up + RAMP.flat + RAMP.down;
 const rampH = (ds, du) => { if (ds <= 0 || ds >= rampLen) return 0; const k = 1 - smooth(RAMP.hw, RAMP.hw + RAMP.sh, Math.abs(du)); if (k <= 0) return 0; const h = ds < RAMP.up ? Math.pow(ds / RAMP.up, 1.7) : ds < RAMP.up + RAMP.flat ? 1 : landH(ds - RAMP.up - RAMP.flat); return RAMP.H * h * k; };
 const nearRamp = (sec, s, u, m = 1.9) => (sec.ramps || []).some(q => s > q - 9 && s < q + rampLen + 5 && Math.abs(u - RAMP.u) < m);
 // one basket about every hundred metres, clear of kickers, on whichever side has ground for the post
-const hoopSpots = (sec, L) => { if (!sec.mi) return sec.hoops; const o = []; for (let x = 62; x < L - 40; x += 68) if (!(sec.ramps || []).some(r => x > r - 30 && x < r + 38) && !(x > L - (sec.street ? 106 : 92) && x < L - (sec.street ? 60 : 46))) o.push(x); return o; };
+const hoopSpots = (sec, L) => { if (!sec.mi) return sec.hoops; const o = []; for (let x = 62; x < L - 40; x += 68) if (!inMega(sec, x) && !inWh(sec, x, 4) && !(sec.ramps || []).some(r => x > r - 30 && x < r + 38) && !(x > L - (sec.street ? 106 : 92) && x < L - (sec.street ? 60 : 46))) o.push(x); return o; };
 const hoopSide = (sec, hs, i) => { let k = (i + sec.seed) % 2 ? 1 : -1; if (sec.water === 'creek' && Math.abs(creekU(sec, hs) - k * (sec.hw + 1.15)) < creekW(hs) + 0.7) k = -k; return k; };
 const creekU = (sec, s) => 6.6 * Math.sin((s + 14) / 27.5) + 1.6 * Math.sin(s / 11.3 + 1); // Dalzell Creek swings across the trail
 const creekW = s => 1.45 + 0.55 * Math.sin(s * 0.09) + 0.35 * Math.sin(s * 0.23 + 2);
