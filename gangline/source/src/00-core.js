@@ -20,11 +20,12 @@ function vnoise(x, y) { // value noise, quintic, -1..1
   const a = hash2(xi, yi), b = hash2(xi + 1, yi), c = hash2(xi, yi + 1), d = hash2(xi + 1, yi + 1);
   return (a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v) * 2 - 1;
 }
-function gnoise(x, y) { // gradient noise, about -1..1
+const GRX = new Float64Array(4096), GRY = new Float64Array(4096); for (let i = 0; i < 4096; i++) { GRX[i] = Math.cos(i / 4096 * Math.PI * 2); GRY[i] = Math.sin(i / 4096 * Math.PI * 2); }
+const grad9 = (ix, iy, dx, dy) => { let h = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h = (h ^ (h >>> 16)) >>> 20; return GRX[h] * dx + GRY[h] * dy; };
+function gnoise(x, y) { // gradient noise, about -1..1. the gradients come from a table, so no trigonometry here
   const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
   const u = xf * xf * xf * (xf * (xf * 6 - 15) + 10), v = yf * yf * yf * (yf * (yf * 6 - 15) + 10);
-  const g = (ix, iy, dx, dy) => { const a = hash2(ix, iy) * TAU; return Math.cos(a) * dx + Math.sin(a) * dy; };
-  const a = g(xi, yi, xf, yf), b = g(xi + 1, yi, xf - 1, yf), c = g(xi, yi + 1, xf, yf - 1), d = g(xi + 1, yi + 1, xf - 1, yf - 1);
+  const a = grad9(xi, yi, xf, yf), b = grad9(xi + 1, yi, xf - 1, yf), c = grad9(xi, yi + 1, xf, yf - 1), d = grad9(xi + 1, yi + 1, xf - 1, yf - 1);
   return (a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v) * 1.5;
 }
 function fbm(x, y, o = 5, lac = 2.03, gain = 0.5) { let s = 0, a = 1, n = 0; for (let i = 0; i < o; i++) { s += a * gnoise(x, y); n += a; a *= gain; x = x * lac + 17.3; y = y * lac - 9.1; } return s / n; }

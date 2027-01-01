@@ -8,10 +8,10 @@ class World {
     // plane through the trail: the hillside carries on beyond it
     { let sx = 0, sz = 0, sy = 0, n = T.N; for (let i = 0; i < n; i++) { sx += T.x[i]; sz += T.z[i]; sy += T.y[i]; } sx /= n; sz /= n; sy /= n; let a = 0, b = 0, c = 0, d = 0, e = 0; for (let i = 0; i < n; i++) { const X = T.x[i] - sx, Z = T.z[i] - sz, Y = T.y[i] - sy; a += X * X; b += X * Z; c += Z * Z; d += X * Y; e += Z * Y; } a += n * 400; c += n * 400; const det = a * c - b * b; this.pl = { x: sx, z: sz, y: sy, gx: (d * c - e * b) / det, gz: (a * e - b * d) / det }; }
     const H = this.H = new Float32Array(W * D).fill(NaN), U = this.U = new Float32Array(W * D), Sg = this.S = new Float32Array(W * D); const st = 3, M = Math.ceil(T.N / st), tx = new Float64Array(M), tz = new Float64Array(M), ty = new Float64Array(M); for (let i = 0; i < M; i++) { tx[i] = T.x[i * st]; tz[i] = T.z[i * st]; ty[i] = T.y[i * st]; }
-    const pw = sec.biome === 'hill' ? 3 : 2;
+    const pw = sec.biome === 'hill' ? 3 : 2; const MB = Math.ceil(M / 6), bx = new Float64Array(MB), bz = new Float64Array(MB), by = new Float64Array(MB), bn = new Float64Array(MB), bd = new Float64Array(MB); for (let q = 0; q < MB; q++) { const e = Math.min(M, q * 6 + 6); let n = 0; for (let p = q * 6; p < e; p++) { bx[q] += tx[p]; bz[q] += tz[p]; by[q] += ty[p]; n++; } bx[q] /= n; bz[q] /= n; by[q] /= n; bn[q] = n; }
     for (let j = 0; j < D; j++) {
       const z = z0 + j; for (let i = 0; i < W; i++) {
-        const x = x0 + i; let b = 1e18, bi = 0, ws = 0, es = 0; for (let q = 0; q < M; q++) { const dx = x - tx[q], dz = z - tz[q], d = dx * dx + dz * dz; if (d < b) { b = d; bi = q; } let w = 1 / (d + 6); w = pw === 3 ? w * w * w : w * w; ws += w; es += w * ty[q]; }
+        const x = x0 + i; let b = 1e18, bi = 0, ws = 0, es = 0, bb0 = 1e18; for (let q = 0; q < MB; q++) { const dx = x - bx[q], dz = z - bz[q], d = dx * dx + dz * dz; bd[q] = d; if (d < bb0) bb0 = d; } /* in blocks first: most of the grid is nowhere near the trail */ if (bb0 > (R + 10) * (R + 10)) continue; const lim = Math.pow(Math.sqrt(bb0) + 20, 2); for (let q = 0; q < MB; q++) { const d0 = bd[q]; if (d0 > lim && d0 > 1600) { let w = 1 / (d0 + 6); w = pw === 3 ? w * w * w : w * w; w *= bn[q]; ws += w; es += w * by[q]; continue; } for (let p = q * 6, e = Math.min(M, p + 6); p < e; p++) { const dx = x - tx[p], dz = z - tz[p], d = dx * dx + dz * dz; if (d < b) { b = d; bi = p; } let w = 1 / (d + 6); w = pw === 3 ? w * w * w : w * w; ws += w; es += w * ty[p]; } }
         if (b > R * R) continue; let c = bi * st, bb = 1e18, bk = c; for (let q = Math.max(0, c - 3); q <= Math.min(T.N - 1, c + 3); q++) { const dx = x - T.x[q], dz = z - T.z[q], d = dx * dx + dz * dz; if (d < bb) { bb = d; bk = q; } }
         const h = T.h[bk], dx = x - T.x[bk], dz = z - T.z[bk], ds = clamp(dx * Math.cos(h) + dz * Math.sin(h), -1, 1), u = -dx * Math.sin(h) + dz * Math.cos(h), k = j * W + i; const s = bk - T.pre + ds; U[k] = Math.sign(u || 1) * Math.sqrt(bb < 9 ? u * u : bb); Sg[k] = s;
         H[k] = this.shape(x, z, s, U[k], T.at(s).y, es / ws);
@@ -46,9 +46,9 @@ class World {
     const dep = 0.07 + 0.17 * sd, sh = smooth(hw * 0.8, hw + 0.5, a) * (1 - smooth(hw + 0.6, hw + 2.6, a)); const camb = sec.biome === 'canyon' || sec.biome === 'hill' ? clamp(T.k[clamp(Math.round(s + T.pre), 0, T.N - 1)] * 9, -0.55, 0.55) : 0; const trail = ty - dep + 0.018 * gnoise(s * 0.6, u * 1.3 + S) - camb * u * 0.22;
     let h = lerp(trail, off, smooth(hw + 0.1, hw + (B === 'canyon' ? 3.2 : 4.5), a)) + sh * (0.12 + 0.15 * sd) * (0.7 + 0.6 * gnoise(s * 0.35, u + S));
     if (sec.street !== undefined && s > sec.street - 40) { const w = smooth(sec.street - 40, sec.street + 5, s) * smooth(46, 30, a); h = lerp(h, ty - 0.02 + 0.012 * fb, w); }
-    if (sec.water === 'creek' && !(sec.mg !== undefined && s > sec.mg - 22 && s < sec.mg + 110)) { const cu = creekU(sec, s), cw = creekW(s), d = Math.abs(u - cu), br = smooth(hw + 0.55, hw + 1.5, Math.abs(cu)); const open = smooth(cw + 1.25, cw - 0.75, d); const dp = 1.25; h -= open * br * dp; h += (1 - br) * 0.10 * smooth(3.2, 1.2, d) ; h += smooth(cw + 0.9, cw + 1.5, d) * (1 - smooth(cw + 1.5, cw + 3.2, d)) * 0.10 * br; }
+    if (sec.water === 'creek' && !(sec.mg !== undefined && s > sec.mg - 22 && s < sec.mg + 110)) { const cu = creekU(sec, s), cw = creekW(s), d = Math.abs(u - cu), br = smooth(hw + 0.55, hw + 1.5, Math.abs(cu)); const open = smooth(cw + 1.25, cw - 0.75, d) * fkCreek(sec, s); const dp = 1.25; h -= open * br * dp; h += (1 - br) * 0.10 * smooth(3.2, 1.2, d) ; h += smooth(cw + 0.9, cw + 1.5, d) * (1 - smooth(cw + 1.5, cw + 3.2, d)) * 0.10 * br; }
     if (sec.water === 'leads') for (const q of LEADS) { const dx = (s - q[0]) / q[2]; if (Math.abs(dx) < 1.25) { const cw = q[3] * Math.sqrt(Math.max(0, 1 - Math.pow(dx / 0.98, 2))), d = Math.abs(u - q[1] - 0.8 * Math.sin((s - q[0]) * 0.12)), e = smooth(1.02, 0.94, Math.abs(dx)); h -= smooth(cw + 1.1, cw - 0.7, d) * 0.85 * e; h += smooth(cw + 0.8, cw + 1.4, d) * (1 - smooth(cw + 1.4, cw + 3.4, d)) * 0.07 * e; } }
-    if (sec.mg !== undefined) h = mgShape(sec, h, ty, s, u, x, z); return h;
+    if (sec.fk) h = fkShape(sec, h, T, s, u, x, z); if (sec.mg !== undefined) h = mgShape(sec, h, ty, s, u, x, z); return h;
   }
   jumbleH(x, z, s, u) { const r = Math.abs(gnoise(x * 0.021 + 40, z * 0.021 - 7)), a = Math.abs(u), m = smooth(0.09, 0.0, r) * smooth(5.5, 10, a); return m * (0.5 + 0.5 * vnoise(x * 0.8, z * 0.8)) * 1.1; }
   *fields() { // normal + trail coordinate texture, surface mask texture, height texture
@@ -56,7 +56,7 @@ class World {
     this.N3 = new Float32Array(n * 2);
     for (let j = 0; j < D; j++) { for (let i = 0; i < W; i++) {
       const k = j * W + i, h = H[k]; HT[k] = h === h ? h : 0; if (h !== h) { N16[k * 4 + 2] = _f2h(80); N16[k * 4 + 3] = _f2h(1); M8[k * 4 + 3] = 255; continue; } const q = (a, b) => (a === a ? a : b); const gx = (q(g(i + 1, j), h) - q(g(i - 1, j), h)) * 0.5, gz = (q(g(i, j + 1), h) - q(g(i, j - 1), h)) * 0.5, l = 1 / Math.hypot(gx, 1, gz);
-      this.N3[k * 2] = -gx * l; this.N3[k * 2 + 1] = -gz * l; N16[k * 4] = _f2h(-gx * l); N16[k * 4 + 1] = _f2h(-gz * l); { const x9 = sec.mg === undefined ? -99 : S[k] - sec.mg; N16[k * 4 + 2] = _f2h(x9 > 0.8 && x9 < 64 ? 80 : clamp(U[k], -90, 90)); } N16[k * 4 + 3] = _f2h(1);
+      this.N3[k * 2] = -gx * l; this.N3[k * 2 + 1] = -gz * l; N16[k * 4] = _f2h(-gx * l); N16[k * 4 + 1] = _f2h(-gz * l); { const x9 = sec.mg === undefined ? -99 : S[k] - sec.mg; N16[k * 4 + 2] = _f2h(x9 > 0.8 && x9 < 64 ? 80 : clamp(fkEff(sec, S[k], U[k]), -90, 90)); } N16[k * 4 + 3] = _f2h(1);
       const m = this.surf(this.x0 + i, this.z0 + j, S[k], U[k], l); M8[k * 4] = m.ice * 255; M8[k * 4 + 1] = m.wet * 255; M8[k * 4 + 2] = m.bare * 255; M8[k * 4 + 3] = 255 * this.sunVis(i, j, h);
     } if (j % 60 === 0) yield 0.55 + 0.15 * j / D; }
     const mk = (d, f, t, ifmt, lin) => { const x = new THREE.DataTexture(d, W, D, f, t); if (ifmt) x.internalFormat = ifmt; x.magFilter = lin ? THREE.LinearFilter : THREE.NearestFilter; x.minFilter = lin ? THREE.LinearFilter : THREE.NearestFilter; x.generateMipmaps = false; x.unpackAlignment = 1; x.needsUpdate = true; return x; };
@@ -66,7 +66,7 @@ class World {
   bakeTreeShade(list) { // long soft shadows for trees outside the live shadow map
     const d = GU.uSunDir.value, l = Math.hypot(d.x, d.z), hx = -d.x / l, hz = -d.z / l, te = d.y / l, { W, D } = this, A = new Float32Array(W * D).fill(1); for (const t of list) { const len = Math.min(46, t.h * 0.9 / Math.max(te, 0.05)); for (let q = 0.5; q < len; q += 0.8) { const r = t.r * (1 - q / len) * 0.8 + 0.35, cx = t.x + hx * q - this.x0, cz = t.z + hz * q - this.z0; for (let b = Math.floor(cz - r); b <= cz + r + 1; b++) for (let a = Math.floor(cx - r); a <= cx + r + 1; a++) { if (a < 0 || b < 0 || a >= W || b >= D) continue; const dd = Math.hypot(a - cx, b - cz); const v = 1 - 0.36 * sat(1.3 - dd / (r + 0.3)) * (1 - 0.4 * q / len); A[b * W + a] *= v; } } }
     const N = this.nTex.image.data; for (let k = 0; k < W * D; k++) N[k * 4 + 3] = _f2h(Math.max(0.05, A[k])); this.nTex.needsUpdate = true; }
-  surf(x, z, s, u, ny) { // ice, wetness and bare ground as fractions
+  surf(x, z, s, u, ny) { const z8 = z; // ice, wetness and bare ground as fractions
     const { sec } = this, a = Math.abs(u); let ice = 0, wet = 0, bare = 0; const n = fbm(x * 0.05 + 9, z * 0.05 + sec.seed, 4), B = sec.biome;
     if (B === 'river') ice = smooth(0.12, 0.34, n) * smooth(16, 11, a) * smooth(sec.hw, sec.hw + 2.5, a) * 0.9; if (B === 'bigriver') ice = smooth(0.18, 0.36, n) * 0.95; if (B === 'seaice') ice = smooth(0.10, 0.26, n);
     if (B === 'canyon') { ice = smooth(0.10, 0.30, fbm(s * 0.05, sec.seed, 3) + 0.05) * smooth(4.5, 2.0, a) * 0.95; bare = 0; }
@@ -74,7 +74,7 @@ class World {
     if (sec.id === 'NOME') ice = smooth(0.12, 0.32, n) * (s < sec.street - 60 ? 1 : 0);
     if (sec.water === 'overflow') { for (const q of OVERFLOW) { const r = Math.hypot((s - q[0]) / q[2], (u - q[1]) / q[3]) + 0.35 * fbm(x * 0.12, z * 0.12, 3); wet = Math.max(wet, smooth(1.0, 0.72, r)); } }
     if (sec.mg !== undefined) { const x9 = s - sec.mg; if (x9 > -16 && x9 < 128) { const [w1, w2] = mgWall(sec, x9, u), ing = x9 > w1 - 1 && x9 < w2 + 1 ? 1 : 0; ice *= 0; wet = 0; if (ing && a < 76) { const fl = mgFloor(sec, x9, u); ice = fl * 0.95; bare = Math.max(bare * (1 - fl), smooth(0.93, 0.80, ny) * (1 - fl)); } } }
-    return { ice, wet, bare };
+    if (sec.fk) { const i = fkAt(sec, s); if (i >= 0) { const z = sec.fk[i], x8 = s - z.a, d8 = Math.abs(u - fkU0(z, x8)); ice *= 1 - smooth(24, 10, d8) * smooth(-4, 14, x8) * smooth(FK.len, FK.len - 14, x8); if (sec.biome !== 'seaice' && sec.biome !== 'bigriver') bare *= 1 - smooth(sec.hw + 3.4, sec.hw + 1.2, d8) * smooth(0, 10, x8) * smooth(FK.len, FK.len - 10, x8); bare = Math.max(bare, (z.v ? 0 : 0.9) * smooth(FK.lip - 0.6, FK.lip + 0.8, x8) * smooth(FK.lip + 4.2, FK.lip + 2.2, x8) * smooth(13, 7, d8 + 3 * gnoise(x * 0.5, z8 * 0.5))); if (u * z.sd < 0) ice *= 1 - smooth(14, 9, a) * smooth(-4, 20, x8) * smooth(FK.len, FK.len - 20, x8); } } return { ice, wet, bare };
   }
   idx(x, z) { const i = clamp(Math.round(x - this.x0), 0, this.W - 1), j = clamp(Math.round(z - this.z0), 0, this.D - 1); return j * this.W + i; }
   h(x, z) { // exact triangle sample: the same surface the mesh draws
@@ -112,5 +112,5 @@ class World {
   cullRange(cam) { if (!this.rp) return; cam.getWorldDirection(_a); const v = Math.atan2(_a.z, _a.x), h = Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect) + 0.13 + 0.56, all = Math.abs(_a.y) > 0.6; for (const m of this.rp) if (m.userData.a !== null) m.visible = all || Math.abs(wrapPi(m.userData.a - v)) < h; }
   dispose() { if (this.er) this.er.dispose(); this.group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); for (const t of [this.nTex, this.mTex, this.hTex]) t && t.dispose(); }
 }
-const LEADS = mgShift(0, [[150, -9.5, 26, 3.6], [330, 10, 30, 3.8], [560, -10.5, 24, 3.4], [705, 9.5, 20, 3.2]]);
-const OVERFLOW = mgShift(5, [[205, 1.2, 17, 3.0], [430, -1.5, 22, 3.4], [640, 0.6, 15, 3.2]]);
+const LEADS = mgShift(0, fkShift(0, [[150, -9.5, 26, 3.6], [330, 10, 30, 3.8], [560, -10.5, 24, 3.4], [705, 9.5, 20, 3.2]]));
+const OVERFLOW = mgShift(5, fkShift(5, [[205, 1.2, 17, 3.0], [430, -1.5, 22, 3.4], [640, 0.6, 15, 3.2]]));

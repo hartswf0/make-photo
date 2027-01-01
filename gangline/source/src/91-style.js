@@ -4,12 +4,12 @@ const EARN = [];
 const flameAt = (t, a) => { // painted flames: licks run back from the nose, taller on the flanks
   const lick = 0.34 + 0.22 * Math.sin(a * TAU * 7 + 1.2) + 0.14 * Math.sin(a * TAU * 15 + 3) + 0.10 * Math.sin(a * TAU * 26), d = (1 - t) - (0.42 + lick * 0.55); if (d > 0.02) return null; return _fc.setHex(d > -0.02 ? 0xfff1c0 : d > -0.13 ? 0xe8250c : d > -0.27 ? 0xff7a0a : 0xffc414).convertSRGBToLinear().clone(); };
 const _fc = new THREE.Color();
-const SLEDS = [{ bag: 0x141518, trim: 0xe5281e, wood: 0x17181b, wood2: 0x2a2c30, metal: 1 }, { raw: 1 }];
+const SLEDS = [{ bag: 0x141518, trim: 0xd9d3c6, wood: 0x17181b, wood2: 0x2a2c30, metal: 1 }, { raw: 1 }];
 const SUITS = [
-  { parka: 0x1d2024, pants: 0x131518, mitts: 0x0e0f11, boots: 0x1b1c1f, trim: 0xe5281e, pat: 0 },
-  { parka: 0xcfc8b8, pants: 0x1b1d20, mitts: 0x15171a, boots: 0x2a241e, trim: 0xe5281e, pat: 0 },
+  { parka: 0x1d2024, pants: 0x131518, mitts: 0x0e0f11, boots: 0x1b1c1f, trim: 0xd9d3c6, pat: 0 },
+  { parka: 0xcfc8b8, pants: 0x1b1d20, mitts: 0x15171a, boots: 0x2a241e, trim: 0xd9d3c6, pat: 0 },
   { parka: 0xe2431a, pants: 0x17191c, mitts: 0x101113, boots: 0x1b1c1f, trim: 0xe9e5dc, pat: 0 }];
-const COATS = [{ c: [0x17191c], t: 0xe5281e, boot: 0x101113, strap: 0xe5281e }, { c: [0xb3201a], t: 0xe9e5dc, boot: 0x101113, strap: 0x17191c }, { c: [0xcfc8b8], t: 0x17191c, boot: 0x101113, strap: 0x17191c }];
+const COATS = [{ c: [0x17191c], t: 0xd9d3c6, boot: 0x101113, strap: 0xd9d3c6 }, { c: [0xb3201a], t: 0xe9e5dc, boot: 0x101113, strap: 0x17191c }, { c: [0xcfc8b8], t: 0x17191c, boot: 0x101113, strap: 0x17191c }];
 function hatMesh(kind, mat) { // on the head bone, over the hood
   const S = new Solid(), H = kind === 'beanie' ? 0.240 : 0.215, O = kind === 'beanie' ? -0.042 : -0.03, ring = (r, y, t, c, k = 2) => S.add(moveG(new THREE.TorusGeometry(r, t, 8, 30), O, y, 0, Math.PI / 2), 0, 0, 0, c, k);
   if (kind === 'beanie') { const n = 9, cols = [0xff2f8a, 0xffd21a, 0x18b0b4]; for (let q = 0; q < n; q++) { const t0 = q / n, t1 = (q + 1) / n, R = t => 0.158 * Math.sqrt(Math.max(0.0, 1 - t * t * 0.96)), Y = t => H - 0.055 + 0.150 * t; S.add(new THREE.CylinderGeometry(R(t1), R(t0), Y(t1) - Y(t0) + 0.004, 34, 1, true), O, (Y(t0) + Y(t1)) / 2, 0, cols[(q / 3 | 0) % 3], 2); } S.add(new THREE.TorusGeometry(0.159, 0.026, 10, 36).rotateX(Math.PI / 2).scale(1, 1.35, 1), O, H - 0.062, 0, 0x5b22c8, 2); for (let q = 0; q < 30; q++) { const a = q * 2.4, b = Math.acos(1 - 2 * (q + 0.5) / 30); S.add(new THREE.IcosahedronGeometry(0.022, 1), O + Math.sin(b) * Math.cos(a) * 0.040, H + 0.135 + Math.cos(b) * 0.040, Math.sin(b) * Math.sin(a) * 0.040, q % 3 ? 0xffd21a : 0xff2f8a, 2); }

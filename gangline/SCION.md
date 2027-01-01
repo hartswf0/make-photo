@@ -18,7 +18,14 @@ The whole studio: director, game designer, animator, technical artist, sound, te
 7. **The kernel is deterministic.** 1/120 s steps, seeded randomness, same inputs give the same run. Every new input field goes in the reel recorder.
 8. **Original characters only.** Nothing borrowed from films, cartoons or real people.
 
+9. **A route is a different game, not a different path.** The ridge is height (a cliff dunk, or a pipe on trestles). The trail is the crowd. The water is rhythm. If two lines ask for the same skill, one of them goes.
+10. **The fork is read from forty metres, in portrait.** A gate over the high line, a board at the water, arrows in blue dye. You choose by leaning, and doing nothing is a choice too.
+11. **Everything keeps its own s and u.** A line is a curve and a height laid over the trail (`src/11-forks.js`). The kernel sees one trail whichever way you went, so dogs, rope, rails, camera and replay need no special cases.
+
 ## References, and what to take from each
+- SSX Tricky and SSX 3: three sightlines at once, each anchored by something you want; routes that leave and come back.
+- Snowmobile water skipping and wakeboarding: speed holds you up, the edge holds the line, flat and slow goes under.
+- The Trans-Alaska pipeline: a rail the country already built.
 - Mushers dragged by their teams: holding on, rolling over, planting a boot.
 - SSX and OlliOlli: risk held until the landing; the grind as balance, not a rail you are glued to.
 - NBA Street and streetball film: the fake comes first, the defender reacts, then the shot.

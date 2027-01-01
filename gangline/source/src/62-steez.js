@@ -8,7 +8,7 @@ Sim.prototype.pose3 = function (o) { // where the sled really is once the slide 
 const _p3 = {};
 Sim.prototype.drift = function (dt, inp) {
   const s = this.s; if (s.szm > 0) { s.szm -= dt; s.mtr = Math.max(0, 100 * s.szm / STZ); if (s.szm <= 0) { s.szm = 0; s.mtr = 0; s.mult = 1 + (s.str || 0); this.ev.push({ k: 'steezend' }); } } if (s.bo > 0) s.bo -= dt;
-  const can = !s.mga && !s.gn && !s.drg && !s.lost && !(s.yt && s.yt.p === 8) && s.v > 3 && !s.fly && !s.air && !s.done && s.crash <= 0 && !s.nm && !(s.ri >= 0 && s.swT); let d = can ? inp.drift || 0 : 0; if (s.dcd > 0) { s.dcd -= dt; if (d === s.dld) d = 0; else s.dcd = 0; }
+  const can = !s.skm && !s.mga && !s.gn && !s.drg && !s.lost && !(s.yt && s.yt.p === 8) && s.v > 3 && !s.fly && !s.air && !s.done && s.crash <= 0 && !s.nm && !(s.ri >= 0 && s.swT); let d = can ? inp.drift || 0 : 0; if (s.dcd > 0) { s.dcd -= dt; if (d === s.dld) d = 0; else s.dcd = 0; }
   if (d && s.drd !== d) { if (s.drd && s.drt > 0.35) { s.drsw = (s.drsw || 0) + 1; const p = 5 * this.hot(1); s.score += p; this.style(5); this.ev.push({ k: 'drswitch', d, pts: p, n: s.drsw }); } else { s.drt = 0; s.drl = 0; s.drp = 0; s.drsw = 0; this.ev.push({ k: 'drstart', d }); } s.drid = this.s.bid = (this.s.bid || 0) + 1; s.drd = d; }
   if (s.drd && !d) { const L = s.drl; if (L > 0 && can) { const p = 10 * L * this.hot(L); s.score += p; s.bo = 0.7 + 0.45 * L; s.bol = L; this.style(3 * L); this.ev.push({ k: 'drboost', L, pts: s.drp + p }); } else this.ev.push({ k: 'drend' }); s.drd = 0; s.drt = 0; s.drl = 0; }
   let wl = 0; if (s.drd > 0 && this.ramps) for (const R of this.ramps) { const q = s.ss - R.s; if (q > -3.5 && q < rampLen + 1.2) wl = 1; } /* a wall of snow on that side: slide, but tight */

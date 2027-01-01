@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------- 22 gorge walls: jointed greywacke laid over the height grid where it stands too steep for snow
-const gorgeW = (sec, s, side) => 9.5 + 3.4 * gnoise(s * 0.024, sec.seed + side * 7) + 1.5 * gnoise(s * 0.09, sec.seed - side * 3); // half-width of the floor on one side
+const gorgeW = (sec, s, side) => 9.5 + 3.4 * gnoise(s * 0.024, sec.seed + side * 7) + 1.5 * gnoise(s * 0.09, sec.seed - side * 3) + 27 * fkWide(sec, s); // half-width of the floor on one side
 function cliffMaterial() {
   return std({ roughness: 0.94, side: THREE.DoubleSide }, { key: 'cliff', uniforms: { tNo: { value: NOISE }, uSC: SU.uSC }, vPars: 'attribute vec3 aVA; varying vec3 vVA; varying vec3 vGN;', fPars: 'varying vec3 vVA; varying vec3 vGN; uniform sampler2D tNo; uniform vec3 uSC; vec3 cN; float cS;', v: [['#include <begin_vertex>', 'vVA = aVA; vGN = normal; vec3 transformed = position;']],
     f: [['#include <map_fragment>', `{ vec3 p = vWP; float dist = length(p - cameraPosition); vec3 g = normalize(cross(dFdx(p), dFdy(p))), s = normalize(vGN); if (dot(g, s) < 0.0) g = -g; vec3 n = normalize(mix(g, s, 0.42));
