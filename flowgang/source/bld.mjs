@@ -1,0 +1,4 @@
+import fs from 'fs';import {execSync} from 'child_process';
+const files=fs.readdirSync('src').filter(f=>f.endsWith('.js')).sort();const src=files.map(f=>fs.readFileSync('src/'+f,'utf8')).join('\n');fs.writeFileSync('/tmp/flow.js','(()=>{'+src.replace('__BANKI__','{}')+'})()');execSync('node --check /tmp/flow.js',{stdio:'inherit'});
+let h=fs.readFileSync('index.src.html','utf8');const put=(k,v)=>{h=h.split(k).join(v)};put('__BIG__',fs.readFileSync('big.woff2').toString('base64'));put('__THREE__',fs.readFileSync('node_modules/three/build/three.min.js','utf8').replace(/<\/script/g,'<\\/script'));put('__SRC__',src);put('__BANK__',fs.readFileSync('bank.mp3').toString('base64'));put('__BANKI__',fs.readFileSync('banki.json','utf8'));
+fs.writeFileSync('flowgang.html',h);console.log((h.length/1024|0)+'KB');

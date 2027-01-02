@@ -1,0 +1,48 @@
+// ---------------------------------------------------------------- 92 the sky: a cloud sea below, peaks standing out of it, and a mood that follows how well you ride
+const CLOUDY = -150;
+const MOOD = [ // flow 0, 0.35, 0.7, 1
+  { f: 0, zen: [.13, .25, .47], hor: [.60, .69, .80], warm: [1.02, .74, .62], sun: [1.15, .92, .78], el: 11, k: 1.0, sky: [.50, .60, .76], gnd: [.44, .50, .58], amb: 1.05, aur: 0, star: 0, glow: .15, ex: 1.0 },
+  { f: .34, zen: [.07, .22, .56], hor: [.55, .68, .86], warm: [1.35, .80, .42], sun: [1.9, 1.38, .86], el: 15, k: 1.3, sky: [.46, .60, .88], gnd: [.50, .50, .50], amb: 1.05, aur: 0, star: 0, glow: .2, ex: 1.0 },
+  { f: .68, zen: [.045, .065, .25], hor: [.42, .27, .44], warm: [1.55, .46, .24], sun: [1.9, .84, .46], el: 7, k: 1.05, sky: [.36, .34, .66], gnd: [.44, .32, .42], amb: .95, aur: .25, star: .35, glow: .6, ex: 1.05 },
+  { f: 1, zen: [.006, .014, .050], hor: [.030, .105, .150], warm: [.09, .30, .27], sun: [.62, .80, 1.05], el: 24, k: .95, sky: [.20, .40, .52], gnd: [.12, .30, .36], amb: .95, aur: 1, star: 1, glow: 1.15, ex: 1.12 }];
+const MU = { uAur: { value: 0 }, uStar: { value: 0 }, uGlow: { value: 0 }, uPulse: { value: 0 }, tNo: { value: null }, uA1: { value: V3() }, uA2: { value: V3() }, uLC: { value: V3(1, 0.6, 0.18) } };
+const NIGHTS = [ // once you are all the way in, the night itself keeps turning
+  { hor: [.030, .105, .150], warm: [.09, .30, .27], a: [.10, 1.0, .52], b: [.42, .22, .95], line: [.28, 1.0, .66] },
+  { hor: [.095, .055, .190], warm: [.34, .12, .42], a: [.35, .42, 1.0], b: [1.0, .22, .70], line: [.55, .66, 1.0] },
+  { hor: [.200, .062, .105], warm: [.62, .20, .14], a: [1.0, .30, .34], b: [.95, .62, .20], line: [1.0, .45, .52] },
+  { hor: [.110, .130, .105], warm: [.50, .46, .20], a: [.62, 1.0, .30], b: [.10, .80, .85], line: [.86, 1.0, .40] }];
+function mood(f, deep = 0) { let i = 0; while (i < 2 && f > MOOD[i + 1].f) i++; const a = MOOD[i], b = MOOD[i + 1], t = sat((f - a.f) / (b.f - a.f)), m = k => lerp(a[k], b[k], t), v = (k, o) => o.set(lerp(a[k][0], b[k][0], t), lerp(a[k][1], b[k][1], t), lerp(a[k][2], b[k][2], t));
+  v('zen', GU.uSkyZen.value); v('hor', GU.uSkyHor.value); v('warm', GU.uSkyWarm.value); v('sun', GU.uSunCol.value); { const n = NIGHTS.length, x = deep % n, j = x | 0, u = smooth(0.35, 1, x - j), A = NIGHTS[j], B = NIGHTS[(j + 1) % n], k = smooth(0.80, 1, f), mx = (o, K, w) => o.lerp(_b.set(lerp(A[K][0], B[K][0], u), lerp(A[K][1], B[K][1], u), lerp(A[K][2], B[K][2], u)), w); mx(GU.uSkyHor.value, 'hor', k); mx(GU.uSkyWarm.value, 'warm', k); mx(MU.uA1.value, 'a', 1); mx(MU.uA2.value, 'b', 1); MU.uLC.value.set(1.0, 0.60, 0.18); mx(MU.uLC.value, 'line', smooth(0.55, 1, f)); } const el = m('el') * DEG, az = 2.1; GU.uSunDir.value.set(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)); MU.uAur.value = m('aur'); MU.uStar.value = m('star'); MU.uGlow.value = m('glow'); GU.uNight.value = m('star'); return { sky: v('sky', _a).clone(), gnd: v('gnd', _b).clone(), k: m('k'), amb: m('amb'), ex: m('ex') }; }
+const GL_SKY = `
+uniform vec3 uSunDir, uSunCol, uSkyZen, uSkyHor, uSkyWarm; uniform vec3 uA1, uA2, uLC; uniform float uAur, uStar, uGlow, uPulse; uniform sampler2D tNo;
+vec3 sky0(vec3 d){ float y = max(d.y, 0.0), hz = exp(-y * 4.6); vec3 c = mix(uSkyZen, uSkyHor, hz); float s = max(dot(normalize(d.xz + 1e-5), normalize(uSunDir.xz)), 0.0); c = mix(c, uSkyWarm, exp(-y * 7.5) * (0.06 + 0.66 * s * s * s)); float m = max(dot(d, uSunDir), 0.0); c += uSunCol * (0.08 * pow(m, 10.0) + 0.20 * pow(m, 80.0)); return c; }
+vec3 aurora(vec3 d, float tt){ if (uAur < 0.01 || d.y < 0.03) return vec3(0.0); vec3 o = vec3(0.0); float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); for (int i = 0; i < 14; i++) { float h = 1.0 + (float(i) + j) * 0.085; vec2 p = d.xz / (d.y + 0.16) * h; float n = texture2D(tNo, p * 0.035 + vec2(tt * 0.0025, 0.0)).r, r = abs(texture2D(tNo, p * 0.055 + vec2(n * 0.35, tt * 0.004)).r - 0.5); float b = smoothstep(0.055, 0.0, r) * smoothstep(0.34, 0.62, n); float f = float(i) / 14.0; o += b * mix(uA1, uA2, f) * exp(-f * 2.2); } return o * uAur * 0.22 * smoothstep(0.03, 0.30, d.y); }
+vec3 skyR(vec3 d, float tt){ vec3 c = sky0(d); float b = smoothstep(0.02, -0.30, d.y); return mix(c, mix(uSkyHor, uSkyWarm, 0.2) * 0.80, b); } // what the ice sees: no detail, just the light
+`;
+const skyU = () => ({ uSunDir: GU.uSunDir, uSunCol: GU.uSunCol, uSkyZen: GU.uSkyZen, uSkyHor: GU.uSkyHor, uSkyWarm: GU.uSkyWarm, uAur: MU.uAur, uStar: MU.uStar, uGlow: MU.uGlow, uPulse: MU.uPulse, uA1: MU.uA1, uA2: MU.uA2, uLC: MU.uLC, tNo: MU.tNo, uT: GU.uTime });
+function skyDome() { const g = new THREE.SphereGeometry(4000, 40, 24), m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: skyU(), vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); gl_Position = p.xyww; }',
+  fragmentShader: `uniform float uT; varying vec3 vD; ${GL_SKY}
+  float cl(vec2 p){ return texture2D(tNo, p).r * 0.66 + texture2D(tNo, p * 2.7 + 0.3).r * 0.25 + texture2D(tNo, p * 7.1).r * 0.09; }
+  void main(){ vec3 d = normalize(vD); vec3 c = sky0(d); float cy = cameraPosition.y - (${CLOUDY}.0);
+    if (d.y > 0.0) { // high thin cloud, stars, the sun itself
+      if (uStar > 0.01) { vec3 a = abs(d); vec2 p = a.y > max(a.x, a.z) ? d.xz / a.y : a.x > a.z ? d.yz / a.x : d.xy / a.z; p *= 62.0; vec2 i = floor(p), f = fract(p) - 0.5; vec2 h = fract(sin(vec2(dot(i, vec2(127.1, 311.7)), dot(i, vec2(269.5, 183.3)))) * 43758.5453); float q = fract(h.x * 57.0 + h.y * 31.0); float sz = mix(0.03, 0.085, pow(q, 8.0)); c += vec3(0.85, 0.92, 1.0) * smoothstep(sz, sz * 0.3, length(f - (h - 0.5) * 0.7)) * step(0.72, q) * (0.35 + 1.6 * pow(q, 10.0)) * uStar * smoothstep(0.02, 0.25, d.y) * (0.75 + 0.25 * sin(uT * 2.0 + q * 90.0)); }
+      vec2 p = d.xz / (d.y + 0.12) * 0.030; float n = cl(p * vec2(1.0, 2.2) + uT * 0.0004); float w = smoothstep(0.52, 0.74, n) * smoothstep(0.02, 0.22, d.y) * 0.55 * (1.0 - 0.75 * uStar); float m = max(dot(d, uSunDir), 0.0); c = mix(c, mix(uSkyHor * 1.08, uSkyWarm * 1.15, 0.25 + 0.6 * m * m), w);
+      float sd = acos(clamp(dot(d, uSunDir), -1.0, 1.0)); c += uSunCol * mix(6.0, 1.6, uAur) * smoothstep(0.0215, 0.0185, sd); c += uSunCol * 0.10 * exp(-sd * 9.0);
+      c += aurora(d, uT);
+    } else { // the cloud sea, lit from the side
+      float t = cy / max(-d.y, 0.004); vec2 p = (cameraPosition.xz + d.xz * t) * 0.00042; p.x += uT * 0.0006; float n = cl(p); vec2 L = normalize(uSunDir.xz) * 0.010; float n2 = cl(p + L), n3 = cl(p + L * 3.0); float li = clamp(0.5 + (n - n2) * 3.2 + (n - n3) * 2.2, 0.0, 1.35); float deep = smoothstep(0.34, 0.60, n);
+      vec3 hi = mix(uSkyHor * 1.02, uSkyWarm * 0.95 + uSunCol * 0.10, 0.20 + 0.45 * max(dot(normalize(d.xz), normalize(uSunDir.xz)), 0.0)), lo = mix(uSkyZen, uSkyHor, 0.42); vec3 k = mix(lo, hi, li * (0.35 + 0.65 * deep)); float fz = exp(-max(-d.y - 0.015, 0.0) * 9.0); c = mix(k, sky0(vec3(d.x, 0.0, d.z)), fz); }
+    gl_FragColor = vec4(c, 1.0);
+    #include <tonemapping_fragment>
+    #include <encodings_fragment>
+  }` }); const q = new THREE.Mesh(g, m); q.frustumCulled = false; q.renderOrder = 3; return q; }
+function peaks() { // the world under the cloud: only the tops show
+  const N = 124, SZ = 6400, g = new THREE.PlaneGeometry(SZ, SZ, N, N).rotateX(-Math.PI / 2), P = g.attributes.position, H = new Float32Array((N + 1) * (N + 1)); for (let i = 0; i < P.count; i++) { let x = P.getX(i), z = P.getZ(i); x += 22 * (hash2(i, 1) - 0.5); z += 22 * (hash2(i, 2) - 0.5); const R = Math.hypot(x, z), m = ridged(x * 0.00105 + 5, z * 0.00105 + 9, 6), big = smooth(0.32, 0.9, ridged(x * 0.00040 + 3, z * 0.00040 - 4, 3)); const ring = smooth(760, 1500, R) * 1.0 + smooth(330, 120, R) * 0.50; P.setX(i, x); P.setZ(i, z); P.setY(i, H[i] = CLOUDY - 170 + ring * (big * 620 * m + m * m * 330)); }
+  g.computeVertexNormals(); const m = new THREE.ShaderMaterial({ uniforms: skyU(), vertexShader: 'varying vec3 vW, vN; void main(){ vW = position; vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform float uT; varying vec3 vW, vN; ${GL_SKY}
+    void main(){ vec3 V = vW - cameraPosition; float L = length(V); vec3 d = V / L; vec3 n = normalize(vN); vec4 a = texture2D(tNo, vW.xz * 0.00173 + vW.y * 0.0009), b = texture2D(tNo, vW.zx * 0.0061 + vW.y * 0.0031), e = texture2D(tNo, vec2(vW.x - vW.z * 0.6, vW.y * 0.35) * 0.0047); vec3 n1 = normalize(n + vec3(a.b - 0.5, 0.0, a.a - 0.5) * 1.5 + vec3(b.b - 0.5, 0.0, b.a - 0.5) * 0.9); float snow = smoothstep(0.34, 0.66, n.y + 0.30 * (n1.y - n.y) + (e.r - 0.5) * 0.42 + (b.r - 0.5) * 0.24);
+      vec3 rock = mix(vec3(0.045, 0.055, 0.080), vec3(0.13, 0.14, 0.17), e.g); vec3 al = mix(rock, vec3(0.80, 0.85, 0.92), snow); float nl = max(dot(n1, uSunDir), 0.0); nl *= smoothstep(-0.05, 0.12, dot(n, uSunDir)); vec3 c = al * (uSunCol * nl * 1.25 + mix(uSkyHor, uSkyZen, 0.62) * (0.20 + 0.62 * max(dot(n1, normalize(vec3(uSunDir.z, 0.75, -uSunDir.x))), 0.0) + 0.16 * n1.y));
+      vec3 fc = sky0(normalize(vec3(d.x, 0.02, d.z))); float f = 1.0 - exp(-L * 0.00026); c = mix(c, fc, f); float w = texture2D(tNo, vW.xz * 0.0019 + uT * 0.0012).r + 0.4 * texture2D(tNo, vW.xz * 0.008 - uT * 0.002).r; float bk = smoothstep(${CLOUDY + 130}.0, ${CLOUDY + 30}.0, vW.y - (w - 0.7) * 120.0); vec3 cs = mix(mix(uSkyZen, uSkyHor, 0.66), fc, 0.55 + 0.45 * f); c = mix(c, cs, bk); if (vW.y < ${CLOUDY}.0) discard; gl_FragColor = vec4(c, 1.0);
+      #include <tonemapping_fragment>
+      #include <encodings_fragment>
+    }` }); const q = new THREE.Mesh(g, m); q.renderOrder = 2; return q; }
