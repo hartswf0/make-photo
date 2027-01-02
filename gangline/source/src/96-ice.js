@@ -1,0 +1,1 @@
+Game.prototype.events8 = function (k) { const F = this.fol; if (k === 'breach') { this.str('SHE COMES UP', 0, 1); F.moan(0.9, 1.25); F.slam(3, 1); F.sweep(140, 2600, 1.6, 1.0, 0.5); F.pew(0.6, 0.6); this.rig.kick(1.0, 4); try { navigator.vibrate && navigator.vibrate([120, 40, 200]); } catch (_) {} } };

@@ -20,7 +20,8 @@ const SECTORS = [
   { id: 'NOME', name: 'WHITE MTN > NOME', mi: [898, 975], elev: [60, 5], seed: 97, biome: 'coast', hw: 2.1, tempC: -21, lwc: 0, segs: [[90, 0, 3], [90, -24, 2], [100, 34, -4], [100, -28, -2], [110, 20, 0], [100, -16, 0], [90, 14, 0], [170, 0, 0]],
     light: { night: 0.8, el: 5, az: 170, sun: [0.16, 0.20, 0.33], zen: 0x0d1c3c, hor: 0x2f466c, warm: 0x3a5274, amb: 0.75, exp: 1.12, fog: 0.00045, cirrus: 0.3, aurora: 0.35 }, wind: [4.2, 2.6], snowDepth: 0.35, spruce: 0, birch: 0, brush: 0.35, grass: 0.3, snowLoad: 0, sastrugi: 0.9, drift: 1, blizzard: [60, 520], note: 'Topkok blowhole, then Front Street.', ramps: [190, 400, 765], folk: [560], hoops: [590, 720], street: 640 }
 ];
-SECTORS.forEach((q, i) => { q.lv = i; });
+if (ICE) SECTORS.splice(0, SECTORS.length, ...ICE_SECTORS);
+SECTORS.forEach((q, i) => { q.lv = ICE ? i * 2 : i; });
 const TRAIL_DS = 1;
 function buildTrail(sec) {
   let L = 0; for (const g of sec.segs) L += g[0]; const pre = 60, post = 90, N = Math.round(L + pre + post) + 1; const k = new Float64Array(N), gr = new Float64Array(N); let o = pre;
