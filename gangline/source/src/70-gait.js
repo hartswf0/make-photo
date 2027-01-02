@@ -33,7 +33,7 @@ class DogAnim {
     const g = this.gal = this.c.gal, ph = this.phase = fract(this.c.ph + (o.lead || 0) / sp.D), fast = sat((u - 4) / 4.5); this.offs = this.c.off; this.pattern = PATN[this.c.pat];
     // trunk
     const gy = ground(x, z), cy = Math.cos(yaw), sy = Math.sin(yaw), df = 0.24 * S; const gf = ground(x + cy * df, z + sy * df), gb = ground(x - cy * df * 1.2, z - sy * df * 1.2), gr = ground(x - sy * 0.12, z + cy * 0.12), gl = ground(x + sy * 0.12, z - cy * 0.12);
-    const slope = Math.atan2(gf - gb, df * 2.2), camber = Math.atan2(gr - gl, 0.24); this.pitch = damp(this.pitch, slope, 14, dt); this.roll = damp(this.roll, camber * 0.35 + clamp(turn, -1, 1) * 0.10 * sat(u / 6), 8, dt);
+    const slope = Math.atan2(gf - gb, df * 2.2), camber = Math.atan2(gr - gl, 0.24); this.pitch = damp(this.pitch, slope, 14, dt); this.roll = damp(this.roll, -camber * lerp(0.35, 0.96, smooth(0.25, 0.7, Math.abs(camber))) + clamp(turn, -1, 1) * 0.10 * sat(u / 6), 12, dt);
     const free = o.free, flex = free ? free.flex : Math.cos(TAU * (ph - 0.95)) * g * lerp(0.35, 1, fast); // +1 gathered, -1 extended
     const bob = lerp(Math.cos(TAU * 2 * (ph - 0.16)) * 0.016 * sat(u / 2), (0.020 * Math.cos(TAU * 2 * (ph - 0.95)) + 0.016 * flex), g);
     const pit = g * 0.085 * lerp(0.6, 1, fast) * Math.sin(TAU * (ph - 0.22)), crouch = 0.018 * sat(u / 3) + 0.030 * fast + 0.012 * sat(o.pull || 0);
